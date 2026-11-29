@@ -29,15 +29,22 @@ export const customers = {
     logo: { height: 152, src: "/logos/chatjs.svg", width: 631 },
     name: "ChatJS",
   },
+  clickhouse: {
+    href: "https://loom.clickhouse.com/docs",
+    logo: { height: 20.25, src: "/logos/clickhouse.svg", width: 124.11 },
+    name: "ClickHouse",
+  },
   electrolux: {
     href: "https://opensource.electrolux.one/infrakitchen/introduction/",
     logo: { height: 50, src: "/logos/electrolux.svg", width: 218 },
     name: "Electrolux",
   },
-  filesSdk: {
-    href: "https://files-sdk.dev/",
-    logo: { height: 152, src: "/logos/files-sdk.svg", width: 768 },
-    name: "Files SDK",
+  // Microsoft UI Reactor's docs are built with Blume from the repo's
+  // docs/_website; the live site isn't on Blume yet, so this links the repo.
+  microsoft: {
+    href: "https://github.com/microsoft/microsoft-ui-reactor",
+    logo: { height: 72, src: "/logos/microsoft.svg", width: 337.6 },
+    name: "Microsoft",
   },
   neon: {
     href: "https://ui.neon.com/installation",
@@ -85,14 +92,15 @@ export const customers = {
 
 /** The homepage logo marquee, in display order. */
 export const logoMarquee: Customer[] = [
+  customers.microsoft,
   customers.neon,
+  customers.clickhouse,
   customers.orpc,
   customers.quiverai,
   customers.specific,
   customers.ordinal,
   customers.stagewise,
   customers.ultracite,
-  customers.filesSdk,
   customers.electrolux,
   customers.betterResult,
   customers.chatjs,

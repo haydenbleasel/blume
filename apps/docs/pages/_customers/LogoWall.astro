@@ -1,12 +1,11 @@
 ---
 // Every team on Blume, story or not: a muted tray of tiles, each the
-// customer's wordmark over its docs' hostname, linking out to the site. A last
-// tile invites the reader to be next. The list is the homepage marquee's
-// (customers.ts) less Better Result, so the two never drift.
+// customer's wordmark over its docs' hostname, linking out to the site. The
+// list is the homepage marquee's (customers.ts) less Better Result, so the two
+// never drift.
 import { NEW_TAB_ATTRS } from "blume/core/new-tab.ts";
 import SectionHeading from "../_home/SectionHeading.astro";
 import Tray from "../_home/Tray.astro";
-import { glyph } from "../_home/shared.ts";
 import CustomerLogo from "./CustomerLogo.astro";
 import { logoWall } from "./customers.ts";
 
@@ -38,25 +37,6 @@ const tile =
           </li>
         ))
       }
-      <li>
-        <a class:list={[tile, "text-center"]} href="/docs/quickstart">
-          <span class="font-medium text-foreground">Yours next?</span>
-          <span class="inline-flex items-center gap-1 font-medium text-accent text-sm group-hover:text-foreground">
-            Start your docs
-            <svg
-              aria-hidden="true"
-              class="size-3.5 shrink-0 group-hover:translate-x-0.5 motion-safe:transition-transform"
-              fill="none"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              viewBox="0 0 24 24"
-              set:html={glyph("chevron-right")}
-            />
-          </span>
-        </a>
-      </li>
     </ul>
   </Tray>
 </section>
