@@ -57,9 +57,11 @@ const HEAP_LOADER =
  */
 export const heapHead = (options: HeapOptions): HeadScript[] => {
   const { id, ...config } = options;
+
   const load =
     Object.keys(config).length === 0
       ? `heap.load(${inlineJson(id)});`
       : `heap.load(${inlineJson(id)},${inlineJson(config)});`;
+
   return [{ attributes: {}, content: `${HEAP_LOADER}${load}` }];
 };

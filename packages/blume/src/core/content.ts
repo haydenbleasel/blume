@@ -46,6 +46,7 @@ export const discoverContent = async (options: {
       source: { name: source.name, prefix: source.prefix, staged: false },
       versions: options.versions,
     });
+
     pages.push(...normalized.pages);
     diagnostics.push(...normalized.diagnostics);
   }

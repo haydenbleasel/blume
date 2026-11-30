@@ -64,6 +64,7 @@ const messagePayload = (
   if (!message) {
     return { example: "" };
   }
+
   const schema = payloadSchema(message);
   // `undefined` means the message declares no example, `null` means it declares
   // an empty one — only the former falls back to a schema sample. A sample
@@ -71,8 +72,10 @@ const messagePayload = (
   // empty editor (which samples and sends `{}`); one that is `null` is the
   // value its schema allows.
   const declared = message.examples?.[0]?.payload;
+
   const example =
     declared === undefined ? exampleValue(schema, schemas) : declared;
+
   return {
     contentType: message.contentType,
     example: toJson(example) ?? "",
@@ -92,6 +95,7 @@ const messageKey = (
 ): string | undefined => {
   const schema = kafkaKeySchema(message, components);
   const key = inputValue(schema ? exampleValue(schema, schemas) : null);
+
   return key === "" ? undefined : key;
 };
 
@@ -109,16 +113,21 @@ const serverOption = (
   components: AsyncApiDocument["components"]
 ): MessageServerOption => {
   const server = { ...spec };
+
   if (spec.host !== undefined) {
     server.host = withServerDefaults(spec.host, spec.variables);
   }
+
   if (spec.pathname !== undefined) {
     server.pathname = withServerDefaults(spec.pathname, spec.variables);
   }
+
   if (spec.security !== undefined) {
     server.security = resolvedServerSecurity(spec, components);
   }
+
   const host = `${server.host ?? ""}${server.pathname ?? ""}`;
+
   return {
     label: server.protocol ? `${server.protocol}://${host}` : host,
     server,
@@ -148,13 +157,16 @@ export const messageModel = (args: {
       serverOption(server, args.components)
     ),
   };
+
   const key = messageKey(
     args.messages[0]?.message,
     args.schemas,
     args.components
   );
+
   if (key !== undefined) {
     model.key = key;
   }
+
   return model;
 };

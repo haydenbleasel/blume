@@ -111,6 +111,7 @@ const isString = (value: AsyncApiSpecValue): value is string =>
 /** The channel id an operation's `channel.$ref` points at, if resolvable. */
 export const channelIdOf = (channel?: AsyncApiRefLike): string | undefined => {
   const id = CHANNEL_REF.exec(channel?.$ref ?? "")?.groups?.id;
+
   return id === undefined ? undefined : unescapePointer(id);
 };
 
@@ -124,6 +125,7 @@ export const channelAddress = (
   channel?: AsyncApiChannelObject
 ): string => {
   const address = channel?.address;
+
   return isString(address) && address !== "" ? address : channelId;
 };
 
@@ -147,22 +149,29 @@ const inlineComponentRefs = (document: AsyncApiDocument): void => {
     [document.channels, "channels"],
     [document.operations, "operations"],
   ];
+
   for (const [map, section] of maps) {
     if (!isObject(map)) {
       continue;
     }
+
     const table = document.components?.[section];
+
     for (const [id, entry] of Object.entries(map)) {
       if (!isObject(entry) || !isString(entry.$ref)) {
         continue;
       }
+
       const groups = COMPONENT_SECTION_REF.exec(entry.$ref)?.groups;
+
       if (groups?.section !== section) {
         continue;
       }
+
       const resolved = isObject(table)
         ? table[unescapePointer(groups.name ?? "")]
         : undefined;
+
       // A shallow copy per alias: trait merging mutates its node in place
       // (fields written, `traits` deleted), and two entries pointing at the
       // same component — or the component table itself — must not share it.
@@ -193,27 +202,36 @@ export const applyAsyncApiTraits = (
     if (!isObject(trait)) {
       return undefined;
     }
+
     if (!isString(trait.$ref)) {
       return trait;
     }
+
     const groups = TRAIT_REF.exec(trait.$ref)?.groups;
+
     const section = groups?.section
       ? document.components?.[groups.section]
       : undefined;
+
     const resolved = section?.[groups?.name ?? ""];
+
     return isObject(resolved) ? resolved : undefined;
   };
 
   const mergeTraits = (node: Record<string, AsyncApiSpecValue>): void => {
     const { traits } = node;
+
     if (!Array.isArray(traits)) {
       return;
     }
+
     delete node.traits;
     const merged: Record<string, AsyncApiSpecValue> = {};
+
     for (const trait of traits) {
       Object.assign(merged, resolveTrait(trait));
     }
+
     for (const [key, value] of Object.entries(merged)) {
       if (!(key in node)) {
         node[key] = value;
@@ -226,22 +244,26 @@ export const applyAsyncApiTraits = (
       mergeTraits(operation);
     }
   }
+
   const channelMaps = [
     ...Object.values(document.channels ?? {}),
     // Reusable channels under components carry messages too; their traits
     // must merge the same way so a resolved component channel renders alike.
     ...Object.values(document.components?.channels ?? {}),
   ];
+
   const messageMaps = [
     ...channelMaps.map((channel) =>
       isObject(channel) ? channel.messages : undefined
     ),
     document.components?.messages,
   ];
+
   for (const messages of messageMaps) {
     if (!isObject(messages)) {
       continue;
     }
+
     for (const message of Object.values(messages)) {
       // A channel message that is itself a `$ref` resolves to a components
       // message, which this loop also visits — don't merge through the ref.
@@ -250,6 +272,7 @@ export const applyAsyncApiTraits = (
       }
     }
   }
+
   return document;
 };
 
@@ -262,6 +285,7 @@ export const normalizeAsyncApiDocument = (
   document: AsyncApiDocument
 ): AsyncApiDocument => {
   inlineComponentRefs(document);
+
   return applyAsyncApiTraits(document);
 };
 
@@ -276,16 +300,20 @@ const operationSite = (
   channels: Record<string, AsyncApiChannelObject>
 ): { action: AsyncApiAction; channelId: string; address: string } | string => {
   const action = ASYNCAPI_ACTIONS.find((a) => a === operation.action);
+
   if (!action) {
     return `Operation "${id}" declares no send/receive action; it is missing from the reference.`;
   }
+
   const channelId = channelIdOf(operation.channel);
   const channel = channelId === undefined ? undefined : channels[channelId];
+
   // A channel entry that is still a bare `$ref` survived normalization — its
   // components target doesn't exist — so it renders nothing useful either.
   if (channelId === undefined || !isObject(channel) || isString(channel.$ref)) {
     return `Operation "${id}" references a channel that isn't declared under "channels"; it is missing from the reference.`;
   }
+
   return { action, address: channelAddress(channelId, channel), channelId };
 };
 
@@ -314,6 +342,7 @@ export const extractAsyncApiOperations = (
   baseRoute: string
 ): AsyncApiOperationCatalog => {
   const warnings: string[] = [];
+
   const tagMeta = new Map(
     (document.info?.tags ?? [])
       .filter(
@@ -325,6 +354,7 @@ export const extractAsyncApiOperations = (
         { description: tag.description ?? "" },
       ])
   );
+
   const collector = operationCollector(baseRoute, tagMeta);
   const channels = document.channels ?? {};
 
@@ -332,6 +362,7 @@ export const extractAsyncApiOperations = (
     if (!isObject(operation)) {
       continue;
     }
+
     // An operation entry still carrying a `$ref` is one normalization could
     // not inline; name the real problem instead of the missing-action one.
     if (isString(operation.$ref)) {
@@ -340,16 +371,21 @@ export const extractAsyncApiOperations = (
       );
       continue;
     }
+
     const site = operationSite(id, operation, channels);
+
     if (isString(site)) {
       warnings.push(site);
       continue;
     }
+
     const { action, address, channelId } = site;
+
     const tag = operation.tags?.find(
       (candidate): candidate is { name: string; description?: string } =>
         typeof candidate?.name === "string"
     )?.name;
+
     collector.add({
       channelId,
       deprecated: operation.deprecated === true,
@@ -375,5 +411,6 @@ export const asyncApiOperationObject = (
     ref.operationId === undefined
       ? undefined
       : document.operations?.[ref.operationId];
+
   return isObject(operation) ? operation : undefined;
 };

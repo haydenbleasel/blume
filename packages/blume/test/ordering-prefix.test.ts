@@ -74,6 +74,7 @@ describe("orderingPrefix", () => {
       expect(orderingPrefix(name)).toBeUndefined();
       expect(stripOrderingPrefix(name)).toBe(name);
     }
+
     // Not dates: no four-digit year last, a month past 12, or a word.
     expect(stripOrderingPrefix("12-05-intro")).toBe("05-intro");
     expect(stripOrderingPrefix("2024-13")).toBe("13");
@@ -128,6 +129,7 @@ describe("route mapping of ordering prefixes", () => {
       entry("changelog/2024-01-05.md"),
       entry("changelog/01-intro.md"),
     ]);
+
     expect(pages.map((page) => [page.route, page.formerRoute])).toStrictEqual([
       ["/changelog/12-05-2022", "/changelog/05-2022"],
       ["/changelog/2024-01/notes", "/changelog/01/notes"],
@@ -143,6 +145,7 @@ describe("route mapping of ordering prefixes", () => {
       ]),
       ...pagesOf(staged("changelog", "changelog"), [entry("2024-01.md")]),
     ];
+
     expect(pages.map((page) => [page.route, page.formerRoute])).toStrictEqual([
       ["/news/12-05-2022", undefined],
       ["/changelog/2024-01", undefined],
@@ -191,6 +194,7 @@ describe("sidebar order of dated names", () => {
       entry("blog/2024-01-05-first-post.md", { title: "First" }),
       entry("blog/2024-03-09-second-post.md", { title: "Second" }),
     ]);
+
     const diagnostics: Diagnostic[] = [];
     buildNavigation(pages, { diagnostics, folderMeta: new Map() });
     expect(diagnostics.map((d) => d.code)).not.toContain(

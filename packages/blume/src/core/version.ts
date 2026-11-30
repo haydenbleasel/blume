@@ -21,5 +21,6 @@ export const getBlumeVersion = (): string => {
     cached = (JSON.parse(readFileSync(pkgPath, "utf-8")) as { version: string })
       .version;
   }
+
   return cached;
 };

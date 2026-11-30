@@ -66,6 +66,7 @@ const escapeBlockStart = (text: string): string =>
     // A numbered marker escapes its punctuation (`1\.`), the rest themselves.
     const marker = match.slice(indent.length);
     const index = marker.search(/[.)]/u);
+
     return index === -1
       ? `${indent}\\${marker}`
       : `${indent}${marker.slice(0, index)}\\${marker.slice(index)}`;
@@ -108,10 +109,12 @@ const proseEscape =
   (text: string): string => {
     let out = "";
     let last = 0;
+
     for (const match of text.matchAll(BARE_URL)) {
       out += escapeSpecials(text.slice(last, match.index)) + bareUrl(match[0]);
       last = match.index + match[0].length;
     }
+
     return escapeRest(out + escapeSpecials(text.slice(last)));
   };
 
@@ -154,9 +157,11 @@ const BACKTICK_RUN = /`+/gu;
 /** The longest run of backticks in `text`, 0 when there is none. */
 const longestBacktickRun = (text: string): number => {
   let longest = 0;
+
   for (const run of text.match(BACKTICK_RUN) ?? []) {
     longest = Math.max(longest, run.length);
   }
+
   return longest;
 };
 
@@ -168,6 +173,7 @@ const longestBacktickRun = (text: string): number => {
 export const codeSpan = (code: string): string => {
   const fence = "`".repeat(longestBacktickRun(code) + 1);
   const pad = code.startsWith("`") || code.endsWith("`") ? " " : "";
+
   return `${fence}${pad}${code}${pad}${fence}`;
 };
 
@@ -180,6 +186,7 @@ export const codeSpan = (code: string): string => {
 // matched inside them.
 const SEAM_STEPS =
   /\\[\s\S]|(?<ticks>`+)[\s\S]*?(?<!`)\k<ticks>(?!`)|\]\((?:<(?:\\.|[^\\<>\n])*>|(?:\\.|[^\\\s)])+)\)/u;
+
 const STRIKE_SEAM = new RegExp(
   `${SEAM_STEPS.source}|${BARE_URL.source}|~~~~`,
   "giu"
@@ -220,9 +227,11 @@ const betweenEdges = (
 ): string => {
   const match = EDGE_SPACE.exec(text);
   const body = match?.groups?.body ?? "";
+
   if (body === "") {
     return text;
   }
+
   return `${match?.groups?.lead ?? ""}${render(body)}${match?.groups?.trail ?? ""}`;
 };
 
@@ -246,14 +255,17 @@ const groupRuns = (
   names: readonly (keyof InlineMarks)[] = MARK_NAMES
 ): RunGroup[] => {
   const groups: RunGroup[] = [];
+
   for (const run of runs) {
     const group = groups.at(-1);
+
     if (group && sameMarks(group.marks, run.marks, names)) {
       group.runs.push(run);
     } else {
       groups.push({ marks: run.marks, runs: [run] });
     }
   }
+
   return groups;
 };
 
@@ -281,17 +293,22 @@ const renderRuns = (
           )
         )
         .join("");
+
       return betweenEdges(inner, (body) => {
         let out = body;
+
         if (marks.bold) {
           out = `**${out}**`;
         }
+
         if (marks.italic) {
           out = `*${out}*`;
         }
+
         if (marks.strike) {
           out = `~~${out}~~`;
         }
+
         return out;
       });
     })
@@ -319,6 +336,7 @@ export const destination = (url: string): string => {
   const escaped = url
     .replaceAll(DESTINATION_IGNORED, "")
     .replaceAll(DESTINATION_SPECIALS, String.raw`\$&`);
+
   return UNSAFE_DESTINATION.test(escaped) ? `<${escaped}>` : escaped;
 };
 
@@ -341,6 +359,7 @@ const renderParts = (
 ): string => {
   let out = "";
   let runs: InlineRun[] = [];
+
   for (const part of parts) {
     if ("text" in part) {
       runs.push(part);
@@ -353,6 +372,7 @@ const renderParts = (
           : `[${renderParts(part.label, style, style.label)}](${destination(part.href)})`;
     }
   }
+
   return out + renderRuns(runs, escape, style.code);
 };
 
@@ -445,10 +465,13 @@ const tableRow = (cells: string[]): string => `| ${cells.join(" | ")} |`;
  */
 export const table = (rows: string[][], header = true): string => {
   const width = Math.max(0, ...rows.map((cells) => cells.length));
+
   if (width === 0) {
     return "";
   }
+
   const [head = [], ...body] = header ? rows : [[], ...rows];
+
   return [
     tableRow(Array.from({ length: width }, (_, column) => head[column] ?? "")),
     tableRow(Array.from({ length: width }, () => "---")),
@@ -474,6 +497,7 @@ export const blockquote = (text: string): string =>
 export const listItem = (marker: string, body: string): string => {
   const [first = "", ...rest] = body.split("\n");
   const pad = " ".repeat(marker.length + 1);
+
   return [
     `${marker} ${first}`,
     ...rest.map((line) => (line === "" ? "" : `${pad}${line}`)),
@@ -483,6 +507,7 @@ export const listItem = (marker: string, body: string): string => {
 /** Indent every non-empty line, for a nested list hanging off an item. */
 export const indent = (text: string, width: number): string => {
   const pad = " ".repeat(width);
+
   return text
     .split("\n")
     .map((line) => (line === "" ? "" : `${pad}${line}`))
@@ -502,6 +527,7 @@ const FENCE_LANGUAGE = /^[^\s`]+$/u;
 export const codeFence = (code: string, language = ""): string => {
   const fence = "`".repeat(Math.max(3, longestBacktickRun(code) + 1));
   const label = FENCE_LANGUAGE.test(language) ? language : "";
+
   return `${fence}${label}\n${code}\n${fence}`;
 };
 
@@ -531,6 +557,7 @@ const COMMENT_END = /\*\/|--/gu;
  */
 export const unsupported = (what: string, mdx = false): string => {
   const label = what.replaceAll(COMMENT_END, (end) => [...end].join(" "));
+
   return mdx ? `{/* unsupported ${label} */}` : `<!-- unsupported ${label} -->`;
 };
 
@@ -553,8 +580,10 @@ export const absoluteUrl = (url: string, base?: string): string => {
   if (url.startsWith("//")) {
     return `https:${url}`;
   }
+
   if (ABSOLUTE.test(url) || base === undefined) {
     return url;
   }
+
   return new URL(url, base).href;
 };

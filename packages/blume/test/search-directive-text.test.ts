@@ -27,6 +27,7 @@ afterAll(async () => {
 const indexed = async (id: string, body: string): Promise<string> => {
   const sourcePath = join(root, id);
   await writeFile(sourcePath, `---\ntitle: T\n---\n${body}`);
+
   // SAFETY: `buildSearchDocuments` reads only a page's id, format, and
   // sourcePath; the remaining PageRecord fields are unused.
   const page = {
@@ -34,6 +35,7 @@ const indexed = async (id: string, body: string): Promise<string> => {
     id,
     sourcePath,
   } as PageRecord;
+
   // SAFETY: the document builder reads only the manifest-route fields listed
   // here; the rest of RouteManifestEntry is unused.
   const route = {
@@ -46,6 +48,7 @@ const indexed = async (id: string, body: string): Promise<string> => {
     title: "T",
     version: "",
   } as RouteManifestEntry;
+
   // SAFETY: `buildSearchDocuments` reads only `config`, `graph.pages`,
   // `manifest.routes`, and `sources` from the project.
   const project = {
@@ -54,7 +57,9 @@ const indexed = async (id: string, body: string): Promise<string> => {
     manifest: { routes: [route] },
     sources: NO_SOURCES,
   } as BlumeProject;
+
   const [doc] = await buildSearchDocuments(project);
+
   return doc?.content ?? "";
 };
 
@@ -64,6 +69,7 @@ describe("search text for directive lookalikes in .mdx", () => {
       "ratio.mdx",
       "A responsive 16:9 frame sets og:image at 10:30am.\n"
     );
+
     expect(text).toBe("A responsive 16:9 frame sets og:image at 10:30am.");
   });
 
@@ -72,6 +78,7 @@ describe("search text for directive lookalikes in .mdx", () => {
       "leaf.mdx",
       "See :abbr[HTML]{title='x'} here.\n\n::youtube[clip]{id=1}\nAfter.\n"
     );
+
     expect(text).toBe(
       "See :abbr[HTML]{title='x'} here. ::youtube[clip]{id=1} After."
     );
@@ -88,6 +95,7 @@ describe("search text for directive lookalikes in .mdx", () => {
       "containers.mdx",
       ":::note[Meet at 10:30]\nBring the 16:9 deck.\n:::\n\n:::details\nHidden at 9:15.\n:::\n"
     );
+
     expect(text).toBe("Meet at 10:30 Bring the 16:9 deck. Hidden at 9:15.");
   });
 

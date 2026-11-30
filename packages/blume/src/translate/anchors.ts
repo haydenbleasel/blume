@@ -37,6 +37,7 @@ const pinLine = (line: string, id: string): string => {
   const body = line.slice(0, line.length - eol.length).trimEnd();
   const close = body.match(ATX_CLOSE)?.[0] ?? "";
   const head = body.slice(0, body.length - close.length);
+
   return `${head} [#${id}]${close}${eol}`;
 };
 
@@ -46,6 +47,7 @@ export const pinHeadingAnchors = (
 ): PinResult => {
   const source = scanBody(sourceText);
   const translated = scanBody(translatedText);
+
   if (structureOf(source.headings) !== structureOf(translated.headings)) {
     return {
       pinned: 0,
@@ -56,9 +58,11 @@ export const pinHeadingAnchors = (
 
   const lines = translatedText.split("\n");
   let pinned = 0;
+
   for (const [index, heading] of translated.headings.entries()) {
     const site = translated.sites[index];
     const sourceId = source.headings[index]?.slug;
+
     if (
       !site ||
       site.pinned ||
@@ -67,9 +71,11 @@ export const pinHeadingAnchors = (
     ) {
       continue;
     }
+
     lines[site.line - 1] = pinLine(lines[site.line - 1] ?? "", sourceId);
     pinned += 1;
   }
+
   if (pinned === 0) {
     return { pinned, text: translatedText };
   }
@@ -80,6 +86,7 @@ export const pinHeadingAnchors = (
   const text = lines.join("\n");
   const rendered = scanBody(text).headings.map((heading) => heading.slug);
   const expected = source.headings.map((heading) => heading.slug);
+
   if (rendered.join("\n") !== expected.join("\n")) {
     return {
       pinned: 0,
@@ -87,5 +94,6 @@ export const pinHeadingAnchors = (
       text: translatedText,
     };
   }
+
   return { pinned, text };
 };

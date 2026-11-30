@@ -32,6 +32,7 @@ const fixture = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -44,7 +45,9 @@ const fakeContext = (root: string, entries: DataEntry[]) => {
   const store = new Map<string, DataEntry>(
     entries.map((entry) => [entry.id, entry])
   );
+
   const meta = new Map<string, string>();
+
   // SAFETY: the wrapper reads only `entries` and `delete` from the scoped
   // store; the fake provides those two members.
   const scopedStore: LoaderContext["store"] = {
@@ -53,6 +56,7 @@ const fakeContext = (root: string, entries: DataEntry[]) => {
     },
     entries: () => [...store.entries()],
   } as never;
+
   // SAFETY: the wrapper touches only the store above, `meta`, `config.root`,
   // and `generateDigest`; the fake provides each of them.
   const context: LoaderContext = {
@@ -71,6 +75,7 @@ const fakeContext = (root: string, entries: DataEntry[]) => {
     },
     store: scopedStore,
   } as never;
+
   return { context, meta, store };
 };
 
@@ -91,6 +96,7 @@ describe("evictStaleIncluders", () => {
         [join(root, "docs", "_s.md")]: [join(root, "docs", "index.md")],
       })
     );
+
     const { context, meta, store } = fakeContext(root, [
       page("index.md", "docs/index.md"),
     ]);
@@ -120,9 +126,11 @@ describe("evictStaleIncluders", () => {
       graphPath,
       JSON.stringify({ [partial]: [join(root, "docs", "index.md")] })
     );
+
     const { context, meta, store } = fakeContext(root, [
       page("index.md", "docs/index.md"),
     ]);
+
     evictStaleIncluders(context, graphPath);
     store.set("index.md", page("index.md", "docs/index.md"));
     await unlink(partial);
@@ -135,11 +143,13 @@ describe("evictStaleIncluders", () => {
   it("leaves include-free, file-less, and unknown-graph stores alone", async () => {
     const root = await fixture({ "docs/_s.md": "Tip.\n" });
     const graphPath = join(root, "includes.json");
+
     const entries = [
       page("plain.md", "docs/plain.md"),
       page("virtual"),
       page("index.md", "docs/index.md"),
     ];
+
     // No graph file yet (first run): nothing to compare against.
     const first = fakeContext(root, entries);
     expect(evictStaleIncluders(first.context, graphPath)).toEqual([]);
@@ -175,22 +185,27 @@ describe("withIncludeRefresh", () => {
         [join(root, "docs", "_s.md")]: [join(root, "docs", "index.md")],
       })
     );
+
     const { context, store } = fakeContext(root, [
       page("index.md", "docs/index.md"),
     ]);
+
     let seenAtLoad: string[] | undefined;
     let loadedWith: LoaderContext | undefined;
+
     const loader = withIncludeRefresh(
       {
         load: (inner: LoaderContext) => {
           loadedWith = inner;
           seenAtLoad = inner.store.entries().map(([id]) => id);
+
           return Promise.resolve();
         },
         name: "glob-loader",
       },
       graphPath
     );
+
     expect(loader.name).toBe("glob-loader");
     await loader.load(context);
     // The glob loader sees no entry for the page and renders it afresh.

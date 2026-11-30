@@ -37,6 +37,7 @@ const scanFixture = async (
       await writeFile(abs, content);
     })
   );
+
   return await scanProject(root);
 };
 
@@ -67,6 +68,7 @@ describe("root-relative links under a base path", () => {
     const project = await scanFixture(files);
     const raw = await buildRawMarkdown(project);
     const entry = raw["/docs/links"];
+
     for (const text of [entry?.mdx ?? "", entry?.md ?? ""]) {
       expect(text).toContain(
         "See [Install](/sub/docs/guides/install), [again](/sub/docs/guides/install?tab=npm#top), and [by hand](/sub/docs/guides/install)."
@@ -79,6 +81,7 @@ describe("root-relative links under a base path", () => {
       expect(text).toContain("`[shown](/guides/install)` stays.");
       expect(text).toContain("[ref]: /sub/docs/guides/install");
     }
+
     expect(entry?.mdx).toContain(
       '<Card title="Config" href="/sub/docs/guides/config" />'
     );
@@ -134,6 +137,7 @@ describe("root-relative links on an unprefixed site", () => {
       "docs/guides/install.md": "# Install\n",
       "docs/links.mdx": LINKS,
     });
+
     const rewrite = relativeLinkRewriter(project);
     const text = "[Install](/guides/install)\n";
     expect(rewrite(text, { route: "/links" })).toBe(text);

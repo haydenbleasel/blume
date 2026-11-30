@@ -9,8 +9,10 @@ export const shortId = (id: CheckId): string =>
 const matchesTerms = (id: CheckId, terms: readonly string[]): boolean => {
   const meta = CHECKS.find((check) => check.id === id);
   const short = shortId(id);
+
   return terms.some((raw) => {
     const term = raw.trim().toLowerCase();
+
     return (
       term === short || term === id.toLowerCase() || term === meta?.category
     );
@@ -47,8 +49,10 @@ export const checkTerms = (): string[] => [
  */
 export const unknownCheckTerms = (terms: readonly string[]): string[] => {
   const known = new Set(checkTerms());
+
   return terms.filter((raw) => {
     const term = raw.trim().toLowerCase();
+
     return !(known.has(term) || known.has(term.replace(/^blume_audit_/u, "")));
   });
 };

@@ -13,20 +13,25 @@ import { gitEnv, gitRepositoryRoot, realPath } from "./last-modified.ts";
  */
 export const gitIgnoredPaths = (root: string, paths: string[]): Set<string> => {
   const gitRoot = paths.length > 0 ? gitRepositoryRoot(root) : null;
+
   if (gitRoot === null) {
     return new Set();
   }
+
   // Git names paths by their real location (see `realPath`), and a path
   // outside the repository would fail the whole call, so only the paths
   // inside it are asked about, by their repository-relative spelling.
   const top = realPath(gitRoot);
   const byRepoPath = new Map<string, string>();
+
   for (const path of paths) {
     const rel = relative(top, realPath(path));
+
     if (!(rel.startsWith("..") || isAbsolute(rel))) {
       byRepoPath.set(rel, path);
     }
   }
+
   try {
     const output = execFileSync(
       // oxlint-disable-next-line sonarjs/no-os-command-from-path -- git is a required dev-tool dependency resolved from PATH
@@ -40,9 +45,11 @@ export const gitIgnoredPaths = (root: string, paths: string[]): Set<string> => {
         stdio: ["pipe", "pipe", "ignore"],
       }
     );
+
     return new Set(
       output.split("\0").flatMap((rel) => {
         const path = byRepoPath.get(rel);
+
         return path === undefined ? [] : [path];
       })
     );

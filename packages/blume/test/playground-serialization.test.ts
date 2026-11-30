@@ -48,6 +48,7 @@ const sample = (id: string, built: RequestSample): string =>
   sampleLanguages([id])[0]?.build(built) ?? "";
 
 const LIST: StyledValue = { items: ["a b", "c"], kind: "list" };
+
 const OBJECT: StyledValue = {
   entries: [
     ["R", "100"],
@@ -55,6 +56,7 @@ const OBJECT: StyledValue = {
   ],
   kind: "object",
 };
+
 const SCALAR: StyledValue = { kind: "scalar", text: "x y" };
 
 /** A query parameter `id`, serialized and joined as a query string. */
@@ -84,6 +86,7 @@ describe("param-style", () => {
       kind: "list",
     });
     expect(parseStyledValue('{"a":"b"}', "object").kind).toBe("object");
+
     // Text that isn't JSON, or isn't the declared shape, is one scalar.
     for (const [text, type] of [
       ["dog,cat", "array"],
@@ -96,6 +99,7 @@ describe("param-style", () => {
         text: text ?? "",
       });
     }
+
     expect(defaultStyle("query")).toBe("form");
     expect(defaultStyle("cookie")).toBe("form");
     expect(defaultStyle("path")).toBe("simple");
@@ -165,6 +169,7 @@ describe("parameters on the wire", () => {
       ],
       path: "/pets/{ids}",
     });
+
     const built = request(model);
     expect(built.url).toBe("https://api.test/pets/1,2?tags=dog&tags=cat");
     expect(built.headers).toStrictEqual({ "X-Tags": "a,b" });
@@ -208,6 +213,7 @@ describe("parameters on the wire", () => {
       ],
       path: "/pets/{id}",
     });
+
     expect(model.params.map((param) => [param.style, param.explode])).toEqual([
       ["deepObject", undefined],
       [undefined, false],
@@ -228,6 +234,7 @@ describe("parameters on the wire", () => {
       path: "",
       servers: ["https://host/graphql/"],
     };
+
     expect(request(graphql).url).toBe("https://host/graphql/");
     const rest = buildModel({ servers: [{ url: "https://api.test/v1/" }] });
     expect(request(rest).url).toBe("https://api.test/v1/pets");
@@ -266,6 +273,7 @@ describe("bodies by media type", () => {
         },
       },
     });
+
     expect(model.body?.encoding).toStrictEqual({
       metadata: { explode: true, style: "deepObject" },
     });
@@ -279,6 +287,7 @@ describe("bodies by media type", () => {
     expect(sample("curl", built)).toContain(
       "-d 'expand=customer&expand=invoice&metadata[order]=6735&name=Jenny%20Rosen'"
     );
+
     // No declared styles: no encoding in the model at all.
     const bare = buildModel({
       method: "post",
@@ -291,8 +300,10 @@ describe("bodies by media type", () => {
         },
       },
     });
+
     expect(bare.body?.encoding).toBeUndefined();
     expect(request(bare).body).toBe("name=Rex");
+
     const undeclared = buildModel({
       method: "post",
       requestBody: {
@@ -301,6 +312,7 @@ describe("bodies by media type", () => {
         },
       },
     });
+
     expect(undeclared.body?.encoding).toBeUndefined();
     expect(request(undeclared).body).toBe("tags=a");
     // Text that isn't a JSON object (mid-edit, a bare value) goes as written.
@@ -320,6 +332,7 @@ describe("bodies by media type", () => {
         },
       },
     });
+
     const built = request(model);
     expect(built.body).toBeUndefined();
     expect(built.formData).toStrictEqual([
@@ -381,6 +394,7 @@ describe("bodies by media type", () => {
         },
       },
     });
+
     // An object schema still gets no typed fields: they would assemble JSON.
     expect(model.body?.fields).toBeUndefined();
     expect(model.body?.example).toBe("<pet/>");
@@ -388,11 +402,13 @@ describe("bodies by media type", () => {
     expect(built.body).toBe("<pet/>");
     expect(built.bodyValue).toBeUndefined();
     expect(built.headers["Content-Type"]).toBe("application/xml");
+
     // A non-string example still prefills as JSON.
     const numeric = buildModel({
       method: "post",
       requestBody: { content: { "text/plain": { example: 42 } } },
     });
+
     expect(numeric.body?.example).toBe("42");
   });
 });
@@ -425,6 +441,7 @@ describe("referenced examples", () => {
         PetId: { value: 42 },
       },
     };
+
     const model = buildModel({
       components,
       method: "post",
@@ -449,6 +466,7 @@ describe("referenced examples", () => {
         },
       },
     });
+
     expect(model.params[0]?.value).toBe("42");
     expect(model.body?.example).toBe('{\n  "name": "Rex"\n}');
   });

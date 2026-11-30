@@ -7,6 +7,7 @@ describe("descriptionHtml", () => {
     const html = descriptionHtml(
       "**Inline** transforms run first.\n\nUse `apiKey` for auth."
     );
+
     expect(html).toContain("<strong>Inline</strong>");
     expect(html).toContain("<code>apiKey</code>");
     // Two paragraphs, not one run-on line — the wall of text this exists to fix.
@@ -34,6 +35,7 @@ describe("descriptionHtml", () => {
     const html = descriptionHtml(
       "Such as www.yourstore.myshopify.com or ops@example.com."
     );
+
     expect(html).not.toContain("<a ");
     expect(html).toContain("www.yourstore.myshopify.com");
     expect(html).toContain("ops@example.com");
@@ -89,6 +91,7 @@ describe("descriptionHtml", () => {
       "| --- | --- |",
       "| `pk_one_very_long_unbreakable_token` | key |",
     ].join("\n");
+
     const frame = '<div class="blume-table-scroll" tabindex="0">';
     const html = descriptionHtml(table);
     expect(html).toContain(`${frame}<table>`);

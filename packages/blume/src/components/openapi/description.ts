@@ -81,6 +81,7 @@ const markdown = new Marked({
       const deliberate =
         DELIBERATE_HREF.test(href) &&
         (raw.startsWith("[") || raw.startsWith("<"));
+
       return deliberate ? false : escapeHtml(raw);
     },
   },

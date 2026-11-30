@@ -21,8 +21,10 @@ import { API_BASE, OPENAPI_PATH } from "./api/paths.ts";
  */
 
 export const API_CATALOG_PATH = "/.well-known/api-catalog";
+
 /** The profile URI RFC 9727 registers for an API catalog linkset. */
 export const API_CATALOG_PROFILE = "https://www.rfc-editor.org/info/rfc9727";
+
 /**
  * The catalog's media type: a linkset carrying the RFC 9727 profile
  * parameter, which the RFC says an API catalog SHOULD be served with.
@@ -42,12 +44,15 @@ const HTTP_URL = /^https?:\/\//u;
 const linksetEntries = (config: ResolvedConfig): LinksetEntry[] => {
   const site = config.deployment.options.site ?? null;
   const deployBase = normalizeBasePath(config.deployment.options.base);
+
   const abs = (path: string): string => {
     const based = mountBasePath(deployBase, path);
+
     return site ? absoluteUrl(site, based) : based;
   };
 
   const entries: LinksetEntry[] = [];
+
   for (const reference of resolveReferences(config)) {
     // Blume-rendered pages mount under `basePath`; Scalar pages stay at the
     // raw route (see `referenceRoutes`).
@@ -55,15 +60,18 @@ const linksetEntries = (config: ResolvedConfig): LinksetEntry[] => {
       reference.kind === "scalar"
         ? reference.route
         : withBasePath(reference.basePath, reference.route);
+
     const entry: LinksetEntry = {
       anchor: abs(docRoute),
       "service-doc": [{ href: abs(docRoute), type: "text/html" }],
     };
+
     // A local spec file is parsed into pages, not served, so only a remote
     // spec has a fetchable `service-desc` URL.
     if (HTTP_URL.test(reference.spec)) {
       entry["service-desc"] = [{ href: reference.spec }];
     }
+
     entries.push(entry);
   }
 
@@ -84,6 +92,7 @@ const linksetEntries = (config: ResolvedConfig): LinksetEntry[] => {
       "service-doc": [{ href: abs("/"), type: "text/html" }],
     });
   }
+
   return entries;
 };
 
@@ -94,8 +103,10 @@ export const hasApiCatalog = (config: ResolvedConfig): boolean =>
 /** The `application/linkset+json` document, or null when there are no APIs. */
 export const buildApiCatalog = (config: ResolvedConfig): string | null => {
   const linkset = linksetEntries(config);
+
   if (linkset.length === 0) {
     return null;
   }
+
   return `${JSON.stringify({ linkset }, null, 2)}\n`;
 };

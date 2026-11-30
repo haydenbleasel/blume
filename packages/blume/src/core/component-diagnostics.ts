@@ -25,6 +25,7 @@ export const validateUsedComponents = (
   registryNames: Set<string>
 ): Diagnostic[] => {
   const users = new Map<string, PageRecord[]>();
+
   for (const page of pages) {
     for (const tag of page.componentsUsed ?? []) {
       if (!(BUILTIN_MDX_TAGS.has(tag) || extraTags.has(tag))) {
@@ -32,13 +33,17 @@ export const validateUsedComponents = (
       }
     }
   }
+
   return [...users].map(([tag, using]) => {
     const name = toKebab(tag);
+
     const suggestion = registryNames.has(name)
       ? `Run \`blume add ${name}\` to install it, or register <${tag}> in components.ts (mdx).`
       : `Register <${tag}> in components.ts (mdx), or add an islands/${tag}.tsx component.`;
+
     const routes = using.map((page) => page.route);
     const [first] = using;
+
     return {
       code: "BLUME_UNKNOWN_COMPONENT",
       file: first?.sourcePath ?? first?.id,
@@ -53,6 +58,7 @@ export const validateUsedComponents = (
 };
 
 const EITHER = new Intl.ListFormat("en", { type: "disjunction" });
+
 const quoted = (names: readonly string[]): string[] =>
   names.map((name) => `\`${name}\``);
 
@@ -71,19 +77,24 @@ export const unknownPropDiagnostics = (
 ): Diagnostic[] => {
   const diagnostics: Diagnostic[] = [];
   const seen = new Set<string>();
+
   for (const page of pages) {
     for (const use of page.unknownProps ?? []) {
       const file = use.file ?? page.sourcePath ?? page.id;
       const key = `${file}:${use.line}:${use.column}`;
+
       if (extraTags.has(use.tag) || seen.has(key)) {
         continue;
       }
+
       seen.add(key);
       const accepted = BUILTIN_CHILD_PROPS.get(use.tag) ?? [];
+
       const takes =
         accepted.length > 0
           ? `, and use the props ${use.tag} takes: ${LIST.format(quoted(accepted))}`
           : `; ${use.tag} takes no props`;
+
       diagnostics.push({
         code: "BLUME_UNKNOWN_PROP",
         column: use.column,
@@ -95,6 +106,7 @@ export const unknownPropDiagnostics = (
       });
     }
   }
+
   return diagnostics;
 };
 
@@ -124,14 +136,17 @@ export const missingExampleDiagnostics = (
   if (extraTags.has("Component")) {
     return [];
   }
+
   const known = new Set(discovery.examples.map((example) => example.path));
   const dir = relative(root, discovery.dir) || ".";
   const diagnostics: Diagnostic[] = [];
   const seen = new Set<string>();
+
   for (const page of pages) {
     for (const use of page.examplesUsed ?? []) {
       const file = use.file ?? page.sourcePath ?? page.id;
       const key = `${file}:${use.line}:${use.column}`;
+
       if (!(known.has(use.path) || seen.has(key))) {
         seen.add(key);
         diagnostics.push({
@@ -146,5 +161,6 @@ export const missingExampleDiagnostics = (
       }
     }
   }
+
   return diagnostics;
 };

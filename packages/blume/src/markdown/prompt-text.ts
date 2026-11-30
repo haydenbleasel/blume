@@ -32,7 +32,9 @@ export const restorePunctuation = (value: string, source: string): string => {
   if (!ANY_MARK.test(value) || ENTITY.test(source)) {
     return value;
   }
+
   let restored = value;
+
   for (const { ascii, marks } of MARKS) {
     if (!marks.some((mark) => source.includes(mark))) {
       for (const mark of marks) {
@@ -40,6 +42,7 @@ export const restorePunctuation = (value: string, source: string): string => {
       }
     }
   }
+
   return restored;
 };
 
@@ -62,6 +65,7 @@ const restoreTexts = (node: PromptNode, ctx: PromptContext): void => {
   for (const child of node.children ?? []) {
     const start = child.position?.start.offset;
     const end = child.position?.end.offset;
+
     if (
       child.type === "text" &&
       child.value !== undefined &&
@@ -72,10 +76,12 @@ const restoreTexts = (node: PromptNode, ctx: PromptContext): void => {
         child.value,
         ctx.source.slice(start, end)
       );
+
       if (value !== child.value) {
         ctx.setProperty(child, "value", value);
       }
     }
+
     restoreTexts(child, ctx);
   }
 };

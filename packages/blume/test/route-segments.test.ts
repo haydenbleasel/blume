@@ -18,9 +18,11 @@ const normalize = (ref: string, data: SourceEntry["data"] = {}) =>
 
 const pageOf = (ref: string, data: SourceEntry["data"] = {}): PageRecord => {
   const [page] = normalize(ref, data).pages;
+
   if (!page) {
     throw new Error(`expected a page for ${ref}`);
   }
+
   return page;
 };
 
@@ -54,6 +56,7 @@ describe("dot segments in a frontmatter slug", () => {
 
   it("points at the slug line in the source", () => {
     const raw = "---\ntitle: X\nslug: ../escape\n---\nBody.\n";
+
     const { diagnostics } = normalizeEntry(
       {
         body: { format: "md", text: "Body.\n" },
@@ -63,6 +66,7 @@ describe("dot segments in a frontmatter slug", () => {
       },
       CTX
     );
+
     expect(diagnostics[0]?.line).toBe(3);
   });
 
@@ -89,6 +93,7 @@ describe("ordering prefixes on group folders", () => {
       "02-(gamma)/g.md",
       "(01-zeta)/a.md",
     ].map((ref) => pageOf(ref));
+
     const nav = buildNavigation(pages, { folderMeta: new Map() });
     expect(labels(nav.sidebar)).toStrictEqual([
       "Zeta",
@@ -108,9 +113,11 @@ describe("ordering prefixes on group folders", () => {
     const pages = ["02-(gamma)/g.md", "(01-zeta)/a.md"].map((ref) =>
       pageOf(ref)
     );
+
     const nav = buildNavigation(pages, {
       folderMeta: new Map([["", { pages: ["gamma", "zeta"] }]]),
     });
+
     expect(labels(nav.sidebar)).toStrictEqual(["Gamma", "Zeta"]);
   });
 });

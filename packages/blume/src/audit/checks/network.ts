@@ -14,6 +14,7 @@ import { decodePath, normalizePath, resolveHref, siteOrigin } from "../url.ts";
 
 const CLIENT_ERROR = 400;
 const SERVER_ERROR = 500;
+
 /** Past this, a page is slow enough that it costs you crawl budget and readers. */
 const SLOW_MS = 1500;
 
@@ -53,6 +54,7 @@ export const badResponse = (
   }
 
   const { status } = result;
+
   if (status !== undefined && status >= SERVER_ERROR) {
     return finding(
       "BLUME_AUDIT_HTTP_5XX",
@@ -60,6 +62,7 @@ export const badResponse = (
       `${page.url} returned HTTP ${status}.`
     );
   }
+
   if (status !== undefined && status >= CLIENT_ERROR) {
     return finding(
       "BLUME_AUDIT_HTTP_4XX",
@@ -67,6 +70,7 @@ export const badResponse = (
       `${page.url} is in the build but returned HTTP ${status}.`
     );
   }
+
   if (!result.ok) {
     return finding(
       "BLUME_AUDIT_HTTP_5XX",
@@ -74,6 +78,7 @@ export const badResponse = (
       `${page.url} is unreachable: ${result.error ?? "no response"}.`
     );
   }
+
   return null;
 };
 
@@ -127,6 +132,7 @@ export const servedPageChecks = (
   // Vercel sets one on password-protected and preview deploys — silently
   // deindexes a page whose HTML looks perfectly indexable.
   const tag = result.robotsTag;
+
   if (tag?.includes("noindex") && page.indexable) {
     found.push(
       finding(
@@ -168,10 +174,12 @@ export const liveRedirectCheck = (
   deployBase: string
 ): Diagnostic | null => {
   const from = normalizePath(redirect.from);
+
   const site = {
     file: context.project.context.configFile ?? undefined,
     url: from,
   };
+
   const landed =
     result.redirected && result.finalUrl
       ? normalizePath(
@@ -186,23 +194,28 @@ export const liveRedirectCheck = (
   // redirect to the destination.
   if (landed === from) {
     let answer = `could not be reached (${result.error ?? "no response"})`;
+
     if (result.timedOut) {
       answer = "did not respond in time";
     } else if (result.status !== undefined) {
       answer = `answered it with HTTP ${result.status} instead`;
     }
+
     const found = finding(
       "BLUME_AUDIT_REDIRECT_NOT_SERVED",
       site,
       `${from} should redirect to ${redirect.to}, but the live site ${answer}.`
     );
+
     return result.ok ? { ...found, severity: "warning" } : found;
   }
 
   const destination = redirect.chain.at(-1) ?? from;
+
   if (/^https?:\/\//iu.test(destination) || landed === destination) {
     return null;
   }
+
   return {
     ...finding(
       "BLUME_AUDIT_REDIRECT_NOT_SERVED",
@@ -225,23 +238,28 @@ export const networkChecks: CheckModule = {
   category: "network",
   async run(context) {
     const { origin } = context;
+
     if (!origin) {
       return [];
     }
 
     const found: Diagnostic[] = [];
+
     const deployBase = normalizeBasePath(
       context.project.config.deployment.options.base
     );
+
     const targets = context.pages.map((page) =>
       liveUrl(origin, page, deployBase)
     );
+
     // robots.txt and sitemap.xml are fetched alongside the pages: they're the
     // two files a crawler asks for first, and a deploy that hides them silently
     // undoes everything else the audit checks. They sit at the root of the
     // build output, which the host serves under the deployment base.
     const robotsUrl = new URL(`${deployBase}/robots.txt`, origin).toString();
     const sitemapUrl = new URL(`${deployBase}/sitemap.xml`, origin).toString();
+
     // Each configured redirect is requested at its old URL, the way a reader
     // following an old link arrives. Its `from` carries `basePath`; the host
     // serves it under the deployment base too.
@@ -266,11 +284,14 @@ export const networkChecks: CheckModule = {
       const result = results.get(
         liveUrl(origin, page, deployBase)
       ) as ProbeResult;
+
       const failure = badResponse(context, page, result);
+
       if (failure) {
         found.push(failure);
         continue;
       }
+
       found.push(...servedPageChecks(context, page, result, origin));
     }
 
@@ -279,6 +300,7 @@ export const networkChecks: CheckModule = {
       // returns a result for each URL it was given.
       const result = results.get(url) as ProbeResult;
       const wrong = liveRedirectCheck(context, redirect, result, deployBase);
+
       if (wrong) {
         found.push(wrong);
       }
@@ -287,6 +309,7 @@ export const networkChecks: CheckModule = {
     // With `seo.robots: false` Blume writes no robots.txt, so its absence on
     // the live site is the configured outcome, not a defect.
     const robots = results.get(robotsUrl);
+
     if (context.project.config.seo.robots && robots && !robots.ok) {
       found.push(
         finding(
@@ -298,6 +321,7 @@ export const networkChecks: CheckModule = {
     }
 
     const sitemap = results.get(sitemapUrl);
+
     if (context.sitemap && sitemap && !sitemap.ok) {
       found.push(
         finding(
@@ -325,19 +349,24 @@ export const externalChecks: CheckModule = {
   category: "network",
   async run(context) {
     const origin = siteOrigin(context.project.config.deployment.options.site);
+
     const deployBase = normalizeBasePath(
       context.project.config.deployment.options.base
     );
 
     /** Every outbound URL, and the pages that link to it. */
     const linkers = new Map<string, PageSnapshot[]>();
+
     for (const page of context.pages) {
       for (const link of page.links) {
         const resolved = resolveHref(page.url, link.href, origin, deployBase);
+
         if (resolved.kind !== "external" || context.ignore(resolved.url)) {
           continue;
         }
+
         const pages = linkers.get(resolved.url);
+
         if (pages) {
           if (!pages.includes(page)) {
             pages.push(page);
@@ -351,9 +380,11 @@ export const externalChecks: CheckModule = {
     if (linkers.size === 0) {
       return [];
     }
+
     const results = await probeAll([...linkers.keys()]);
 
     const found: Diagnostic[] = [];
+
     for (const [url, pages] of linkers) {
       // SAFETY: every `linkers` key was in the probed list, and `probeAll`
       // returns a result for each URL it was given.
@@ -363,6 +394,7 @@ export const externalChecks: CheckModule = {
       const site = pageSite(context, pages[0] as PageSnapshot);
 
       const grade = gradeExternal(result);
+
       if (grade) {
         // Severity is graded, not flat. A 404 is a bug the author can fix; a 403
         // or 5xx is usually rate limiting or someone else's outage, and failing
@@ -388,6 +420,7 @@ export const externalChecks: CheckModule = {
         );
       }
     }
+
     return found;
   },
   tier: "external",

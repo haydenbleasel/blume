@@ -38,6 +38,7 @@ const transcriptOf = (context: SupportContext): string => {
         `${message.role === "user" ? context.you : context.ai}: ${message.content}`
     )
     .join("\n\n");
+
   return full.length > MAX_TRANSCRIPT_CHARS
     ? `…${full.slice(-MAX_TRANSCRIPT_CHARS)}`
     : full;
@@ -52,10 +53,13 @@ export const supportHref = (
     // `mailto:` wants %20, not the `+` URLSearchParams writes for a space.
     const body = `${transcriptOf(context)}\n\n(${context.thread})`;
     const separator = support.includes("?") ? "&" : "?";
+
     return `${support}${separator}subject=${encodeURIComponent(context.subject)}&body=${encodeURIComponent(body)}`;
   }
+
   const url = new URL(support, "https://blume.invalid");
   url.searchParams.set("thread", context.thread);
+
   return url.origin === "https://blume.invalid"
     ? `${url.pathname}${url.search}${url.hash}`
     : url.href;

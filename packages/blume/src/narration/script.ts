@@ -233,13 +233,17 @@ const isSkipped = <N>(
   if (SKIPPED_TAGS.has(tag)) {
     return true;
   }
+
   if (tree.attr(node, NARRATION_SKIP_ATTRIBUTE) === "skip") {
     return true;
   }
+
   if (tree.attr(node, "aria-hidden") === "true") {
     return true;
   }
+
   const classes = tree.attr(node, "class");
+
   return SKIPPED_CLASSES.some((name) => hasClass(classes, name));
 };
 
@@ -252,16 +256,21 @@ const cueFor = <N>(
   stepNumber: number
 ): string | null => {
   const callout = tree.attr(node, "data-blume-callout");
+
   if (callout !== null) {
     return isCalloutKind(callout) ? cues[callout] : cues.note;
   }
+
   if (tree.attr(node, "data-blume-step") !== null) {
     return cues.step.replaceAll("{n}", String(stepNumber));
   }
+
   if (tree.attr(node, "data-blume-tab-panel") !== null) {
     const title = tree.attr(node, "data-title");
+
     return title ? cues.tab.replaceAll("{title}", title) : null;
   }
+
   return tag === "details" ? cues.section : null;
 };
 
@@ -292,10 +301,12 @@ export const extractNarration = <N>(
       for (const cue of pendingCues) {
         items.push({ kind: "cue", text: cue });
       }
+
       pendingCues = [];
       items.push({ block: blocks.length, kind: "block" });
       blocks.push({ nodeOf, nodes, offsetOf, text });
     }
+
     text = "";
     nodes = [];
     nodeOf = [];
@@ -305,16 +316,20 @@ export const extractNarration = <N>(
 
   const append = (node: N, value: string): void => {
     let index = -1;
+
     for (let offset = 0; offset < value.length; offset += 1) {
       const char = value.charAt(offset);
+
       if (WHITESPACE.test(char)) {
         pendingSpace = text.length > 0;
         continue;
       }
+
       if (index === -1) {
         index = nodes.length;
         nodes.push(node);
       }
+
       // A collapsed run of whitespace maps to the character after it, so a
       // range that starts on the space starts on the word instead.
       if (pendingSpace) {
@@ -323,6 +338,7 @@ export const extractNarration = <N>(
         offsetOf.push(offset);
         pendingSpace = false;
       }
+
       text += char;
       nodeOf.push(index);
       offsetOf.push(offset);
@@ -331,49 +347,66 @@ export const extractNarration = <N>(
 
   const visit = (node: N, stepNumber: number): void => {
     const value = tree.text(node);
+
     if (value !== null) {
       append(node, value);
+
       return;
     }
+
     const tag = tree.tag(node);
+
     if (tag === "br") {
       pendingSpace = text.length > 0;
+
       return;
     }
+
     // A node with no tag (a parsed document's root) is transparent.
     const inline = tag === null || INLINE_TAGS.has(tag);
+
     if (tag !== null && isSkipped(tree, node, tag)) {
       if (!inline) {
         flush();
       }
+
       return;
     }
+
     if (!inline) {
       flush();
     }
+
     const cue = tag === null ? null : cueFor(tree, node, tag, cues, stepNumber);
     const cueSlot = pendingCues.length;
+
     if (cue) {
       pendingCues.push(cue);
     }
+
     // Steps are numbered among their siblings, the way the CSS counter that
     // draws their markers counts them.
     let steps = 0;
+
     for (const child of tree.children(node)) {
       if (tree.attr(child, "data-blume-step") !== null) {
         steps += 1;
       }
+
       visit(child, steps);
     }
+
     if (!inline) {
       flush();
     }
+
     // Still pending: nothing inside was read, so drop the cue.
     pendingCues = pendingCues.slice(0, cueSlot);
   };
 
   visit(root, 0);
   flush();
+
   return { blocks, items };
 };
 
@@ -392,26 +425,33 @@ const splitLong = (
 ): [number, number][] => {
   const pieces: [number, number][] = [];
   let from = start;
+
   while (end - from > max) {
     const window = text.slice(from, from + max);
     const floor = Math.floor(max * 0.4);
     let cut = -1;
+
     for (const match of window.matchAll(CLAUSE_BREAK)) {
       if (match.index >= floor) {
         cut = match.index + 1;
       }
     }
+
     if (cut === -1) {
       const space = window.lastIndexOf(" ");
       cut = space >= floor ? space : max;
     }
+
     pieces.push([from, from + cut]);
     from += cut;
+
     while (from < end && text.charAt(from) === " ") {
       from += 1;
     }
   }
+
   pieces.push([from, end]);
+
   return pieces;
 };
 
@@ -429,16 +469,20 @@ const sentenceSpans = (
 ): [number, number][] => {
   const spans: [number, number][] = [];
   let merge = false;
+
   for (const { index, segment } of segmenter.segment(text)) {
     const end = index + segment.length;
     const last = spans.at(-1);
+
     if (merge && last) {
       last[1] = end;
     } else {
       spans.push([index, end]);
     }
+
     merge = end < text.length && /[.?!]$/u.test(segment);
   }
+
   return spans;
 };
 
@@ -454,20 +498,25 @@ export const segmentNarration = <N>(
 ): NarrationSegment[] => {
   const segmenter = new Intl.Segmenter(lang, { granularity: "sentence" });
   const segments: NarrationSegment[] = [];
+
   for (const item of extract.items) {
     if (item.kind === "cue") {
       segments.push({ block: null, end: 0, start: 0, text: item.text });
       continue;
     }
+
     const text = extract.blocks[item.block]?.text ?? "";
+
     // A sentence span carries its trailing space (ICU attaches whitespace to
     // the sentence it follows, and a block never starts with one), so only
     // the end needs trimming.
     for (const [start, spanEnd] of sentenceSpans(segmenter, text)) {
       let end = spanEnd;
+
       while (end > start && text.charAt(end - 1) === " ") {
         end -= 1;
       }
+
       for (const [from, to] of splitLong(text, start, end, max)) {
         segments.push({
           block: item.block,
@@ -478,6 +527,7 @@ export const segmentNarration = <N>(
       }
     }
   }
+
   return segments;
 };
 
@@ -498,6 +548,7 @@ const DENSE_SCRIPT_LANGS = new Set(["ja", "ko", "zh"]);
  */
 export const narrationCharsPerSecond = (lang: string): number => {
   const [primary = ""] = lang.toLowerCase().replaceAll("_", "-").split("-");
+
   return DENSE_SCRIPT_LANGS.has(primary) ? 7 : 15;
 };
 
@@ -517,13 +568,16 @@ export const alignBlocks = (
 ): number[] => {
   const aligned: number[] = [];
   let next = 0;
+
   for (const text of manifestBlocks) {
     const found = pageBlocks.indexOf(text, next);
     aligned.push(found);
+
     if (found !== -1) {
       next = found + 1;
     }
   }
+
   return aligned;
 };
 
@@ -535,12 +589,15 @@ const isManifestSegment = (
   if (typeof value !== "object" || value === null) {
     return false;
   }
+
   if (!("audio" in value) || typeof value.audio !== "string") {
     return false;
   }
+
   if ("text" in value && typeof value.text === "string") {
     return true;
   }
+
   return (
     "block" in value &&
     "start" in value &&
@@ -568,7 +625,9 @@ export const isNarrationCues = (value: unknown): value is NarrationCues => {
   if (typeof value !== "object" || value === null) {
     return false;
   }
+
   const fields = new Map<string, unknown>(Object.entries(value));
+
   return CUE_KEYS.every((key) => isString(fields.get(key)));
 };
 
@@ -579,6 +638,7 @@ export const isNarrationManifest = (
   if (typeof value !== "object" || value === null) {
     return false;
   }
+
   return (
     "version" in value &&
     value.version === 1 &&

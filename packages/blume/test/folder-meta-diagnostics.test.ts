@@ -28,6 +28,7 @@ const makeTree = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -44,6 +45,7 @@ describe("folderChildKeys", () => {
       "guides/(basics)/02-setup.md",
       "guides/index.mdx",
     ]);
+
     expect(Object.fromEntries(keys)).toStrictEqual({
       "": new Set(["intro", "guides"]),
       guides: new Set(["basics", "index"]),
@@ -72,7 +74,9 @@ describe("BLUME_META_UNKNOWN_PAGE", () => {
         "",
       ].join("\n"),
     });
+
     const discovered = await discoverFolderMeta(root);
+
     const diagnostics = await folderMetaDiagnostics(discovered, [
       page("guides/setup.md"),
       page("guides/01-advanced/index.md"),
@@ -80,6 +84,7 @@ describe("BLUME_META_UNKNOWN_PAGE", () => {
       // A draft or hidden page is still a page the list can name.
       page("guides/draft.md"),
     ]);
+
     expect(diagnostics).toStrictEqual([
       expect.objectContaining({
         file: join(root, "guides/meta.ts"),
@@ -107,15 +112,18 @@ describe("BLUME_META_UNKNOWN_PAGE", () => {
       "meta.$.ts": 'export default { pages: ["intro"] };\n',
       "v1.0/fr/guides/meta.ts": 'export default { pages: ["setup"] };\n',
     });
+
     const discovered = await discoverFolderMeta(root, {
       localeDirs: ["fr"],
       versionDirs: ["v1.0"],
     });
+
     const diagnostics = await folderMetaDiagnostics(
       discovered,
       [page("intro.md"), page("guides/setup.md")],
       { localeDirs: ["fr"], versionDirs: ["v1.0"] }
     );
+
     expect(diagnostics.map((diagnostic) => diagnostic.message)).toStrictEqual([
       'pages lists "accueil", but no page or folder in the content root has that slug, so the entry orders nothing.',
     ]);
@@ -127,6 +135,7 @@ describe("BLUME_META_UNKNOWN_PAGE", () => {
       "docs/guides/setup.md": "# Setup\n",
       "docs/index.md": "# Home\n",
     });
+
     const project = await scanProject(root);
     expect(
       byCode(project.diagnostics, "BLUME_META_UNKNOWN_PAGE").map(
@@ -145,10 +154,12 @@ describe("BLUME_META_OUTSIDE_INCLUDE", () => {
       "guides/meta.ts": 'export default { title: "Guides" };\n',
       "scripts/meta.ts": "export default { runtime: 'edge' };\n",
     });
+
     const discovered = await discoverFolderMeta([
       { include: ["docs/**/*.md"], root },
       { include: ["guides/**/*.md"], prefix: "guides", root },
     ]);
+
     expect(discovered.unread.map((entry) => entry.dir)).toStrictEqual([
       "scripts",
       "scripts",
@@ -174,6 +185,7 @@ describe("BLUME_META_OUTSIDE_INCLUDE", () => {
         },
       }),
     });
+
     const project = await scanProject(root);
     expect(
       byCode(project.diagnostics, "BLUME_META_OUTSIDE_INCLUDE")

@@ -29,15 +29,18 @@ const run = async (body: string) => {
     `import { installFatalErrorHandlers, leaveUnhandledRejectionsToAstro } from ${JSON.stringify(MODULE)};\ninstallFatalErrorHandlers();\n${body}\n`,
     "utf-8"
   );
+
   const proc = Bun.spawn([process.execPath, script], {
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [code, stdout, stderr] = await Promise.all([
     proc.exited,
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
   ]);
+
   return {
     code,
     stderr: stripVTControlCharacters(stderr),
@@ -51,6 +54,7 @@ describe("fatal error handlers", () => {
       Promise.reject(new Error("stranded request"));
       setTimeout(() => console.log("still serving"), 200);
     `);
+
     expect(code).toBe(1);
     expect(stderr).toContain("BLUME_INTERNAL");
     expect(stderr).toContain("stranded request");
@@ -65,6 +69,7 @@ describe("fatal error handlers", () => {
       Promise.reject(new Error("stranded request"));
       setTimeout(() => console.log("still serving"), 200);
     `);
+
     expect(code).toBe(0);
     expect(stdout).toContain("astro saw: stranded request");
     expect(stdout).toContain("still serving");
@@ -77,6 +82,7 @@ describe("fatal error handlers", () => {
       leaveUnhandledRejectionsToAstro();
       setTimeout(() => { throw new Error("broken watcher"); }, 0);
     `);
+
     expect(code).toBe(1);
     expect(stderr).toContain("BLUME_INTERNAL");
     expect(stderr).toContain("broken watcher");

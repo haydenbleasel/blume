@@ -41,34 +41,41 @@ export const createSearch = (
   opts: { api: string } & SearchClientOptions
 ): SearchFn => {
   let pending: AbortController | undefined;
+
   return async (query) => {
     let signal: AbortSignal | undefined;
+
     if (opts.typing) {
       pending?.abort();
       pending = new AbortController();
       ({ signal } = pending);
       await pause(SEARCH_DEBOUNCE_MS, signal);
     }
+
     const response = await fetch(opts.api, {
       body: JSON.stringify({ query }),
       headers: { "Content-Type": "application/json" },
       method: "POST",
       signal,
     });
+
     if (!response.ok) {
       throw new Error(
         `Search failed: ${opts.api} answered ${response.status}.`
       );
     }
+
     // SAFETY: the endpoint is Blume-generated (`search-endpoint` template) and
     // responds with the SearchHit list it built; title/excerpt are still
     // escaped below before the dialog injects them as HTML.
     const records = (await response.json()) as SearchHit[];
+
     const hits = records.slice(0, SEARCH_LIMIT).map((hit) => ({
       ...hit,
       excerpt: highlight(hit.excerpt, query),
       title: highlight(hit.title, query),
     }));
+
     return { hits, sections: [] };
   };
 };

@@ -56,6 +56,7 @@ const overlay = (actions: JsonValue[], version = "1.1.0"): JsonValue => ({
 /** `document` after `actions`, or the error they raise. */
 const applied = (actions: JsonValue[], document = spec()): JsonValue => {
   applyOverlay(document, overlayDocument(overlay(actions), "o.yaml"), "o.yaml");
+
   return document;
 };
 
@@ -67,6 +68,7 @@ const failure = (actions: JsonValue[]): string => {
     // SAFETY: the overlay throws OverlayError instances.
     return (error as Error).message;
   }
+
   return "";
 };
 
@@ -108,6 +110,7 @@ describe(applyOverlay, () => {
       { target: "$.info.version", update: "2.0.0" },
       { target: "$.paths['/pets'].get", update: { tags: ["animals"] } },
     ]);
+
     expect(result).toMatchObject({
       info: {
         description: "All the pets.",
@@ -132,6 +135,7 @@ describe(applyOverlay, () => {
       // A parsed overlay can hold a literal `__proto__` key.
       { target: "$.info", update: JSON.parse('{"__proto__":{"x":true}}') },
     ]);
+
     expect(result).toMatchObject({
       components: { schemas: { Foo: { constructor: { type: "string" } } } },
     });
@@ -144,6 +148,7 @@ describe(applyOverlay, () => {
       { remove: true, target: "$.servers[*]" },
       { target: "$.paths['/admin']", update: {} },
     ]);
+
     expect(result).toMatchObject({
       paths: { "/admin": {}, "/pets": { get: { operationId: "list" } } },
       servers: [],
@@ -156,6 +161,7 @@ describe(applyOverlay, () => {
       { target: "$.components.schemas", update: { Bar: {} } },
       { copy: "$.components.schemas.Foo", target: "$.components.schemas.Bar" },
     ]);
+
     expect(result).toMatchObject({
       components: { schemas: { Bar: { type: "object" } } },
     });
@@ -176,6 +182,7 @@ describe(applyOverlay, () => {
         update: "3.0.0",
       },
     ]);
+
     expect(result).toMatchObject({ info: { version: "3.0.0" } });
     expect(JSON.stringify(result)).not.toContain('"title"');
   });
@@ -219,6 +226,7 @@ const project = async (files: Record<string, string>): Promise<string> => {
       writeFile(join(root, path), content, "utf-8")
     )
   );
+
   return root;
 };
 
@@ -259,9 +267,11 @@ describe("specs with overlays", () => {
       "overlay.yaml": OVERLAY,
       "spec.yaml": SWAGGER,
     });
+
     const { document } = await parseSpec("spec.yaml", root, {
       overlays: ["overlay.yaml"],
     });
+
     expect(document.openapi).toStartWith("3.1");
     expect(document.info?.description).toBe("The public Pets API.");
     expect(Object.keys(document.paths ?? {})).toStrictEqual(["/pets"]);
@@ -269,6 +279,7 @@ describe("specs with overlays", () => {
     const { text } = await readOverlaidSpec("spec.yaml", root, {
       overlays: ["overlay.yaml"],
     });
+
     expect(JSON.parse(text)).toMatchObject({
       info: { description: "The public Pets API." },
       swagger: "2.0",
@@ -281,6 +292,7 @@ describe("specs with overlays", () => {
         "overlay: 1.1.0\ninfo:\n  title: x\n  version: '1'\nactions: []\n",
       "spec.yaml": SWAGGER,
     });
+
     await expect(
       parseSpec("spec.yaml", root, { overlays: ["bad.yaml"] })
     ).rejects.toThrow("bad.yaml is not an overlay document");
@@ -291,6 +303,7 @@ describe("specs with overlays", () => {
       "list.yaml": "- 1\n- 2\n",
       "overlay.yaml": OVERLAY,
     });
+
     await expect(
       parseSpec("list.yaml", root, { overlays: ["overlay.yaml"] })
     ).rejects.toThrow("is not a valid OpenAPI document");
@@ -302,6 +315,7 @@ describe("specs with overlays", () => {
       "overlay.yaml": OVERLAY,
       "spec.yaml": SWAGGER,
     });
+
     const config = blumeConfigSchema.parse({
       reference: [
         scalar({
@@ -312,11 +326,13 @@ describe("specs with overlays", () => {
         }),
       ],
     });
+
     const { files, warnings } = await buildReferenceFiles({
       config,
       contentRoutes: new Set(),
       root,
     });
+
     expect(files.map((file) => file.pagePath)).toStrictEqual(["public.astro"]);
     expect(files[0]?.content).toContain("The public Pets API.");
     expect(files[0]?.content).not.toContain("secret");
@@ -335,6 +351,7 @@ describe("overlays in the reference config", () => {
         openapi({ route: "/plain", spec: "spec.yaml" }),
       ],
     });
+
     expect(
       resolveReferences(config).map((reference) => reference.overlays)
     ).toStrictEqual([["a.yaml"], ["b.yaml"], []]);

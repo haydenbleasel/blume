@@ -24,7 +24,9 @@ export const parseChangelogDate = (
   if (value === null || value === undefined) {
     return null;
   }
+
   const date = value instanceof Date ? value : new Date(value);
+
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
@@ -56,15 +58,18 @@ export const groupChangelogYears = <T>(
   yearOf: (item: T) => string | null
 ): ChangelogYearGroup<T>[] => {
   const groups: ChangelogYearGroup<T>[] = [];
+
   for (const item of items) {
     const year = yearOf(item);
     const last = groups.at(-1);
+
     if (last && last.year === year) {
       last.items.push(item);
     } else {
       groups.push({ items: [item], year });
     }
   }
+
   return groups;
 };
 
@@ -76,12 +81,16 @@ export const groupChangelogYears = <T>(
  */
 export const uniqueAnchorIds = (ids: string[]): string[] => {
   const seen = new Set<string>();
+
   return ids.map((id) => {
     let unique = id;
+
     for (let n = 2; seen.has(unique); n += 1) {
       unique = `${id}-${n}`;
     }
+
     seen.add(unique);
+
     return unique;
   });
 };

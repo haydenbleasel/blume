@@ -49,16 +49,19 @@ const componentsDiagnostics = async (
   if (!componentsFile) {
     return { issues: [], mdx: [] };
   }
+
   try {
     const { mdx } = analyzeComponentOverrides(
       await readFile(componentsFile, "utf-8"),
       componentsFile
     );
+
     return { issues: [], mdx: mdx.map((entry) => entry.key) };
   } catch (error) {
     if (error instanceof ComponentOverridesError) {
       return { issues: error.issues, mdx: [] };
     }
+
     throw error;
   }
 };
@@ -72,6 +75,7 @@ const supportedNodeRange = (): string => {
     const pkg = JSON.parse(
       readFileSync(join(packageRoot(), "package.json"), "utf-8")
     ) as { engines?: { node?: string } };
+
     return pkg.engines?.node || FALLBACK_NODE_RANGE;
   } catch {
     return FALLBACK_NODE_RANGE;
@@ -82,11 +86,13 @@ const supportedNodeRange = (): string => {
 const integrationSummary = (config: ResolvedConfig): string[] => {
   const { assistant } = config.ai;
   let assistantSummary = "off";
+
   if (assistant?.enabled) {
     assistantSummary = assistant.endpoint
       ? "external endpoint"
       : assistant.provider.kind;
   }
+
   return [
     `References: ${config.reference.map((adapter) => adapter.kind).join(", ") || "none"}`,
     `Analytics: ${config.analytics.map((adapter) => adapter.kind).join(", ") || "none"}`,
@@ -110,6 +116,7 @@ export const doctorCommand = defineCommand({
     const diagnostics: Diagnostic[] = [];
 
     const nodeRange = supportedNodeRange();
+
     if (!satisfies(process.versions.node, nodeRange)) {
       diagnostics.push({
         code: "BLUME_NODE_VERSION",
@@ -132,12 +139,14 @@ export const doctorCommand = defineCommand({
         },
         mode: "build",
       });
+
       // Tabs, selector items, and featured links can point at custom pages
       // and generated routes too, so they're checked against every route
       // the site serves, as `blume dev`/`build` check them.
       const userPages = project.context.pagesRoot
         ? await discoverPages(project.context.pagesRoot)
         : [];
+
       diagnostics.push(
         ...project.diagnostics,
         ...unregisteredSnapshotDiagnostics(project),
@@ -152,18 +161,22 @@ export const doctorCommand = defineCommand({
       // The packages a build would need: an adapter's missing SDK fails the
       // build.
       const { islands } = await discoverIslands(root);
+
       const dependencies = await missingDependencyDiagnostic(
         config,
         root,
         "error",
         islands.map((island) => island.framework)
       );
+
       if (dependencies) {
         diagnostics.push(dependencies);
       }
+
       const overrides = await componentsDiagnostics(
         project.context.componentsFile
       );
+
       diagnostics.push(
         ...overrides.issues,
         // A `<Component path>` naming no example renders a "No example
@@ -176,6 +189,7 @@ export const doctorCommand = defineCommand({
         )
       );
       const features = serverFeatures(config);
+
       if (
         features.length > 0 &&
         config.deployment.options.output === "static"
@@ -199,6 +213,7 @@ export const doctorCommand = defineCommand({
         logger.info(`Output: ${config.deployment.options.output}`);
         logger.info(`Adapter: ${config.deployment.kind}`);
         logger.info(`Search: ${config.search.provider.kind}`);
+
         for (const line of integrationSummary(config)) {
           logger.info(line);
         }
@@ -220,13 +235,16 @@ export const doctorCommand = defineCommand({
         await flushStdout();
         process.exit(1);
       }
+
       return;
     }
 
     const hadErrors = reportDiagnostics(diagnostics, root);
+
     if (diagnostics.length === 0) {
       logger.success("No problems found.");
     }
+
     if (hadErrors) {
       // Set the code and return rather than `process.exit`, which doesn't wait
       // for a piped stderr: a long diagnostic list would be cut off.

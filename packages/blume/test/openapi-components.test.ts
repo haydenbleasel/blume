@@ -48,8 +48,10 @@ describe("openapi component serializers", () => {
     const data = {
       reference: spec([operation({ key: "list-pets", summary: "List pets" })]),
     };
+
     const source =
       'Lists every pet.\n\n<Operation source="reference" id="list-pets" />\n';
+
     expect(downlevelComponents(source, serializers(data))).toBe(
       "Lists every pet.\n\n`GET /pets`\n"
     );
@@ -66,6 +68,7 @@ describe("openapi component serializers", () => {
         }),
       ]),
     };
+
     expect(
       downlevelComponents(
         '<Operation source="reference" id="old" />\n',
@@ -86,6 +89,7 @@ describe("openapi component serializers", () => {
         }),
       ]),
     };
+
     expect(
       downlevelComponents(
         '<Operation source="reference" id="new-pet" />\n',
@@ -120,6 +124,7 @@ describe("openapi component serializers", () => {
         },
       }),
     };
+
     expect(
       downlevelComponents(
         '<Operation source="reference" id="list-pets" />\n',
@@ -153,6 +158,7 @@ describe("openapi component serializers", () => {
         { kind: "asyncapi", slug: "events" }
       ),
     };
+
     expect(
       downlevelComponents(
         '<Operation source="events" id="on-signup" />\n',
@@ -175,6 +181,7 @@ describe("openapi component serializers", () => {
       ["union", "union", "union SearchResult"],
       ["scalar", "scalar", "scalar DateTime"],
     ];
+
     const data = {
       graph: spec(
         members.map(([key, method, signature]) =>
@@ -190,6 +197,7 @@ describe("openapi component serializers", () => {
         { kind: "graphql", slug: "graph" }
       ),
     };
+
     for (const [key, , signature] of members) {
       expect(
         downlevelComponents(
@@ -227,6 +235,7 @@ describe("openapi component serializers", () => {
         }
       ),
     };
+
     expect(
       downlevelComponents(
         '<Operation source="reference" id="odd" />\n',
@@ -268,6 +277,7 @@ describe("openapi component serializers", () => {
         operation({ key: "elsewhere", tag: "Owners", tagSlug: "owners" }),
       ]),
     };
+
     expect(
       downlevelComponents(
         '<ApiTagOperations source="reference" tag="pets" />\n',
@@ -292,6 +302,7 @@ describe("openapi component serializers", () => {
         }),
       ]),
     };
+
     expect(
       downlevelComponents(
         '<ApiTagOperations source="reference" tag="pets" />\n',
@@ -318,6 +329,7 @@ describe("openapi component serializers", () => {
         } as ApiSpecData["document"],
       }),
     };
+
     expect(
       downlevelComponents(
         'Intro.\n\n<ApiOverview source="reference" />\n\n## Pets\n',
@@ -338,6 +350,7 @@ describe("openapi component serializers", () => {
         version: "",
       }),
     };
+
     const source = '<ApiOverview source="reference" />\n';
     // Nothing to show: no version and no address, so the component renders
     // nothing and the serializer declines.
@@ -366,6 +379,7 @@ describe("openapi component serializers", () => {
         version: "2.0.0",
       }),
     };
+
     expect(
       downlevelComponents(
         '<ApiOverview source="events" />\n',
@@ -384,6 +398,7 @@ describe("openapi component serializers", () => {
         slug: "graph",
       }),
     };
+
     expect(
       downlevelComponents(
         '<ApiOverview source="graph" />\n',
@@ -404,6 +419,7 @@ describe("openapi component serializers", () => {
     // disagree. Leaving the JSX visible is Blume's own fallback and the honest
     // outcome; the alternative is a page silently missing its endpoint.
     const data = { reference: spec([operation({ key: "list-pets" })]) };
+
     for (const source of [
       '<Operation source="reference" id="gone" />\n',
       '<Operation source="reference" />\n',
@@ -421,6 +437,7 @@ describe("openapi component serializers", () => {
     // `specs["toString"]` and `operations["toString"]` find the inherited
     // function, which is truthy and carries none of the fields read next.
     const data = { reference: spec([operation({ key: "list-pets" })]) };
+
     for (const source of [
       '<Operation source="toString" id="list-pets" />\n',
       '<Operation source="reference" id="toString" />\n',

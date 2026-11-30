@@ -25,6 +25,7 @@ const makeTree = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -40,9 +41,11 @@ describe("folder meta discovery scope", () => {
       "guides/meta.ts": meta("Guides"),
       "src/lib/meta.ts": APP_META,
     });
+
     const { diagnostics, meta: found } = await discoverFolderMeta([
       { exclude: ["src/**"], include: ["**/*.{md,mdx}"], root },
     ]);
+
     expect(diagnostics).toStrictEqual([]);
     expect([...found.keys()]).toStrictEqual(["guides"]);
   });
@@ -54,10 +57,12 @@ describe("folder meta discovery scope", () => {
       "meta.ts": meta("Root"),
       "src/lib/meta.ts": APP_META,
     });
+
     const { diagnostics, meta: found } = await discoverFolderMeta([
       // A negated glob narrows what the source reads; it reaches nothing.
       { exclude: [], include: ["./docs/guides/**/*.md", "!src/**"], root },
     ]);
+
     expect(diagnostics).toStrictEqual([]);
     expect([...found.keys()].toSorted()).toStrictEqual([
       "",
@@ -71,9 +76,11 @@ describe("folder meta discovery scope", () => {
       "notes/meta.ts": meta("Notes"),
       "src/lib/meta.ts": meta("Lib"),
     });
+
     const { meta: found } = await discoverFolderMeta([
       { include: ["{docs,notes}/*.mdx"], root },
     ]);
+
     expect([...found.keys()].toSorted()).toStrictEqual(["notes", "src/lib"]);
   });
 
@@ -85,6 +92,7 @@ describe("folder meta discovery scope", () => {
       "guides/meta.ts": meta("Handbook"),
       "src/lib/meta.ts": APP_META,
     });
+
     const project = await scanProject(root);
     expect(
       project.diagnostics.filter((d) => d.code.startsWith("BLUME_META"))
@@ -99,9 +107,11 @@ describe("folder meta under a lowercase locale folder", () => {
       "guides/meta.ts": meta("Guides"),
       "pt-br/guides/meta.ts": meta("Guias"),
     });
+
     const { meta: found } = await discoverFolderMeta(root, {
       localeDirs: ["pt-BR"],
     });
+
     expect(found.get("pt-BR/guides")?.title).toBe("Guias");
     expect(found.get("guides")?.title).toBe("Guides");
   });
@@ -123,6 +133,7 @@ describe("folder meta under a lowercase locale folder", () => {
       "docs/pt-br/guides/intro.md": "# Introdução\n",
       "docs/pt-br/guides/meta.ts": meta("Guias"),
     });
+
     const project = await scanProject(root);
     expect(project.graph.navigationByLocale["pt-BR"]?.sidebar[0]?.label).toBe(
       "Guias"

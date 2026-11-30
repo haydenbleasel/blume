@@ -40,6 +40,7 @@ const fullSchema = z.strictObject({
  */
 export const evalsFileSchema = fullSchema.superRefine((value, context) => {
   const seen = new Set<string>();
+
   for (const question of value.questions) {
     if (seen.has(question.id)) {
       context.addIssue({
@@ -48,6 +49,7 @@ export const evalsFileSchema = fullSchema.superRefine((value, context) => {
         path: ["questions"],
       });
     }
+
     seen.add(question.id);
   }
 });
@@ -69,6 +71,7 @@ const describeIssues = (error: z.ZodError): string =>
   error.issues
     .map((issue) => {
       const at = issue.path.length > 0 ? ` at ${issue.path.join(".")}` : "";
+
       return `${issue.message}${at}`;
     })
     .join("; ");
@@ -81,6 +84,7 @@ export const loadEvalsFile = async (
   path: string
 ): Promise<{ evals: EvalsFile; raw: string }> => {
   let raw: string;
+
   try {
     raw = await readFile(path, "utf-8");
   } catch {
@@ -91,6 +95,7 @@ export const loadEvalsFile = async (
   }
 
   let parsed: unknown;
+
   try {
     parsed = load(raw, { schema: YAML_SCHEMA });
   } catch (error) {
@@ -101,12 +106,14 @@ export const loadEvalsFile = async (
   // The bare-list shorthand: a top-level sequence of questions.
   const candidate = Array.isArray(parsed) ? { questions: parsed } : parsed;
   const result = evalsFileSchema.safeParse(candidate);
+
   if (!result.success) {
     throw new EvalsFileError(
       path,
       `Invalid evals file at ${path}: ${describeIssues(result.error)}`
     );
   }
+
   return { evals: result.data, raw };
 };
 
@@ -117,10 +124,12 @@ export const loadEvalsFile = async (
 export const locateQuestion = (raw: string, id: string): number | undefined => {
   const pattern = new RegExp(`^\\s*-?\\s*id:\\s*["']?${id}["']?\\s*$`, "u");
   const lines = raw.split("\n");
+
   for (const [index, line] of lines.entries()) {
     if (pattern.test(line)) {
       return index + 1;
     }
   }
+
   return undefined;
 };

@@ -103,6 +103,7 @@ const isSchema = (
  */
 const refOf = (schema: SchemaLike): string | undefined => {
   const ref = schema.$ref ?? soleAllOfMember(schema)?.$ref;
+
   return isString(ref) ? ref : undefined;
 };
 
@@ -115,6 +116,7 @@ const typesOf = (schema: SchemaLike): (string | undefined)[] =>
  */
 const hasNestedFields = (candidate: SchemaLike): boolean => {
   const values = candidate.additionalProperties;
+
   return Boolean(
     candidate.properties ||
     candidate.allOf ||
@@ -172,19 +174,25 @@ export const schemaTree = (
     resolved = false
   ): SchemaSlot => {
     const ref = resolved ? undefined : refOf(schema);
+
     if (ref) {
       const name = refName(ref);
+
       if (ancestors.includes(name)) {
         return { node: { kind: "circular", name } };
       }
+
       const slot: SchemaSlot = { node: { kind: "named", name } };
       queue.push({ ancestors, name, schema, slot });
+
       return slot;
     }
+
     if (typesOf(schema).includes("array")) {
       // Items stay unresolved, so a self-referential item `$ref` is still
       // recognized as the circle it is.
       const { items } = schema;
+
       return {
         node: items
           ? {
@@ -196,34 +204,45 @@ export const schemaTree = (
           : { itemsLabel: typeLabel({}), kind: "array", schema },
       };
     }
+
     // A row discloses nested structure — never a model inside itself.
     const rowChildren = (property: SchemaLike): SchemaSlot | undefined => {
       const propertyRef = refOf(property);
+
       if (propertyRef && ancestors.includes(refName(propertyRef))) {
         return undefined;
       }
+
       const target = resolveSchema(schemas, property);
+
       const items = typesOf(target).includes("array")
         ? resolveSchema(schemas, target.items)
         : null;
+
       return hasNestedFields(target) || (items && hasNestedFields(items))
         ? table(property, ancestors)
         : undefined;
     };
+
     const { properties, required } = objectProperties(schema, schemas);
     // A map's values render as one more row, after the named properties.
     const values = schema.additionalProperties;
+
     const listed: [string, SchemaLike][] = isSchema(values)
       ? [...properties, [ADDITIONAL_PROPERTIES, values]]
       : properties;
+
     const rows: SchemaRow[] = listed
+      .values()
       .filter(([, property]) => !hidden(property))
       .map(([name, property]) => ({
         children: rowChildren(property),
         name,
         required: required.has(name),
         schema: property,
-      }));
+      }))
+      .toArray();
+
     /**
      * A variant as its table shows it. One that declares no type of its own
      * narrows this schema, so it has this schema's type, and the properties
@@ -234,25 +253,33 @@ export const schemaTree = (
       if (refOf(branch)) {
         return branch;
       }
+
       const shared = new Map(properties);
+
       const borrowed = (branch.required ?? []).flatMap((name) => {
         const property = shared.get(name);
+
         return property && !branch.properties?.[name]
           ? [[name, property] as const]
           : [];
       });
+
       const shown: SchemaLike = { ...branch };
+
       if (!declaresType(branch) && schema.type) {
         shown.type = schema.type;
       }
+
       if (borrowed.length > 0) {
         shown.properties = {
           ...Object.fromEntries(borrowed),
           ...branch.properties,
         };
       }
+
       return shown;
     };
+
     // Shared properties beside a `oneOf`/`anyOf` (`amount` and `currency`
     // next to `Card | BankAccount`) render above the variants, planned first
     // as they read first. A schema with both keeps both: a value satisfies
@@ -277,31 +304,39 @@ export const schemaTree = (
           ]
         : []
     );
+
     if (groups.length > 0) {
       const node: Extract<SchemaNode, { kind: "branches" }> = {
         groups,
         kind: "branches",
         schema,
       };
+
       if (rows.length > 0) {
         node.rows = rows;
       }
+
       return { node };
     }
+
     if (rows.length > 0) {
       return { node: { kind: "properties", rows } };
     }
+
     return { node: { kind: "type", label: typeLabel(schema), schema } };
   };
 
   const tree = table(root, []);
+
   // The queue grows while it drains, in depth order: every mention at one
   // named depth is queued before the first one at the next.
   for (const pending of queue) {
     const depth = pending.ancestors.length;
+
     if (depth > REPEAT_DEPTH && expanded.has(pending.name)) {
       continue;
     }
+
     expanded.add(pending.name);
     pending.slot.node = table(
       resolveSchema(schemas, pending.schema),
@@ -309,6 +344,7 @@ export const schemaTree = (
       true
     ).node;
   }
+
   return tree.node;
 };
 
@@ -319,8 +355,10 @@ export const schemaTree = (
  */
 export const rowExpands = (row: SchemaRow): boolean => {
   const node = row.children?.node;
+
   if (!node || node.kind === "named") {
     return false;
   }
+
   return !(node.kind === "array" && node.items?.node.kind === "named");
 };

@@ -94,10 +94,12 @@ const phraseFields = new WeakMap<AnyOrama, PhraseFields>();
 
 const phraseFieldsOf = (db: AnyOrama): PhraseFields => {
   let fields = phraseFields.get(db);
+
   if (!fields) {
     fields = new WeakMap();
     phraseFields.set(db, fields);
   }
+
   return fields;
 };
 
@@ -113,19 +115,24 @@ const phraseMatcher = (
   term: string
 ): ((doc: OramaDoc) => boolean) | undefined => {
   const phrase = normalizePhrase(term);
+
   if (!phrase.includes(" ")) {
     return;
   }
+
   const needle = ` ${phrase}`;
   const normalized = phraseFieldsOf(db);
+
   return (doc) => {
     let fields = normalized.get(doc);
+
     if (!fields) {
       fields = [doc.title, ...(doc.keywords ?? [])].map(
         (value) => ` ${normalizePhrase(value)}`
       );
       normalized.set(doc, fields);
     }
+
     return fields.some((field) => field.includes(needle));
   };
 };
@@ -139,6 +146,7 @@ const phraseMatcher = (
 const searchRanking = (db: AnyOrama, term: string) => {
   const hasBoosts = boostedDatabases.has(db);
   const matchesPhrase = phraseMatcher(db, term);
+
   const compareRank = (
     a: OramaDoc,
     aScore: number,
@@ -147,11 +155,13 @@ const searchRanking = (db: AnyOrama, term: string) => {
   ): number =>
     Number(matchesPhrase?.(b) ?? false) - Number(matchesPhrase?.(a) ?? false) ||
     bScore * (b.boost ?? 1) - aScore * (a.boost ?? 1);
+
   const sortBy =
     matchesPhrase || hasBoosts
       ? (a: RankedMatch, b: RankedMatch): number =>
           compareRank(a[2], a[1], b[2], b[1]) || (hasBoosts ? 0 : a[0] - b[0])
       : undefined;
+
   return { compareRank, sortBy };
 };
 
@@ -178,12 +188,15 @@ const LATIN_SCRIPT = "Latn";
  */
 const parseLocale = (tag: string): Intl.Locale | undefined => {
   const hyphenated = tag.replace(/[.@].*$/u, "").replaceAll("_", "-");
+
   try {
     return new Intl.Locale(hyphenated);
   } catch {
     // Retry below with the primary subtag.
   }
+
   const [primary = ""] = hyphenated.split("-");
+
   try {
     return new Intl.Locale(primary);
   } catch {
@@ -231,6 +244,7 @@ const BIGRAM_INDEX_SCRIPTS = new Set(["Hans", "Hant", "Jpan"]);
  */
 const isBigramLanguage = (language: string): boolean => {
   const script = resolveLocale(language)?.script;
+
   return script !== undefined && BIGRAM_INDEX_SCRIPTS.has(script);
 };
 
@@ -294,15 +308,20 @@ const latinTokenizer = (): Tokenizer => ({
  */
 const addBigrams = (run: string, tokens: Set<string>): void => {
   const characters = [...run];
+
   if (characters.length === 1) {
     tokens.add(run);
+
     return;
   }
+
   let previous = "";
+
   for (const character of characters) {
     if (previous) {
       tokens.add(previous + character);
     }
+
     previous = character;
   }
 };
@@ -338,37 +357,46 @@ const hasSegmenter = (
  */
 const segmentingTokenizer = (locale?: string): Tokenizer | undefined => {
   const resolved = resolveLocale(locale ?? "");
+
   if (!resolved?.script || resolved.script === LATIN_SCRIPT) {
     return;
   }
+
   if (!hasSegmenter(Intl.Segmenter)) {
     return;
   }
+
   // The canonical maximized language (`cmn` → `zh`), so the bigram predicate
   // here and the strict query pass read the same name.
   const { language } = resolved;
   const segmenter = new Intl.Segmenter(language, { granularity: "word" });
   const bigram = isBigramLanguage(language);
+
   return {
     language,
     normalizationCache: new Map(),
     tokenize: (raw: string): string[] => {
       const tokens = new Set<string>();
       let run = "";
+
       const flush = (): void => {
         if (run) {
           addBigrams(run, tokens);
           run = "";
         }
       };
+
       const take = (term: string): void => {
         if (bigram && BIGRAM_SCRIPTS.test(term)) {
           run += term;
+
           return;
         }
+
         flush();
         tokens.add(foldLatinTerm(term));
       };
+
       for (const segment of segmenter.segment(
         stripSoftHyphens(raw).normalize("NFC").toLowerCase()
       )) {
@@ -376,7 +404,9 @@ const segmentingTokenizer = (locale?: string): Tokenizer | undefined => {
           flush();
           continue;
         }
+
         let end = 0;
+
         for (const match of segment.segment.matchAll(TERM)) {
           // A gap means punctuation stood there, which ends the run as surely
           // as a non-word-like segment would: スネーク_ケース pairs either side
@@ -384,14 +414,18 @@ const segmentingTokenizer = (locale?: string): Tokenizer | undefined => {
           if (match.index > end) {
             flush();
           }
+
           take(match[0]);
           end = match.index + match[0].length;
         }
+
         if (end < segment.segment.length) {
           flush();
         }
       }
+
       flush();
+
       return [...tokens];
     },
   };
@@ -407,12 +441,15 @@ const translationTokenizers = new WeakMap<AnyOrama, Map<string, Tokenizer>>();
 /** A segmenting tokenizer for each document locale in a non-Latin script. */
 const localeTokenizers = (documents: OramaDoc[]): Map<string, Tokenizer> => {
   const tokenizers = new Map<string, Tokenizer>();
+
   for (const code of new Set(documents.map((doc) => doc.locale ?? ""))) {
     const tokenizer = segmentingTokenizer(code);
+
     if (tokenizer) {
       tokenizers.set(code, tokenizer);
     }
   }
+
   return tokenizers;
 };
 
@@ -427,6 +464,7 @@ const dispatchingTokenizer = (
   tokenizers: Map<string, Tokenizer>
 ): Tokenizer => {
   const standard = latinTokenizer();
+
   return {
     language: standard.language,
     normalizationCache: standard.normalizationCache,
@@ -454,18 +492,22 @@ export const buildOramaIndex = async (
   const rows = documents.map((doc) =>
     doc.facets ? { ...doc, facetTerms: toFacetTerms(doc.facets) } : doc
   );
+
   const tokenizer = segmentingTokenizer(locale);
   const translations = tokenizer ? undefined : localeTokenizers(documents);
   let db: AnyOrama;
+
   if (translations && translations.size > 0) {
     db = create({
       components: { tokenizer: dispatchingTokenizer(translations) },
       schema: SCHEMA,
     });
+
     for (const row of rows) {
       // oxlint-disable-next-line no-await-in-loop -- one at a time, in order, so each page is tokenized under its own locale and ties still rank in document order.
       await insert(db, row, row.locale);
     }
+
     translationTokenizers.set(db, translations);
   } else {
     db = create({
@@ -474,9 +516,11 @@ export const buildOramaIndex = async (
     });
     await insertMultiple(db, rows);
   }
+
   if (documents.some((doc) => (doc.boost ?? 1) !== 1)) {
     boostedDatabases.add(db);
   }
+
   return db;
 };
 
@@ -541,10 +585,12 @@ const rankedHits = async (
         language
       )
     : undefined;
+
   const found =
     strict && strict.hits.length > 0
       ? strict
       : await search<AnyOrama, OramaDoc>(db, params, language);
+
   return found.hits;
 };
 
@@ -568,24 +614,30 @@ export const queryOramaIndex = async (
 ): Promise<OramaDoc[]> => {
   const facetTerms = filters?.facets ? toFacetTerms(filters.facets) : [];
   const where: OramaWhereClause = {};
+
   if (filters?.locale) {
     where.locale = { eq: filters.locale };
   }
+
   // `""` (the current docs) is a real filter value, so test for presence.
   if (filters?.version !== undefined) {
     where.version = { eq: filters.version };
   }
+
   if (filters?.contentTypes && filters.contentTypes.length > 0) {
     where.contentType = { in: filters.contentTypes };
   }
+
   if (facetTerms.length > 0) {
     where.facetTerms = { containsAll: facetTerms };
   }
+
   // Sort before Orama limits each result list (it sorts the whole match set
   // with a sort function), so a page can rise past matches outside the first
   // page. A phrase in the title or a keyword ranks first, then relevance
   // times the page's boost.
   const { compareRank, sortBy } = searchRanking(db, term);
+
   const unfiltered = {
     boost: BOOST,
     limit,
@@ -593,20 +645,27 @@ export const queryOramaIndex = async (
     sortBy,
     term,
   };
+
   const params =
     Object.keys(where).length > 0 ? { ...unfiltered, where } : unfiltered;
+
   const translations = translationTokenizers.get(db);
+
   if (!translations) {
     const bigrammed = isBigramLanguage(db.tokenizer?.language ?? "");
     const hits = await rankedHits(db, params, undefined, bigrammed);
+
     return hits.map((hit) => hit.document);
   }
+
   if (filters?.locale) {
     const { language = "" } = translations.get(filters.locale) ?? {};
     const bigrammed = isBigramLanguage(language);
     const hits = await rankedHits(db, params, filters.locale, bigrammed);
+
     return hits.map((hit) => hit.document);
   }
+
   // `nin` matches only pages with a locale, which every Blume-built index
   // gives each page. (Orama's `not` would admit locale-less pages, but it
   // drops the sibling filters beside it.)
@@ -629,7 +688,9 @@ export const queryOramaIndex = async (
       )
     ),
   ];
+
   const found = await Promise.all(searches);
+
   return found
     .flat()
     .toSorted((a, b) => compareRank(a.document, a.score, b.document, b.score))

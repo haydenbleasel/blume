@@ -37,6 +37,7 @@ export const installDependencies = async (
   { quiet }: InstallOptions
 ): Promise<InstallOutcome> => {
   const command = commandsFor(pm).install;
+
   const child = spawn(pm, ["install"], {
     cwd: root,
     env: process.env,
@@ -45,18 +46,23 @@ export const installDependencies = async (
     shell: process.platform === "win32",
     stdio: quiet ? ["ignore", "pipe", "pipe"] : "inherit",
   });
+
   const chunks: Buffer[] = [];
   child.stdout?.on("data", (chunk: Buffer) => chunks.push(chunk));
   child.stderr?.on("data", (chunk: Buffer) => chunks.push(chunk));
+
   try {
     // `once` rejects when the child emits `error` (e.g. ENOENT) before `close`.
     // SAFETY: `close` is emitted with `(code, signal)`, so the first element
     // is the exit code, or null when a signal ended the process.
     const [code] = (await once(child, "close")) as [number | null];
+
     if (code === 0) {
       return { command };
     }
+
     const output = Buffer.concat(chunks).toString("utf-8").trim();
+
     return {
       command,
       failure: [`${command} exited with code ${code}`, output]

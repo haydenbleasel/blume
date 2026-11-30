@@ -30,6 +30,7 @@ const scan = async (files: Record<string, string>) => {
       await writeFile(target, content, "utf-8");
     })
   );
+
   return scanProject(root, { mode: "build" });
 };
 
@@ -55,6 +56,7 @@ describe("former-route redirects", () => {
       "docs/changelog/2024-02.md": page("February"),
       "docs/index.md": page("Home"),
     });
+
     expect(
       project.graph.pages.map((entry) => entry.route).toSorted()
     ).toContain("/changelog/12-05-2022");
@@ -74,6 +76,7 @@ describe("former-route redirects", () => {
       "blume.config.ts": 'export default { basePath: "/docs" };\n',
       "docs/news/12-05-2022.md": page("May 12"),
     });
+
     expect(project.config.redirects).toStrictEqual([
       { from: "/news/05-2022", status: 301, to: "/news/12-05-2022" },
     ]);
@@ -84,6 +87,7 @@ describe("former-route redirects", () => {
       "blume.config.ts": "export default {};\n",
       "docs/01-intro.md": page("Intro"),
     });
+
     expect(project.config.redirects).toStrictEqual([]);
   });
 });

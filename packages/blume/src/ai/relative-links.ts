@@ -119,12 +119,14 @@ interface Splice {
 /** Apply same-line splices, right to left so earlier columns stay valid. */
 const spliceLine = (line: string, splices: readonly Splice[]): string => {
   let out = line;
+
   for (const splice of splices.toSorted((a, b) => b.column - a.column)) {
     out =
       out.slice(0, splice.column) +
       splice.text +
       out.slice(splice.column + splice.length);
   }
+
   return out;
 };
 
@@ -141,13 +143,16 @@ const collectSplices = (
   imaged: (target: string) => string | undefined
 ): Map<number, Splice[]> => {
   const splices = new Map<number, Splice[]>();
+
   const add = (index: number, splice: Splice): void => {
     splices.set(index, [...(splices.get(index) ?? []), splice]);
   };
+
   for (const link of extractLinks(text, 0, format)) {
     const route = link.image
       ? imaged(link.target)
       : routed(link.target, link.raw === true);
+
     if (route !== undefined) {
       add(link.line - 1, {
         column: link.column - 1,
@@ -159,6 +164,7 @@ const collectSplices = (
       });
     }
   }
+
   return splices;
 };
 
@@ -183,12 +189,15 @@ const linkIndexes = new WeakMap<BlumeProject, LinkIndex>();
  */
 const linkIndex = (project: BlumeProject): LinkIndex => {
   let index = linkIndexes.get(project);
+
   if (!index) {
     const { config, graph, manifest } = project;
+
     const contentRoot = resolveDocsCollection(
       config,
       project.context.root
     ).base;
+
     index = {
       contentRoot,
       fileRoutes: buildFileRouteIndex(
@@ -203,6 +212,7 @@ const linkIndex = (project: BlumeProject): LinkIndex => {
     };
     linkIndexes.set(project, index);
   }
+
   return index;
 };
 
@@ -218,15 +228,20 @@ const snapshotPath = (project: BlumeProject): ((path: string) => string) => {
   const pageRoutes = new Map(
     project.graph.pages.map((page) => [page.id, page.route])
   );
+
   const rendered = new Map<string, string>();
+
   for (const route of project.manifest.routes) {
     const page = route.fallback ? pageRoutes.get(route.id) : undefined;
+
     if (page !== undefined) {
       rendered.set(route.path, page);
     }
   }
+
   return (path) => {
     const page = rendered.get(normalizePath(decodedPath(path)));
+
     return page ?? path;
   };
 };
@@ -243,9 +258,11 @@ export const relativeLinkRewriter = (
   // Links are read under the real deployment base whoever reads them, so a
   // root link to a content file that carries it is still recognized.
   const deployBase = normalizeBasePath(deployment.options.base);
+
   const localeTokens = i18n
     ? ["$", ...i18n.locales.map((locale) => locale.code)]
     : [];
+
   const { contentRoot, fileRoutes, localeByRoute, routes } = linkIndex(project);
   const hasRoute = (path: string): boolean => routes.has(path);
 
@@ -261,11 +278,14 @@ export const relativeLinkRewriter = (
    */
   const landOn = (href: string, localize?: LocalizeHrefOptions): string => {
     const localized = localize ? localizeHref(href, localize) : href;
+
     if (!toSnapshot) {
       return localized;
     }
+
     const { path, suffix } = splitHref(localized);
     const route = stripBasePath(deployBase, path);
+
     // A link that carries the base over an off-site path (`/sub//host`)
     // would read as another site's without it; it stays as it is.
     return isOffSitePath(route) ? localized : `${toSnapshot(route)}${suffix}`;
@@ -288,6 +308,7 @@ export const relativeLinkRewriter = (
         )
       : []
   );
+
   const maybeCopyLink =
     copyPrefixes.size > 0
       ? new RegExp(
@@ -306,13 +327,16 @@ export const relativeLinkRewriter = (
     route: string
   ): { localize?: LocalizeHrefOptions; maybe: RegExp } | undefined => {
     const locale = localeByRoute.get(route);
+
     const localize =
       i18n && locale !== undefined && localePrefix(locale, i18n) !== ""
         ? { basePath, deployBase, i18n, locale, routes }
         : undefined;
+
     if (deployBase !== "" || basePath !== "" || localize !== undefined) {
       return { localize, maybe: MAYBE_PAGE_LINK };
     }
+
     return maybeCopyLink ? { maybe: maybeCopyLink } : undefined;
   };
 
@@ -325,18 +349,22 @@ export const relativeLinkRewriter = (
   ): ((target: string) => string | undefined) | undefined => {
     const { entryId, sourcePath } = page;
     const file = sourcePath ?? entryId;
+
     if (!file) {
       return;
     }
+
     const from: RelativeLinkBase = {
       isIndex: isIndexFileName(basename(file), localeTokens),
       route: page.route,
     };
+
     // A staged page (a remote or CMS source) has no file on disk: it
     // resolves a sibling by its entry id, as `blume validate` does.
     const resolveFile = sourcePath
       ? (path: string) => routeOfLinkedFile(fileRoutes, sourcePath, path)
       : (path: string) => routeOfLinkedEntry(fileRoutes, file, path);
+
     return (target) => resolveRelativeHref(target, from, resolveFile, hasRoute);
   };
 
@@ -346,6 +374,7 @@ export const relativeLinkRewriter = (
   return (text, page) => {
     const rootLinks = rootLinksOf(page.route);
     const localize = rootLinks?.localize;
+
     if (
       !(page.sourcePath || page.entryId || rootLinks) ||
       !(
@@ -356,7 +385,9 @@ export const relativeLinkRewriter = (
     ) {
       return text;
     }
+
     const relative = relativeRoute(page);
+
     // What the rendered page makes of `/guide`: based (a public file like
     // `/spec.pdf` under the deployment base alone), then moved into the
     // page's locale when that route is served.
@@ -365,8 +396,10 @@ export const relativeLinkRewriter = (
         withAuthoredBasePath(deployBase, basePath, target, servesPage),
         localize
       );
+
       return href === target ? undefined : href;
     };
+
     // A root-relative link naming a content file (`/guide/new.md`) means
     // that file's page, as a relative one does; a raw `<a href>` keeps it,
     // as the rendered page's does.
@@ -376,25 +409,32 @@ export const relativeLinkRewriter = (
         deployBase,
         routeOfFile: (file) => fileRoutes.bySource.get(file),
       });
+
       return route === undefined
         ? undefined
         : landOn(mountBasePath(deployBase, route), localize);
     };
+
     const routed = (target: string, raw: boolean): string | undefined => {
       if (!isInternalPath(target)) {
         const route = raw
           ? resolveRawRelativeHref(target, page.route, hasRoute)
           : relative?.(target);
+
         // A raw `<a href>` ships as written, so the browser resolves it from
         // the page's URL, and a relative href never moves into a locale.
         const moveTo = raw ? undefined : localize;
+
         return route === undefined
           ? undefined
           : landOn(mountBasePath(deployBase, route), moveTo);
       }
+
       const file = raw ? undefined : rootFile(target);
+
       return file ?? (rootLinks ? rooted(target) : undefined);
     };
+
     // An image is always a file: `public/` (or a generated asset endpoint),
     // served under the deployment base but never `basePath`, and never in a
     // locale. A relative one is left to `core/content-assets.ts`.
@@ -402,6 +442,7 @@ export const relativeLinkRewriter = (
       const href = rootLinks
         ? landOn(withBasePath(deployBase, target))
         : target;
+
       return href === target ? undefined : href;
     };
 
@@ -411,6 +452,7 @@ export const relativeLinkRewriter = (
     return lines
       .map((line, index) => {
         const lineSplices = splices.get(index);
+
         return lineSplices ? spliceLine(line, lineSplices) : line;
       })
       .join("\n");

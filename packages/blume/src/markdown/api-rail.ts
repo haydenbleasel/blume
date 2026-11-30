@@ -111,19 +111,23 @@ const attributeValues = (
 ): AttributeValues => {
   const values: AttributeValues = {};
   const attributes = Array.isArray(node.attributes) ? node.attributes : [];
+
   for (const attribute of attributes.filter(isAttribute)) {
     const { name, value } = attribute;
+
     if (value === null || value === undefined) {
       values[name] = true;
     } else if (isName(value)) {
       values[name] = value;
     } else {
       const read = readStaticExpression(value.value, frontmatter);
+
       if (read.ok) {
         values[name] = read.value;
       }
     }
   }
+
   return values;
 };
 
@@ -134,27 +138,35 @@ const isFlag = (value: EvaluatedValue): boolean =>
 const endpointField = (values: AttributeValues): EndpointField | null => {
   const location = PARAM_LOCATIONS.find((key) => isName(values[key]));
   const name = location ? values[location] : undefined;
+
   if (!(location && isName(name))) {
     return null;
   }
+
   const field: EndpointField = { location, name };
+
   if (isName(values.type)) {
     field.type = values.type;
   }
+
   if (isName(values.placeholder)) {
     field.placeholder = values.placeholder;
   }
+
   if (isFlag(values.required)) {
     field.required = true;
   }
+
   if (isFlag(values.deprecated)) {
     field.deprecated = true;
   }
+
   if (values.default !== undefined) {
     // SAFETY: an attribute's literal data is JSON-shaped; a frontmatter
     // date only arrives through `frontmatter.*`, which a default never reads.
     field.default = values.default as FieldValue;
   }
+
   return field;
 };
 
@@ -169,13 +181,17 @@ const collectFields = (
 ): EndpointField[] =>
   nodes.flatMap((node) => {
     const nested = collectFields(childrenOf(node), frontmatter);
+
     if (elementName(node) !== "ParamField") {
       return nested;
     }
+
     const field = endpointField(attributeValues(node, frontmatter));
+
     if (!field) {
       return nested;
     }
+
     return nested.length > 0 ? [{ ...field, fields: nested }] : [field];
   });
 
@@ -187,27 +203,34 @@ const endpointSpec = (
 ): EndpointSpec | null => {
   const api = frontmatter?.api;
   const endpoint = isName(api) ? parseApiEndpoint(api) : null;
+
   if (!endpoint) {
     return null;
   }
+
   const spec: EndpointSpec = {
     fields: collectFields(root.children, frontmatter),
     method: endpoint.method,
     requestExample,
     target: endpoint.target,
   };
+
   const authMethod = AUTH_METHODS.find(
     (method) => method === frontmatter?.authMethod
   );
+
   if (authMethod) {
     spec.authMethod = authMethod;
   }
+
   const playground = PLAYGROUND_MODES.find(
     (mode) => mode === frontmatter?.playground
   );
+
   if (playground) {
     spec.playground = playground;
   }
+
   return spec;
 };
 
@@ -221,21 +244,26 @@ export const apiRailPlugin = () => ({
   after(root: RailRoot, ctx: ApiRailContext) {
     const frontmatter = ctx.data?.astro?.frontmatter;
     const examples = root.children.filter((node) => railIndex(node) !== -1);
+
     const spec = endpointSpec(
       root,
       frontmatter,
       examples.some((node) => railIndex(node) === 0)
     );
+
     const specAttribute = spec
       ? [jsxAttribute("spec", JSON.stringify(spec))]
       : [];
+
     const playground =
       spec && spec.playground !== "none"
         ? [jsxFlowElement("ApiPlayground", specAttribute, [])]
         : [];
+
     for (const example of examples) {
       ctx.removeNode(example);
     }
+
     if (spec) {
       ctx.insertChildAt(
         root,
@@ -243,14 +271,18 @@ export const apiRailPlugin = () => ({
         jsxFlowElement("ApiEndpoint", specAttribute, [])
       );
     }
+
     const rail = [
       ...playground,
       ...examples.toSorted((a, b) => railIndex(a) - railIndex(b)).map(detach),
     ];
+
     if (rail.length === 0) {
       return;
     }
+
     ctx.appendChild(root, jsxFlowElement("ApiRail", [], rail));
+
     if (frontmatter) {
       frontmatter[API_RAIL_KEY] = true;
     }

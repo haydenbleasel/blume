@@ -76,20 +76,25 @@ const segmentParts = (
   names: Set<string>
 ): Parsed => {
   const param = PARAM.exec(segment)?.groups;
+
   if (param?.name) {
     const { name } = param;
+
     if (name === SPLAT) {
       return {
         error:
           "`:splat` is the name `*` captures under; name the segment something else.",
       };
     }
+
     if (names.has(name)) {
       return {
         error: `\`:${name}\` appears twice; give each segment its own name.`,
       };
     }
+
     names.add(name);
+
     if (!param.rest) {
       return {
         parts: [
@@ -98,27 +103,34 @@ const segmentParts = (
         ],
       };
     }
+
     return last
       ? { parts: [{ kind: "rest", name }] }
       : {
           error: `\`:${name}*\` matches the rest of the path, so it must be the last segment.`,
         };
   }
+
   if (PARAM_START.test(segment)) {
     return {
       error: `\`${segment}\` isn't a whole-segment \`:param\`; write \`/:name\` or \`/:name*\`.`,
     };
   }
+
   const star = segment.indexOf("*");
+
   if (star === -1) {
     return { parts: text(`/${segment}`) };
   }
+
   if (!last || star !== segment.length - 1) {
     return {
       error: "`*` matches the rest of the path, so it can only end it.",
     };
   }
+
   names.add(SPLAT);
+
   return segment === "*"
     ? { parts: [{ kind: "rest", name: SPLAT }] }
     : { parts: [...text(`/${segment.slice(0, -1)}`), { kind: "splat" }] };
@@ -127,8 +139,10 @@ const segmentParts = (
 /** Merge neighboring text pieces, so each format sees one run of literal path. */
 const joinText = <Piece extends Part>(parts: readonly Piece[]): Piece[] => {
   const joined: Piece[] = [];
+
   for (const part of parts) {
     const previous = joined.at(-1);
+
     if (part.kind === "text" && previous?.kind === "text") {
       // A fresh piece: the one before may be shared with another rule.
       joined[joined.length - 1] = {
@@ -139,6 +153,7 @@ const joinText = <Piece extends Part>(parts: readonly Piece[]): Piece[] => {
       joined.push(part);
     }
   }
+
   return joined;
 };
 
@@ -147,13 +162,17 @@ const parseFrom = (from: string): Parsed => {
   const segments = from.split("/").slice(1);
   const names = new Set<string>();
   const parts: Part[] = [];
+
   for (const [index, segment] of segments.entries()) {
     const next = segmentParts(segment, index === segments.length - 1, names);
+
     if ("error" in next) {
       return next;
     }
+
     parts.push(...next.parts);
   }
+
   return { parts: joinText(parts) };
 };
 
@@ -164,6 +183,7 @@ const capturedNames = (parts: readonly Part[]): Set<string> =>
       if (part.kind === "param" || part.kind === "rest") {
         return [part.name];
       }
+
       return part.kind === "splat" ? [SPLAT] : [];
     })
   );
@@ -192,9 +212,11 @@ const replaceReferences = (
  */
 export const destinationPrefix = (to: string): string | undefined => {
   const at = to.search(REFERENCE);
+
   if (at === -1) {
     return undefined;
   }
+
   // A whole-segment reference starts at its slash, which the prefix keeps.
   return to.slice(0, to[at] === "/" ? at + 1 : at);
 };
@@ -202,6 +224,7 @@ export const destinationPrefix = (to: string): string | undefined => {
 /** Whether a path is a pattern, rather than one exact path. */
 export const isPatternPath = (path: string): boolean => {
   const parsed = parseFrom(path);
+
   return "error" in parsed || parsed.parts.some((part) => part.kind !== "text");
 };
 
@@ -220,22 +243,28 @@ export const redirectPatternError = (
   to: string
 ): RedirectPatternError | null => {
   const parsed = parseFrom(from);
+
   if ("error" in parsed) {
     return { end: "from", message: parsed.error };
   }
+
   const names = capturedNames(parsed.parts);
   const unknown: string[] = [];
   replaceReferences(to, (name) => {
     if (!names.has(name)) {
       unknown.push(name);
     }
+
     return "";
   });
   const [first] = unknown;
+
   if (first === undefined) {
     return null;
   }
+
   const spelled = first === SPLAT ? "`*`" : `\`:${first}\``;
+
   return {
     end: "to",
     message: `\`to\` reads ${spelled}, which \`from\` doesn't capture.`,
@@ -251,6 +280,7 @@ const dropCapture = (to: string, dropped: string): string => {
   const filled = replaceReferences(to, (name) =>
     name === dropped ? "" : `/:${name}`
   );
+
   return /^(?:[?#]|$)/u.test(filled) ? `/${filled}` : filled;
 };
 
@@ -266,19 +296,25 @@ const ruleParts = (parts: readonly Part[]): RulePart[] =>
  */
 export const expandRedirect = (redirect: RedirectEnds): RedirectRule[] => {
   const parsed = parseFrom(redirect.from);
+
   if ("error" in parsed) {
     return [];
   }
+
   const { parts } = parsed;
   const last = parts.at(-1);
+
   if (last?.kind !== "rest") {
     const fixed = ruleParts(parts);
+
     return fixed.some((part) => part.kind !== "text")
       ? [{ parts: fixed, status: redirect.status, to: redirect.to }]
       : [];
   }
+
   const head = ruleParts(parts.slice(0, -1));
   const tail = joinText<RulePart>([...head, { kind: "text", text: "/" }]);
+
   return [
     {
       parts: head.length > 0 ? head : [{ kind: "text", text: "/" }],
@@ -306,16 +342,21 @@ export const bareRedirect = (
   // A rest expands to two rules, the bare path first (see `expandRedirect`).
   const rules = expandRedirect(redirect);
   const [bare] = rules;
+
   if (rules.length !== 2 || bare === undefined) {
     return null;
   }
+
   let from = "";
+
   for (const part of bare.parts) {
     if (part.kind !== "text") {
       return null;
     }
+
     from += part.text;
   }
+
   return { from, to: bare.to };
 };
 
@@ -337,6 +378,7 @@ const captureNames = (parts: readonly RulePart[]): string[] =>
     if (part.kind === "param" || part.kind === "tail") {
       return [part.name];
     }
+
     return part.kind === "splat" ? [SPLAT] : [];
   });
 
@@ -347,6 +389,7 @@ const underscorePath = (parts: readonly RulePart[]): string =>
       if (part.kind === "text") {
         return part.text;
       }
+
       return part.kind === "param" ? `:${part.name}` : "*";
     })
     .join("");
@@ -358,13 +401,16 @@ export const underscoreRedirect = (rule: RedirectRule) => {
       if (part.kind === "tail") {
         return [part.name];
       }
+
       return part.kind === "splat" ? [SPLAT] : [];
     })
   );
+
   return {
     from: underscorePath(rule.parts),
     to: replaceReferences(rule.to, (name, segment) => {
       const spelled = splats.has(name) ? ":splat" : `:${name}`;
+
       return segment ? `/${spelled}` : spelled;
     }),
   };
@@ -381,20 +427,25 @@ export const vercelRedirect = (
   const tails = new Set(
     rule.parts.flatMap((part) => (part.kind === "tail" ? [part.name] : []))
   );
+
   const source = rule.parts
     .map((part) => {
       if (part.kind === "text") {
         return escape(part.text);
       }
+
       if (part.kind === "param") {
         return `:${part.name}`;
       }
+
       return part.kind === "tail" ? `:${part.name}+` : `:${SPLAT}(.*)`;
     })
     .join("");
+
   return {
     destination: replaceReferences(rule.to, (name, segment) => {
       const spelled = tails.has(name) ? `:${name}+` : `:${name}`;
+
       return segment ? `/${spelled}` : spelled;
     }),
     source,
@@ -411,6 +462,7 @@ const REGEX_SYNTAX = /[$()*+.?[\\\]^{|}]/gu;
  */
 export const regexRedirect = (rule: RedirectRule) => {
   const lastIndex = rule.parts.length - 1;
+
   const body = rule.parts
     .map((part, index) => {
       if (part.kind === "text") {
@@ -419,18 +471,24 @@ export const regexRedirect = (rule: RedirectRule) => {
           index === lastIndex && index > 0
             ? part.text.replace(/\/$/u, "")
             : part.text;
+
         return literal.replaceAll(REGEX_SYNTAX, String.raw`\$&`);
       }
+
       if (part.kind === "param") {
         return "([^/]+)";
       }
+
       return part.kind === "tail" ? "(.+?)" : "(.*?)";
     })
     .join("");
+
   const names = captureNames(rule.parts);
+
   return {
     location: replaceReferences(rule.to, (name, segment) => {
       const reference = `$${names.indexOf(name) + 1}`;
+
       return segment ? `/${reference}` : reference;
     }),
     source: body === "/" ? "^/$" : `^${body}/?$`,
@@ -447,6 +505,7 @@ export type CompiledRedirect = [
 /** One rule, compiled (see {@link compileRedirects}). */
 const compileRule = (rule: RedirectRule): CompiledRedirect => {
   const { location, source } = regexRedirect(rule);
+
   return [source, encodeURI(location), rule.status];
 };
 
@@ -473,6 +532,7 @@ export const compileEveryRedirect = (
   exactFirst(redirects)
     .flatMap((redirect) => {
       const rules = expandRedirect(redirect);
+
       return rules.length > 0
         ? rules
         : [
@@ -508,16 +568,19 @@ export const matchCompiledRedirect = (
 ): [location: string, status: number] | null => {
   for (const [source, location, status] of compiled) {
     const match = new RegExp(source, "u").exec(path);
+
     if (match) {
       return [fillLocation(location, match), status];
     }
   }
+
   return null;
 };
 
 /** A request URL's path, decoded; a malformed escape leaves it as sent. */
 export const requestPath = (url: string): string => {
   const [path = ""] = url.split(/[?#]/u, 1);
+
   try {
     return decodeURIComponent(path);
   } catch {
@@ -536,6 +599,7 @@ export const patternDestination = (
   for (const rule of redirects.flatMap(expandRedirect)) {
     const { location, source } = regexRedirect(rule);
     const match = new RegExp(source, "u").exec(path);
+
     if (match) {
       return location.replaceAll(
         /\$(?<index>\d+)/gu,
@@ -543,6 +607,7 @@ export const patternDestination = (
       );
     }
   }
+
   return undefined;
 };
 
@@ -557,5 +622,6 @@ export const pathsUnderPattern = (
   const sources = expandRedirect({ from, status: 0, to: "/" }).map(
     (rule) => new RegExp(regexRedirect(rule).source, "u")
   );
+
   return paths.filter((path) => sources.some((source) => source.test(path)));
 };

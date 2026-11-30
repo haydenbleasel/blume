@@ -47,9 +47,11 @@ export const syncCommand = defineCommand({
     // its astro.config loses `site` (dropping OG and canonicals) and Astro
     // restarts cold.
     const lock = readDevLock(resolveRuntimeDir(root));
+
     const devServerUrl = lock?.port
       ? `http://localhost:${lock.port}`
       : undefined;
+
     await prepareProject({
       devServerUrl,
       mode: "dev",

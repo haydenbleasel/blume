@@ -31,17 +31,21 @@ export const svgFallbackPlugin = () => {
   // Content image URLs are keyed by their path from the project root, where
   // Blume runs Astro (see `contentAssetParam`).
   const projectRoot = resolve(".");
+
   return {
     async image(node: ImageNode, ctx: ImageContext) {
       const { url } = node;
+
       if (!(ctx.fileURL && url && SVG.test(url))) {
         return;
       }
+
       const served = await unmeasurableSvgUrl(
         dirname(fileURLToPath(ctx.fileURL)),
         url,
         projectRoot
       );
+
       if (served) {
         ctx.setProperty(node, "url", served);
       }

@@ -35,6 +35,7 @@ const runCodemod = (cwd: string, ...args: string[]): string => {
   const result = spawnCodemod(cwd, ...args);
   expect(result.stderr).toBe("");
   expect(result.status).toBe(0);
+
   return result.stdout;
 };
 
@@ -56,9 +57,11 @@ const tree = async (
     Object.entries(files).map(([file, text]) => {
       const target = join(root, file);
       mkdirSync(join(target, ".."), { recursive: true });
+
       return writeFile(target, text);
     })
   );
+
   return root;
 };
 
@@ -70,6 +73,7 @@ const fence = "```";
 /** A Jekyll page with just a title (and any extra front matter). */
 const page = (title: string, extra = "") =>
   `---\ntitle: ${title}\n${extra}---\n\nBody of ${title}.\n`;
+
 /** A built page whose <main> holds `main`. */
 const html = (main = "") => `<html><body><main>${main}</main></body></html>\n`;
 
@@ -271,6 +275,7 @@ describe("jekyll-codemod", () => {
         "",
       ].join("\n"),
     });
+
     const out = runCodemod(root, "--write", ".");
     expect(await read(root, "page.md")).toBe(
       [
@@ -330,6 +335,7 @@ describe("jekyll-codemod", () => {
         "",
       ].join("\n"),
     });
+
     const out = runCodemod(root, "--write", ".");
     expect(await read(root, "page.md")).toBe(
       [
@@ -380,6 +386,7 @@ describe("jekyll-codemod", () => {
       ].join("\n"),
       "index.md": "---\ntitle: Home\n---\n\nHome.\n",
     });
+
     const out = runCodemod(root, "--write", ".");
     expect(await read(root, "guide/setup.md")).toBe(
       [
@@ -436,6 +443,7 @@ describe("jekyll-codemod", () => {
       "legacy/c.md": "---\ntitle: C\n---\n\nC.\n",
       "notes.md": "No front matter, so Jekyll copied this file as is.\n",
     });
+
     const out = runCodemod(root, "--write", ".");
     expect(await read(root, "a.md")).toBe(
       "---\ntitle: A\n---\n\nSee [b](/b).\n"
@@ -478,6 +486,7 @@ describe("jekyll-codemod", () => {
         "",
       ].join("\n"),
     });
+
     const out = runCodemod(root, "--write", ".");
     expect(await read(root, "a.mdx")).toBe(
       "---\ntitle: A\n---\n\nMath $$x$$ makes this page MDX.\n\nAfter.\n"
@@ -491,6 +500,7 @@ describe("jekyll-codemod", () => {
       "_config.yml": "title: Plain\r\npermalink: pretty\r\n",
       "a.md": "---\r\ntitle: A\r\n---\r\n\r\n{: .note }\r\nWindows.\r\n",
     });
+
     // The dry run names what the write run needs: --callouts.
     const dry = runCodemod(root, ".");
     expect(dry).toContain("_config.yml declares no callouts:");
@@ -545,6 +555,7 @@ describe("jekyll-codemod", () => {
         "",
       ].join("\n"),
     });
+
     const out = runCodemod(root, "--write", ".");
     expect(await read(root, "a.mdx")).toBe(
       [
@@ -613,6 +624,7 @@ describe("jekyll-codemod", () => {
         "",
       ].join("\n"),
     });
+
     const out = runCodemod(root, "--write", ".");
     expect(await read(root, "guide/setup.md")).toBe(
       [
@@ -659,6 +671,7 @@ describe("jekyll-codemod", () => {
       '<li class="nav-list-item"><a href="https://github.com/acme" class="nav-list-link">GitHub</a></li>',
       "</ul></nav>",
     ].join("\n");
+
     const root = await tree("blume-jekyll-codemod-", {
       "old/docs/configure/index.html": html(),
       "old/docs/install/index.html": html(),
@@ -685,6 +698,7 @@ describe("jekyll-codemod", () => {
         "---\ntitle: Reference\nhas_children: true\n---\n\n# The API reference\n\nEvery endpoint.\n",
       "site/reference/api.md": page("API ref", "parent: Guide\n"),
     });
+
     const site = join(root, "site");
     const out = runCodemod(site, "--old", "../old", "--write", ".");
 
@@ -775,6 +789,7 @@ describe("jekyll-codemod", () => {
       '<li class="nav-list-item"><a href="/docs/usage/" class="nav-list-link">Usage</a></li>',
       "</ul></nav>",
     ].join("\n");
+
     const root = await tree("blume-jekyll-codemod-", {
       "old/docs/install/index.html": html(),
       "old/docs/usage/index.html": html(),
@@ -784,6 +799,7 @@ describe("jekyll-codemod", () => {
       "site/docs/usage.md": page("Usage"),
       "site/index.md": page("Home", "nav_exclude: true\n"),
     });
+
     const site = join(root, "site");
     const out = runCodemod(site, "--old", "../old", "--write", ".");
 

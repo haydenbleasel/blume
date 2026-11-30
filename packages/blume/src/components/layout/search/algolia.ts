@@ -21,6 +21,7 @@ interface AlgoliaRecord {
 export const createSearch = (opts: AlgoliaOptions): SearchFn => {
   const { apiKey, appId, indexName, ...clientOptions } = opts;
   const client = liteClient(appId, apiKey, clientOptions);
+
   return async (query, options) => {
     const { results } = await client.search<AlgoliaRecord>({
       requests: [
@@ -38,25 +39,32 @@ export const createSearch = (opts: AlgoliaOptions): SearchFn => {
                 ? []
                 : [`version:${options.version || "current"}`]),
             ];
+
             return facetFilters.length > 0 ? { facetFilters } : {};
           })(),
         },
       ],
     });
+
     const [first] = results;
+
     // SAFETY: the build-time sync uploads every record in the AlgoliaRecord
     // shape, so hits returned by that index carry those fields.
     const records =
       first && "hits" in first ? (first.hits as AlgoliaRecord[]) : [];
+
     // The sync splits a long page across records that share its `url`. The
     // index's `distinct` returns one of them, unless the site set its own
     // `attributeForDistinct`; either way a page is listed once.
     const pages = new Set<string>();
+
     const unique = records.filter((record) => {
       const seen = pages.has(record.url);
       pages.add(record.url);
+
       return !seen;
     });
+
     const hits = unique.map((record) => ({
       content: record.content ?? "",
       excerpt: highlight(
@@ -69,6 +77,7 @@ export const createSearch = (opts: AlgoliaOptions): SearchFn => {
       // treat empty facet values unreliably); the hit contract uses "".
       version: record.version === "current" ? "" : record.version,
     }));
+
     return { hits, sections: [] };
   };
 };

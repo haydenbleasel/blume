@@ -40,6 +40,7 @@ const openDropdowns = (): HTMLDetailsElement[] => [
  */
 const dismiss = (open: HTMLDetailsElement, restoreFocus: boolean): void => {
   open.open = false;
+
   if (restoreFocus) {
     open.querySelector<HTMLElement>("summary")?.focus();
   }
@@ -63,6 +64,7 @@ const onKeyDown = (event: KeyboardEvent): void => {
   if (event.key !== "Escape" || event.isComposing) {
     return;
   }
+
   // An Escape aimed at a modal surface stacked on top (the search dialog
   // traps focus inside itself) dismisses that surface only — the same guard
   // the Ask panel applies. Everything outside the modal is inert, so a focus
@@ -70,6 +72,7 @@ const onKeyDown = (event: KeyboardEvent): void => {
   if (event.target instanceof Element && event.target.closest("dialog")) {
     return;
   }
+
   // Only a keypress that originated inside a panel gets its focus returned
   // to that trigger; yanking focus from an unrelated control the user had
   // moved on to would be a surprise.
@@ -87,9 +90,11 @@ const onFocusOut = (event: FocusEvent): void => {
   // would hide a panel item before its own click lands in browsers that
   // don't focus buttons on press.
   const { relatedTarget } = event;
+
   if (!(relatedTarget instanceof Node)) {
     return;
   }
+
   for (const open of openDropdowns()) {
     if (isInside(open, event.target) && !open.contains(relatedTarget)) {
       dismiss(open, false);
@@ -114,6 +119,7 @@ export const installDropdownDismiss = (): void => {
   if (installed) {
     return;
   }
+
   installed = true;
   document.addEventListener("pointerdown", onPointerDown);
   document.addEventListener("keydown", onKeyDown);

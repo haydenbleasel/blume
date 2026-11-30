@@ -32,6 +32,7 @@ const svgSource = (svg: string): string =>
 // A single-color SVG from public/, its `currentColor` painted white.
 const whiteSvg = async (publicDir: string, src: string): Promise<string> => {
   const svg = await readFile(path.join(publicDir, src), "utf-8");
+
   return svgSource(svg.replaceAll("currentColor", "#fff"));
 };
 
@@ -53,6 +54,7 @@ const wordmark = async (
 ): Promise<Node> => {
   const { logo } = story.customer;
   const height = Math.sqrt((WORDMARK_AREA * logo.height) / logo.width);
+
   return image({
     height: Math.round(height),
     src: await whiteSvg(publicDir, logo.src),

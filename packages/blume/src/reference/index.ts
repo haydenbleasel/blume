@@ -20,22 +20,32 @@
  * runs in the browser.
  */
 export type { AdapterDescriptor, JsonValue } from "../core/adapter.ts";
+
 export { asyncapi } from "./asyncapi.ts";
+
 export type { AsyncApiAdapter, AsyncApiOptions } from "./asyncapi.ts";
+
 export { graphql } from "./graphql.ts";
+
 export type { GraphqlAdapter, GraphqlOptions } from "./graphql.ts";
+
 export { openapi } from "./openapi.ts";
+
 export type { OpenApiAdapter, OpenApiOptions } from "./openapi.ts";
+
 export type {
   GraphqlAuthOptions,
   GraphqlSourceOptions,
   PlaygroundOptions,
   ReferenceSourceOptions,
 } from "./options.ts";
+
 export { scalar } from "./scalar.ts";
+
 export type {
   ScalarAdapter,
   ScalarOptions,
   ScalarSourceOptions,
 } from "./scalar.ts";
+
 export type { ReferenceAdapter, ResolvedReferenceAdapter } from "./schema.ts";

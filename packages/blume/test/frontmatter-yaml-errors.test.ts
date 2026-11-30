@@ -26,6 +26,7 @@ const tree = async (files: Record<string, string>): Promise<string> => {
       await writeFile(join(root, rel), text);
     })
   );
+
   return root;
 };
 
@@ -49,6 +50,7 @@ describe("front matter that isn't valid YAML", () => {
       "index.md": "# Home\n",
       "setup.md": UNQUOTED_COLON,
     });
+
     const { diagnostics, entries } = await loadDocs(root);
     expect(entries.map((entry) => entry.ref)).toStrictEqual(["index.md"]);
     expect(diagnostics).toStrictEqual([
@@ -77,10 +79,12 @@ describe("front matter that isn't valid YAML", () => {
       "Notes.md": "# Notes\n",
       "Setup.md": UNQUOTED_COLON,
     });
+
     const { diagnostics, entries } = await obsidianSource(
       { name: "obsidian", vault: "." },
       { cacheDir: join(root, ".cache"), mode: "build", projectRoot: root }
     ).load();
+
     expect(entries.map((entry) => entry.ref)).toStrictEqual(["Notes.md"]);
     expect(diagnostics).toMatchObject([
       {
@@ -98,6 +102,7 @@ describe("front matter that isn't valid YAML", () => {
       "docs/index.md": "# Home\n",
       "docs/setup.md": UNQUOTED_COLON,
     });
+
     const project = await scanProject(root, { mode: "build" });
     expect(project.graph.pages.map((page) => page.route)).toStrictEqual(["/"]);
     expect(project.diagnostics).toContainEqual(

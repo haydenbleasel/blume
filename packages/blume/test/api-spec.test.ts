@@ -87,12 +87,14 @@ describe("buildApiSpec", () => {
     ]);
     // Every operation is described, and every tag it uses is declared.
     const declared = new Set(spec.tags.map((tag) => tag.name));
+
     for (const operation of Object.values(ops)) {
       expect(operation.description).toBeTruthy();
       expect(operation.summary).toBeTruthy();
       expect(operation.tags).toHaveLength(1);
       expect(declared.has(operation.tags[0] ?? "")).toBe(true);
     }
+
     expect(spec.info.description).toContain(
       "Read-only JSON API over the Acme documentation: Docs for Acme."
     );
@@ -168,11 +170,13 @@ describe("buildApiSpec", () => {
     expect(buildApiSpec({ ...MINIMAL, base: "/docs" }).servers).toStrictEqual([
       { description: "Acme", url: "/docs" },
     ]);
+
     const hosted = buildApiSpec({
       ...FULL,
       base: "/docs",
       site: "https://acme.com/",
     });
+
     expect(hosted.servers).toStrictEqual([
       { description: "Acme", url: "https://acme.com/docs" },
     ]);

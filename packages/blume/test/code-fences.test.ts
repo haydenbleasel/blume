@@ -6,8 +6,10 @@ import type { FenceState } from "../src/core/code-fences.ts";
 /** The quote depth of the fence open after each of `lines`, or null. */
 const depths = (lines: string[]): (number | null)[] => {
   let fence: FenceState = null;
+
   return lines.map((line) => {
     fence = nextFenceState(line, fence);
+
     return fence === null ? null : fence.quotes;
   });
 };
@@ -15,8 +17,10 @@ const depths = (lines: string[]): (number | null)[] => {
 /** Whether a fence is open after each of `lines`, with or without math. */
 const open = (lines: string[], math: boolean): boolean[] => {
   let fence: FenceState = null;
+
   return lines.map((line) => {
     fence = nextFenceState(line, fence, math);
+
     return fence !== null;
   });
 };

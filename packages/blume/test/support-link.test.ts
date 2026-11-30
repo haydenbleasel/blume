@@ -37,10 +37,12 @@ describe(supportHref, () => {
         { content: "latest", role: "assistant" as const },
       ],
     };
+
     const href = supportHref(
       "mailto:help@example.com?cc=docs@example.com",
       long
     );
+
     expect(href).toStartWith(
       "mailto:help@example.com?cc=docs@example.com&subject="
     );

@@ -35,6 +35,7 @@ const fixture = async (
   );
   const dist = join(root, "dist");
   await mkdir(dist, { recursive: true });
+
   return { dist, root };
 };
 
@@ -62,9 +63,11 @@ const publish = async (root: string, dist: string): Promise<Log> => {
     },
     async (outDir) => {
       await mkdir(join(outDir, "pagefind"), { recursive: true });
+
       return 1;
     }
   );
+
   return log;
 };
 
@@ -93,6 +96,7 @@ describe("publishBuildArtifacts", () => {
         'export default { redirects: [{ from: "/old", to: "/new" }] };\n',
       "docs/index.md": HOME,
     });
+
     // A `_redirects` Astro already copied from `public/` wins; the manifest
     // and the Vercel file are still written.
     await writeFile(join(dist, "_redirects"), "/mine /yours 301\n", "utf-8");
@@ -111,6 +115,7 @@ describe("publishBuildArtifacts", () => {
         'export default { deployment: { kind: "node", options: { output: "server" }, requiredSecrets: [], runtimeDeps: [] }, redirects: [{ from: "/old", to: "/new" }] };\n',
       "docs/index.md": HOME,
     });
+
     await publish(root, dist);
     expect(existsSync(join(dist, "_redirects"))).toBe(false);
     expect(existsSync(join(dist, "vercel.json"))).toBe(false);
@@ -123,6 +128,7 @@ describe("publishBuildArtifacts", () => {
         'export default { deployment: { kind: "netlify", options: { output: "static" }, requiredSecrets: [], runtimeDeps: [] }, redirects: [{ from: "/old", to: "/new" }] };\n',
       "docs/index.md": HOME,
     });
+
     await publish(root, dist);
     expect(existsSync(join(dist, "_redirects"))).toBe(true);
     expect(existsSync(join(dist, "vercel.json"))).toBe(false);
@@ -135,10 +141,13 @@ describe("publishBuildArtifacts", () => {
         'export default { deployment: { kind: "vercel", options: { output: "static" }, requiredSecrets: [], runtimeDeps: [] } };\n',
       "docs/index.md": HOME,
     });
+
     const log = await publish(root, dist);
+
     const vercelJson = JSON.parse(
       await readFile(join(dist, "vercel.json"), "utf-8")
     );
+
     expect(vercelJson.redirects).toStrictEqual([]);
     expect(vercelJson.headers).toContainEqual({
       headers: [
@@ -160,6 +169,7 @@ describe("publishBuildArtifacts", () => {
         'export default { deployment: { site: "https://docs.example.com" } };\n',
       "docs/index.md": HOME,
     });
+
     const log = await publish(root, dist);
     expect(existsSync(join(dist, "sitemap.xml"))).toBe(true);
     expect(existsSync(join(dist, "robots.txt"))).toBe(true);
@@ -183,6 +193,7 @@ describe("publishBuildArtifacts", () => {
       "blume.config.ts": `export default { search: ${JSON.stringify(pagefind())} };\n`,
       "docs/index.md": HOME,
     });
+
     const log = await publish(root, dist);
     expect(existsSync(join(dist, "pagefind"))).toBe(true);
     expect(log.info).toContain("Indexed 1 page(s) for search");
@@ -201,17 +212,22 @@ describe("publishBuildArtifacts", () => {
         "docs/index.md": HOME,
         "skills/simple/SKILL.md": skillMd("simple"),
       });
+
       const log = await publish(root, dist);
+
       const catalog = await readFile(
         join(dist, ".well-known", "ai-catalog.json"),
         "utf-8"
       );
+
       expect(
         await readFile(join(dist, ".well-known", "ard.json"), "utf-8")
       ).toBe(catalog);
+
       const identifiers = JSON.parse(catalog).entries.map(
         (entry: { identifier: string }) => entry.identifier
       );
+
       expect(identifiers).toContain("urn:air:docs.example.com:skill:simple");
       expect(log.info).toContain(
         "Generated .well-known/ai-catalog.json (AI Catalog)"
@@ -237,6 +253,7 @@ describe("publishBuildArtifacts", () => {
         "docs/index.md": HOME,
         "skills/simple/SKILL.md": skillMd("simple"),
       });
+
       const log = await publish(root, dist);
       const indexPath = join(dist, ".well-known", "agent-skills", "index.json");
       expect(existsSync(indexPath)).toBe(true);
@@ -259,6 +276,7 @@ describe("publishBuildArtifacts", () => {
         "blume.config.ts": 'export default { agents: { skills: "skills" } };\n',
         "docs/index.md": HOME,
       });
+
       const missingLog = await publish(missing.root, missing.dist);
       expect(
         missingLog.warn.some((line) => line.includes("which does not exist"))
@@ -271,6 +289,7 @@ describe("publishBuildArtifacts", () => {
         // of its own, leaving nothing to publish.
         "skills/broken/SKILL.md": "# no frontmatter\n",
       });
+
       const emptyLog = await publish(empty.root, empty.dist);
       expect(
         emptyLog.warn.some((line) => line.includes('Skill "broken"'))
@@ -291,6 +310,7 @@ describe("publishBuildArtifacts", () => {
         "docs/index.md": HOME,
         "skills/simple/SKILL.md": skillMd("simple"),
       });
+
       const indexPath = join(dist, ".well-known", "agent-skills", "index.json");
       await mkdir(dirname(indexPath), { recursive: true });
       await writeFile(indexPath, "{}", "utf-8");

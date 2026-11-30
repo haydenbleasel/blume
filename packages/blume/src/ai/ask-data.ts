@@ -25,7 +25,9 @@ export const buildAskData = async (project: BlumeProject): Promise<AskData> => {
     content: "markdown",
     includeWhenDisabled: true,
   });
+
   const versioned = Boolean(project.config.versions);
+
   const data: AskData = {
     defaultLocale: project.config.i18n?.defaultLocale,
     documents: documents.map((doc) => {
@@ -36,21 +38,27 @@ export const buildAskData = async (project: BlumeProject): Promise<AskData> => {
         route: doc.route,
         title: doc.title,
       };
+
       if (versioned) {
         document.version = doc.version;
       }
+
       if (doc.boost !== undefined) {
         document.boost = doc.boost;
       }
+
       if (doc.keywords) {
         document.keywords = doc.keywords;
       }
+
       return document;
     }),
     site: project.config.deployment.options.site ?? null,
   };
+
   if (versioned) {
     data.versioned = true;
   }
+
   return data;
 };

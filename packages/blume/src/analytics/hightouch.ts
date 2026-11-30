@@ -68,6 +68,7 @@ const HIGHTOUCH_SPA_PAGEVIEWS = spaPageviews(
 export const hightouchHead = (options: HightouchOptions): HeadScript[] => {
   const { host, key, ...load } = options;
   const loadOptions = { apiHost: host ?? HIGHTOUCH_DEFAULT_HOST, ...load };
+
   return [
     {
       attributes: {},

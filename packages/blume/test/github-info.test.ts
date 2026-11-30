@@ -18,6 +18,7 @@ const authHeaderFor = async (baseUrl: string): Promise<string | null> => {
   let sent: string | null = null;
   globalThis.fetch = asFetch((_url, init) => {
     sent = new Headers(init?.headers).get("Authorization");
+
     return Promise.resolve(
       Response.json({ description: null, forks_count: 0, stargazers_count: 0 })
     );
@@ -29,6 +30,7 @@ const authHeaderFor = async (baseUrl: string): Promise<string | null> => {
     repo: `token-${new URL(baseUrl).protocol.replace(":", "")}`,
     token: "secret",
   });
+
   return sent;
 };
 
@@ -74,6 +76,7 @@ describe(fetchRepositoryInfo, () => {
     // A private repo's card comes back bare either way; without a line in the
     // build log that is indistinguishable from a network failure.
     const warn = spyOn(console, "warn").mockImplementation(() => {});
+
     try {
       globalThis.fetch = asFetch(() =>
         Promise.resolve(

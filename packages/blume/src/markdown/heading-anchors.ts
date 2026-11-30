@@ -132,9 +132,11 @@ const states = new WeakMap<object, RenderState>();
 const stateFor = (ctx: HastContext): RenderState => {
   const scope = ctx.data?.astro ?? ctx.data ?? FALLBACK_SCOPE;
   const existing = states.get(scope);
+
   if (existing) {
     return existing;
   }
+
   const state: RenderState = { hidden: [], slugger: new GithubSlugger() };
   states.set(scope, state);
   // Surface the hidden list on the render's frontmatter (Astro's
@@ -142,12 +144,14 @@ const stateFor = (ctx: HastContext): RenderState => {
   // document flow through. Assigning a fresh array on state creation also
   // clears a stale list left by a previous render of the same entry.
   const frontmatter = ctx.data?.astro?.frontmatter;
+
   if (frontmatter) {
     frontmatter[TOC_HIDDEN_KEY] = state.hidden;
     // The TOC text map is added only by a page with a badge in a heading, so
     // a stale one is dropped rather than replaced.
     Reflect.deleteProperty(frontmatter, TOC_TEXT_KEY);
   }
+
   return state;
 };
 
@@ -161,10 +165,12 @@ const recordTocText = (
   if (!state.tocText) {
     state.tocText = {};
     const frontmatter = ctx.data?.astro?.frontmatter;
+
     if (frontmatter) {
       frontmatter[TOC_TEXT_KEY] = state.tocText;
     }
   }
+
   state.tocText[slug] = text;
 };
 
@@ -191,17 +197,22 @@ const stripMarkers = (node: HastNode): StrippedHeading => {
   const children = node.children ?? [];
   const last = children.at(-1);
   const none = { children, strippedLength: 0 };
+
   if (last?.type !== "text" || last.value === undefined) {
     return none;
   }
+
   const markers = parseHeadingMarkers(last.value);
+
   if (markers.id === undefined && markers.toc === undefined) {
     return none;
   }
+
   const kept =
     markers.text === ""
       ? children.slice(0, -1)
       : [...children.slice(0, -1), { ...last, value: markers.text }];
+
   // A heading that is nothing but markers (`## [toc]`) keeps them as literal
   // text: with no heading text left there is nothing to annotate, and
   // stripping would leave an invisible empty element with an empty id and a
@@ -210,6 +221,7 @@ const stripMarkers = (node: HastNode): StrippedHeading => {
   if (kept.length === 0) {
     return none;
   }
+
   return {
     children: kept,
     id: markers.id,
@@ -244,6 +256,7 @@ const textPiece = (node: HastNode, ctx: HastContext): string => {
   if (node.type === "text") {
     return node.value ?? "";
   }
+
   return node.type === "raw" ? "" : ctx.textContent(node);
 };
 
@@ -263,17 +276,22 @@ const ownAnchorAt = (
   index: number
 ): OwnAnchor | undefined => {
   const child = children[index];
+
   if (child && isEmptyJsxAnchor(child)) {
     return { span: 1, target: jsxAnchorTarget(child.attributes ?? []) };
   }
+
   const tag =
     child?.type === "raw" ? rawHeadingTag(child.value ?? "") : undefined;
+
   if (tag?.kind !== "anchor-open") {
     return undefined;
   }
+
   if (tag.selfClosing) {
     return { span: 1, target: tag.target };
   }
+
   return isRawAnchorClose(children[index + 1])
     ? { span: 2, target: tag.target }
     : undefined;
@@ -288,14 +306,18 @@ const badgeStep = (child: HastNode): number | undefined => {
   if (child.type === "mdxJsxTextElement" && child.name === "Badge") {
     return 0;
   }
+
   const tag =
     child.type === "raw" ? rawHeadingTag(child.value ?? "") : undefined;
+
   if (tag?.kind !== "badge") {
     return undefined;
   }
+
   if (tag.selfClosing) {
     return 0;
   }
+
   return tag.closing ? -1 : 1;
 };
 
@@ -324,15 +346,19 @@ const readContent = (
   let badgeDepth = 0;
   // Nodes still to skip: the `</a>` of a raw anchor taken out.
   let skip = 0;
+
   for (const [index, child] of children.entries()) {
     const anchor = skip > 0 ? undefined : ownAnchorAt(children, index);
+
     if (skip > 0 || anchor) {
       target ??= anchor?.target;
       skip = anchor ? anchor.span - 1 : skip - 1;
       continue;
     }
+
     kept.push(child);
     const step = badgeStep(child);
+
     if (step === undefined) {
       if (badgeDepth === 0) {
         pieces.push(textPiece(child, ctx));
@@ -343,9 +369,11 @@ const readContent = (
       badgeDepth = Math.max(0, badgeDepth + step);
     }
   }
+
   if (kept.length === 0) {
     return { children: [...children] };
   }
+
   return {
     children: kept,
     target,
@@ -362,9 +390,11 @@ const headingText = (
   // The marker suffix is a trailing slice of the text content, so the
   // marker-free text is the content minus exactly what the strip removed.
   const fullText = ctx.textContent(node);
+
   const rawText = stripped.strippedLength
     ? fullText.slice(0, fullText.length - stripped.strippedLength)
     : fullText;
+
   // `frontmatter`-interpolated MDX headings (`## {frontmatter.title}`) need the
   // resolved value; the helper is the same one `heading-ids` defers to.
   // SAFETY: HastNode is a structural subset of the hast element shape the
@@ -389,16 +419,21 @@ const slugFor = (
   content: HeadingContent
 ): string => {
   const pinned = stripped.id ?? content.target;
+
   if (pinned !== undefined) {
     // Pinning occupies the id, so a later heading whose auto-slug collides
     // disambiguates (`setup` → `setup-1`) instead of duplicating the anchor.
     occupySlug(slugger, pinned);
+
     return pinned;
   }
+
   const existingId = node.properties?.id;
+
   if (isStringId(existingId)) {
     return existingId;
   }
+
   return headingSlug(slugger, content.text ?? headingText(node, ctx, stripped));
 };
 
@@ -409,6 +444,7 @@ const withTocOnlyClass = (
   if (Array.isArray(value)) {
     return [...value, TOC_ONLY_CLASS];
   }
+
   return isStringId(value) && value !== ""
     ? [value, TOC_ONLY_CLASS]
     : [TOC_ONLY_CLASS];
@@ -417,6 +453,7 @@ const withTocOnlyClass = (
 /** True if the heading already carries the `[toc]`-only class (a re-visit). */
 const hasTocOnlyClass = (node: HastNode): boolean => {
   const value = node.properties?.className;
+
   return Array.isArray(value)
     ? value.includes(TOC_ONLY_CLASS)
     : value === TOC_ONLY_CLASS;
@@ -436,6 +473,7 @@ const unwrappedHeading = (
   content: HeadingContent
 ): HastNode | undefined => {
   const tocOnly = stripped.toc === "only" || hasTocOnlyClass(node);
+
   if (
     stripped.strippedLength ||
     content.children.length !== stripped.children.length ||
@@ -448,6 +486,7 @@ const unwrappedHeading = (
           id: slug,
         }
       : { ...node.properties, id: slug };
+
     return {
       children: content.children,
       properties,
@@ -455,11 +494,13 @@ const unwrappedHeading = (
       type: "element",
     };
   }
+
   // Unwrapped headings (h1, an empty slug, or one that already links) still
   // need the id so `heading-ids` adopts it instead of re-slugging.
   if (!isStringId(node.properties?.id)) {
     ctx.setProperty(node, "id", slug);
   }
+
   return undefined;
 };
 
@@ -477,12 +518,15 @@ export const headingAnchorPlugin = (
       const stripped = stripMarkers(node);
       const content = readContent(stripped.children, ctx);
       const slug = slugFor(node, ctx, state.slugger, stripped, content);
+
       if (stripped.toc === "hide") {
         state.hidden.push(slug);
       }
+
       if (content.text !== undefined) {
         recordTocText(state, ctx, slug, content.text.trim());
       }
+
       const wrap =
         options.wrap !== false &&
         node.tagName !== undefined &&
@@ -491,9 +535,11 @@ export const headingAnchorPlugin = (
         stripped.toc !== "only" &&
         !hasTocOnlyClass(node) &&
         !containsAnchor(content.children);
+
       if (!wrap) {
         return unwrappedHeading(node, ctx, slug, stripped, content);
       }
+
       // Replacing the heading re-emits its original children as refs inside the
       // new anchor (Satteri passes reused nodes through untouched).
       return {

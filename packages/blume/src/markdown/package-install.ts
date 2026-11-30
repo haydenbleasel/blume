@@ -26,6 +26,7 @@ export const packageInstallPlugin = () => ({
     if (node.lang !== "package-install") {
       return;
     }
+
     const commands = toPackageCommands(node.value);
     ctx.replaceNode(
       node,

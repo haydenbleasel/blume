@@ -17,6 +17,7 @@ const hintedRoute = (question: EvalQuestion, project: BlumeProject) => {
     const route = project.manifest.routes.find(
       (candidate) => candidate.path === hint
     );
+
     if (route) {
       return route;
     }
@@ -34,6 +35,7 @@ export const routeFindings = (
   anchor: EvalsAnchor
 ): Diagnostic[] => {
   const known = new Set(project.manifest.routes.map((route) => route.path));
+
   return question.routes
     .filter((hint) => !known.has(hint))
     .map((hint) => ({
@@ -91,6 +93,7 @@ export const questionFinding = (
   }
 
   const route = hintedRoute(question, project);
+
   const site = route
     ? { file: route.sourcePath, url: route.path }
     : questionSite;
@@ -99,6 +102,7 @@ export const questionFinding = (
     outcome.missing.length > 0
       ? ` — missing: ${outcome.missing.join("; ")}`
       : "";
+
   return {
     code: "BLUME_EVAL_QUESTION_FAILED",
     docsUrl: DOCS_URL,

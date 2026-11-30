@@ -50,6 +50,7 @@ describe("content component UI strings", () => {
           `pack "${code}" misses content.${key}`
         ).toBeTruthy();
       }
+
       // An untitled tab's number is spliced into `{n}` at runtime.
       expect(pack.content?.tab, `pack "${code}" tab misses {n}`).toContain(
         "{n}"
@@ -63,10 +64,12 @@ describe("content component UI strings", () => {
 
   it("resolves the page locale's labels for a content component", () => {
     const de = resolveUIStrings("de", { defaultLocale: "en" });
+
     const strings = contentStrings(
       { config: { i18n: {} }, ui: EN_UI, uiByLocale: { de } },
       "de"
     );
+
     expect(strings.content.prop).toBe("Eigenschaft");
     expect(strings.content.preview).toBe("Vorschau");
     expect(strings.content.tab).toBe("Tab {n}");

@@ -20,6 +20,7 @@ describe("Visibility markup inside code", () => {
       "</Tab>",
       "",
     ].join("\n");
+
     expect(applyAgentVisibility(source)).toBe(source);
     expect(applyAudienceVisibility(source, "web")).toBe(source);
   });
@@ -27,6 +28,7 @@ describe("Visibility markup inside code", () => {
   it("keeps an inline code span as written", () => {
     const source =
       'Wrap it in `<Visibility for="web">…</Visibility>` to hide it from agents.\n';
+
     expect(applyAgentVisibility(source)).toBe(source);
   });
 
@@ -47,6 +49,7 @@ describe("Visibility markup inside code", () => {
       "~~~",
       "",
     ].join("\n");
+
     expect(applyAgentVisibility(source)).toBe(
       [
         'Use `<Visibility for="agents">` like this:',

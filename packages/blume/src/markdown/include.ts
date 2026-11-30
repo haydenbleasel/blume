@@ -104,21 +104,26 @@ const statementFromJsx = (
   ctx: IncludeVisitorContext
 ): IncludeStatement => {
   const attributes: IncludeStatement["attributes"] = {};
+
   for (const attr of node.attributes ?? []) {
     if (attr.type !== "mdxJsxAttribute" || !isStringValue(attr.value)) {
       continue;
     }
+
     if (attr.name === "lang" && attr.value) {
       attributes.lang = attr.value;
     }
+
     if (attr.name === "meta" && attr.value) {
       attributes.meta = attr.value;
     }
+
     // Every other string attribute is a prop, as in the string-level parser.
     if (attr.name && attr.name !== "lang" && attr.name !== "meta") {
       attributes.props = { ...attributes.props, [attr.name]: attr.value };
     }
   }
+
   return { attributes, target: ctx.textContent(node).trim() };
 };
 
@@ -135,10 +140,12 @@ export const includePlugin = (options: IncludePluginOptions = {}) => {
   // and, appended before the parse (see `withIncludedDefinitions`), every
   // partial's.
   let cached: { definitions: LinkDefinition[]; source: string } | undefined;
+
   const pageDefinitions = (source: string): LinkDefinition[] => {
     if (cached?.source !== source) {
       cached = { definitions: linkDefinitions(source), source };
     }
+
     return cached.definitions;
   };
 
@@ -150,28 +157,36 @@ export const includePlugin = (options: IncludePluginOptions = {}) => {
     if (!statement.target) {
       const message = "<include> needs a file path as its text.";
       ctx.report({ message, node, severity: "warning" });
+
       return errorBlock(message);
     }
+
     if (!ctx.fileURL) {
       const message = `Include target ${statement.target} can't resolve: the compiler received no file URL.`;
       ctx.report({ message, node, severity: "warning" });
+
       return errorBlock(message);
     }
+
     const expanded = await expandIncludeTarget(statement, {
       contentRoot,
       sourcePath: fileURLToPath(ctx.fileURL),
     });
+
     if ("error" in expanded) {
       ctx.report({
         message: expanded.error.message,
         node,
         severity: "warning",
       });
+
       return errorBlock(expanded.error.message);
     }
+
     for (const nested of expanded.errors) {
       ctx.report({ message: nested.message, node, severity: "warning" });
     }
+
     // The splice parses on its own, so a reference in it to a definition
     // elsewhere in the page (the page's, or another partial's) is resolved
     // through a copy of that definition. Substituted here, before the
@@ -204,25 +219,32 @@ export const includePlugin = (options: IncludePluginOptions = {}) => {
     const pieces: (string | Promise<string>)[] = [];
     let matched = false;
     let inComment = false;
+
     for (let index = 0; index < source.length; index += 1) {
       const line = source[index] ?? "";
       const wasInComment = inComment;
       inComment = advanceHtmlCommentState(line, inComment);
+
       const match = wasInComment
         ? null
         : matchIncludeStatement(source, index, "md");
+
       if (match?.kind !== "statement") {
         pieces.push(line);
         continue;
       }
+
       matched = true;
       pieces.push(splice(node, match.statement, ctx));
       index = match.end;
     }
+
     if (!matched) {
       return null;
     }
+
     const spliced = await Promise.all(pieces);
+
     return spliced.join("\n");
   };
 
@@ -231,9 +253,11 @@ export const includePlugin = (options: IncludePluginOptions = {}) => {
       if (!hasIncludeStatements(node.value)) {
         return;
       }
+
       // A statement adjacent to real block HTML gets swallowed into that
       // block's `html` node; splice each statement line, keep the rest.
       const replaced = await spliceLines(node, node.value, ctx);
+
       if (replaced !== null) {
         ctx.replaceNode(node, { raw: replaced });
       }
@@ -242,27 +266,35 @@ export const includePlugin = (options: IncludePluginOptions = {}) => {
       if (node.name !== "include") {
         return;
       }
+
       // A wrapped element splices only when the string-level scanner (search,
       // mirrors, llms-full.txt, the HMR graph) reads the same lines as one
       // statement; anything it can't read would render content those surfaces
       // never see, so it's rejected loudly instead of spliced invisibly.
       const start = node.position?.start?.line;
       const end = node.position?.end?.line;
+
       if (start !== undefined && end !== undefined && start !== end) {
         const lines = ctx.source.split("\n").slice(start - 1, end);
         const match = matchIncludeStatement(lines, 0, "mdx");
+
         if (match.kind !== "statement" || match.end !== lines.length - 1) {
           const message =
             "<include> must sit on a line of its own, or wrap with the path on its own line and no blank lines: <include>./path.mdx</include>.";
+
           ctx.report({ message, node, severity: "warning" });
           ctx.replaceNode(node, { raw: errorBlock(message) });
+
           return;
         }
+
         ctx.replaceNode(node, {
           raw: await splice(node, match.statement, ctx),
         });
+
         return;
       }
+
       ctx.replaceNode(node, {
         raw: await splice(node, statementFromJsx(node, ctx), ctx),
       });
@@ -283,17 +315,22 @@ export const includePlugin = (options: IncludePluginOptions = {}) => {
       // splicing here would render content search and the mirrors never see.
       const start = node.position?.start?.offset;
       const end = node.position?.end?.offset;
+
       if (start === undefined || end === undefined) {
         return;
       }
+
       const lineStart = ctx.source.lastIndexOf("\n", start - 1) + 1;
       const lineEndIndex = ctx.source.indexOf("\n", end);
       const lineEnd = lineEndIndex === -1 ? ctx.source.length : lineEndIndex;
       const text = ctx.source.slice(lineStart, lineEnd);
+
       if (!hasIncludeStatements(text)) {
         return;
       }
+
       const replaced = await spliceLines(node, text, ctx);
+
       if (replaced !== null) {
         ctx.replaceNode(node, { raw: replaced });
       }

@@ -20,6 +20,7 @@ describe("the OpenAPI MCP operation", () => {
     site: null,
     version: "1.2.3",
   });
+
   const operation = spec.paths["/mcp"]?.post;
 
   it("lists both media types the transport requires a client to accept", () => {

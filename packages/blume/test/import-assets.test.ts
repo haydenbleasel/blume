@@ -24,14 +24,17 @@ const asFetch = (handler: FetchHandler): typeof fetch =>
 /** A fetch stub answering every request with `type`, recording the URLs. */
 const serving = (type?: string) => {
   const fetched: string[] = [];
+
   const fetchImpl = asFetch((input) => {
     fetched.push(String(input));
+
     return Promise.resolve(
       new Response(new ArrayBuffer(4), {
         headers: type ? { "content-type": type } : {},
       })
     );
   });
+
   return { fetchImpl, fetched };
 };
 
@@ -56,10 +59,12 @@ describe("materializeAssets: only images and videos are saved", () => {
 
   it("refuses an untyped response whose URL names no image or video", async () => {
     const { fetchImpl } = serving("application/octet-stream");
+
     const { diagnostics } = await materializeAssets(
       "![pwn](https://attacker.example/pwn.html)",
       await ctx(fetchImpl)
     );
+
     expect(diagnostics[0]?.message).toContain(
       "responded with application/octet-stream and its URL names no image or video file"
     );
@@ -68,20 +73,24 @@ describe("materializeAssets: only images and videos are saved", () => {
   it("names the file by the reported image type, whatever the URL says", async () => {
     const { fetchImpl } = serving("image/png");
     const url = "https://cdn.example.com/pic.html";
+
     const { markdown } = await materializeAssets(
       `![pic](${url})`,
       await ctx(fetchImpl)
     );
+
     expect(markdown).toBe(`![pic](/assets/${hashText(url)}.png)`);
   });
 
   it("falls back to the URL's image extension for an untyped response", async () => {
     const { fetchImpl } = serving("binary/octet-stream");
     const url = "https://s3.example.com/photo.JPEG";
+
     const { markdown } = await materializeAssets(
       `![photo](${url})`,
       await ctx(fetchImpl)
     );
+
     expect(markdown).toBe(`![photo](/assets/${hashText(url)}.jpeg)`);
   });
 

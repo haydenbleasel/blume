@@ -16,6 +16,7 @@ import {
 import type { MdastNode } from "../src/markdown/mdast.ts";
 
 const dirs: string[] = [];
+
 afterAll(async () => {
   await Promise.all(dirs.map((d) => rm(d, { force: true, recursive: true })));
 });
@@ -28,6 +29,7 @@ const render = async (
 ): Promise<string> => {
   const renderer = await processor.createRenderer({});
   const result = await renderer.render(source, { fileURL });
+
   return result.code;
 };
 
@@ -47,6 +49,7 @@ const compileJsx = async (source: string): Promise<string> => {
     jsx: true,
     mdastPlugins: [asMdastPlugin(directiveToCalloutPlugin())],
   });
+
   return code;
 };
 
@@ -59,9 +62,11 @@ describe("text and leaf directives Blume doesn't handle", () => {
       ["Status:done here", "Status:done here"],
       ["Grant the pets:read scope.", "pets:read scope"],
     ];
+
     const rendered = await Promise.all(
       cases.map(([source]) => render(blumeMdxProcessor({}), source ?? ""))
     );
+
     for (const [index, [, expected]] of cases.entries()) {
       expect(rendered[index]).toContain(expected ?? "");
     }
@@ -72,6 +77,7 @@ describe("text and leaf directives Blume doesn't handle", () => {
       blumeMdxProcessor({}),
       "See :abbr[**HTML**]{title='x' #y .z} here."
     );
+
     expect(html).toContain("See :abbr[**HTML**]{title='x' #y .z} here.");
   });
 
@@ -91,6 +97,7 @@ describe("text and leaf directives Blume doesn't handle", () => {
       blumeMarkdownProcessor({}),
       "A 16:9 frame at 10:30am, ::youtube[x]{id=1}"
     );
+
     expect(html).toContain("A 16:9 frame at 10:30am, ::youtube[x]{id=1}");
   });
 
@@ -104,11 +111,13 @@ describe("text and leaf directives Blume doesn't handle", () => {
       join(root, "part.mdx"),
       "Partial at 10:30am, :x[**lab**]{k=v flag} and ::\n\n::embed[clip]{id=7}\n"
     );
+
     const html = await render(
       blumeMdxProcessor({ contentRoot: root }),
       "<include>./part.mdx</include>\n",
       pathToFileURL(join(root, "page.mdx"))
     );
+
     expect(html).toContain('Partial at 10:30am, :x[lab]{k="v" flag} and ::');
     expect(html).toContain('<p>::embed[clip]{id="7"}</p>');
   });
@@ -142,6 +151,7 @@ describe("container directives", () => {
     const code = await compileJsx(
       ":::note[Meet at 10:30]\nBody at **11:00** ok\n\n::youtube[x]{id=1}\n:::"
     );
+
     expect(code).toContain('<Callout type="note" title="Meet at 10:30">');
     // The body keeps its formatting, with the directive text back in place.
     expect(code).toContain(

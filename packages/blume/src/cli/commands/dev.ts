@@ -60,15 +60,19 @@ const boundPortOf = (
   // SAFETY: Astro types `address` as always set, but it is null at runtime
   // when a restart replaced the server before its first listen (see above).
   const address = server.address as typeof server.address | null;
+
   if (address) {
     return address.port;
   }
+
   for (const url of server.resolvedUrls.local) {
     const port = Number(new URL(url).port);
+
     if (port > 0) {
       return port;
     }
   }
+
   return requested;
 };
 
@@ -96,9 +100,11 @@ export const devCommand = defineCommand({
     const root = process.cwd();
     await refuseIfEjected(root, "dev");
     const preview = args.preview ?? false;
+
     const overrides = args["content-dir"]
       ? { contentRoot: args["content-dir"] }
       : undefined;
+
     // Astro's dev server defaults to 4321 when no port is passed. Feeding the
     // resolved URL in as the `deployment.site` fallback lets site-gated features
     // (OG images, canonicals, sitemap) work locally without configuring a site.
@@ -115,6 +121,7 @@ export const devCommand = defineCommand({
     // so the lock always lives at `<root>/.blume`.
     const outDir = resolveRuntimeDir(root);
     let releaseLock: () => void;
+
     try {
       releaseLock = acquireDevLock(outDir, port);
     } catch (error) {
@@ -124,8 +131,10 @@ export const devCommand = defineCommand({
         );
         process.exit(1);
       }
+
       throw error;
     }
+
     process.on("exit", releaseLock);
 
     const project = await prepareProject({
@@ -149,6 +158,7 @@ export const devCommand = defineCommand({
       });
 
     let server: Awaited<ReturnType<typeof createServer>>;
+
     try {
       server = await createServer(explicitPort, args.open ?? false);
     } catch (error) {
@@ -158,9 +168,11 @@ export const devCommand = defineCommand({
       if (error instanceof BlumeError || !(error instanceof Error)) {
         throw error;
       }
+
       reportDiagnostics(await astroBuildDiagnostics(error, { root }), root);
       process.exit(1);
     }
+
     // Astro's dev server now handles unhandled rejections itself and keeps
     // serving, as `astro dev` does. Since Astro 7.3.3 a config restart can
     // strand a request while the dev app is still compiling.
@@ -172,6 +184,7 @@ export const devCommand = defineCommand({
     // into the runtime also carries the port, so it must follow suit (below,
     // once the regeneration closure exists).
     const boundPort = boundPortOf(server, port);
+
     if (boundPort !== port) {
       updateDevLockPort(outDir, boundPort);
       devServerUrl = `http://localhost:${boundPort}`;
@@ -208,6 +221,7 @@ export const devCommand = defineCommand({
     const regenerate = debounce(async () => {
       const printed = printedAtStartup;
       printedAtStartup = undefined;
+
       try {
         const next = await scanProject(root, {
           devServerUrl,
@@ -215,15 +229,18 @@ export const devCommand = defineCommand({
           overrides,
           preview,
         });
+
         const nextSignature = routeSignature(next.manifest.routes);
         const structural = nextSignature !== lastSignature;
         // Generate first: the new runtime data (and any staged remote content)
         // is on disk and published before the store re-syncs against it.
         await generateRuntime(next);
+
         if (structural && !(await refreshBlumeContent())) {
           await server.stop();
           server = await createServer(boundPort, false);
         }
+
         // Commit the signature only after the (re)generation succeeded. If the
         // re-sync or restart above throws mid-sequence, the signature stays
         // stale so the next watch event retries the structural path.
@@ -243,8 +260,10 @@ export const devCommand = defineCommand({
         if (error instanceof BlumeError) {
           reportDiagnostics([error.diagnostic], root);
           showBlumeErrorOverlay([error.diagnostic]);
+
           return;
         }
+
         // SAFETY: regeneration failures come from the generator and Astro's
         // server API, which raise Error instances; only the message is shown.
         logger.error(`Regeneration failed: ${(error as Error).message}`);
@@ -278,6 +297,7 @@ export const devCommand = defineCommand({
     const dirTargets = [project.context.pagesRoot].filter(
       (target) => target !== null
     );
+
     const fileTargets = [
       project.context.configFile,
       project.context.themeFile,
@@ -292,6 +312,7 @@ export const devCommand = defineCommand({
     const projectWatcher = watch([...dirTargets, ...fileTargets], {
       ignoreInitial: true,
     }).on("all", onChange);
+
     const disposers = [
       ...project.sources.map((source) => source.watch?.(onChange)),
       () => {
@@ -303,6 +324,7 @@ export const devCommand = defineCommand({
       for (const dispose of disposers) {
         dispose();
       }
+
       releaseLock();
       await server.stop();
       process.exit(0);

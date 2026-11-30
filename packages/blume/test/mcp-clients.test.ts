@@ -19,6 +19,7 @@ const issues = (value: readonly (number | object | string)[] | string) => {
   const result = blumeConfigSchema.safeParse({
     agents: { mcp: { clients: value } },
   });
+
   return result.success
     ? []
     : result.error.issues.map((issue) => ({
@@ -57,6 +58,7 @@ describe("agents.mcp.clients schema", () => {
       en: "Copy Copilot CLI command",
       sv: "Kopiera Copilot CLI-kommando",
     };
+
     expect(
       clients([{ command: `  ${copilot.command}\n`, label }])
     ).toStrictEqual([{ command: copilot.command, label }]);
@@ -89,6 +91,7 @@ describe("agents.mcp.clients schema", () => {
       "codex",
       { commmand: copilot.command, label: copilot.label },
     ]);
+
     expect(missing?.message).toStartWith("agents.mcp.clients.1.command: ");
     expect(missing?.message).toEndWith(
       ". A custom client is { label, command, icon? }."

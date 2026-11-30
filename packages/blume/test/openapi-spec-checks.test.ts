@@ -36,6 +36,7 @@ describe("specIssues: path parameters", () => {
         paths: { "/pets/{petId}": { get: { responses: {} } } },
       })
     );
+
     expect(issues).toStrictEqual([
       {
         code: "BLUME_OPENAPI_PATH_PARAMETER_MISSING",
@@ -57,6 +58,7 @@ describe("specIssues: path parameters", () => {
         },
       })
     );
+
     expect(issues.map((issue) => issue.code)).toStrictEqual([
       "BLUME_OPENAPI_PATH_PARAMETER_UNUSED",
     ]);
@@ -147,6 +149,7 @@ describe("specIssues: security schemes", () => {
         security: [{ apiKey: [] }, {}],
       })
     );
+
     expect(issues).toStrictEqual([
       {
         code: "BLUME_OPENAPI_UNKNOWN_SECURITY_SCHEME",
@@ -168,6 +171,7 @@ describe("specIssues: security schemes", () => {
         security: [{ bearer: [] }],
       })
     );
+
     expect(issue?.message).toStartWith(
       'GET /pets requires the "oauth" security scheme'
     );
@@ -175,6 +179,7 @@ describe("specIssues: security schemes", () => {
 
   it("names the first few operations and counts the rest", () => {
     const operation = { security: [{ oauth: [] }] };
+
     const [issue] = specIssues(
       asDocument({
         paths: {
@@ -184,6 +189,7 @@ describe("specIssues: security schemes", () => {
         webhooks: { gone: { post: operation }, newPet: { post: operation } },
       })
     );
+
     expect(issue?.message).toStartWith(
       'GET /a, POST /a, DELETE /b and 2 more require the "oauth" security scheme'
     );
@@ -195,6 +201,7 @@ describe("specIssues: security schemes", () => {
         webhooks: { newPet: { post: { security: [{ hmac: [] }] } } },
       })
     );
+
     expect(issue?.message).toStartWith(
       'Webhook "newPet" (POST) requires the "hmac" security scheme'
     );
@@ -235,6 +242,7 @@ describe("specIssues: x-webhooks", () => {
 
   it("stays quiet for a 3.0 spec, whose upgrade renames it", async () => {
     const dir = await mkdtemp(join(tmpdir(), "blume-openapi-checks-"));
+
     try {
       await writeFile(
         join(dir, "spec.json"),
@@ -257,6 +265,7 @@ describe("specIssues: x-webhooks", () => {
 describe("openApiSource: spec checks", () => {
   it("reports each issue as a warning naming the spec", async () => {
     const dir = await mkdtemp(join(tmpdir(), "blume-openapi-checks-"));
+
     try {
       await writeFile(
         join(dir, "spec.json"),
@@ -266,6 +275,7 @@ describe("openApiSource: spec checks", () => {
           paths: { "/pets/{petId}": { get: { responses: {} } } },
         })
       );
+
       const { diagnostics } = await openApiSource(
         [
           {
@@ -288,6 +298,7 @@ describe("openApiSource: spec checks", () => {
         ],
         { cacheDir: join(dir, "cache"), mode: "build", projectRoot: dir }
       ).load();
+
       expect(diagnostics).toStrictEqual([
         {
           code: "BLUME_OPENAPI_PATH_PARAMETER_MISSING",

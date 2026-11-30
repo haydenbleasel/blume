@@ -23,6 +23,7 @@ describe("fromHyperfine", () => {
         { command: "baseline", median: 4, min: 3.9 },
       ],
     });
+
     expect(fromHyperfine(json)).toEqual([
       { median: 4000, min: 3900, name: "baseline" },
       { median: 4500, min: 4400, name: "candidate" },
@@ -47,6 +48,7 @@ describe("fromMitata", () => {
         },
       ],
     });
+
     expect(fromMitata(`[blume] some log line\n${json}\n`)).toEqual([
       { median: 0.02, min: 0.01, name: "frontmatter" },
       { median: 3, min: 2, name: "scanProject (150 pages)" },
@@ -60,6 +62,7 @@ describe("compare", () => {
       [measurement("build", 1200), measurement("new", 10)],
       [measurement("build", 1000)]
     );
+
     expect(rows).toEqual([
       {
         baseline: measurement("build", 1000),
@@ -83,6 +86,7 @@ describe("regressions", () => {
       [measurement("a", 1210), measurement("b", 1190), measurement("c", 5)],
       [measurement("a", 1000), measurement("b", 1000)]
     );
+
     expect(regressions(rows, 20).map((row) => row.name)).toEqual(["a"]);
     expect(regressions(rows, 25)).toEqual([]);
   });
@@ -104,6 +108,7 @@ describe("regressions", () => {
         measurement("still none", 0, { unit: "count" }),
       ]
     );
+
     expect(regressions(rows, 20).map((row) => row.name)).toEqual([
       "page",
       "cards",
@@ -131,6 +136,7 @@ describe("formatTable", () => {
       ],
       [measurement("build", 1000), measurement("scan", 2.6)]
     );
+
     expect(formatTable(rows, 20)).toBe(
       [
         "| Benchmark | Baseline | Candidate | Change |",
@@ -157,6 +163,7 @@ describe("formatTable", () => {
         measurement("cards rendered", 0, { unit: "count" }),
       ]
     );
+
     expect(formatTable(rows, 20)).toBe(
       [
         "| Benchmark | Baseline | Candidate | Change |",

@@ -13,6 +13,7 @@ export const test = base.extend({
       errors.push(error);
     });
     await run(page);
+
     if (errors.length > 0) {
       throw new AggregateError(
         errors,

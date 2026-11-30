@@ -11,6 +11,7 @@ import { emptyLedger } from "../src/translate/ledger.ts";
 import { computeWorkList } from "../src/translate/work-list.ts";
 
 const dirs: string[] = [];
+
 afterAll(async () => {
   await Promise.all(dirs.map((d) => rm(d, { force: true, recursive: true })));
 });
@@ -66,6 +67,7 @@ describe("blume translate into a lowercase locale folder", () => {
   it("targets the folder the locale's pages already live in", async () => {
     const root = await mkdtemp(join(tmpdir(), "blume-locale-casing-"));
     dirs.push(root);
+
     const files = {
       "blume.config.ts": `export default {
   i18n: {
@@ -81,6 +83,7 @@ describe("blume translate into a lowercase locale folder", () => {
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
       "docs/pt-br/index.mdx": "---\ntitle: Início\n---\n# Início\n",
     };
+
     await Promise.all(
       Object.entries(files).map(async ([rel, content]) => {
         await mkdir(dirname(join(root, rel)), { recursive: true });
@@ -88,12 +91,15 @@ describe("blume translate into a lowercase locale folder", () => {
       })
     );
     const project = await scanProject(root, { mode: "build" });
+
     const { items } = await computeWorkList(project, emptyLedger(), {
       force: true,
     });
+
     const targets = items.flatMap((item) =>
       item.kind === "page" ? [relative(root, item.targetPath)] : []
     );
+
     expect(targets.toSorted()).toStrictEqual([
       "docs/pt-br/guide.mdx",
       "docs/pt-br/index.mdx",

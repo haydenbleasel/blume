@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 
 /** The element holding focus (`document.activeElement`). */
 let activeElement: FakeEl | null = null;
+
 const setActive = (el: FakeEl): void => {
   activeElement = el;
 };
@@ -48,9 +49,11 @@ class FakeEl {
   }
   remove(): void {
     this.isConnected = false;
+
     if (this.parent) {
       this.parent.children = this.parent.children.filter((c) => c !== this);
     }
+
     this.parent = null;
   }
   select(): void {
@@ -65,13 +68,18 @@ class FakeEl {
 }
 
 const body = new FakeEl();
+
 body.isConnected = true;
+
 /** What `document.execCommand("copy")` does: return a result, or throw. */
 let execCommand: "throws" | boolean = true;
+
 /** The text selected when the copy command last ran. */
 let execSelection: string | null = null;
+
 /** Every textarea the fallback created, so a test can see where it went. */
 const textareas: FakeEl[] = [];
+
 const fakeDocument = {
   get activeElement(): FakeEl | null {
     return activeElement;
@@ -79,29 +87,36 @@ const fakeDocument = {
   body,
   createElement: (tag: string): FakeEl => {
     const el = new FakeEl();
+
     if (tag === "textarea") {
       textareas.push(el);
     }
+
     return el;
   },
   execCommand: (_command: string): boolean => {
     if (execCommand === "throws") {
       throw new Error("copy is not supported");
     }
+
     execSelection = activeElement?.value ?? null;
+
     return execCommand;
   },
 };
 
 let clipboardText: string | null = null;
 let clipboardFails = false;
+
 const fakeNavigator = {
   clipboard: {
     writeText: (text: string): Promise<void> => {
       if (clipboardFails) {
         return Promise.reject(new Error("blocked"));
       }
+
       clipboardText = text;
+
       return Promise.resolve();
     },
   },
@@ -111,10 +126,12 @@ const documentDescriptor = Object.getOwnPropertyDescriptor(
   globalThis,
   "document"
 );
+
 const navigatorDescriptor = Object.getOwnPropertyDescriptor(
   globalThis,
   "navigator"
 );
+
 const htmlElementDescriptor = Object.getOwnPropertyDescriptor(
   globalThis,
   "HTMLElement"
@@ -150,16 +167,19 @@ afterAll(() => {
     navigator?: unknown;
     HTMLElement?: unknown;
   };
+
   if (documentDescriptor) {
     Object.defineProperty(globalThis, "document", documentDescriptor);
   } else {
     delete globals.document;
   }
+
   if (navigatorDescriptor) {
     Object.defineProperty(globalThis, "navigator", navigatorDescriptor);
   } else {
     delete globals.navigator;
   }
+
   if (htmlElementDescriptor) {
     Object.defineProperty(globalThis, "HTMLElement", htmlElementDescriptor);
   } else {
@@ -284,9 +304,11 @@ describe("announceCopied", () => {
 
   it("re-creates the region after a swap disconnects it", async () => {
     const region = liveRegion();
+
     if (!region) {
       throw new Error("expected a live region");
     }
+
     region.isConnected = false;
     announceCopied("Fresh");
     // A second message while the new region registers replaces the first.
@@ -301,11 +323,13 @@ describe("announceCopied", () => {
 describe("createCopyFlash", () => {
   it("paints, announces, and reverts after the hold", async () => {
     const states: boolean[] = [];
+
     const flash = createCopyFlash(
       (copied) => states.push(copied),
       "Kopiert",
       10
     );
+
     flash();
     expect(states).toStrictEqual([true]);
     expect(liveRegion()?.textContent).toBe("Kopiert");
@@ -315,11 +339,13 @@ describe("createCopyFlash", () => {
 
   it("restarts the hold instead of stacking timers", async () => {
     const states: boolean[] = [];
+
     const flash = createCopyFlash(
       (copied) => states.push(copied),
       undefined,
       25
     );
+
     flash();
     await Bun.sleep(10);
     flash();

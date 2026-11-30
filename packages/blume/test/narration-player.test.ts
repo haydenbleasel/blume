@@ -53,6 +53,7 @@ describe(stepsFromManifest, () => {
       [4, -1],
       "/base/blume-narration/audio/"
     );
+
     expect(steps).toEqual([
       {
         audio: "/base/blume-narration/audio/cue.mp3",

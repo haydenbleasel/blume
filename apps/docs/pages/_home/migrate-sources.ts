@@ -62,6 +62,7 @@ export const withUniqueIds = (svg: string): string => {
   svgInstance += 1;
   const suffix = `-${svgInstance}`;
   let out = svg;
+
   for (const match of svg.matchAll(/\sid="(?<id>[^"]+)"/gu)) {
     const id = match.groups?.id ?? "";
     out = out
@@ -69,6 +70,7 @@ export const withUniqueIds = (svg: string): string => {
       .replaceAll(`#${id}"`, `#${id}${suffix}"`)
       .replaceAll(`#${id})`, `#${id}${suffix})`);
   }
+
   return out;
 };
 
@@ -183,8 +185,10 @@ export type MigrateSource = (typeof sources)[number];
 /** A migration source by id, for pages built around one tool. */
 export const sourceById = (id: string): MigrateSource => {
   const source = sources.find((candidate) => candidate.id === id);
+
   if (!source) {
     throw new Error(`Unknown migration source: ${id}`);
   }
+
   return source;
 };

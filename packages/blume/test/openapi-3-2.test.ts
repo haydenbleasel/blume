@@ -44,8 +44,10 @@ const withSpec = async <Result>(
   run: (dir: string) => Promise<Result>
 ): Promise<Result> => {
   const dir = await mkdtemp(join(tmpdir(), "blume-openapi-3-2-"));
+
   try {
     await writeFile(join(dir, "openapi.yaml"), text);
+
     return await run(dir);
   } finally {
     await rm(dir, { force: true, recursive: true });
@@ -75,9 +77,11 @@ describe("OpenAPI 3.2", () => {
         },
       ]);
       const [ref] = operations;
+
       if (!ref) {
         throw new Error("expected the QUERY operation");
       }
+
       const spec: ApiSpecData = {
         codeSamples: [],
         description: "",
@@ -93,6 +97,7 @@ describe("OpenAPI 3.2", () => {
         title: "Search",
         version: "1",
       };
+
       expect(operationObject(spec, ref)?.summary).toBe("Search items");
       expect(specIssues(document)).toStrictEqual([]);
     });
@@ -110,6 +115,7 @@ describe("OpenAPI 3.2", () => {
       },
       webhooks: { moved: { additionalOperations: { MOVE: {} } } },
     };
+
     expect(specIssues(document)).toStrictEqual([
       {
         code: "BLUME_OPENAPI_UNSUPPORTED",
@@ -148,6 +154,7 @@ describe("OpenAPI 3.2", () => {
         },
       },
     };
+
     expect(specIssues(document)).toStrictEqual([
       {
         code: "BLUME_OPENAPI_UNSUPPORTED",
@@ -170,6 +177,7 @@ describe("OpenAPI 3.2", () => {
         "/b": { additionalOperations: "COPY" as never },
       },
     };
+
     expect(specIssues(document)).toStrictEqual([]);
   });
 });

@@ -30,6 +30,7 @@ const project = async (files: Record<string, string>) => {
       await writeFile(target, content, "utf-8");
     })
   );
+
   return { root, scanned: await scanProject(root, { mode: "build" }) };
 };
 
@@ -69,6 +70,7 @@ const quiet = (): void => {
 /** Every file under `dir`, as a root-relative path. */
 const listFiles = async (dir: string): Promise<string[]> => {
   const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+
   return entries
     .filter((entry) => entry.isFile())
     .map((entry) => `/${relative(dir, join(entry.parentPath, entry.name))}`);
@@ -107,6 +109,7 @@ describe(generatedFilePaths, () => {
         "export default { agents: { api: false, llmsTxt: false } };\n",
       "docs/index.md": HOME,
     });
+
     // No site either, so no sitemap, catalogs, or feeds.
     expect(generatedFilePaths(scanned)).toStrictEqual([
       "/robots.txt",
@@ -121,6 +124,7 @@ describe(servedFiles, () => {
       "docs/index.md": HOME,
       "public/spec.pdf": "pdf",
     });
+
     const servesFile = servedFiles(scanned);
     expect(servesFile("/spec.pdf")).toBe(true);
     expect(servesFile("/llms.txt")).toBe(true);

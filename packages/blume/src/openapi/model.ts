@@ -72,6 +72,7 @@ export type UntaggedStrings = Pick<
 
 /** A lower-case letter or digit followed by a capital: `addPet`, `v2List`. */
 const CASE_BOUNDARY = /(?<before>[\p{Ll}\p{N}])(?<capital>\p{Lu})/gu;
+
 /** The last capital of an acronym before a capitalized word: `HTTPResponse`. */
 const ACRONYM_BOUNDARY = /(?<acronym>\p{Lu})(?<word>\p{Lu}\p{Ll})/gu;
 
@@ -86,8 +87,8 @@ const ACRONYM_BOUNDARY = /(?<acronym>\p{Lu})(?<word>\p{Lu}\p{Ll})/gu;
  */
 const splitIdentifier = (identifier: string): string =>
   identifier
-    .replace(CASE_BOUNDARY, "$<before>-$<capital>")
-    .replace(ACRONYM_BOUNDARY, "$<acronym>-$<word>");
+    .replaceAll(CASE_BOUNDARY, "$<before>-$<capital>")
+    .replaceAll(ACRONYM_BOUNDARY, "$<acronym>-$<word>");
 
 /** A stable, URL-safe key for an operation: its `operationId`, else method+path. */
 export const operationKey = (
@@ -96,6 +97,7 @@ export const operationKey = (
   operationId?: string
 ): string => {
   const fromId = operationId ? slugify(splitIdentifier(operationId)) : "";
+
   return fromId || slugify(`${method}-${path}`);
 };
 
@@ -218,16 +220,20 @@ export interface SpecAddresses {
  */
 export const specAddresses = (spec: ApiSpecData): SpecAddresses => {
   const addresses: string[] = [];
+
   if (spec.kind === "graphql") {
     if (spec.endpoint) {
       addresses.push(spec.endpoint);
     }
+
     return { addresses, label: "Endpoint" };
   }
+
   if (spec.kind === "asyncapi") {
     // SAFETY: an `asyncapi` spec's document is the AsyncAPI shape (`parse.ts`
     // routes each kind to its own parser).
     const servers = (spec.document as AsyncApiDocument).servers ?? {};
+
     for (const server of Object.values(servers)) {
       if (server?.host) {
         addresses.push(
@@ -235,19 +241,23 @@ export const specAddresses = (spec: ApiSpecData): SpecAddresses => {
         );
       }
     }
+
     return { addresses, label: "Servers" };
   }
+
   // Hand-written specs sometimes declare `servers` as a bare object; degrade
   // to no addresses instead of throwing mid-build.
   // SAFETY: the remaining kind is OpenAPI, whose document declares `servers`
   // as an array of server objects; the array check below guards a spec that
   // wrote something else there.
   const declared = (spec.document as { servers?: { url?: string }[] }).servers;
+
   for (const server of Array.isArray(declared) ? declared : []) {
     if (server.url) {
       addresses.push(server.url);
     }
   }
+
   return { addresses, label: "Base URL" };
 };
 
@@ -281,7 +291,9 @@ export const withServerDefaults = (
       isDocumentObject(variables) && Object.hasOwn(variables, name)
         ? variables[name]
         : undefined;
+
     const value = isDocumentObject(variable) ? variable.default : undefined;
+
     return isVariableDefault(value) ? String(value) : match;
   });
 
@@ -327,18 +339,24 @@ export const tagSlugger = (
 ): ((name: string) => string) => {
   const assigned = new Map<string, string>();
   const taken = new Set<string>();
+
   return (name) => {
     const existing = assigned.get(name);
+
     if (existing) {
       return existing;
     }
+
     const base = slug(name) || "operations";
     let unique = base;
+
     for (let suffix = 2; taken.has(unique); suffix += 1) {
       unique = `${base}-${suffix}`;
     }
+
     taken.add(unique);
     assigned.set(name, unique);
+
     return unique;
   };
 };
@@ -440,32 +458,41 @@ export const operationCollector = (
   const legacySlugForTag = tagSlugger(slugify);
   // A root-mounted reference (`route: "/"`) must not emit `//tag/key`.
   const base = baseRoute === "/" ? "" : baseRoute;
+
   const label = (name: string): string =>
     tagMeta.get(name)?.displayName ?? names.get(name) ?? name;
 
   const add = (entry: CollectedOperation): ApiOperationRef => {
     const tagSlug = slugForTag(entry.tag);
+
     if (!tagsSeen.has(entry.tag)) {
       tagsSeen.add(entry.tag);
       tagOrder.push(entry.tag);
     }
+
     let { key } = entry;
+
     while (seen.has(key)) {
       key = `${key}-${entry.method}`;
     }
+
     seen.add(key);
     const taken = segments.get(tagSlug) ?? new Set<string>();
     segments.set(tagSlug, taken);
     let segment = entry.key;
+
     while (taken.has(segment)) {
       segment = `${segment}-${entry.method}`;
     }
+
     taken.add(segment);
     const route = `${base}/${tagSlug}/${segment}`;
     const legacy = `${base}/${legacySlugForTag(entry.tag)}/${key}`;
+
     if (legacy !== route) {
       moved.push({ from: legacy, to: route });
     }
+
     const operation: ApiOperationRef = {
       ...entry,
       key,
@@ -473,7 +500,9 @@ export const operationCollector = (
       tag: label(entry.tag),
       tagSlug,
     };
+
     operations.push(operation);
+
     return operation;
   };
 
@@ -482,8 +511,10 @@ export const operationCollector = (
   // declared order is the author's section order, not an accident of which
   // path happens to come first.
   const declared = [...tagMeta.keys()];
+
   const rank = (name: string): number => {
     const index = declared.indexOf(name);
+
     return index === -1 ? declared.length : index;
   };
 
@@ -514,14 +545,18 @@ const declaredTags = (document: ApiDocument): Map<string, ApiTagMeta> =>
   new Map(
     (document.tags ?? []).flatMap((tag): [string, ApiTagMeta][] => {
       const name = specText(tag.name);
+
       if (name === undefined) {
         return [];
       }
+
       const meta: ApiTagMeta = { description: tag.description ?? "" };
       const displayName = specText(tag["x-displayName"]);
+
       if (displayName) {
         meta.displayName = displayName;
       }
+
       return [[name, meta]];
     })
   );
@@ -550,12 +585,15 @@ export const extractOperations = (
   // The untagged groups take the site's words; a tag the spec declares keeps
   // the name it was given, even one called `Operations`.
   const names = new Map<string, string>();
+
   if (strings && !tags.has(UNTAGGED)) {
     names.set(UNTAGGED, strings.operations);
   }
+
   if (strings && !tags.has(UNTAGGED_WEBHOOKS)) {
     names.set(UNTAGGED_WEBHOOKS, strings.webhooks);
   }
+
   const collector = operationCollector(baseRoute, tags, names);
   // Each operation's place in the spec, and the first operation to declare
   // each operationId.
@@ -574,23 +612,30 @@ export const extractOperations = (
     if (!item) {
       return;
     }
+
     if ("$ref" in item) {
       warnings.push(
         webhook
           ? `Webhook "${name}" is a $ref to a shared path item; referenced path items are not resolved, so it is missing from the reference. Inline the path item under "webhooks" to render it.`
           : `Path "${name}" is a $ref to a shared path item; referenced path items are not resolved, so its operations are missing from the reference. Inline the path item under "paths" to render it.`
       );
+
       return;
     }
+
     const written = Object.keys(item);
     const offset = cursor;
     cursor += written.length;
+
     for (const method of HTTP_METHODS) {
       const operation = item[method];
+
       if (!isOperation(operation)) {
         continue;
       }
+
       const operationId = specText(operation.operationId);
+
       const entry: CollectedOperation = {
         deprecated: operation.deprecated ?? false,
         description: specText(operation.description) ?? "",
@@ -609,23 +654,30 @@ export const extractOperations = (
           specText(operation.tags?.[0]) ??
           (webhook ? UNTAGGED_WEBHOOKS : UNTAGGED),
       };
+
       const added = collector.add(
         webhook ? { ...entry, webhook: true } : entry
       );
+
       position.set(added, offset + written.indexOf(method));
+
       if (operationId === undefined) {
         continue;
       }
+
       const label = operationLabel(name, method, webhook);
       const first = firstWithId.get(operationId);
+
       if (first === undefined) {
         firstWithId.set(operationId, label);
         continue;
       }
+
       // The key always gains a suffix; the URL only when the two share a tag.
       const url = added.route.endsWith(`/${entry.key}`)
         ? ""
         : ` and serves its page at ${added.route}`;
+
       issues.push({
         code: "BLUME_OPENAPI_DUPLICATE_OPERATION_ID",
         message: `${first} and ${label} share the operationId "${operationId}", which must be unique in a spec, so Blume names the second one "${added.key}" in \`<Operation id>\`${url}.`,
@@ -637,6 +689,7 @@ export const extractOperations = (
   for (const [path, item] of Object.entries(document.paths ?? {})) {
     addPathItem(path, item, false);
   }
+
   // OpenAPI 3.1 webhooks: requests the API sends rather than serves. They
   // follow the paths, so an untagged webhook group sits after the endpoints.
   for (const [name, item] of Object.entries(document.webhooks ?? {})) {
@@ -644,6 +697,7 @@ export const extractOperations = (
   }
 
   const collected = collector.finish();
+
   return {
     ...collected,
     issues,
@@ -667,9 +721,12 @@ export const operationObject = (
   // (AsyncAPI documents go to `asyncApiOperationObject`), so the spec's
   // document is the OpenAPI shape.
   const document = spec.document as ApiDocument;
+
   const item = ref.webhook
     ? document.webhooks?.[ref.path]
     : document.paths?.[ref.path];
+
   const operation = method === undefined ? undefined : item?.[method];
+
   return isOperation(operation) ? operation : undefined;
 };

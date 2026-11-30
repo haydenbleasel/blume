@@ -39,6 +39,7 @@ describe("excludeDirSegments", () => {
 describe("ignoringWatchListener", () => {
   it("drops events under Blume's own output and other ignored trees", () => {
     let calls = 0;
+
     const listener = ignoringWatchListener(() => {
       calls += 1;
     });
@@ -63,6 +64,7 @@ describe("ignoringWatchListener", () => {
 
   it("honors a custom ignore set", () => {
     let calls = 0;
+
     const listener = ignoringWatchListener(() => {
       calls += 1;
     }, ["dist"]);
@@ -75,6 +77,7 @@ describe("ignoringWatchListener", () => {
 
   it("skips an excluded dir only at the watched root, as the scan does", () => {
     let calls = 0;
+
     // `exclude: ["drafts/**"]` globs `drafts/` at the source root only, so a
     // nested `guides/drafts/` is still content and its edits must reload.
     const listener = ignoringWatchListener(
@@ -96,6 +99,7 @@ describe("ignoringWatchListener", () => {
 
   it("honors a segment predicate alongside the ignore set", () => {
     let calls = 0;
+
     const listener = ignoringWatchListener(
       () => {
         calls += 1;
@@ -130,6 +134,7 @@ const loadResult = (text: string): Promise<SourceLoadResult> =>
 describe("pollingWatch", () => {
   it("fires when a fresh poll diverges from the seeded baseline", async () => {
     let changes = 0;
+
     // The seed is what dev actually served (A); the remote already moved to B
     // before the first tick — that first change must not be swallowed.
     const stop = pollingWatch(
@@ -139,6 +144,7 @@ describe("pollingWatch", () => {
     )(() => {
       changes += 1;
     });
+
     await sleep(60);
     stop();
     expect(changes).toBe(1);
@@ -146,6 +152,7 @@ describe("pollingWatch", () => {
 
   it("stays quiet while polls keep returning the served content", async () => {
     let changes = 0;
+
     const stop = pollingWatch(
       () => loadResult("A"),
       0.01,
@@ -153,6 +160,7 @@ describe("pollingWatch", () => {
     )(() => {
       changes += 1;
     });
+
     await sleep(60);
     stop();
     expect(changes).toBe(0);
@@ -164,6 +172,7 @@ describe("baselineScanIgnore", () => {
     for (const dir of [".blume", ".vercel", "dist", "node_modules"]) {
       expect(BLUME_IGNORE_DIRS).toContain(dir);
     }
+
     // Watcher and scan share one canonical set so they never disagree.
     expect(BLUME_WATCH_IGNORE_DIRS).toBe(BLUME_IGNORE_DIRS);
   });

@@ -72,15 +72,19 @@ const rendersNothing = (node: HastNode): boolean => {
     case "mdxjsEsm": {
       return true;
     }
+
     case "text": {
       return (node.value ?? "").trim() === "";
     }
+
     case "mdxFlowExpression": {
       return COMMENT_EXPRESSION.test(node.value ?? "");
     }
+
     case "raw": {
       return HTML_COMMENT.test(node.value ?? "");
     }
+
     default: {
       return false;
     }
@@ -97,6 +101,7 @@ export const titleHeadingPlugin = (): TitleHeadingPlugin => ({
   // object that render wrote to, so a heading dropped then leaves no id.
   before(_root, ctx) {
     const frontmatter = ctx.data?.astro?.frontmatter;
+
     if (frontmatter) {
       Reflect.deleteProperty(frontmatter, TITLE_ID_KEY);
     }
@@ -106,6 +111,7 @@ export const titleHeadingPlugin = (): TitleHeadingPlugin => ({
     visit(node, ctx) {
       const astro = ctx.data?.astro;
       const frontmatter = astro?.frontmatter;
+
       if (
         !(astro && frontmatter) ||
         frontmatter.title ||
@@ -114,18 +120,22 @@ export const titleHeadingPlugin = (): TitleHeadingPlugin => ({
       ) {
         return;
       }
+
       seen.add(astro);
       const parent = ctx.parent(node);
       const before = parent?.children?.slice(0, ctx.indexOf(node) ?? 0) ?? [];
+
       if (
         parent?.type === "root" &&
         before.every(rendersNothing) &&
         pageModeLayout(frontmatter.mode).chrome
       ) {
         const id = node.properties?.id;
+
         if (id) {
           frontmatter[TITLE_ID_KEY] = id;
         }
+
         ctx.removeNode(node);
       }
     },

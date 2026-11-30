@@ -184,10 +184,12 @@ const fetchFonts = async (
 const loadFonts = (fonts: OgGoogleFont[]): Promise<FontSubset[]> => {
   const key = JSON.stringify(fonts);
   let pending = fontSubsetCache.get(key);
+
   if (!pending) {
     pending = fetchFonts(key, fonts);
     fontSubsetCache.set(key, pending);
   }
+
   return pending;
 };
 
@@ -256,14 +258,17 @@ const claiming = (subsets: FontSubset[], codePoints: number[]): FontSubset[] =>
 /** `subsets` grouped by family, in the order each family first appears. */
 const byFamily = (subsets: FontSubset[]): FontSubset[][] => {
   const families = new Map<string, FontSubset[]>();
+
   for (const subset of subsets) {
     const family = families.get(subset.name);
+
     if (family) {
       family.push(subset);
     } else {
       families.set(subset.name, [subset]);
     }
   }
+
   return [...families.values()];
 };
 
@@ -297,14 +302,18 @@ const fallbackSubsets = async (
   let missing = [...collectCodepoints(node)].filter(
     (codePoint) => !drawnWithoutFonts(codePoint)
   );
+
   if (!fallbacks?.length || missing.length === 0) {
     return [];
   }
+
   const needed: FontSubset[] = [];
+
   for (const family of byFamily(await loadFonts(fallbacks))) {
     if (missing.length === 0) {
       break;
     }
+
     const matching = claiming(family, missing);
     needed.push(...matching);
     missing = missing.filter(
@@ -312,6 +321,7 @@ const fallbackSubsets = async (
         !(claimIsExact(codePoint) && claiming(matching, [codePoint]).length)
     );
   }
+
   return needed;
 };
 
@@ -336,12 +346,15 @@ const localFontLoader = (font: OgLocalFont): LocalFontSource => {
     key: font.src,
     name: font.name,
   };
+
   if (font.weight !== undefined) {
     loader.weight = font.weight;
   }
+
   if (font.style !== undefined) {
     loader.style = font.style;
   }
+
   return loader;
 };
 
@@ -372,6 +385,7 @@ const resolvePalette = (
  */
 export const truncate = (value: string, max: number): string => {
   const chars = [...value];
+
   return chars.length > max
     ? `${chars
         .slice(0, max - 1)
@@ -385,6 +399,7 @@ export const truncate = (value: string, max: number): string => {
 // at full height — it stands alone as the brand (no text label beside it).
 const MARK_HEIGHT = 32;
 const MARK_MAX_WIDTH = 240;
+
 /**
  * The SVG's aspect ratio (w/h), or null when no usable dimensions exist (the
  * caller falls back to a square mark). The shared root-tag parser reads
@@ -393,6 +408,7 @@ const MARK_MAX_WIDTH = 240;
  */
 const logoAspect = (svg: string): number | null => {
   const size = svgDimensions(svg);
+
   return size ? size.width / size.height : null;
 };
 
@@ -404,10 +420,12 @@ const logoMark = (svg: string, foreground: string): Node => {
   const aspect = logoAspect(painted);
   let height = MARK_HEIGHT;
   let width = aspect ? MARK_HEIGHT * aspect : MARK_HEIGHT;
+
   if (width > MARK_MAX_WIDTH) {
     height = aspect ? MARK_MAX_WIDTH / aspect : MARK_HEIGHT;
     width = MARK_MAX_WIDTH;
   }
+
   return image({
     height: Math.round(height),
     src: `data:image/svg+xml;base64,${Buffer.from(painted).toString("base64")}`,
@@ -451,9 +469,11 @@ const titleSize = (title: string): number => {
   if (title.length > 60) {
     return 52;
   }
+
   if (title.length > 40) {
     return 64;
   }
+
   return 76;
 };
 
@@ -476,14 +496,17 @@ export const renderOgImage = async (
 ): Promise<Uint8Array> => {
   const { accent, background, border, faint, foreground, muted } =
     resolvePalette(options);
+
   const brand = options.brand?.trim();
   const logo = options.logo === false ? false : options.logo?.trim();
   // Slice by code point, not code unit — `charAt(0)` would split a leading
   // surrogate pair (an emoji brand initial) into a lone half that renders blank.
   const initial = brand ? ([...brand][0]?.toUpperCase() ?? "") : "";
   const title = withPlainBreaks(options.title);
+
   const description =
     options.description && withPlainBreaks(options.description).trim();
+
   const repo = options.repo?.trim();
   const site = options.site?.trim();
   const titleFamily = familyStyle(options.families?.title);
@@ -497,12 +520,14 @@ export const renderOgImage = async (
     if (logo === false) {
       return [];
     }
+
     return [
       logo
         ? logoMark(logo, foreground)
         : initialMark(accent, initial, titleFamily),
     ];
   };
+
   const header = container({
     children: mark(),
     style: { alignItems: "center", display: "flex" },
@@ -583,11 +608,13 @@ export const renderOgImage = async (
   const fonts = options.fonts ?? [];
   const googleFamilies = fonts.filter((font) => !isLocalOgFont(font));
   const localFonts = fonts.filter((font) => isLocalOgFont(font));
+
   // `render` registers only the subsets a card's text uses and skips files it
   // has already loaded, so passing the full font list per page is cheap.
   const fontSubsets = googleFamilies.length
     ? await loadFonts(googleFamilies)
     : [];
+
   const cardFonts = [
     ...fontSubsets,
     ...localFonts.map(localFontLoader),

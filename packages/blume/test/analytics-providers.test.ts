@@ -88,15 +88,18 @@ const scripts = (adapter: ReturnType<typeof all>[number]): HeadScript[] =>
     if (node.type !== "script") {
       throw new Error("expected a script node");
     }
+
     return { attributes: node.attributes, content: node.content };
   });
 
 /** The attributes on the one tag `notra()` emits. */
 const notraAttributes = (options: NotraOptions): HeadScript["attributes"] => {
   const [tag] = scripts(notra(options));
+
   if (!tag) {
     throw new Error("expected a notra tag");
   }
+
   return tag.attributes;
 };
 
@@ -111,17 +114,21 @@ const sdkNotraAttributes = (
   // Every other attribute as the SDK names it, so one it adds later shows up
   // as a difference.
   const attributes: HeadScript["attributes"] = {};
+
   for (const [name, value] of Object.entries(rest)) {
     if (value !== undefined) {
       attributes[name] = value;
     }
   }
+
   if (hash !== undefined) {
     attributes["data-hash"] = true;
   }
+
   if (crossOrigin !== undefined) {
     attributes.crossorigin = crossOrigin;
   }
+
   return attributes;
 };
 
@@ -193,6 +200,7 @@ describe("provider adapter factories", () => {
       "plausible",
       "segment",
     ]);
+
     for (const adapter of adapters) {
       expect(adapter.runtimeDeps).toEqual([]);
       expect(adapter.requiredSecrets).toEqual([]);
@@ -210,6 +218,7 @@ describe("provider adapter factories", () => {
         oneDollarStats({ hostname: "docs.example.com" }),
       ],
     });
+
     expect(config.analytics).toHaveLength(24);
     expect(config.analytics[19]?.options).toMatchObject({ serverZone: "EU" });
     expect(config.analytics[20]?.options).toMatchObject({ spa: "auto" });
@@ -242,6 +251,7 @@ describe("provider adapter factories", () => {
       plausible({ domain: "" }),
       segment({ key: "" }),
     ];
+
     for (const adapter of empties) {
       const result = analyticsConfigSchema.safeParse([adapter]);
       expect(result.success, `${adapter.kind} should reject ""`).toBe(false);
@@ -267,6 +277,7 @@ describe("provider adapter factories", () => {
         { ...oneDollarStats(), options: { devmode: true } },
       ]).success
     ).toBe(false);
+
     for (const hostname of [
       "https://docs.example.com",
       "docs.example.com/guide",
@@ -281,6 +292,7 @@ describe("provider adapter factories", () => {
         `hostname ${JSON.stringify(hostname)} should be rejected`
       ).toBe(false);
     }
+
     for (const hostname of [
       "docs.example.com",
       "localhost:4321",
@@ -291,6 +303,7 @@ describe("provider adapter factories", () => {
         `hostname ${JSON.stringify(hostname)} should be accepted`
       ).toBe(true);
     }
+
     expect(
       analyticsConfigSchema.safeParse([
         { ...mixpanel({ token: "t" }), options: { region: "ap", token: "t" } },
@@ -371,6 +384,7 @@ describe("provider adapter heads", () => {
         projectId: "project-id",
       })
     );
+
     expect(tag?.attributes["data-allow-localhost"]).toBe(true);
     expect(tag?.attributes["data-disable-outbound-links"]).toBe(true);
 
@@ -381,6 +395,7 @@ describe("provider adapter heads", () => {
         projectId: "project-id",
       })
     );
+
     expect(disabled?.attributes["data-allow-localhost"]).toBeUndefined();
     expect(disabled?.attributes["data-disable-outbound-links"]).toBeUndefined();
     expect(
@@ -432,6 +447,7 @@ describe("provider adapter heads", () => {
     const [, boot] = scripts(
       googleAnalytics({ id: "G-X", send_page_view: false })
     );
+
     expect(boot?.content).toContain(
       'gtag("config","G-X",{"send_page_view":false});'
     );
@@ -445,9 +461,11 @@ describe("provider adapter heads", () => {
     expect(tag?.content).toContain(
       '"https://www.googletagmanager.com/gtm.js?id="+i+dl'
     );
+
     const [custom] = scripts(
       googleTagManager({ dataLayer: "dl", id: "GTM-X" })
     );
+
     expect(custom?.content).toContain('"script","dl","GTM-X");');
     // The layer is kept so `track()` pushes where the container reads.
     expect(custom?.content).toContain("w[l]=w[l]||[];w.__blumeGtmLayer=w[l];");
@@ -470,9 +488,11 @@ describe("provider adapter heads", () => {
     );
     expect(tag?.content).toContain("htevents.page();");
     expect(tag?.content).toContain("__blumeHightouchPath");
+
     const [custom] = scripts(
       hightouch({ host: "eu.example", key: "wk", probe: 1 })
     );
+
     expect(custom?.content).toContain(
       'e.load("wk",{"apiHost":"eu.example","probe":1})'
     );
@@ -510,15 +530,19 @@ describe("provider adapter heads", () => {
     );
     const [eu] = scripts(mixpanel({ region: "eu", token: "t" }));
     expect(eu?.content).toContain(`"api_host":"${MIXPANEL_REGION_HOSTS.eu}"`);
+
     const [india] = scripts(
       mixpanel({ region: "in", token: "t", track_pageview: true })
     );
+
     expect(india?.content).toEndWith(
       `mixpanel.init("t",{"track_pageview":true,"api_host":"${MIXPANEL_REGION_HOSTS.in}"});`
     );
+
     const [raw] = scripts(
       mixpanel({ api_host: "https://mp.example.com", token: "t" })
     );
+
     expect(raw?.content).toContain('"api_host":"https://mp.example.com"');
   });
 
@@ -674,6 +698,7 @@ describe("provider adapter heads", () => {
     // and hashes into `src/analytics/notra.ts`.
     expect(NOTRA_SCRIPT_RELEASE).toEqual(SDK_SCRIPT_RELEASE);
     expect(NOTRA_SCRIPT_PLUS_RELEASE).toEqual(SDK_SCRIPT_PLUS_RELEASE);
+
     for (const options of NOTRA_OPTION_CASES) {
       expect(notraAttributes(options), JSON.stringify(options)).toEqual(
         sdkNotraAttributes(options)
@@ -694,6 +719,7 @@ describe("provider adapter heads", () => {
       src: true,
       webKey: true,
     };
+
     expect(Object.keys(notraOptionsSchema.shape).toSorted()).toEqual(
       Object.keys(names).toSorted()
     );
@@ -703,6 +729,7 @@ describe("provider adapter heads", () => {
     const message = analyticsConfigSchema.safeParse([
       notra({ webKey: "secret" }),
     ]).error?.issues[0]?.message;
+
     expect(message).toContain('starts with "nwk."');
     expect(
       analyticsConfigSchema.safeParse([
@@ -745,9 +772,11 @@ describe("provider adapter heads", () => {
       // The queue stub, so a `track()` before the script lands is replayed.
       { attributes: {}, content: PLAUSIBLE_QUEUE },
     ]);
+
     const [hosted] = scripts(
       plausible({ domain: "d", host: "https://plausible.example.com/" })
     );
+
     expect(hosted?.attributes.src).toBe(
       "https://plausible.example.com/js/script.js"
     );
@@ -773,6 +802,7 @@ describe("provider adapter heads", () => {
         key: "wk",
       })
     );
+
     expect(tag?.content).toContain(
       't.src="https://cdn.example.com/analytics.js/v1/"'
     );
@@ -784,6 +814,7 @@ describe("provider adapter heads", () => {
 
   it("escape < in every inline identifier so an option can't close the script", () => {
     const hostile = "</script>";
+
     const inline = [
       amplitude({ key: hostile }),
       clarity({ id: hostile }),
@@ -795,6 +826,7 @@ describe("provider adapter heads", () => {
       mixpanel({ token: hostile }),
       segment({ key: hostile }),
     ];
+
     for (const adapter of inline) {
       for (const tag of scripts(adapter)) {
         expect(tag.content ?? "", adapter.kind).not.toContain("</script>");
@@ -808,6 +840,7 @@ describe("provider adapter heads", () => {
       googleAnalytics({ id: "G-X" }),
       pirsch({ code: "c" }),
     ]);
+
     expect(
       nodes.map((node) =>
         node.type === "script" ? (node.attributes.src ?? "inline") : node.type

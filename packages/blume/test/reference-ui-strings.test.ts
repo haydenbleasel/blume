@@ -36,6 +36,7 @@ const zh = resolveUIStrings("zh-CN", { defaultLocale: "zh-CN" }).reference;
 
 const PLACEHOLDER = /\{[a-z]+\}/giu;
 const CODE_SPAN = /`[^`]+`/gu;
+
 const tokens = (text: string, pattern: RegExp): string =>
   (text.match(pattern) ?? []).toSorted().join(" ");
 
@@ -87,6 +88,7 @@ describe("referenceStrings", () => {
 
   it("fills a key the dictionary lacks with English, and merges once per dictionary", () => {
     const reference: Partial<UIStrings["reference"]> = { tryIt: "Essayer" };
+
     const partial: UIStrings = {
       ...EN_UI,
       nav: { ...EN_UI.nav, deprecated: "" },
@@ -94,6 +96,7 @@ describe("referenceStrings", () => {
       // resolver's English fill is what this test checks.
       reference: reference as UIStrings["reference"],
     };
+
     const data = dataOf(partial);
     const strings = referenceStrings(data);
     expect(strings.tryIt).toBe("Essayer");
@@ -131,6 +134,7 @@ describe("validateJson messages", () => {
       requiredMissing: "missing: {path}",
       wrongType: "{actual} where {expected} goes, at {path}",
     };
+
     expect(validateJson("[]", strings, { type: "object" })).toStrictEqual([
       "array where object goes, at body",
     ]);
@@ -161,13 +165,17 @@ const SPEC: ApiDocument = {
 const loadReference = async (i18n?: BlumeConfigInput["i18n"]) => {
   const root = await mkdtemp(join(tmpdir(), "blume-reference-ui-"));
   await writeFile(join(root, "spec.json"), JSON.stringify(SPEC));
+
   const input: BlumeConfigInput = {
     reference: [openapi({ route: "/api", spec: "spec.json" })],
   };
+
   if (i18n) {
     input.i18n = i18n;
   }
+
   const config = blumeConfigSchema.parse(input);
+
   // SAFETY: resolveSources only reads `root`, `contentRoot`, and `outDir`
   // from the context; the other ProjectContext paths are never touched.
   const context = {
@@ -175,9 +183,11 @@ const loadReference = async (i18n?: BlumeConfigInput["i18n"]) => {
     outDir: join(root, ".blume"),
     root,
   } as ProjectContext;
+
   const source = resolveSources(config, context, { mode: "build" }).at(-1);
   const result = await source?.load();
   await rm(root, { force: true, recursive: true });
+
   return result;
 };
 
@@ -214,6 +224,7 @@ describe("the reference's sidebar labels", () => {
       ...ZH_I18N,
       ui: { "zh-CN": { reference: { overview: "总览" } } },
     });
+
     expect(
       entryAt(result?.entries, "api/index.mdx")?.data.sidebar
     ).toStrictEqual({ label: "总览" });
@@ -232,6 +243,7 @@ describe("the reference's sidebar labels", () => {
       ...SPEC,
       tags: [{ name: "Operations" }, { name: "Webhooks" }],
     };
+
     const { tags } = extractOperations(declared, "/api", zh);
     expect(tags.map((tag) => tag.name)).toStrictEqual([
       "Operations",
@@ -248,11 +260,13 @@ describe("the reference's sidebar labels", () => {
     );
     const { document } = await parseGraphqlSpec("schema.graphql", root);
     await rm(root, { force: true, recursive: true });
+
     const { operations, tags } = extractGraphqlOperations(
       document,
       "/graphql",
       zh
     );
+
     expect(tags.map((tag) => [tag.slug, tag.name])).toStrictEqual([
       ["queries", zh.graphqlQueries],
       ["objects", zh.graphqlObjects],

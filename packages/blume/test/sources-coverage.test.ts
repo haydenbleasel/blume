@@ -39,9 +39,11 @@ import type {
 import type { PageRecord } from "../src/core/types.ts";
 
 const dirs: string[] = [];
+
 const tempDir = async (): Promise<string> => {
   const dir = realpathSync(await mkdtemp(join(tmpdir(), "blume-sources-")));
   dirs.push(dir);
+
   return dir;
 };
 
@@ -97,12 +99,14 @@ describe("cache: entriesDigest", () => {
       hash: "h1",
       ref: "a.md",
     };
+
     // No `hash` → falls back to hashing the body text.
     const unhashed: SourceEntry = {
       body: { format: "md", text: "b" },
       data: {},
       ref: "b.md",
     };
+
     const entries = [hashed, unhashed];
     const digest = entriesDigest(entries);
     expect(digest).toBe(entriesDigest(entries));
@@ -113,24 +117,30 @@ describe("cache: entriesDigest", () => {
 describe("cache: pollingWatch", () => {
   it("fires onChange when the digest changes and ignores fetch failures", async () => {
     let call = 0;
+
     const load = (): Promise<SourceLoadResult> => {
       call += 1;
+
       if (call === 2) {
         // A transient failure must not break polling.
         return Promise.reject(new Error("transient"));
       }
+
       return Promise.resolve({
         diagnostics: [],
         entries: [entry("a.md", `v${call}`)],
       });
     };
+
     let changes = 0;
+
     const stop = pollingWatch(
       load,
       0.01
     )(() => {
       changes += 1;
     });
+
     await sleep(120);
     stop();
     expect(changes).toBeGreaterThan(0);
@@ -141,9 +151,11 @@ describe("cache: pollingWatch", () => {
     let call = 0;
     let seeds = 0;
     const changed = Promise.withResolvers<number>();
+
     const stop = pollingWatch(
       () => {
         call += 1;
+
         return Promise.resolve({
           diagnostics: [],
           entries: [entry("a.md", call === 1 ? "served" : "edited")],
@@ -152,11 +164,13 @@ describe("cache: pollingWatch", () => {
       0.01,
       () => {
         seeds += 1;
+
         return Promise.reject(new Error("offline"));
       }
     )(() => {
       changed.resolve(call);
     });
+
     // The failed seed sets no baseline, so the first tick sets it instead
     // and the change fires on the second tick rather than the first.
     const firedOn = await changed.promise;
@@ -195,33 +209,39 @@ describe("cache: loadWithCache", () => {
     const cache = snapshotCache(join(await tempDir(), "cache"));
     await cache.write([entry("c.md", "cached")]);
     let fetched = false;
+
     const result = await loadWithCache(
       "src",
       cache,
       () => {
         fetched = true;
+
         return Promise.resolve([]);
       },
       false
     );
+
     expect(fetched).toBe(false);
     expect(result.entries[0]?.ref).toBe("c.md");
   });
 
   it("fetches when refresh is false but the cache is empty", async () => {
     const cache = snapshotCache(join(await tempDir(), "empty"));
+
     const result = await loadWithCache(
       "src",
       cache,
       () => Promise.resolve([entry("fresh.md", "fresh")]),
       false
     );
+
     expect(result.entries[0]?.ref).toBe("fresh.md");
   });
 
   it("throws BLUME_SOURCE_FETCH_FAILED when fetch fails and no cache exists", async () => {
     const cache = snapshotCache(join(await tempDir(), "empty"));
     let thrown: unknown;
+
     try {
       await loadWithCache("src", cache, () =>
         Promise.reject(new Error("boom"))
@@ -229,6 +249,7 @@ describe("cache: loadWithCache", () => {
     } catch (error) {
       thrown = error;
     }
+
     expect(thrown).toBeInstanceOf(BlumeError);
     // SAFETY: the toBeInstanceOf assertion above proves thrown is a BlumeError.
     expect((thrown as BlumeError).diagnostic.code).toBe(
@@ -238,11 +259,13 @@ describe("cache: loadWithCache", () => {
 
   it("rethrows a source's own BlumeError as itself when no cache exists", async () => {
     const cache = snapshotCache(join(await tempDir(), "empty"));
+
     const missing = new BlumeError({
       code: "BLUME_SOURCE_SDK_MISSING",
       message: 'Source "src" needs "@notionhq/client".',
       severity: "error",
     });
+
     await expect(
       loadWithCache("src", cache, () => Promise.reject(missing))
     ).rejects.toBe(missing);
@@ -253,14 +276,18 @@ describe("mdxRemoteSource", () => {
   it("fetches an explicit file list and reads back from snapshot + cache", async () => {
     const fetchImpl = asFetch((input) => {
       const url = String(input);
+
       if (url.endsWith("guide.md")) {
         return Promise.resolve(okText("---\ntitle: Guide\n---\n# Guide\n"));
       }
+
       if (url.endsWith("api.mdx")) {
         return Promise.resolve(okText("# API\n"));
       }
+
       return Promise.resolve(notOk(404));
     });
+
     const source = mdxRemoteSource(
       {
         fetchImpl,
@@ -274,6 +301,7 @@ describe("mdxRemoteSource", () => {
       },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     expect(entries.map((e) => e.ref).toSorted()).toEqual([
       "api.mdx",
@@ -293,6 +321,7 @@ describe("mdxRemoteSource", () => {
         String(input).endsWith(".md") ? okText("# Doc\n") : notOk(404)
       )
     );
+
     const source = mdxRemoteSource(
       {
         fetchImpl,
@@ -306,6 +335,7 @@ describe("mdxRemoteSource", () => {
       },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     expect(entries.map((e) => e.ref).toSorted()).toEqual([
       "guide.md",
@@ -316,13 +346,17 @@ describe("mdxRemoteSource", () => {
 
   it("watch polls fresh past the dev cache and fires on changed remote files", async () => {
     let calls = 0;
+
     const fetchImpl = asFetch((input) => {
       if (String(input).endsWith("a.md")) {
         calls += 1;
+
         return Promise.resolve(okText(`# Doc v${calls}\n`));
       }
+
       return Promise.resolve(notOk(404));
     });
+
     const source = mdxRemoteSource(
       {
         fetchImpl,
@@ -334,12 +368,15 @@ describe("mdxRemoteSource", () => {
       },
       { ...ctxFor(await tempDir()), refresh: false }
     );
+
     await source.load();
 
     let changes = 0;
+
     const stop = source.watch?.(() => {
       changes += 1;
     });
+
     await sleep(80);
     stop?.();
     expect(changes).toBeGreaterThanOrEqual(1);
@@ -355,19 +392,25 @@ describe("mdxRemoteSource", () => {
         { path: "other/x.md", type: "blob" },
       ],
     };
+
     const fetchImpl = asFetch((input) => {
       const url = String(input);
+
       if (isTreeApi(url)) {
         return Promise.resolve(okJson(tree));
       }
+
       if (url.endsWith("guide.md")) {
         return Promise.resolve(okText("# Guide\n"));
       }
+
       if (url.endsWith("api.mdx")) {
         return Promise.resolve(okText("# Api\n"));
       }
+
       return Promise.resolve(notOk(404));
     });
+
     const source = mdxRemoteSource(
       {
         fetchImpl,
@@ -377,6 +420,7 @@ describe("mdxRemoteSource", () => {
       },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     expect(entries.map((e) => e.ref).toSorted()).toEqual([
       "guide.md",
@@ -389,6 +433,7 @@ describe("mdxRemoteSource", () => {
 
   it("throws when the github tree request fails", async () => {
     const fetchImpl = asFetch(() => Promise.resolve(notOk(403)));
+
     const source = mdxRemoteSource(
       {
         fetchImpl,
@@ -398,11 +443,13 @@ describe("mdxRemoteSource", () => {
       },
       ctxFor(await tempDir())
     );
+
     await expect(source.load()).rejects.toThrow();
   });
 
   it("throws when a file fetch fails and no cache exists", async () => {
     const fetchImpl = asFetch(() => Promise.resolve(notOk(404)));
+
     const source = mdxRemoteSource(
       {
         fetchImpl,
@@ -413,6 +460,7 @@ describe("mdxRemoteSource", () => {
       },
       ctxFor(await tempDir())
     );
+
     await expect(source.load()).rejects.toThrow();
   });
 
@@ -421,6 +469,7 @@ describe("mdxRemoteSource", () => {
       { include: ["**/*.md"], name: "remote" },
       ctxFor(await tempDir())
     );
+
     await expect(source.load()).rejects.toThrow();
   });
 });
@@ -443,6 +492,7 @@ describe("portableTextToMarkdown: plain-text escaping", () => {
         style: "normal",
       },
     ]);
+
     expect(md).toContain(String.raw`5 \* 3`);
     expect(md).toContain(String.raw`snake\_case`);
     expect(md).toContain(String.raw`\[not a link\]`);
@@ -457,6 +507,7 @@ describe("portableTextToMarkdown: plain-text escaping", () => {
         style: "normal",
       },
     ]);
+
     expect(md).toContain("`a * b`");
   });
 });
@@ -474,6 +525,7 @@ describe("portableTextToMarkdown: extra marks", () => {
         style: "normal",
       },
     ]);
+
     expect(md).toContain("`snippet`");
     expect(md).toContain("~~gone~~");
   });
@@ -483,10 +535,12 @@ describe("materializeAssets: failure path", () => {
   it("records a diagnostic and keeps the original url when a download fails", async () => {
     const fetchImpl = asFetch(() => Promise.resolve(notOk(503)));
     const dir = await tempDir();
+
     const { diagnostics, markdown } = await materializeAssets(
       "![pic](https://cdn.example.com/a.png)",
       { assetsBaseUrl: "/assets", assetsDir: join(dir, "assets"), fetchImpl }
     );
+
     expect(diagnostics[0]?.code).toBe("BLUME_ASSET_FETCH_FAILED");
     expect(markdown).toContain("https://cdn.example.com/a.png");
   });
@@ -501,12 +555,15 @@ describe("materializeAssets: signed-url stability", () => {
     const fetchImpl = asFetch(() =>
       Promise.resolve(new Response(new ArrayBuffer(4)))
     );
+
     const dir = await tempDir();
+
     const materialize = (signature: string) =>
       materializeAssets(
         `![pic](https://s3.example.com/img.png?X-Amz-Signature=${signature})`,
         { assetsBaseUrl: "/assets", assetsDir: join(dir, "assets"), fetchImpl }
       );
+
     // Notion-style pre-signed URLs change their query on every API call; the
     // local filename must not, or every dev poll re-dirties the content and
     // duplicate files pile up under the assets dir.
@@ -521,11 +578,14 @@ describe("materializeAssets: signed-url stability", () => {
 });
 
 const okBytes = (): Response => new Response(new ArrayBuffer(4));
+
 const okMedia = (type: string): Response =>
   new Response(new ArrayBuffer(4), { headers: { "content-type": type } });
+
 /** A fetch stub that answers every request with one prepared response. */
 const respondWith = (res: Response): typeof fetch =>
   asFetch(() => Promise.resolve(res));
+
 const assetCtx = (dir: string, fetchImpl: typeof fetch): AssetContext => ({
   assetsBaseUrl: "/assets",
   assetsDir: join(dir, "assets"),
@@ -536,16 +596,19 @@ describe("materializeAssets: video sources", () => {
   it("materializes a <video> src and leaves the other attributes intact", async () => {
     const fetchImpl = asFetch(() => Promise.resolve(okBytes()));
     const dir = await tempDir();
+
     const { markdown } = await materializeAssets(
       '<video controls src="https://notion.so/signed/clip.mp4?X-Amz=1" />',
       assetCtx(dir, fetchImpl)
     );
+
     const stem = hashText("https://notion.so/signed/clip.mp4");
     expect(markdown).toBe(`<video controls src="/assets/${stem}.mp4" />`);
   });
 
   it("names an extension-less url by the response's media type", async () => {
     const dir = await tempDir();
+
     const video = await materializeAssets(
       '<video controls src="https://cdn.example.com/stream?id=9" />',
       assetCtx(
@@ -553,9 +616,11 @@ describe("materializeAssets: video sources", () => {
         asFetch(() => Promise.resolve(okMedia("video/webm; codecs=vp9")))
       )
     );
+
     expect(video.markdown).toBe(
       `<video controls src="/assets/${hashText("https://cdn.example.com/stream")}.webm" />`
     );
+
     // An image picked from Notion's Unsplash picker has no path extension and
     // is served as JPEG; it must not be written as a .png.
     const image = await materializeAssets(
@@ -565,6 +630,7 @@ describe("materializeAssets: video sources", () => {
         asFetch(() => Promise.resolve(okMedia("image/jpeg")))
       )
     );
+
     expect(image.markdown).toBe(
       `![photo](/assets/${hashText("https://images.example.com/photo-1")}.jpg)`
     );
@@ -572,20 +638,26 @@ describe("materializeAssets: video sources", () => {
 
   it("reuses an extension-less asset named by an earlier response", async () => {
     const fetched: string[] = [];
+
     const fetchImpl = asFetch((input) => {
       fetched.push(String(input));
+
       return Promise.resolve(okMedia("video/webm"));
     });
+
     const dir = await tempDir();
     const url = "https://cdn.example.com/stream?sig=1";
+
     const first = await materializeAssets(
       `<video controls src="${url}" />`,
       assetCtx(dir, fetchImpl)
     );
+
     const second = await materializeAssets(
       `<video controls src="${url.replace("sig=1", "sig=2")}" />`,
       assetCtx(dir, fetchImpl)
     );
+
     expect(fetched).toStrictEqual([url]);
     expect(second.markdown).toBe(first.markdown);
     expect(second.markdown).toContain(".webm");
@@ -593,10 +665,13 @@ describe("materializeAssets: video sources", () => {
 
   it("fetches again when two completed files share an extension-less stem", async () => {
     const fetched: string[] = [];
+
     const fetchImpl = asFetch((input) => {
       fetched.push(String(input));
+
       return Promise.resolve(okMedia("video/webm"));
     });
+
     const dir = await tempDir();
     const url = "https://cdn.example.com/stream";
     const stem = hashText(url);
@@ -612,6 +687,7 @@ describe("materializeAssets: video sources", () => {
 
   it("refuses a download when neither the url nor the response names a media type", async () => {
     const dir = await tempDir();
+
     const { diagnostics, markdown } = await materializeAssets(
       '<video controls src="https://cdn.example.com/stream?id=9" />',
       assetCtx(
@@ -619,6 +695,7 @@ describe("materializeAssets: video sources", () => {
         asFetch(() => Promise.resolve(okBytes()))
       )
     );
+
     expect(diagnostics[0]?.message).toContain(
       "responded with no content type and its URL names no image or video file"
     );
@@ -636,11 +713,14 @@ describe("materializeAssets: video sources", () => {
         })
       )
     );
+
     const dir = await tempDir();
+
     const { diagnostics, markdown } = await materializeAssets(
       '<video controls src="https://vimeo.com/123" />',
       assetCtx(dir, fetchImpl)
     );
+
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]?.code).toBe("BLUME_ASSET_FETCH_FAILED");
     expect(diagnostics[0]?.message).toContain("text/html");
@@ -649,12 +729,14 @@ describe("materializeAssets: video sources", () => {
 
   it("refuses structured non-media responses", async () => {
     const dir = await tempDir();
+
     const types = [
       "application/json",
       "application/vnd.api+json",
       "application/xml",
       "application/javascript",
     ];
+
     const results = await Promise.all(
       types.map((type) =>
         materializeAssets(
@@ -663,11 +745,13 @@ describe("materializeAssets: video sources", () => {
         )
       )
     );
+
     for (const [index, { diagnostics }] of results.entries()) {
       expect(diagnostics[0]?.message).toContain(
         `responded with ${types[index]}`
       );
     }
+
     // SVG is `+xml` and is an image.
     const svg = await materializeAssets(
       "![logo](https://cdn.example.com/logo)",
@@ -676,6 +760,7 @@ describe("materializeAssets: video sources", () => {
         asFetch(() => Promise.resolve(okMedia("image/svg+xml")))
       )
     );
+
     expect(svg.diagnostics).toStrictEqual([]);
     expect(svg.markdown).toContain(".svg");
   });
@@ -683,10 +768,12 @@ describe("materializeAssets: video sources", () => {
   it("keeps the original src when the video download fails", async () => {
     const fetchImpl = asFetch(() => Promise.resolve(notOk(404)));
     const dir = await tempDir();
+
     const { diagnostics, markdown } = await materializeAssets(
       '<video controls src="https://cdn.example.com/a.mp4" />',
       assetCtx(dir, fetchImpl)
     );
+
     expect(diagnostics[0]?.code).toBe("BLUME_ASSET_FETCH_FAILED");
     expect(markdown).toContain('src="https://cdn.example.com/a.mp4"');
   });
@@ -695,11 +782,14 @@ describe("materializeAssets: video sources", () => {
     const fetchImpl = asFetch(() =>
       Promise.resolve(new Response(null, { status: 200 }))
     );
+
     const dir = await tempDir();
+
     const { diagnostics } = await materializeAssets(
       '<video controls src="https://cdn.example.com/a.mp4" />',
       assetCtx(dir, fetchImpl)
     );
+
     expect(diagnostics[0]?.message).toContain("empty response body");
   });
 
@@ -711,11 +801,14 @@ describe("materializeAssets: video sources", () => {
       await once(signal, "abort");
       throw signal.reason;
     });
+
     const dir = await tempDir();
+
     const { diagnostics, markdown } = await materializeAssets(
       '<video controls src="https://cdn.example.com/a.mp4" />',
       { ...assetCtx(dir, fetchImpl), timeoutMs: 10 }
     );
+
     expect(diagnostics[0]?.message).toContain("timed out");
     expect(markdown).toContain('src="https://cdn.example.com/a.mp4"');
   });
@@ -726,33 +819,42 @@ describe("materializeAssets: video sources", () => {
         controller.error(new Error("connection reset"));
       },
     });
+
     const fetchImpl = asFetch(() => Promise.resolve(new Response(body)));
     const dir = await tempDir();
+
     const { diagnostics } = await materializeAssets(
       '<video controls src="https://cdn.example.com/a.mp4" />',
       assetCtx(dir, fetchImpl)
     );
+
     expect(diagnostics[0]?.message).toContain("connection reset");
     expect(await readdir(join(dir, "assets"))).toStrictEqual([]);
   });
 
   it("reuses a file already on disk instead of downloading it again", async () => {
     const fetched: string[] = [];
+
     const fetchImpl = asFetch((input) => {
       fetched.push(String(input));
+
       return Promise.resolve(okBytes());
     });
+
     const dir = await tempDir();
     const url = "https://notion.so/signed/clip.mp4?X-Amz=1";
+
     const first = await materializeAssets(
       `<video controls src="${url}" />`,
       assetCtx(dir, fetchImpl)
     );
+
     // A re-signed URL on the next poll names the same file, so no fetch.
     const second = await materializeAssets(
       `<video controls src="${url.replace("X-Amz=1", "X-Amz=2")}" />`,
       assetCtx(dir, fetchImpl)
     );
+
     expect(fetched).toStrictEqual([url]);
     expect(second.markdown).toBe(first.markdown);
   });
@@ -764,21 +866,28 @@ describe("materializeAssets: video sources", () => {
     // publishes the file (Windows refuses to rename over an open target).
     const bytes = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]);
     let fetches = 0;
+
     const fetchImpl = asFetch(async () => {
       fetches += 1;
       await sleep(5);
+
       return new Response(bytes);
     });
+
     const dir = await tempDir();
+
     const shared = {
       inFlight: new Map<string, Promise<string>>(),
       limit: pLimit(4),
     };
+
     const body = '<video controls src="https://cdn.example.com/shared.mp4" />';
+
     const [a, b] = await Promise.all([
       materializeAssets(body, { ...assetCtx(dir, fetchImpl), ...shared }),
       materializeAssets(body, { ...assetCtx(dir, fetchImpl), ...shared }),
     ]);
+
     expect(fetches).toBe(1);
     expect(a.diagnostics).toStrictEqual([]);
     expect(b.diagnostics).toStrictEqual([]);
@@ -793,18 +902,23 @@ describe("materializeAssets: video sources", () => {
   it("does not let a page waiting on a shared download hold a gate slot", async () => {
     let inFlight = 0;
     let peak = 0;
+
     const fetchImpl = asFetch(async () => {
       inFlight += 1;
       peak = Math.max(peak, inFlight);
       await sleep(10);
       inFlight -= 1;
+
       return okBytes();
     });
+
     const dir = await tempDir();
+
     const shared = {
       inFlight: new Map<string, Promise<string>>(),
       limit: pLimit(2),
     };
+
     const hero = '<video controls src="https://cdn.example.com/hero.mp4" />';
     const other = '<video controls src="https://cdn.example.com/other.mp4" />';
     // Page B joins A's download of the hero; with two slots, its own asset
@@ -821,21 +935,28 @@ describe("materializeAssets: video sources", () => {
 
   it("lets a page retry on its own when the download it joined fails", async () => {
     let fetches = 0;
+
     const fetchImpl = asFetch(async () => {
       fetches += 1;
       await sleep(5);
+
       return fetches === 1 ? new Response(null, { status: 503 }) : okBytes();
     });
+
     const dir = await tempDir();
+
     const shared = {
       inFlight: new Map<string, Promise<string>>(),
       limit: pLimit(4),
     };
+
     const body = '<video controls src="https://cdn.example.com/flaky.mp4" />';
+
     const [a, b] = await Promise.all([
       materializeAssets(body, { ...assetCtx(dir, fetchImpl), ...shared }),
       materializeAssets(body, { ...assetCtx(dir, fetchImpl), ...shared }),
     ]);
+
     // The page that started the download reports its failure; the page that
     // joined it makes an attempt of its own instead of inheriting the error.
     expect(fetches).toBe(2);
@@ -850,17 +971,22 @@ describe("materializeAssets: video sources", () => {
   it("runs downloads through the shared gate", async () => {
     let inFlight = 0;
     let peak = 0;
+
     const fetchImpl = asFetch(async () => {
       inFlight += 1;
       peak = Math.max(peak, inFlight);
       await sleep(5);
       inFlight -= 1;
+
       return okBytes();
     });
+
     const dir = await tempDir();
+
     const body = [1, 2, 3]
       .map((n) => `<video controls src="https://cdn.example.com/${n}.mp4" />`)
       .join("\n");
+
     await materializeAssets(body, {
       ...assetCtx(dir, fetchImpl),
       limit: pLimit(1),
@@ -870,11 +996,15 @@ describe("materializeAssets: video sources", () => {
 
   it("never downloads a video url inside a code fence", async () => {
     const fetched: string[] = [];
+
     const fetchImpl = asFetch((input) => {
       fetched.push(String(input));
+
       return Promise.resolve(okBytes());
     });
+
     const dir = await tempDir();
+
     const body = [
       '<video controls src="https://cdn.example.com/real.mp4" />',
       "",
@@ -883,10 +1013,12 @@ describe("materializeAssets: video sources", () => {
       "```",
       "",
     ].join("\n");
+
     const { markdown } = await materializeAssets(
       body,
       assetCtx(dir, fetchImpl)
     );
+
     expect(fetched).toStrictEqual(["https://cdn.example.com/real.mp4"]);
     expect(markdown).toContain(
       '<video controls src="https://cdn.example.com/sample.mp4" />'
@@ -895,16 +1027,21 @@ describe("materializeAssets: video sources", () => {
 
   it("downloads a url shared by an image and a video only once", async () => {
     const fetched: string[] = [];
+
     const fetchImpl = asFetch((input) => {
       fetched.push(String(input));
+
       return Promise.resolve(okBytes());
     });
+
     const dir = await tempDir();
     const url = "https://cdn.example.com/poster.png";
+
     const { markdown } = await materializeAssets(
       `![poster](${url})\n\n<video controls src="${url}" />`,
       assetCtx(dir, fetchImpl)
     );
+
     expect(fetched).toStrictEqual([url]);
     expect(markdown).toContain("![poster](/assets/");
     expect(markdown).toContain('<video controls src="/assets/');
@@ -914,11 +1051,15 @@ describe("materializeAssets: video sources", () => {
 describe("materializeAssets: fenced code", () => {
   it("never downloads or rewrites an image url inside a code fence", async () => {
     const fetched: string[] = [];
+
     const fetchImpl = asFetch((input) => {
       fetched.push(String(input));
+
       return Promise.resolve(new Response(new ArrayBuffer(4)));
     });
+
     const dir = await tempDir();
+
     const body = [
       "![real](https://cdn.example.com/a.png)",
       "",
@@ -927,11 +1068,13 @@ describe("materializeAssets: fenced code", () => {
       "```",
       "",
     ].join("\n");
+
     const { markdown } = await materializeAssets(body, {
       assetsBaseUrl: "/assets",
       assetsDir: join(dir, "assets"),
       fetchImpl,
     });
+
     // Only the prose image is materialized; the code sample stays verbatim.
     expect(fetched).toStrictEqual(["https://cdn.example.com/a.png"]);
     expect(markdown).toContain("![real](/assets/");
@@ -949,6 +1092,7 @@ describe("readEntryText", () => {
       {},
       pageOf({ body: { format: "md", text: "staged" } })
     );
+
     expect(text).toBe("staged");
   });
 
@@ -959,10 +1103,12 @@ describe("readEntryText", () => {
       read: (ref: string) => Promise.resolve(`read:${ref}`),
       staged: true,
     };
+
     const text = await readEntryText(
       { sources: [source] },
       pageOf({ source: { name: "s", ref: "a.md" } })
     );
+
     expect(text).toBe("read:a.md");
   });
 
@@ -970,10 +1116,12 @@ describe("readEntryText", () => {
     const dir = await tempDir();
     const file = join(dir, "x.md");
     await writeFile(file, "from disk");
+
     const text = await readEntryText(
       {},
       pageOf({ source: { name: "fs", ref: "x.md" }, sourcePath: file })
     );
+
     expect(text).toBe("from disk");
   });
 
@@ -982,6 +1130,7 @@ describe("readEntryText", () => {
       {},
       pageOf({ source: { name: "x", ref: "y" } })
     );
+
     expect(text).toBe("");
   });
 });
@@ -995,6 +1144,7 @@ describe("scanProject: git last-modified branch", () => {
       'export default { lastModified: "git" };\n'
     );
     await writeFile(join(root, "docs", "index.md"), "# Home\n");
+
     // Strip the repo-locating GIT_* variables a parent git process exports to
     // its hooks: under the pre-commit hook in a linked worktree, an inherited
     // absolute GIT_DIR overrides `-C` discovery and the fixture's
@@ -1007,19 +1157,23 @@ describe("scanProject: git last-modified branch", () => {
       "GIT_PREFIX",
       "GIT_WORK_TREE",
     ]);
+
     const env = Object.fromEntries(
       Object.entries(process.env).filter(([key]) => !gitLocationVars.has(key))
     );
+
     const git = (args: string[]): void => {
       // Test fixture drives a real git repo; `git` is expected on PATH in CI/dev.
       // oxlint-disable-next-line sonarjs/no-os-command-from-path
       execFileSync("git", ["-C", root, ...args], { env, stdio: "ignore" });
     };
+
     git(["init"]);
     git(["config", "user.email", "test@blume.dev"]);
     git(["config", "user.name", "Blume Test"]);
     git(["add", "-A"]);
     git(["-c", "commit.gpgsign=false", "commit", "-m", "init"]);
+
     // Scan from the root as git spells it: the dates come back keyed by paths
     // git prints, and the temp dir's own spelling can differ (macOS `/var`
     // vs `/private/var`; Windows 8.3 short names such as `RUNNER~1`).

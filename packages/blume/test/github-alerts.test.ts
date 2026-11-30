@@ -29,6 +29,7 @@ const compileJsx = async (source: string): Promise<string> => {
       asMdastPlugin(githubAlertsPlugin()),
     ],
   });
+
   return code;
 };
 
@@ -58,6 +59,7 @@ describe("a GitHub alert in .mdx", () => {
     const code = await compileJsx(
       "> [!NOTE]\n> Hello **world**.\n\n> [!CAUTION]\n> Careful.\n"
     );
+
     expect(code).toContain(
       '<Callout type="note"><_components.p>{"Hello "}<_components.strong>{"world"}</_components.strong>{"."}</_components.p></Callout>'
     );
@@ -71,6 +73,7 @@ describe("a GitHub alert in .mdx", () => {
     const code = await compileJsx(
       "> [!WARNING] Use **this** title\n> Body.\n>\n> More.\n"
     );
+
     expect(code).toContain(
       '<Callout type="warning" title="Use **this** title"><_components.p>{"Body."}</_components.p><_components.p>{"More."}</_components.p></Callout>'
     );
@@ -99,6 +102,7 @@ describe("a GitHub alert in .mdx", () => {
     const code = await compileJsx(
       "- Item\n\n  > [!TIP]\n  > In a list.\n\n:::note\n> [!WARNING]\n> In a callout.\n:::\n"
     );
+
     expect(code).toContain(
       '<Callout type="tip"><_components.p>{"In a list."}</_components.p></Callout>'
     );
@@ -117,6 +121,7 @@ describe("a GitHub alert in .mdx", () => {
         "> [!CAUTION]\n> > [!NOTE]\n> > Quoted in an alert.",
       ].join("\n\n")
     );
+
     expect(code).toContain('{"[!NOTE]\\nEscaped."}');
     expect(code).toContain('{"[!INFO]\\nNot GitHub\'s."}');
     expect(code).toContain('{"Plain."}');
@@ -190,6 +195,7 @@ describe("alertDiagnostics", () => {
         text: "Intro.\n> [!TIP]\n> From a partial.\n",
       },
     };
+
     const [diagnostic] = alertDiagnostics(entry, "docs");
     expect(diagnostic?.file).toBe("/docs/_partial.md");
     expect(diagnostic?.line).toBe(2);
@@ -217,6 +223,7 @@ describe("alertDiagnostics", () => {
       mdEntry("> [!CAUTION]\n> > [!NOTE]\n> > Nested.\n"),
       "docs"
     );
+
     expect(diagnostics.map((d) => d.line)).toStrictEqual([4]);
   });
 
@@ -229,6 +236,7 @@ describe("alertDiagnostics", () => {
       },
       "cms"
     );
+
     expect(diagnostic?.file).toBe("cms:page.md");
     expect(diagnostic?.line).toBe(1);
   });

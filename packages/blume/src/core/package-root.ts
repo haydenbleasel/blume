@@ -9,13 +9,17 @@ import { dirname, join } from "pathe";
  */
 export const findPackageRoot = (start: string): string => {
   let dir = start;
+
   while (!existsSync(join(dir, "package.json"))) {
     const parent = dirname(dir);
+
     if (parent === dir) {
       throw new Error("blume: unable to locate the package root");
     }
+
     dir = parent;
   }
+
   return dir;
 };
 
@@ -33,5 +37,6 @@ let cached: string | undefined;
  */
 export const packageRoot = (): string => {
   cached ??= findPackageRoot(import.meta.dirname);
+
   return cached;
 };

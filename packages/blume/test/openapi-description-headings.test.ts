@@ -67,6 +67,7 @@ describe("description headings", () => {
         ].join("\n"),
       })
     );
+
     expect(body.split("\n<ApiOverview")[0]).toBe(
       [
         "## Introduction",
@@ -98,6 +99,7 @@ describe("description headings", () => {
       ...operation,
       description: "Two\nlines\n---\n\nText.",
     });
+
     expect(body).toStartWith("### Two lines\n\nText.");
   });
 
@@ -113,6 +115,7 @@ describe("description headings", () => {
         ],
       })
     );
+
     expect(body).toContain("## Pets\n\n### About pets\n\nAll of them.");
   });
 });

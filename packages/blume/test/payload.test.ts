@@ -129,6 +129,7 @@ describe("lexicalToMarkdown", () => {
         },
       }
     );
+
     expect(md).toBe(`### Title
 
 plain **bold** *em* ~~gone~~ under \`a*b\` ***both***
@@ -186,6 +187,7 @@ describe("payloadSource", () => {
   it("pages through the collection and lowers each document", async () => {
     const { calls, fetchImpl } = recordingFetch(({ url }): JsonValue => {
       const page = Number(url.searchParams.get("page"));
+
       if (page === 1) {
         return {
           docs: [
@@ -208,11 +210,13 @@ describe("payloadSource", () => {
           hasNextPage: true,
         };
       }
+
       return {
         docs: [doc(7, { content: "# Markdown\n", title: "Seven" })],
         hasNextPage: false,
       };
     });
+
     const source = payloadSource(
       {
         collection: "docs",
@@ -270,6 +274,7 @@ describe("payloadSource", () => {
       ],
       hasNextPage: false,
     }));
+
     const source = payloadSource(
       {
         collection: "docs",
@@ -280,6 +285,7 @@ describe("payloadSource", () => {
       },
       ctxFor(await tempDir("payload-mdx"))
     );
+
     const { entries } = await source.load();
     expect(entries.map((e) => [e.ref, e.body.text])).toStrictEqual([
       ["rich.mdx", "<Banner />\n"],
@@ -304,10 +310,12 @@ describe("payloadSource", () => {
       ],
       hasNextPage: false,
     }));
+
     const source = payloadSource(
       { collection: "docs", fetchImpl, name: "cms", url: "https://cms.test" },
       ctxFor(await tempDir("payload-unsupported"))
     );
+
     const { diagnostics, entries } = await source.load();
     expect(entries[0]?.body.text).toContain("kept");
     expect(diagnostics.map((d) => [d.code, d.message])).toStrictEqual([
@@ -327,6 +335,7 @@ describe("payloadSource", () => {
       docs: [doc("b", { _status: "draft", slug: "draft", title: "Draft" })],
       hasNextPage: false,
     }));
+
     const source = payloadSource(
       {
         authCollection: "editors",
@@ -339,6 +348,7 @@ describe("payloadSource", () => {
       },
       ctxFor(await tempDir("payload-preview"), { preview: true })
     );
+
     const { entries } = await source.load();
     expect(entries[0]?.data).toStrictEqual({ draft: true, title: "Draft" });
     expect(calls[0]?.url.searchParams.get("draft")).toBe("true");
@@ -351,12 +361,14 @@ describe("payloadSource", () => {
       docs: [],
       hasNextPage: false,
     }));
+
     const options = {
       collection: "docs",
       fetchImpl,
       name: "cms",
       url: "https://cms.test",
     };
+
     await withEnv("PAYLOAD_API_KEY", "env-key", async () => {
       await payloadSource(options, ctxFor(await tempDir("payload-env"))).load();
     });
@@ -392,6 +404,7 @@ describe("resolveSources (payload)", () => {
         ],
       },
     });
+
     const sources = resolveSources(config, projectContext, { mode: "build" });
     expect(sources).toHaveLength(1);
     expect(sources[0]?.name).toBe("cms");

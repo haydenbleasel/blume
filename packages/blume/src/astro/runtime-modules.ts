@@ -106,6 +106,7 @@ const registry = (): RuntimeModuleRegistry => {
   // names that slot.
   const host = globalThis as RegistryHost;
   host[REGISTRY_KEY] ??= { modules: new Map(), servers: new Set() };
+
   return host[REGISTRY_KEY];
 };
 
@@ -126,34 +127,43 @@ export const publishRuntimeModules = (
 ): RuntimeModuleId[] => {
   const { modules: current, servers } = registry();
   const changed: RuntimeModuleId[] = [];
+
   for (const id of RUNTIME_MODULE_FILES.keys()) {
     const next = modules.get(id);
+
     if (current.get(id) === next) {
       continue;
     }
+
     if (next === undefined) {
       current.delete(id);
     } else {
       current.set(id, next);
     }
+
     changed.push(id);
   }
+
   if (changed.length === 0) {
     return changed;
   }
+
   for (const server of servers) {
     // Every environment that loaded a module holds its own copy, and any of
     // them may be the one rendering pages on this adapter.
     for (const { moduleGraph } of Object.values(server.environments)) {
       for (const id of changed) {
         const mod = moduleGraph.getModuleById(`${RESOLVED_PREFIX}${id}`);
+
         if (mod) {
           moduleGraph.invalidateModule(mod);
         }
       }
     }
+
     server.ws.send({ type: "full-reload" });
   }
+
   return changed;
 };
 
@@ -189,16 +199,21 @@ export const runtimeModulesPlugin = (): RuntimeModulesPlugin => ({
     if (!id.startsWith(RESOLVED_PREFIX)) {
       return;
     }
+
     const moduleId = id.slice(RESOLVED_PREFIX.length);
+
     if (!RUNTIME_MODULE_IDS.has(moduleId)) {
       return;
     }
+
     const text = registry().modules.get(moduleId);
+
     if (text === undefined) {
       throw new Error(
         `Blume runtime module "${moduleId}" was requested before it was published. Run the generated project through the Blume CLI (blume dev / blume build), which publishes the runtime data before starting Astro.`
       );
     }
+
     // A JSON.parse over a string literal evaluates faster than an equivalent
     // object literal for large snapshots (V8's guidance; Vite's own JSON
     // plugin does the same past a size threshold).

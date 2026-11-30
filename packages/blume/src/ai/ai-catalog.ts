@@ -97,15 +97,19 @@ export const hasAiCatalog = (config: ResolvedConfig): boolean =>
  */
 export const crossOriginDiscoveryPaths = (config: ResolvedConfig): string[] => {
   const paths: string[] = [];
+
   if (hasAiCatalog(config)) {
     paths.push(AI_CATALOG_PATH, ARD_MANIFEST_PATH);
   }
+
   if (hasApiCatalog(config)) {
     paths.push(API_CATALOG_PATH);
   }
+
   if (config.agents.mcp.enabled) {
     paths.push("/.well-known/mcp.json", "/.well-known/mcp/server-card.json");
   }
+
   return paths;
 };
 
@@ -196,6 +200,7 @@ const entrySeeds = (
       reference.kind === "scalar"
         ? reference.route
         : withBasePath(reference.basePath, reference.route);
+
     seeds.push({
       description: `${reference.label}: rendered ${REFERENCE_KIND_LABEL[reference.kind]} reference in ${documentation}.`,
       displayName: reference.label,
@@ -229,13 +234,18 @@ export const buildAiCatalog = (
   skills: readonly SkillArtifact[]
 ): string | null => {
   const site = config.deployment.options.site ?? null;
+
   if (!(site && hasAiCatalog(config))) {
     return null;
   }
+
   const deployBase = normalizeBasePath(config.deployment.options.base);
+
   const abs = (path: string): string =>
     absoluteUrl(site, mountBasePath(deployBase, path));
+
   const host = publisherHost(site);
+
   const entries = entrySeeds(config, skills, abs).map((seed): CatalogEntry => {
     const entry: CatalogEntry = {
       displayName: seed.displayName,
@@ -245,14 +255,18 @@ export const buildAiCatalog = (
       type: seed.type,
       url: seed.url,
     };
+
     if (seed.description) {
       entry.description = seed.description;
     }
+
     if (seed.capabilities) {
       entry.capabilities = seed.capabilities;
     }
+
     return entry;
   });
+
   const catalog = {
     entries,
     host: {
@@ -262,5 +276,6 @@ export const buildAiCatalog = (
     },
     specVersion: SPEC_VERSION,
   };
+
   return `${JSON.stringify(catalog, null, 2)}\n`;
 };

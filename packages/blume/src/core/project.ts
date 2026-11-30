@@ -18,10 +18,12 @@ const COMPONENTS_FILENAMES = ["components.tsx", "components.ts"];
 const firstExisting = (root: string, names: string[]): string | null => {
   for (const name of names) {
     const candidate = join(root, name);
+
     if (existsSync(candidate)) {
       return candidate;
     }
   }
+
   return null;
 };
 
@@ -64,6 +66,7 @@ export const resolveProjectContext = (
   const pagesRoot = existsSync(pagesPath) ? pagesPath : null;
 
   const outDir = resolveRuntimeDir(absoluteRoot, options?.runtimeDir);
+
   // A relocated runtime keeps its build output self-contained under itself, so a
   // verify build never empties the user's real `<root>/dist`.
   const distDir = options?.runtimeDir

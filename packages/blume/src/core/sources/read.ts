@@ -27,16 +27,21 @@ export const readEntryText = async (
   if (page.body) {
     return page.body.text;
   }
+
   const name = page.source?.name;
+
   const source = name
     ? ctx.sources?.find((candidate) => candidate.name === name)
     : undefined;
+
   if (source?.read) {
     return await source.read(page.source.ref);
   }
+
   if (page.sourcePath) {
     return await readFile(page.sourcePath, "utf-8");
   }
+
   return "";
 };
 
@@ -54,12 +59,15 @@ export const readExpandedEntryText = async (
 ): Promise<string> => {
   const variables = ctx.config?.variables;
   const raw = await readEntryText(ctx, page);
+
   if (!(page.sourcePath && hasIncludeStatements(raw))) {
     return substituteVariablesInBody(raw, variables);
   }
+
   const source = ctx.sources?.find(
     (candidate) => candidate.name === page.source.name
   );
+
   // Mirror the scan's expansion gate exactly (`!staged && contentRoot`): a
   // staged/custom source's entries were never expanded at scan time, so no
   // headings/links/diagnostics exist for the spliced content — expanding only
@@ -68,9 +76,11 @@ export const readExpandedEntryText = async (
   if (!source || source.staged || !source.contentRoot) {
     return substituteVariablesInBody(raw, variables);
   }
+
   const expansion = await expandIncludes(raw, {
     contentRoot: source.contentRoot,
     sourcePath: page.sourcePath,
   });
+
   return substituteVariablesInBody(expansion.text, variables);
 };

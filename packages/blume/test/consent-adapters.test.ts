@@ -46,14 +46,17 @@ describe("consent adapters", () => {
     const missing = blumeConfigSchema.safeParse({
       consent: { ...osano({ configId: "c", customerId: "a" }), options: {} },
     });
+
     expect(missing.error?.issues[0]?.path).toStrictEqual([
       "consent",
       "options",
       "configId",
     ]);
+
     const insecure = blumeConfigSchema.safeParse({
       consent: ethyca({ privacyCenter: "ftp://privacy.example.com" }),
     });
+
     expect(insecure.success).toBe(false);
   });
 });
@@ -85,6 +88,7 @@ describe(consentHead, () => {
       },
       { attributes: { "data-notice": "analytics" }, content: ETHYCA_BRIDGE },
     ]);
+
     const [loader, bridge] = consentHead(
       ethyca({
         notice: "measurement",
@@ -92,6 +96,7 @@ describe(consentHead, () => {
         propertyId: "FDS-A1 B2",
       })
     );
+
     expect(loader?.attributes.src).toBe(
       "https://example.com/privacy/fides.js?property_id=FDS-A1+B2"
     );
@@ -111,6 +116,7 @@ describe("consent UI strings", () => {
 
   it("translates every banner label in every shipped pack", () => {
     expect(Object.keys(EN_UI.consent)).toStrictEqual([...KEYS]);
+
     for (const [code, pack] of Object.entries(UI_PACKS)) {
       for (const key of KEYS) {
         expect(

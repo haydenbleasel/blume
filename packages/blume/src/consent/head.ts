@@ -14,9 +14,11 @@ export const consentHead = (adapter: ConsentAdapter): HeadScript[] => {
     case "ethyca": {
       return ethycaHead(adapter.options);
     }
+
     case "osano": {
       return osanoHead(adapter.options);
     }
+
     default: {
       return [];
     }

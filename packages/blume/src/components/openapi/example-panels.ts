@@ -40,6 +40,7 @@ export const preferredMedia = (
   content?: Record<string, MediaLike>
 ): [string, MediaLike] | undefined => {
   const entries = Object.entries(content ?? {});
+
   return entries.find(([type]) => type.includes("json")) ?? entries[0];
 };
 
@@ -59,6 +60,7 @@ const mediaPanels = (
   const named = media
     ? namedExamples(media, schemas, "response", components)
     : [];
+
   if (named.length > 0) {
     return named.map((example) => ({
       key: `${name}-${example.key}`,
@@ -69,6 +71,7 @@ const mediaPanels = (
       value: example.value,
     }));
   }
+
   return [
     {
       key: name,
@@ -91,6 +94,7 @@ export const responsePanels = (
 ): ExamplePanel[] =>
   Object.entries(responses).flatMap(([status, response]) => {
     const [type, media] = preferredMedia(response.content) ?? ["", undefined];
+
     return mediaPanels(
       status,
       type,

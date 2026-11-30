@@ -14,6 +14,7 @@ const source = async (path: string): Promise<string> => {
     new URL(`../src/components/${path}`, import.meta.url),
     "utf-8"
   );
+
   // A Windows checkout may carry CRLF line endings.
   return text.replaceAll("\r\n", "\n");
 };
@@ -25,6 +26,7 @@ describe("the header's icon buttons", () => {
       source("layout/Search.astro"),
       source("islands/assistant.tsx"),
     ]);
+
     expect(header).toContain("data-blume-tooltip={n.toggleTheme}");
     expect(header).toContain("content: attr(data-blume-tooltip);");
     expect(assistant).toContain("data-blume-tooltip={t.open}");
@@ -41,12 +43,14 @@ describe("the header's icon buttons", () => {
 
   it("sit together, with search first and no repository link", async () => {
     const header = await source("layout/Header.astro");
+
     // One right-hand group with a tight gap: pickers, links, then icons.
     const cluster = header.slice(
       header.indexOf(
         '<div class="flex shrink-0 items-center gap-1 lg:col-start-3 lg:justify-self-end">'
       )
     );
+
     expect(cluster.indexOf("<NavSelector")).toBeGreaterThan(0);
     expect(cluster.indexOf("<LanguageSwitcher")).toBeLessThan(
       cluster.indexOf("<SearchSlot")
@@ -64,7 +68,9 @@ describe("the header's icon buttons", () => {
         source(`layout/${name}.astro`)
       )
     );
+
     expect(header).toContain("data.config.theme.toggle && (");
+
     // Every shell also tells the theme script to skip the stored choice, so a
     // reader's old pick can't outlive the toggle.
     for (const layout of layouts) {
@@ -98,6 +104,7 @@ describe("the repository link", () => {
       source("layout/SiteFooter.astro"),
       source("layout/PageLayout.astro"),
     ]);
+
     expect(footer).toContain("const repoUrl = navigation?.repoUrl;");
     expect(footer).toContain("githubRepository");
     expect(page).toContain("navigation={navigation}");
@@ -110,6 +117,7 @@ describe("the header's pickers", () => {
       source("layout/LanguageSwitcher.astro"),
       source("layout/NavSelector.astro"),
     ]);
+
     for (const picker of [switcher, selector]) {
       expect(picker).toContain(
         '"inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-muted-foreground text-sm transition-colors hover:bg-muted hover:text-foreground group-open:bg-muted group-open:text-foreground"'

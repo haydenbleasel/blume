@@ -43,10 +43,12 @@ describe("resolveDateFormatOptions", () => {
 
   it("produces options Intl.DateTimeFormat accepts", () => {
     const date = new Date("2026-07-21T00:00:00Z");
+
     const long = new Intl.DateTimeFormat(
       "en",
       resolveDateFormatOptions()
     ).format(date);
+
     const numeric = new Intl.DateTimeFormat(
       "en",
       resolveDateFormatOptions({
@@ -55,6 +57,7 @@ describe("resolveDateFormatOptions", () => {
         year: "numeric",
       })
     ).format(date);
+
     expect(long).toBe("July 21, 2026");
     expect(numeric).toBe("07/21/2026");
   });

@@ -55,14 +55,17 @@ export interface FolderMetaSource {
  */
 const globBase = (pattern: string): string => {
   const literal: string[] = [];
+
   for (const segment of pattern.split("/").slice(0, -1)) {
     if (isDynamicPattern(segment)) {
       break;
     }
+
     if (segment !== "" && segment !== ".") {
       literal.push(segment);
     }
   }
+
   return literal.join("/");
 };
 
@@ -132,6 +135,7 @@ export const findFolderMetaFiles = async (
   patterns: readonly string[] = META_FILES
 ): Promise<string[]> => {
   const found = await globFolderMetaFiles(source, patterns);
+
   return found.filter((file) => isReadMetaFile(source, file));
 };
 
@@ -143,9 +147,11 @@ export const findFolderMetaFiles = async (
  */
 const metaKeyFor = (prefix: string | undefined, dir: string): string => {
   const clean = prefix ? trimChar(prefix, "/") : "";
+
   if (!clean) {
     return dir;
   }
+
   return dir ? `${clean}/${dir}` : clean;
 };
 
@@ -203,12 +209,14 @@ export const discoverFolderMeta = async (
   const list: FolderMetaSource[] = Array.isArray(sources)
     ? sources
     : [{ root: sources }];
+
   // Locale folders match case-insensitively, like content does (`pt-br/` for
   // a configured `pt-BR`), and key under the configured casing, which is what
   // navigation looks meta up by.
   const localeDirs = new Map(
     (options.localeDirs ?? []).map((code) => [code.toLowerCase(), code])
   );
+
   const versionDirs = new Set(options.versionDirs);
 
   const load = createModuleLoader();
@@ -227,10 +235,13 @@ export const discoverFolderMeta = async (
     const version = head && versionDirs.has(head) ? head : "";
     const afterVersion = version ? tail : [head ?? "", ...tail];
     const [localeHead, ...localeTail] = afterVersion;
+
     const locale = localeHead
       ? (localeDirs.get(localeHead.toLowerCase()) ?? "")
       : "";
+
     const rest = (locale ? localeTail : afterVersion).filter(Boolean).join("/");
+
     return [version, locale, metaKeyFor(source.prefix, rest)]
       .filter(Boolean)
       .join("/");
@@ -241,6 +252,7 @@ export const discoverFolderMeta = async (
   const perSource = await Promise.all(
     list.map(async (source) => {
       const found = await globFolderMetaFiles(source, META_FILES);
+
       // Files outside every `include` glob are never imported; they're kept
       // by key so a scan that finds pages in their group can say so.
       for (const file of found) {
@@ -252,6 +264,7 @@ export const discoverFolderMeta = async (
           });
         }
       }
+
       const loaded = await Promise.all(
         found
           .filter((file) => isReadMetaFile(source, file))
@@ -276,6 +289,7 @@ export const discoverFolderMeta = async (
             }
           )
       );
+
       return { loaded, source };
     })
   );
@@ -295,10 +309,12 @@ export const discoverFolderMeta = async (
       }
 
       const result = folderMetaSchema.safeParse(entry.value);
+
       if (result.success) {
         const target = basename(entry.file).startsWith("meta.$.")
           ? shared
           : meta;
+
         target.set(key, result.data);
         files.set(result.data, entry.file);
       } else {
@@ -317,6 +333,7 @@ export const discoverFolderMeta = async (
   const read = new Set(
     perSource.flatMap(({ loaded }) => loaded.map((entry) => entry.file))
   );
+
   return {
     diagnostics,
     files,
@@ -342,13 +359,17 @@ export const withGeneratedFolderMeta = (
   localeDirs: readonly string[] = []
 ): FolderMetaMaps => {
   const locales = new Set(localeDirs);
+
   const beneath = (key: string, meta: FolderMeta): FolderMeta => {
     const [head, ...rest] = key.split("/");
+
     const generatedMeta = generated.get(
       head !== undefined && locales.has(head) ? rest.join("/") : key
     );
+
     return generatedMeta ? { ...generatedMeta, ...meta } : meta;
   };
+
   return {
     meta: new Map(
       [...user.meta].map(([key, meta]) => [key, beneath(key, meta)])

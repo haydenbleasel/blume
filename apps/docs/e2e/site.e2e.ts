@@ -28,12 +28,15 @@ test.describe("navigation", () => {
     await page.goto("/docs");
     await page.locator("nav a[href='/docs/quickstart']").first().click();
     await expect(page).toHaveURL(/\/docs\/quickstart/u);
+
     const cursor = await page.evaluate(() => {
       const image = document.createElement("img");
       image.className = "medium-zoom-image";
       document.body.append(image);
+
       return getComputedStyle(image).cursor;
     });
+
     expect(cursor).toBe("zoom-in");
   });
 
@@ -43,16 +46,19 @@ test.describe("navigation", () => {
     // a zoomed image could never close again (issue #323).
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/docs");
+
     const transition = await page.evaluate(() => {
       const image = document.createElement("img");
       image.className = "medium-zoom-image";
       document.body.append(image);
       const style = getComputedStyle(image);
+
       return {
         duration: style.transitionDuration,
         property: style.transitionProperty,
       };
     });
+
     expect(transition.property).toBe("transform");
     expect(transition.duration).not.toBe("0s");
     expect(transition.duration).not.toBe("0.3s");
@@ -181,6 +187,7 @@ test.describe("content components", () => {
     // proves the whole loop — frame observer → postMessage → listener —
     // rather than just the markup.
     await expect(frame).toHaveAttribute("data-blume-reported-height", /^\d+$/u);
+
     // Read the report and the panel heights in one round trip: the frame's
     // observer can re-report between two separate reads and split them.
     const { heights, reported } = await frame.evaluate((element) => ({
@@ -192,6 +199,7 @@ test.describe("content components", () => {
       ),
       reported: Number(element.dataset.blumeReportedHeight),
     }));
+
     // The script floors the report at `EXAMPLE_PANE_MIN_PX` (288px, see
     // `example-pane.ts`) and writes the result to both panels — so the height
     // must be the clamped report, not merely a pair of equal SSR estimates.
@@ -223,12 +231,14 @@ const showsInFull = (menu: Locator) =>
     const box = element.getBoundingClientRect();
     const x = box.left + box.width / 2;
     const y = box.top + box.height / 2;
+
     const edges: [number, number][] = [
       [box.left + 2, y],
       [box.right - 2, y],
       [x, box.top + 2],
       [x, box.bottom - 2],
     ];
+
     return edges.every(([px, py]) =>
       element.contains(document.elementFromPoint(px, py))
     );
@@ -253,9 +263,11 @@ test.describe("dropdowns", () => {
     // restored it rather than just observing the click that opened the menu.
     await dropdown.locator("summary").click();
     await expect(open).toHaveCount(1);
+
     const menuItem = dropdown
       .locator("[data-blume-menu] :is(a, button)")
       .first();
+
     await menuItem.focus();
     await expect(menuItem).toBeFocused();
     await page.keyboard.press("Escape");
@@ -275,10 +287,12 @@ test.describe("dropdowns", () => {
     await dropdown.locator("summary").focus();
     await page.keyboard.press("Enter");
     await expect(open).toHaveCount(1);
+
     // From the last item, one more Tab leaves the panel out its far side.
     const lastItem = dropdown
       .locator("[data-blume-menu] :is(a, button)")
       .last();
+
     await lastItem.focus();
     await expect(lastItem).toBeFocused();
     await page.keyboard.press("Tab");
@@ -310,6 +324,7 @@ test.describe("dropdowns", () => {
           const box = element.getBoundingClientRect();
           // One line tall, so it's centered on the label's first line.
           const icon = element.previousElementSibling?.getBoundingClientRect();
+
           return {
             fits: element.scrollWidth <= element.clientWidth,
             iconOnFirstLine:
@@ -346,12 +361,15 @@ test.describe("dropdowns", () => {
     const dropdown = mcpDropdown(page);
     const menu = dropdown.locator("[data-blume-menu]");
     const summary = dropdown.locator("summary");
+
     const { railBottom, railTop, triggerBottom, triggerTop } =
       await summary.evaluate((element) => {
         const rail = element
           .closest("[data-blume-toc]")
           ?.getBoundingClientRect();
+
         const trigger = element.getBoundingClientRect();
+
         return {
           railBottom: rail?.bottom ?? 0,
           railTop: rail?.top ?? 0,
@@ -359,6 +377,7 @@ test.describe("dropdowns", () => {
           triggerTop: trigger.top,
         };
       });
+
     const open = async (height: number) => {
       await menu.evaluate((element, value) => {
         element.style.minHeight = `${value}px`;
@@ -419,9 +438,11 @@ test.describe("dropdowns", () => {
     page,
   }) => {
     await page.goto("/docs/quickstart");
+
     const switcher = page
       .locator("header details[data-blume-dropdown]")
       .first();
+
     await switcher.locator("summary").click();
     await expect(switcher).toHaveAttribute("open");
     await page.locator("#blume-content h1").click();
@@ -432,10 +453,12 @@ test.describe("dropdowns", () => {
     page,
   }) => {
     await page.goto("/docs/quickstart");
+
     const menu = page
       .locator("[data-blume-toc] [data-blume-page-actions] details")
       .filter({ has: page.locator("[data-mcp-copy-url]") })
       .locator("[data-blume-menu]");
+
     // The commands to copy, a rule, then the install links.
     expect(
       await menu.evaluate((element) =>

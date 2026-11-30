@@ -28,6 +28,7 @@ describe("a heading that ends or starts with an inline component", () => {
       "launch",
       "leading-image",
     ];
+
     expect(slugs(await renderMd(source))).toStrictEqual(expected);
     expect(slugs(await renderMdx(source))).toStrictEqual(expected);
     expect(scannedSlugs(source)).toStrictEqual(expected);
@@ -48,6 +49,7 @@ describe("badge text in a heading", () => {
     "## <Badge>New</Badge> Feature",
     "## Stable",
   ].join("\n\n");
+
   const expected = ["install", "install-now", "feature", "stable"];
 
   it("stays out of the heading's id in .md and .mdx", async () => {
@@ -68,6 +70,7 @@ describe("badge text in a heading", () => {
       install: "Install",
       "install-now": "Install now",
     };
+
     const md = await renderMd(source);
     const mdx = await renderMdx(source);
     expect(md.frontmatter[TOC_TEXT_KEY]).toStrictEqual(tocText);
@@ -92,6 +95,7 @@ describe("badge text in a heading", () => {
     const frontmatter: TocFrontmatter = {
       [TOC_TEXT_KEY]: { install: "Install" },
     };
+
     headingAnchorPlugin().element.visit(
       {
         children: [{ type: "text", value: "Install" }],
@@ -118,6 +122,7 @@ describe("a heading holding its own empty anchor", () => {
     '## Self-closing <a name="closed" />',
     "## Unnamed <a></a>",
   ].join("\n\n");
+
   const expected = ["x", "install", "closed", "unnamed"];
 
   it("takes the anchor out and pins its id in .md", async () => {
@@ -147,12 +152,14 @@ describe("a heading holding its own empty anchor", () => {
     const renderer = await blumeMarkdownProcessor({
       headingAnchors: false,
     }).createRenderer({});
+
     // A titled page keeps its opening h1 (an untitled one renders it as the
     // page title instead).
     const { code } = await renderer.render(
       '# Page <a id="top"></a>\n\n## Part <a id="part"></a>',
       { frontmatter: { title: "Page" } }
     );
+
     expect(code.trim()).toBe(
       '<h1 id="top">Page </h1>\n<h2 id="part">Part </h2>'
     );

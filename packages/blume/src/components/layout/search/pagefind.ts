@@ -47,12 +47,15 @@ const loadedLanguage = (
   language: string
 ): string | undefined => {
   const [base = language] = language.split("-");
+
   if (languages[language]) {
     return language;
   }
+
   if (languages[base]) {
     return base;
   }
+
   return Object.entries(languages).toSorted(
     ([, a], [, b]) => b.page_count - a.page_count
   )[0]?.[0];
@@ -80,8 +83,10 @@ export const createSearch = async (opts: {
     /* @vite-ignore */
     opts.url
   )) as PagefindModule;
+
   // The bundle's folder, which holds the entry file and every language's index.
   const bundle = new URL("./", new URL(opts.url, document.baseURI));
+
   // `baseUrl` "/" keeps result URLs base-less routes, like every other
   // provider's: by default Pagefind prefixes the folder the bundle is served
   // under, and the dialog adds the deployment base itself.
@@ -104,6 +109,7 @@ export const createSearch = async (opts: {
           instance.mergeIndex(bundle.href, { baseUrl: "/", language: code })
         )
     );
+
     return instance;
   };
 
@@ -113,14 +119,17 @@ export const createSearch = async (opts: {
   // search: after the switch, search moves to the new page's index. The
   // every-language instance is one for the whole page load.
   const instances = new Map<string, Promise<PagefindInstance>>();
+
   const cached = (
     key: string,
     load: () => Promise<PagefindInstance>
   ): Promise<PagefindInstance> => {
     const existing = instances.get(key);
+
     if (existing) {
       return existing;
     }
+
     const loading = (async () => {
       try {
         return await load();
@@ -131,7 +140,9 @@ export const createSearch = async (opts: {
         throw error;
       }
     })();
+
     instances.set(key, loading);
+
     return loading;
   };
 
@@ -142,18 +153,23 @@ export const createSearch = async (opts: {
   return async (query, options) => {
     // Lowercased like Pagefind's own reading, which names the entry's indexes.
     const language = document.documentElement.lang.toLowerCase() || "unknown";
+
     const instance = await (options?.locale
       ? cached(language, () => Promise.resolve(create()))
       : cached("*", () => everyLanguage(language)));
+
     const response = await instance.search(query);
+
     const docs = await Promise.all(
       response.results.slice(0, SEARCH_LIMIT).map((result) => result.data())
     );
+
     const hits = docs.map((doc) => ({
       excerpt: sanitizeExcerpt(doc.excerpt),
       title: highlight(doc.meta?.title ?? doc.url, query),
       url: doc.url.replace(TRAILING_SLASH, ""),
     }));
+
     return { hits, sections: [] };
   };
 };

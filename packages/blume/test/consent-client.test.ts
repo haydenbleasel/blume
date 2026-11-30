@@ -69,6 +69,7 @@ let stored = new Map<string, string>();
 let storageBlocked = false;
 let reloads = 0;
 let fakeWindow: FakeWindow = { addEventListener: () => {} };
+
 /** The fake `document`'s `currentScript`, set per inline run. */
 let currentScript: FakeScript | null = null;
 
@@ -86,6 +87,7 @@ class FakeNode {
   constructor(tag: string, attrs: Record<string, string> = {}, body = "") {
     this.tag = tag;
     this.body = body;
+
     for (const [name, value] of Object.entries(attrs)) {
       this.attrs.set(name, value);
     }
@@ -103,6 +105,7 @@ class FakeNode {
 
   get outerHTML(): string {
     const attrs = [...this.attrs].map(([name, value]) => ` ${name}="${value}"`);
+
     return `<${this.tag}${attrs.join("")}>${this.body}</${this.tag}>`;
   }
 
@@ -123,6 +126,7 @@ class FakeNode {
       node.parent = this;
       this.children.push(node);
     }
+
     return this;
   }
 
@@ -145,11 +149,14 @@ class FakeNode {
 
   matches(selector: string): boolean {
     const [tag] = /^[a-z]+/u.exec(selector) ?? [];
+
     if (tag && tag !== this.tag) {
       return false;
     }
+
     return [...selector.matchAll(CLAUSE)].every(({ groups }) => {
       const actual = this.attrs.get(groups?.name ?? "");
+
       return groups?.value === undefined
         ? actual !== undefined
         : actual === groups.value;
@@ -172,6 +179,7 @@ class FakeNode {
     if (this.matches(selector)) {
       return this;
     }
+
     return this.parent?.closest(selector) ?? null;
   }
 }
@@ -188,6 +196,7 @@ const fireWindow = (event: Event): boolean => {
   for (const listener of windowListeners.get(event.type) ?? []) {
     listener(event);
   }
+
   return true;
 };
 
@@ -233,12 +242,14 @@ beforeEach(() => {
         if (storageBlocked) {
           throw blockedError();
         }
+
         return stored.get(key) ?? null;
       },
       setItem: (key: string, value: string) => {
         if (storageBlocked) {
           throw blockedError();
         }
+
         stored.set(key, value);
       },
     },
@@ -292,12 +303,15 @@ const heldPage = (): HeldPage => {
     src: "https://example.com/a.js",
     type: "text/plain",
   });
+
   const init = new FakeNode(
     "script",
     { "data-blume-consent": "analytics", type: "text/plain" },
     "init()"
   );
+
   root.append(new FakeNode("head").append(loader, init));
+
   return { init, loader };
 };
 
@@ -306,22 +320,27 @@ const bannerPage = () => {
   const accept = new FakeNode("button", {
     "data-blume-consent-choice": "accept",
   });
+
   const decline = new FakeNode("button", {
     "data-blume-consent-choice": "decline",
   });
+
   const banner = new FakeNode("div", { "data-blume-consent-banner": "" });
   banner.hidden = true;
   banner.append(accept, decline);
   const settings = new FakeNode("button", { "data-blume-consent-open": "" });
   root.append(new FakeNode("body").append(banner, settings));
+
   return { accept, banner, decline, settings };
 };
 
 const consent = (): BlumeConsent => {
   const state = fakeWindow.blumeConsent;
+
   if (!state) {
     throw new Error("the init script did not run");
   }
+
   return state;
 };
 
@@ -486,6 +505,7 @@ describe(startConsent, () => {
     consent().open = () => {
       opened += 1;
     };
+
     startConsent();
     expect(inserted).toHaveLength(0);
 
@@ -525,6 +545,7 @@ describe("HELD_SCRIPTS", () => {
       "data-blume-consent": "analytics",
       type: "text/plain",
     });
+
     expect(held.matches(HELD_SCRIPTS)).toBe(true);
     expect(
       new FakeNode("script", { type: "text/plain" }).matches(HELD_SCRIPTS)
@@ -535,6 +556,7 @@ describe("HELD_SCRIPTS", () => {
 /** Osano's `Osano.cm`, recording the listeners the bridge adds. */
 const fakeOsano = (analytics: boolean): FakeOsano => {
   const events = new Map<string, () => void>();
+
   return {
     addEventListener: (type, listener) => {
       events.set(type, listener);
@@ -576,6 +598,7 @@ describe("OSANO_BRIDGE", () => {
 
 const fides = (consentValues: Record<string, boolean | string>) => {
   let modals = 0;
+
   const value: FakeFides = {
     consent: consentValues,
     initialized: true,
@@ -583,6 +606,7 @@ const fides = (consentValues: Record<string, boolean | string>) => {
       modals += 1;
     },
   };
+
   return { modals: () => modals, value };
 };
 

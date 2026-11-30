@@ -69,8 +69,10 @@ export interface ObsidianSourceOptions {
 }
 
 const MARKDOWN_FILE = /\.md$/iu;
+
 /** `%%comment%%` on a single line; multi-line comments are not stripped yet. */
 const OBSIDIAN_COMMENT = /%%.*?%%/gu;
+
 /**
  * `[[target]]`, `[[target|alias]]`, `[[target#heading]]`, `![[embed]]`. The
  * target and heading are lazy so the `\|` Obsidian writes for an alias inside
@@ -105,6 +107,7 @@ const indexKey = (value: string): string =>
 
 /** A Markdown link or image, reduced to its text by {@link headingKey}. */
 const INLINE_LINK = /!?\[(?<text>[^\]]*)\]\([^)]*\)/gu;
+
 /**
  * Inline formatting Obsidian drops when it autocompletes a heading link:
  * emphasis and strikethrough marks, code-span backticks, and an `_` that opens
@@ -214,6 +217,7 @@ const hrefBetween = (
 ): string => {
   const own = from.locales[0] ?? "";
   const locale = target.locales.includes(own) ? own : (target.locales[0] ?? "");
+
   return localizedRoute(target.logicalRoute, locale, i18n);
 };
 
@@ -225,6 +229,7 @@ const hrefBetween = (
  */
 const suffixKeysOf = (rel: string): string[] => {
   const segments = rel.replace(MARKDOWN_FILE, "").split("/");
+
   return segments.map((_, from) => indexKey(segments.slice(from).join("/")));
 };
 
@@ -240,9 +245,11 @@ interface BacktickRun {
 /** Whether the character at `at` sits behind an odd number of backslashes. */
 const isEscaped = (text: string, at: number): boolean => {
   let backslashes = 0;
+
   for (let i = at - 1; i >= 0 && text[i] === "\\"; i -= 1) {
     backslashes += 1;
   }
+
   return backslashes % 2 === 1;
 };
 
@@ -253,14 +260,17 @@ const isEscaped = (text: string, at: number): boolean => {
  */
 const backtickRuns = (text: string): BacktickRun[] => {
   const runs: BacktickRun[] = [];
+
   for (const match of text.matchAll(BACKTICK_RUN)) {
     const escaped = isEscaped(text, match.index);
     const at = escaped ? match.index + 1 : match.index;
     const length = escaped ? match[0].length - 1 : match[0].length;
+
     if (length > 0) {
       runs.push({ at, length });
     }
   }
+
   return runs;
 };
 
@@ -287,6 +297,7 @@ const closerAfter = (
       return i;
     }
   }
+
   return -1;
 };
 
@@ -302,14 +313,18 @@ const nextCodeSpan = (
 ): LiteralSpan | null => {
   for (let i = 0; i < runs.length; i += 1) {
     const run = runs[i];
+
     if (run === undefined || run.at < from) {
       continue;
     }
+
     const close = closerAfter(runs, i + 1, run.length);
+
     if (close !== -1) {
       return { end: (runs[close]?.at ?? 0) + run.length, start: run.at };
     }
   }
+
   return null;
 };
 
@@ -323,10 +338,13 @@ const COMMENT_CLOSE = "-->";
  */
 const nextComment = (text: string, from: number): LiteralSpan | null => {
   const start = text.indexOf(COMMENT_OPEN, from);
+
   if (start === -1) {
     return null;
   }
+
   const close = text.indexOf(COMMENT_CLOSE, start + COMMENT_OPEN.length);
+
   return close === -1 ? null : { end: close + COMMENT_CLOSE.length, start };
 };
 
@@ -341,23 +359,29 @@ const splitLiterals = (text: string): LineChunk[] => {
   const runs = backtickRuns(text);
   const chunks: LineChunk[] = [];
   let cursor = 0;
+
   for (;;) {
     const code = nextCodeSpan(runs, cursor);
     const comment = nextComment(text, cursor);
+
     const span =
       code === null || (comment !== null && comment.start < code.start)
         ? comment
         : code;
+
     if (span === null) {
       break;
     }
+
     chunks.push(
       { literal: false, text: text.slice(cursor, span.start) },
       { literal: true, text: text.slice(span.start, span.end) }
     );
     cursor = span.end;
   }
+
   chunks.push({ literal: false, text: text.slice(cursor) });
+
   return chunks;
 };
 
@@ -375,12 +399,14 @@ const transformChunk = (
     const target = (groups.target ?? "").trim();
     const heading = groups.heading?.trim();
     const label = groups.alias?.trim() || heading || target;
+
     // Rewriting an embed means serving the attachment, which this source
     // does not do yet.
     if (groups.embed) {
       // SAFETY: the replacer's first argument is always the matched substring.
       return args[0] as string;
     }
+
     // `[[#Heading]]` addresses the note it sits in; an empty target with no
     // heading is not a link at all.
     if (target === "") {
@@ -388,7 +414,9 @@ const transformChunk = (
         // SAFETY: the replacer's first argument is always the matched substring.
         return args[0] as string;
       }
+
       const ownHref = hrefBetween(self, self, index.i18n);
+
       // `#^block-id` names a block, not a heading. Blocks render with no
       // anchor to land on, so the link goes to the page itself rather than
       // warning about a heading that never existed. The caret never reaches
@@ -396,43 +424,59 @@ const transformChunk = (
       if (heading.startsWith("^")) {
         return `[${groups.alias?.trim() || heading.slice(1)}](${ownHref})`;
       }
+
       const own = self.anchors.get(headingKey(heading));
+
       if (own === undefined) {
         // Same rule as a missing heading in another note: keep the page link,
         // drop only the anchor.
         unresolved.anchors.push(`#${heading}`);
+
         return `[${label}](${ownHref})`;
       }
+
       return `[${label}](${ownHref}#${own})`;
     }
+
     // `[[Note.md]]` is the path form Obsidian also accepts; the index is keyed
     // without the extension.
     const key = indexKey(target.replace(MARKDOWN_FILE, ""));
     const note = index.notes.get(key);
+
     if (note === undefined) {
       unresolved.notes.push(target);
+
       return label;
     }
+
     const clash = index.ambiguous.get(key);
+
     if (clash !== undefined) {
       unresolved.ambiguous.push(clash);
     }
+
     const href = hrefBetween(note, self, index.i18n);
+
     if (heading === undefined) {
       return `[${label}](${href})`;
     }
+
     // A block reference links to its note without an anchor; block ids are
     // generated noise (`^a1b2c3`), so an unaliased one reads as the note name.
     if (heading.startsWith("^")) {
       return `[${groups.alias?.trim() || target}](${href})`;
     }
+
     const anchor = note.anchors.get(headingKey(heading));
+
     if (anchor === undefined) {
       // The note is real, so keep the link and drop only the anchor — landing
       // on the page beats degrading the whole link to plain text.
       unresolved.anchors.push(`${target}#${heading}`);
+
       return `[${label}](${href})`;
     }
+
     return `[${label}](${href}#${anchor})`;
   });
 
@@ -456,6 +500,7 @@ const transformProse = (
 
 /** An indented code block's marker: four spaces or a tab (CommonMark 4.4). */
 const INDENTED_CODE = /^(?: {4}|\t)/u;
+
 /** A list item opener (CommonMark 5.2), which makes later indentation prose. */
 const LIST_ITEM = /^ {0,3}(?:[-+*]|\d{1,9}[.)])(?: |$)/u;
 
@@ -471,9 +516,11 @@ const listAfter = (line: string, inList: boolean): boolean => {
   if (line.trim() === "") {
     return inList;
   }
+
   if (LIST_ITEM.test(line)) {
     return true;
   }
+
   return line.startsWith(" ") || line.startsWith("\t") ? inList : false;
 };
 
@@ -495,6 +542,7 @@ const fenceAfter = (
     fence === null
       ? inList || !INDENTED_CODE.test(line)
       : indentOf(line) <= fenceIndent + 3;
+
   return canDelimit ? nextFenceState(line, fence) : fence;
 };
 
@@ -523,23 +571,29 @@ const transformBody = (
   let inList = false;
   const out: string[] = [];
   let prose: string[] = [];
+
   const flush = (): void => {
     if (prose.length > 0) {
       out.push(transformProse(prose.join("\n"), index, self, unresolved));
       prose = [];
     }
   };
+
   for (const line of body.split("\n")) {
     const blank = line.trim() === "";
+
     if (fence === null && indentedCode) {
       if (blank || INDENTED_CODE.test(line)) {
         out.push(line);
         afterBlank = blank;
         continue;
       }
+
       indentedCode = false;
     }
+
     inList = listAfter(line, inList);
+
     if (
       fence === null &&
       afterBlank &&
@@ -552,17 +606,21 @@ const transformBody = (
       afterBlank = false;
       continue;
     }
+
     const next: FenceState = fenceAfter(line, fence, fenceIndent, inList);
+
     if (fence !== null || next !== null) {
       if (fence === null) {
         fenceIndent = indentOf(line);
       }
+
       flush();
       fence = next;
       out.push(line);
       afterBlank = blank;
       continue;
     }
+
     if (blank) {
       // A code span cannot cross a blank line (CommonMark 6.1), so each prose
       // run flushes at one — a stray backtick stays confined to its paragraph
@@ -573,10 +631,13 @@ const transformBody = (
       afterBlank = true;
       continue;
     }
+
     prose.push(line);
     afterBlank = false;
   }
+
   flush();
+
   return out.join("\n");
 };
 
@@ -595,18 +656,22 @@ const transformBody = (
  */
 const fillAnchors = (pair: IndexedPair, index: LinkIndex): void => {
   const raw = extractHeadings(pair.note.content);
+
   const rewritten = raw.some(
     (heading) =>
       transformProse(heading.text, index, pair.self, noTargets()) !==
       heading.text
   );
+
   const headings = rewritten
     ? extractHeadings(
         transformBody(pair.note.content, index, pair.self, noTargets())
       )
     : raw;
+
   for (const heading of headings) {
     const key = headingKey(heading.text);
+
     // Obsidian points a repeated-heading link at the first match; the manifest
     // scan has already disambiguated the later ones (`setup-1`).
     if (!pair.self.anchors.has(key)) {
@@ -630,11 +695,14 @@ const buildLinkIndex = (
   options: Pick<ObsidianSourceOptions, "i18n" | "prefix" | "versions">
 ): NoteIndex => {
   const entries = new Map<string, IndexedNote>();
+
   const indexed = (note: ParsedNote): IndexedNote => {
     const cached = entries.get(note.rel);
+
     if (cached) {
       return cached;
     }
+
     // The route the pipeline will assign, from the same resolver
     // `normalizeEntry` uses — keyed by the same ref, slug, and frontmatter
     // `slug` the staged entry carries, so the two cannot disagree.
@@ -644,18 +712,24 @@ const buildLinkIndex = (
       isStringValue(note.data.slug) ? note.data.slug : undefined,
       { ...options, orderingPrefixes: true }
     );
+
     const built: IndexedNote = {
       anchors: new Map(),
       locales: route.locales,
       logicalRoute: route.logicalRoute,
     };
+
     entries.set(note.rel, built);
+
     return built;
   };
+
   const claims = new Map<string, [ParsedNote, ...ParsedNote[]]>();
+
   for (const note of notes) {
     for (const key of suffixKeysOf(note.rel)) {
       const claimed = claims.get(key);
+
       if (claimed) {
         claimed.push(note);
       } else {
@@ -663,36 +737,45 @@ const buildLinkIndex = (
       }
     }
   }
+
   const exactKeys = new Set(
     notes.map((note) => indexKey(note.rel.replace(MARKDOWN_FILE, "")))
   );
+
   const index: LinkIndex = {
     ambiguous: new Map(),
     i18n: options.i18n,
     notes: new Map(),
   };
+
   for (const [key, claimants] of claims) {
     const [first, ...rest] = claimants;
+
     if (rest.length > 0 && !key.includes("/") && !exactKeys.has(key)) {
       index.ambiguous.set(
         key,
         `${key} (${claimants.map((note) => note.rel).join(", ")})`
       );
     }
+
     index.notes.set(key, indexed(first));
   }
+
   const pairs = notes.map((note) => {
     const self = indexed(note);
     // Set last, over any name or suffix claim another note holds on this key:
     // an exact vault-relative path is never ambiguous.
     index.notes.set(indexKey(note.rel.replace(MARKDOWN_FILE, "")), self);
+
     return { note, self };
   });
+
   // Anchors need every href in place (a heading may hold a wikilink), so they
   // fill in after the routes.
   for (const pair of pairs) {
     fillAnchors(pair, index);
   }
+
   return { index, pairs };
 };
 
@@ -708,7 +791,9 @@ const titleFor = (
   if (isStringValue(frontmatterTitle)) {
     return frontmatterTitle;
   }
+
   const noteName = basename(rel).replace(MARKDOWN_FILE, "");
+
   return noteName.toLowerCase() === "index" ? undefined : noteName;
 };
 
@@ -726,10 +811,12 @@ const keptKeysFor = (
   >
 ): Set<string> => {
   const entryType = isStringValue(data.type) ? data.type : options.defaultType;
+
   const typeKeys =
     entryType === undefined
       ? []
       : (options.typeFrontmatterKeys?.[entryType] ?? []);
+
   return new Set([...(options.frontmatterKeys ?? []), ...typeKeys]);
 };
 
@@ -752,6 +839,7 @@ const noteToEntry = (
   const { note } = pair;
   const title = titleFor(note.rel, note.data.title);
   const keep = keptKeysFor(note.data, options);
+
   const data = Object.fromEntries(
     Object.entries(note.data).filter(
       ([key]) =>
@@ -759,6 +847,7 @@ const noteToEntry = (
         (BUILT_IN_PAGE_META_KEYS.has(key) || keep.has(key))
     )
   );
+
   const merged = title === undefined ? data : { ...data, title };
   const body = note.content.trim();
   const text = transformBody(body, index, pair.self, unresolved);
@@ -768,6 +857,7 @@ const noteToEntry = (
   // blank lines the trim dropped, so a link diagnostic names the line the
   // author sees in the note.
   const leading = note.content.slice(0, note.content.indexOf(body));
+
   return {
     body: { format: "md", text },
     bodyLineOffset: note.frontmatterLines + leading.split("\n").length - 1,
@@ -793,9 +883,11 @@ const readNote = async (
   options: Pick<ObsidianSourceOptions, "i18n" | "versions">
 ): Promise<ParsedNote | Diagnostic | null> => {
   const absPath = join(vaultDir, rel);
+
   try {
     const file = await readFile(absPath, "utf-8");
     const { content, data } = matter(file);
+
     return {
       absPath,
       content,
@@ -811,11 +903,13 @@ const readNote = async (
     if (error instanceof YAMLException) {
       return frontmatterYamlDiagnostic(error, absPath);
     }
+
     // SAFETY: a rejected `readFile` always yields a Node system error, whose
     // `code` is the only field read here.
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       return null;
     }
+
     throw error;
   }
 };
@@ -850,8 +944,10 @@ const classify = async (dir: string, entry: Dirent): Promise<VaultEntry> => {
       name: entry.name,
     };
   }
+
   try {
     const target = await stat(join(dir, entry.name));
+
     return {
       directory: target.isDirectory(),
       file: target.isFile(),
@@ -884,13 +980,16 @@ const walkVault = async (
 ): Promise<string[]> => {
   const found: string[] = [];
   const listed = await readdir(dir, { withFileTypes: true });
+
   const entries = await Promise.all(
     listed
       .filter((entry) => !(isHidden(entry.name) || exclude.has(entry.name)))
       .map((entry) => classify(dir, entry))
   );
+
   for (const entry of entries.toSorted(byVaultOrder)) {
     const full = join(dir, entry.name);
+
     if (entry.directory) {
       // oxlint-disable-next-line no-await-in-loop -- vault trees are shallow; parallelizing complicates ordering for no measurable win.
       found.push(...(await walkVault(full, root, exclude)));
@@ -898,6 +997,7 @@ const walkVault = async (
       found.push(relative(root, full));
     }
   }
+
   return found;
 };
 
@@ -911,6 +1011,7 @@ const unresolvedDiagnostics = (
   unresolved: UnresolvedTargets
 ): Diagnostic[] => {
   const diagnostics: Diagnostic[] = [];
+
   if (unresolved.notes.length > 0) {
     diagnostics.push({
       code: "BLUME_WIKILINK_UNRESOLVED",
@@ -920,6 +1021,7 @@ const unresolvedDiagnostics = (
         "Create the missing note, or fix the link target in Obsidian — note names are matched case-insensitively across the whole vault.",
     });
   }
+
   if (unresolved.ambiguous.length > 0) {
     const names = new Set(unresolved.ambiguous).size;
     diagnostics.push({
@@ -930,6 +1032,7 @@ const unresolvedDiagnostics = (
         "Rename one of the notes, or link to the full vault-relative path (`[[folder/Note]]`) so the target is unambiguous.",
     });
   }
+
   if (unresolved.anchors.length > 0) {
     diagnostics.push({
       code: "BLUME_WIKILINK_UNRESOLVED",
@@ -939,6 +1042,7 @@ const unresolvedDiagnostics = (
         "Fix the heading text in the link, or add the heading to the target note.",
     });
   }
+
   return diagnostics;
 };
 
@@ -968,20 +1072,25 @@ export const obsidianSource = (
     // out, and links to it degrade like links to any missing note.
     const skipped: Diagnostic[] = [];
     const files: string[] = [];
+
     for (const rel of await walkVault(vaultDir, vaultDir, exclude)) {
       const unloadable = unloadablePathDiagnostic(rel, join(vaultDir, rel));
+
       if (unloadable) {
         skipped.push(unloadable);
       } else {
         files.push(rel);
       }
     }
+
     const read = await Promise.all(
       files.map((rel) => readNote(vaultDir, rel, options))
     );
+
     const notes = read.filter(
       (note): note is ParsedNote => note !== null && "rel" in note
     );
+
     skipped.push(
       ...read.filter(
         (note): note is Diagnostic => note !== null && "code" in note
@@ -991,9 +1100,11 @@ export const obsidianSource = (
     // note is parsed and indexed before any body is rewritten.
     const { index, pairs } = buildLinkIndex(notes, options);
     const unresolved = noTargets();
+
     const entries = pairs.map((pair) =>
       noteToEntry(pair, index, options, unresolved)
     );
+
     return {
       diagnostics: [
         ...skipped,
@@ -1014,6 +1125,7 @@ export const obsidianSource = (
     // `walkVault` and the filesystem source follow theirs. Vault symlinks are
     // the author's own and are trusted; the Obsidian source docs say so.
     const rel = relative(vaultDir, absPath);
+
     if (rel.startsWith("..") || isAbsolute(rel)) {
       throw new BlumeError({
         code: "BLUME_SOURCE_MISCONFIGURED",
@@ -1023,6 +1135,7 @@ export const obsidianSource = (
         suggestion: "Reference notes by their vault-relative path.",
       });
     }
+
     return await readFile(absPath, "utf-8");
   };
 
@@ -1030,9 +1143,11 @@ export const obsidianSource = (
     // `existsSync` alone also accepts a regular file, which `validate` would
     // wave through and `load` would then fail on with a raw ENOTDIR.
     const stats = statSync(vaultDir, { throwIfNoEntry: false });
+
     if (stats?.isDirectory()) {
       return;
     }
+
     const problem = stats ? "is not a directory" : "does not exist";
     throw new BlumeError({
       code: "BLUME_SOURCE_MISCONFIGURED",
@@ -1054,11 +1169,13 @@ export const obsidianSource = (
         // Nothing to dispose when the vault doesn't exist yet.
       };
     }
+
     const watcher = fsWatch(
       vaultDir,
       { recursive: true },
       ignoringWatchListener(onChange, exclude, isHidden)
     );
+
     return () => watcher.close();
   };
 

@@ -75,6 +75,7 @@ export interface ConfigOverrides {
  */
 export const isWithin = (dir: string, path: string): boolean => {
   const rel = relative(dir, path);
+
   return !(rel.startsWith("..") || isAbsolute(rel));
 };
 
@@ -86,10 +87,12 @@ const applyConfigOverrides = (
   if (!overrides) {
     return config;
   }
+
   // `--content-dir` re-roots every filesystem source: with one (the
   // zero-config case) it is exactly the old `content.root` override, and
   // several must share a root anyway (see `resolveDocsCollection`).
   const { contentRoot } = overrides;
+
   const sources = contentRoot
     ? config.content.sources.map((source) =>
         source.kind === "filesystem"
@@ -97,6 +100,7 @@ const applyConfigOverrides = (
           : source
       )
     : config.content.sources;
+
   return {
     ...config,
     content: { ...config.content, sources },
@@ -155,17 +159,22 @@ const entryIdDiagnostics = (
 ): Diagnostic[] => {
   const diagnostics: Diagnostic[] = [];
   const seen = new Set<string>();
+
   for (const page of pages) {
     // Only filesystem entries render through the base-rooted `docs` collection;
     // staged sources carry their own id and collection.
     if (page.collection || !page.sourcePath || seen.has(page.sourcePath)) {
       continue;
     }
+
     seen.add(page.sourcePath);
+
     const expected = relative(collectionBase, page.sourcePath)
       .split("\\")
       .join("/");
+
     const entryId = page.entryId ?? page.source.ref;
+
     if (expected !== entryId) {
       diagnostics.push({
         code: "BLUME_ENTRY_ID_MISMATCH",
@@ -177,6 +186,7 @@ const entryIdDiagnostics = (
       });
     }
   }
+
   return diagnostics;
 };
 
@@ -203,9 +213,11 @@ const normalizeLoadedEntries = (
     Object.keys(config.frontmatter.extend).length > 0
       ? config.frontmatter.extend
       : undefined;
+
   const declaredTypes = Object.entries(config.content.types).filter(
     ([, type]) => Object.keys(type.frontmatter).length > 0
   );
+
   const typeFrontmatter =
     declaredTypes.length > 0
       ? Object.fromEntries(
@@ -217,13 +229,17 @@ const normalizeLoadedEntries = (
   const allDiagnostics: Diagnostic[] = [];
   const syntaxErrors: Diagnostic[] = [];
   const unparsable: string[] = [];
+
   // Published entries, checked for other tools' syntax once every page is
   // known: a wiki link is reported when it names one.
   const published: { entry: SourceEntry; locale: string; source: string }[] =
     [];
+
   let droppedPages = 0;
+
   for (const { source, entries, diagnostics } of loaded) {
     allDiagnostics.push(...diagnostics);
+
     for (const entry of entries) {
       const syntax = mdxSyntaxCheck(entry, source.name, config.variables);
       syntaxErrors.push(...syntax.diagnostics);
@@ -231,9 +247,11 @@ const normalizeLoadedEntries = (
       // front matter fails: with --no-strict the rest of the site still
       // builds. Dev keeps it, so opening it shows the error in place.
       const drop = syntax.unparsable && dropUnparsable;
+
       if (drop && entry.sourcePath && !source.staged) {
         unparsable.push(entry.sourcePath);
       }
+
       const normalized = normalizeEntry(entry, {
         basePath: config.basePath,
         defaultType: config.content.defaultType,
@@ -250,14 +268,19 @@ const normalizeLoadedEntries = (
         typeFrontmatter,
         versions: config.versions,
       });
+
       const [page] = normalized.pages;
+
       if (page ? drop : normalized.diagnostics.length > 0) {
         droppedPages += 1;
       }
+
       if (!drop) {
         pages.push(...normalized.pages);
       }
+
       allDiagnostics.push(...normalized.diagnostics);
+
       if (page) {
         allDiagnostics.push(
           ...directiveDiagnostics(entry, source.name),
@@ -268,10 +291,13 @@ const normalizeLoadedEntries = (
       }
     }
   }
+
   const names = indexPageNames(pages);
+
   for (const { entry, locale, source } of published) {
     allDiagnostics.push(...syntaxDiagnostics(entry, source, names, locale));
   }
+
   // A parse error gives way to a diagnostic as severe at its line, which
   // names the cause (`BLUME_MDX_CURLY_ANCHOR` for a `{#id}` heading marker,
   // `BLUME_MDX_ATTRIBUTE_LIST` in a partial).
@@ -283,7 +309,9 @@ const normalizeLoadedEntries = (
         (other.severity === "error" ||
           (other.severity === "warning" && diagnostic.severity === "warning"))
     );
+
   allDiagnostics.push(...syntaxErrors.filter((error) => !covered(error)));
+
   return { diagnostics: allDiagnostics, droppedPages, pages, unparsable };
 };
 
@@ -301,7 +329,9 @@ const gitContentRoots = (
   if (gitRoot === null) {
     return [];
   }
+
   const top = realPath(gitRoot);
+
   return sources
     .flatMap((source) => (source.contentRoot ? [source.contentRoot] : []))
     .filter((dir) => isWithin(top, realPath(dir)));
@@ -326,12 +356,17 @@ const applyGitDates = (
   const lastModified = resolveLastModifiedConfig(config.lastModified);
   const gitModified = lastModified.enabled && lastModified.source === "git";
   const gitPublished = config.seo.datePublished === "git";
+
   if (!(gitModified || gitPublished)) {
     return [];
   }
+
   const fsPaths = pages
+    .values()
     .map((page) => page.sourcePath)
-    .filter((path): path is string => path !== undefined);
+    .filter((path): path is string => path !== undefined)
+    .toArray();
+
   // The git pathspecs must cover where the pages actually live: each local
   // source's own on-disk root — a filesystem source's `root`, or a staged
   // local source's tree (an Obsidian vault) — which diverges from the global
@@ -339,6 +374,7 @@ const applyGitDates = (
   const gitRoot = gitRepositoryRoot(root);
   const contentRoots = gitContentRoots(sources, gitRoot);
   const gitDates = gitFileDates(root, contentRoots, fsPaths, gitRoot);
+
   // Only pages the log could have dated count toward the shallow-clone
   // warnings — a page outside every covered root stays undated no matter how
   // deep the clone is, and the warning's suggested fix cannot help it.
@@ -347,13 +383,16 @@ const applyGitDates = (
       page.sourcePath &&
       contentRoots.some((dir) => isWithin(dir, page.sourcePath ?? ""))
   );
+
   const warnings: Diagnostic[] = [];
+
   if (gitModified) {
     for (const page of pages) {
       if (!page.lastModified && page.sourcePath) {
         page.lastModified = gitDates.modified.get(page.sourcePath);
       }
     }
+
     // A shallow CI clone (Vercel, actions/checkout) silently drops most dates;
     // surface that instead of letting production diverge from local builds.
     warnings.push(
@@ -363,15 +402,18 @@ const applyGitDates = (
       )
     );
   }
+
   if (gitPublished) {
     // A shallow clone's oldest commit is where it was cut, not where a page
     // began, so it dates nothing rather than every page wrongly.
     const shallow = isShallowGitRepository(root);
+
     for (const page of pages) {
       if (!(shallow || hasPublishedDate(page)) && page.sourcePath) {
         page.published = gitDates.published.get(page.sourcePath);
       }
     }
+
     if (shallow) {
       warnings.push(
         ...datePublishedShallowWarning(
@@ -380,6 +422,7 @@ const applyGitDates = (
       );
     }
   }
+
   return warnings;
 };
 
@@ -416,9 +459,11 @@ const substituteEntryVariables = (
   const { expanded } = entry;
   const text = expanded?.text ?? entry.body.text;
   const offset = expanded ? 0 : strippedLineOffset(entry.raw, entry.body.text);
+
   const diagnostics = undefinedVariables(text, variables).map(
     ({ line, name }): Diagnostic => {
       const origin = expanded?.origins[line - 1];
+
       return {
         code: "BLUME_UNDEFINED_VARIABLE",
         file: origin?.file ?? entry.sourcePath,
@@ -429,11 +474,13 @@ const substituteEntryVariables = (
       };
     }
   );
+
   if (expanded) {
     expanded.text = substituteVariables(expanded.text, variables);
   } else {
     entry.body.text = substituteVariables(entry.body.text, variables);
   }
+
   return diagnostics;
 };
 
@@ -471,8 +518,10 @@ const redirectPageDiagnostics = (
 ): Diagnostic[] =>
   config.redirects.flatMap((redirect): Diagnostic[] => {
     const from = withBasePath(config.basePath, redirect.from);
+
     if (!isPatternPath(redirect.from)) {
       const page = normalizePath(from);
+
       if (pages.includes(page)) {
         return [
           {
@@ -485,7 +534,9 @@ const redirectPageDiagnostics = (
           } satisfies Diagnostic,
         ];
       }
+
       const owner = mirroredPage(mirrored, page);
+
       return owner === undefined
         ? []
         : [
@@ -499,12 +550,16 @@ const redirectPageDiagnostics = (
             } satisfies Diagnostic,
           ];
     }
+
     const matched = pathsUnderPattern(from, pages);
     const [first] = matched;
+
     if (first === undefined) {
       return [];
     }
+
     const more = matched.length > 1 ? ` and ${matched.length - 1} more` : "";
+
     return [
       {
         code: "BLUME_REDIRECT_MATCHES_PAGE",
@@ -533,23 +588,30 @@ const withSourceRedirects = (
   pages: RouteSet
 ): ResolvedConfig => {
   const requested = loaded.flatMap(({ redirects }) => redirects ?? []);
+
   if (requested.length === 0) {
     return config;
   }
+
   const served = (route: string): string =>
     normalizePath(withBasePath(config.basePath, route));
+
   const prefixes = [
     "",
     ...(config.i18n?.locales.map((locale) => `/${locale.code}`) ?? []),
   ];
+
   const taken = new Set(
     config.redirects.map((redirect) => served(redirect.from))
   );
+
   const added: ResolvedConfig["redirects"] = [];
+
   for (const redirect of requested) {
     for (const prefix of prefixes) {
       const from = `${prefix}${redirect.from}`;
       const to = `${prefix}${redirect.to}`;
+
       if (
         !pages.has(served(to)) ||
         pages.has(served(from)) ||
@@ -557,10 +619,12 @@ const withSourceRedirects = (
       ) {
         continue;
       }
+
       taken.add(served(from));
       added.push({ from, status: 301, to });
     }
   }
+
   return added.length > 0
     ? { ...config, redirects: [...config.redirects, ...added] }
     : config;
@@ -579,6 +643,7 @@ const publicOpenApiDiagnostics = (
   root: string
 ): Diagnostic[] => {
   const file = join(root, "public", "openapi.json");
+
   return config.agents.api && existsSync(file)
     ? [
         {
@@ -614,9 +679,11 @@ const validatedSources = (
 ): ContentSource[] => {
   beforeSources?.(config);
   const sources = resolveSources(config, context, runtime);
+
   for (const source of sources) {
     source.validate?.();
   }
+
   return sources;
 };
 
@@ -646,13 +713,17 @@ export const scanProject = async (
 ): Promise<BlumeProject> => {
   const mode = options.mode ?? "dev";
   const preview = options.preview ?? false;
+
   const configResult = await loadConfig(root, {
     devServerUrl: options.devServerUrl,
   });
+
   const config = applyConfigOverrides(configResult.config, options.overrides);
+
   const context = resolveProjectContext(root, config, {
     runtimeDir: options.runtimeDir,
   });
+
   const sources = validatedSources(
     config,
     context,
@@ -709,15 +780,18 @@ export const scanProject = async (
       if (source.staged || !source.contentRoot) {
         return [];
       }
+
       return entries.map(async (entry) => {
         if (!entry.sourcePath || !hasIncludeStatements(entry.body.text)) {
           return;
         }
+
         const expansion = await expandIncludes(entry.body.text, {
           contentRoot: source.contentRoot,
           lineOffset: strippedLineOffset(entry.raw, entry.body.text),
           sourcePath: entry.sourcePath,
         });
+
         entry.expanded = expansion;
         includeDiagnostics.push(...expansion.errors);
       });
@@ -782,10 +856,12 @@ export const scanProject = async (
   const customPages = context.pagesRoot
     ? await discoverPages(context.pagesRoot)
     : [];
+
   const extraRoutes = new Set([
     ...customStaticRoutes(customPages),
     ...(hasChangelogIndex(pages, config) ? [CHANGELOG_INDEX_ROUTE] : []),
   ]);
+
   const graph = buildContentGraph(pages, {
     bannerHref: bannerLinkHref(config.banner),
     basePath: config.basePath,
@@ -797,12 +873,15 @@ export const scanProject = async (
     sharedFolderMeta: mergedFolderMeta.shared,
     versions: config.versions,
   });
+
   const manifest = buildManifest({ config, context, graph });
 
   const i18nWarnings = config.i18n
     ? i18nDiagnostics(pages, config.i18n, config.versions)
     : [];
+
   const svgWarnings = await unmeasurableSvgDiagnostics(pages);
+
   const versionWarnings = config.versions
     ? versionsDiagnostics(pages, config.versions)
     : [];
@@ -811,6 +890,7 @@ export const scanProject = async (
     ...manifest.routes.map((route) => route.path),
     ...extraRoutes,
   ];
+
   // A date-named page's old URL, from before its name was kept whole,
   // redirects to its new one, beside the redirects the config lists.
   const redirects = [

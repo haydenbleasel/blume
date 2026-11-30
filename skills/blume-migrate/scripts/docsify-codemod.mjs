@@ -150,15 +150,21 @@ const LIST_OR_QUOTE = /^\s*(?:[-*+]\s|\d+[.)]\s|>)/u;
 const TABS_START = /^\s*<!-+\s+tabs:\s*start\s+-+>\s*$/u;
 const TABS_END = /^\s*<!-+\s+tabs:\s*end\s+-+>\s*$/u;
 const TAB_COMMENT = /^\s*<!-+\s+tab:\s*(?<label>.*?)\s+-+>\s*$/u;
+
 const TAB_HEADING =
   /^\s*#{1,6}\s*(?:\*\*|__)\s*(?<label>.*?\S)\s*(?:\*\*|__)\s*$/u;
+
 const LEADING_SPACE = /^\s*/u;
 const LEGACY_CALLOUT = /^(?<indent>\s*)(?<mark>[!?])>\s?(?<body>.*)$/u;
+
 const ALERT =
   /^(?<indent>\s*)>\s*\[!(?<kind>\w+)(?<options>(?:\|[^\]]*)?)\]\s*(?<body>.*)$/u;
+
 const QUOTE_LINE = /^(?<indent>\s*)>\s?(?<body>.*)$/u;
+
 const INCLUDE_LINE =
   /^(?<indent>\s*)\[[^\]]*\]\(\s*<?(?<target>[^\s)>]+)>?\s+(?<quote>["'])(?<options>(?:(?!\k<quote>).)*:include(?:(?!\k<quote>).)*)\k<quote>\s*\)\s*$/u;
+
 const INLINE_INCLUDE = /\]\([^)]*["'][^"')]*:include/u;
 const CONFIG_TOKEN = /(?:^|\s):(?<key>[\w-]+:?)=?(?<value>[\w%-]+)?/gu;
 const HAS_CONFIG = /(?:^|\s):[\w-]+/u;
@@ -168,16 +174,22 @@ const IGNORE_ALL = /\{docsify-ignore-all\}/u;
 const HEADING_ID = /(?:^|\s):id=(?<id>[\w%-]+)/u;
 const TOC_MARKER = /\s\[!toc\]/u;
 const PIN_MARKER = /\s\[#[^\]\s]+\]|\s\{#[^}\s]+\}/u;
+
 const LINK =
   /(?<!!)\[(?<text>(?:[^[\]]|\[[^\]]*\])*)\]\(\s*<?(?<href>[^\s)>]*)>?(?<title>(?:\s+(?:"[^"]*"|'[^']*'))?)\s*\)/gu;
+
 const IMAGE =
   /!\[(?<text>[^\]]*)\]\(\s*<?(?<href>[^\s)>]*)>?(?<title>(?:\s+(?:"[^"]*"|'[^']*'))?)\s*\)/gu;
+
 const RAW_URL_ATTR =
   /(?<start><(?:a|img|source|video|audio|iframe)\b[^>]*?\s(?:href|src)=)(?<quote>["'])(?<url>[^"']*)\k<quote>/giu;
+
 const SHORTCODE = /:(?<name>[a-z0-9_+-]*[a-z0-9][a-z0-9_+-]*):/gu;
 const URL_BEFORE = /(?:https?|ftp):\/?\/?\S*$/u;
+
 const EMOJI_ENTRY =
   /["']?(?<name>[\w+-]+)["']?\s*:\s*["'][^"']*unicode\/(?<hex>[0-9a-f-]+)/giu;
+
 const CODE_SPAN = /(?<ticks>`+)(?<code>[\s\S]*?[^`])\k<ticks>(?!`)/gu;
 const HTML_TAG = /(?<tag><\/?[A-Za-z][^>]*>)/u;
 const ANY_TAG = /<[^>]+>/gu;
@@ -192,11 +204,14 @@ const TRAILING_SLASHES = /(?<first>.)\/+$/u;
 const ORDERING_PREFIX = /^\d+[-_.]/u;
 const NOT_AN_ORDER = /^(?:\d+\.\d|\d{4}-\d{2}-\d{2}(?:[-_.]|$))/u;
 const HTML_DOCUMENT = /^\s*(?:<!doctype html|<html)/iu;
+
 const PUNCT =
   /[\u{2000}-\u{206F}\u{2E00}-\u{2E7F}\\'!"#$%&()*+,./:;<=>?@[\]^`{|}~]/gu;
+
 const EMOJI_CHARS = /[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu;
 const COMBINING = /[\u{0300}-\u{036F}]/gu;
 const ENTITY_ESCAPE = /[<>"']|&(?!#?\w+;)/gu;
+
 const ENTITIES = {
   '"': "&quot;",
   "&": "&amp;",
@@ -204,6 +219,7 @@ const ENTITIES = {
   "<": "&lt;",
   ">": "&gt;",
 };
+
 const NAMED_ENTITY = /&(?<name>amp|lt|gt|quot);/gu;
 const DECODE = { amp: "&", gt: ">", lt: "<", quot: '"' };
 const UPPER = /[A-Z]+/gu;
@@ -216,8 +232,10 @@ const MD_IMAGE = /!\[[^\]]*\]\([^)]*\)/gu;
 const MD_LINK_ANY = /\[(?<text>[^\]]*)\]\([^)]*\)/gu;
 const MD_REF_LINK = /\[(?<text>[^\]]+)\]\[[^\]]*\]/gu;
 const STRONG = /(?<mark>\*\*\*|\*\*|\*)(?=\S)(?<inner>[\s\S]*?\S)\k<mark>/gu;
+
 const UNDERSCORE =
   /(?<lead>^|[^\p{L}\p{N}_])(?<mark>___|__|_)(?=\S)(?<inner>[\s\S]*?\S)\k<mark>(?![\p{L}\p{N}_])/gu;
+
 const STRIKE = /~~(?=\S)(?<inner>[\s\S]*?\S)~~/gu;
 const BACKSLASH = /\\(?<char>[\\`*_{}[\]()#+\-.!])/gu;
 const WORD = /\p{L}{3,}/gu;
@@ -225,26 +243,35 @@ const NON_ALNUM = /[^\p{L}\p{N}]+/gu;
 const EDGE_DASHES = /^-+|-+$/gu;
 const SEPARATORS = /[-_]+/gu;
 const FIRST_LETTER = /^\w/u;
+
 const MDX_ONLY =
   /^\s*:::|<Tabs\b|^\s*(?:`{3,}|~{3,})\s*mermaid\b|<include lang="mermaid"/u;
+
 const COMMENT_OPEN = /<!-+/gu;
 const COMMENT_CLOSE = /-+->/gu;
 const MDX_COMMENT = /\{\/\*.*?\*\/\}/gu;
+
 const VOID_TAG =
   /<(?<tag>br|hr|img|input|source|wbr)\b(?<rest>[^>]*?)\s*\/?>/giu;
+
 const CLOSE_BR = /<\/br\s*>/giu;
 const INDENTED = /^(?: {4,}|\t)\S/u;
+
 const CELL_WITH_TEXT =
   /<\/?(?:td|th|tr)\b[^>]*>\s*\S.*$|^\s*\S.*<(?:td|th|tr)\b/iu;
+
 const P_WITH_BLOCK =
   /<p\b[^>]*>(?:(?!<\/p>)[\s\S])*?<(?:h[1-6]|div|ul|ol|table|p|pre|blockquote)\b/giu;
+
 const TAG_ATTRIBUTES = /<[A-Za-z][\w-]*\s(?<attributes>[^<>]*)>/gu;
 const ATTRIBUTE_NAME = /(?<name>[\w:-]+)\s*=/gu;
 const BRACE = /[{}]/u;
 const SCRIPT = /<script\b/iu;
 const UPDATED = /\s*\{docsify-updated\}/u;
+
 const VERSION_5 =
   /\/docsify@5|\/docsify(?:@[\w.-]+)?\/dist\/docsify(?:\.module)?(?:\.min)?\.js|new Docsify\s*\(/u;
+
 const SIDEBAR_OPTION = /loadSidebar\s*:\s*["'](?<file>[^"']+)["']/u;
 const NAVBAR_OPTION = /loadNavbar\s*:\s*["'](?<file>[^"']+)["']/u;
 const COVER_OPTION = /coverpage\s*:\s*["'](?<file>[^"']+)["']/u;
@@ -256,8 +283,10 @@ const HTML_COMMENTS = /<!--[\s\S]*?-->/gu;
 const BLOCK_COMMENTS = /\/\*[\s\S]*?\*\//gu;
 const LINE_COMMENTS = /^\s*\/\/.*$/gmu;
 const SIDEBAR_ITEM = /^(?<indent>\s*)[-*+]\s+(?<item>.*)$/u;
+
 const SIDEBAR_LINK =
   /^\[(?<label>[^\]]*)\]\(\s*<?(?<href>[^\s)>]+)>?(?:\s+(?<quote>["'])(?<title>.*?)\k<quote>)?\s*\)/u;
+
 const HASH_PREFIX = /^#(?=\/)/u;
 const NAV_LINK = /\]\(\s*<?(?<href>[^\s)>"']+)/gu;
 const QUERY = /\?.*$/u;
@@ -298,15 +327,18 @@ const slugifyFolder = (label) =>
  */
 const docsPath = (fromDir, target) => {
   let joined = posix.normalize(posix.join(fromDir, target));
+
   while (joined.startsWith("../")) {
     joined = joined.slice(3);
   }
+
   return joined === ".." ? "." : joined;
 };
 
 /** A path from one docs-root file to another, written `./x` or `../x`. */
 const relativeFile = (fromFile, toFile) => {
   const relative = posix.relative(posix.dirname(fromFile), toFile);
+
   return relative.startsWith(".") ? relative : `./${relative}`;
 };
 
@@ -345,12 +377,15 @@ const words = (value) => new Set(value.toLowerCase().match(WORD));
 const commentAfter = (line, inComment) => {
   let comment = inComment;
   let cursor = 0;
+
   for (;;) {
     const marker = comment ? "-->" : "<!--";
     const at = line.indexOf(marker, cursor);
+
     if (at === -1) {
       return comment;
     }
+
     comment = !comment;
     cursor = at + marker.length;
   }
@@ -358,6 +393,7 @@ const commentAfter = (line, inComment) => {
 
 const closesFence = (line, fence) => {
   const marker = FENCE.exec(line)?.groups.marker;
+
   return (
     marker !== undefined &&
     marker[0] === fence[0] &&
@@ -376,10 +412,12 @@ const nextBlock = (line, block, comment) => {
   const [indent] = LEADING_SPACE.exec(line);
   const starts = block.indented || (block.opens && !block.list);
   const indented = !(blank || comment) && isCodeIndent(indent) && starts;
+
   const list =
     blank || indented
       ? block.list
       : LIST_OR_QUOTE.test(line) || (block.list && indent !== "");
+
   return { indented, list, opens: blank || ATX.test(line) };
 };
 
@@ -389,6 +427,7 @@ const scanLines = (lines) => {
   let fence = null;
   let comment = false;
   let block = { indented: false, list: false, opens: true };
+
   for (const line of lines) {
     if (fence) {
       states.push({ comment: false, fence: true, indented: false });
@@ -397,20 +436,26 @@ const scanLines = (lines) => {
       block.opens = fence === null;
       continue;
     }
+
     block = nextBlock(line, block, comment);
     const open = block.indented ? null : FENCE.exec(line);
+
     if (open && !comment) {
       fence = open.groups.marker;
       states.push({ comment: false, fence: true, indented: false });
       block.opens = false;
       continue;
     }
+
     const { indented } = block;
+
     const opensComment =
       !indented && line.trimStart().startsWith("<!--") && !line.includes("-->");
+
     states.push({ comment: comment || opensComment, fence: false, indented });
     comment = indented ? comment : commentAfter(line, comment);
   }
+
   return states;
 };
 
@@ -424,16 +469,20 @@ const maskCode = (line) =>
 /** Docsify's getAndRemoveConfig: `:key=value` tokens out of a title string. */
 const parseConfig = (raw) => {
   const config = new Map();
+
   const rest = raw
     .replaceAll(QUOTES, "")
     .replaceAll(CONFIG_TOKEN, (token, key, value) => {
       if (key.includes(":")) {
         return token;
       }
+
       config.set(key, value ?? "");
+
       return "";
     })
     .trim();
+
   return { config, rest };
 };
 
@@ -442,15 +491,19 @@ const splitAnchor = (value) => {
   let routePath = value;
   let anchor = "";
   const query = routePath.indexOf("?");
+
   if (query !== -1) {
     anchor = new URLSearchParams(routePath.slice(query + 1)).get("id") ?? "";
     routePath = routePath.slice(0, query);
   }
+
   const hash = routePath.indexOf("#");
+
   if (hash !== -1) {
     anchor = routePath.slice(hash + 1);
     routePath = routePath.slice(0, hash);
   }
+
   return { anchor, path: routePath };
 };
 
@@ -474,6 +527,7 @@ const inlineText = (text) => {
       .replaceAll(MD_LINK_ANY, "$<text>")
       .replaceAll(MD_REF_LINK, "$<text>")
   ).replaceAll(BACKSLASH, "$<char>");
+
   return escapeText(plain);
 };
 
@@ -489,11 +543,13 @@ const markedInline = (source) => {
   let html = "";
   let cursor = 0;
   const text = source.replaceAll(AUTOLINK, "$<url>");
+
   for (const span of text.matchAll(CODE_SPAN)) {
     html += renderInlineChunk(text.slice(cursor, span.index));
     html += `<code>${escapeText(span.groups.code.trim())}</code>`;
     cursor = span.index + span[0].length;
   }
+
   return html + renderInlineChunk(text.slice(cursor));
 };
 
@@ -501,10 +557,12 @@ const markedInline = (source) => {
 const removeAll = (text, pattern) => {
   let out = text;
   let previous;
+
   do {
     previous = out;
     out = out.replaceAll(pattern, "");
   } while (out !== previous);
+
   return out;
 };
 
@@ -557,9 +615,11 @@ const withoutConfig = (text) =>
 /** The id Docsify gave one heading, before its page's duplicate counter. */
 const docsifyBaseId = (rawText, version) => {
   const custom = HEADING_ID.exec(rawText)?.groups.id;
+
   if (custom) {
     return slugV4(custom);
   }
+
   return version === 5
     ? slugV5(rawText)
     : slugV4(markedInline(withoutConfig(rawText)));
@@ -570,6 +630,7 @@ const docsifyBaseId = (rawText, version) => {
 /** index.html with commented-out code removed (`// routerMode: 'history'`). */
 const readIndexHtml = (root) => {
   const index = path.join(root, "index.html");
+
   return existsSync(index)
     ? removeAll(readFileSync(index, "utf-8"), HTML_COMMENTS)
         .replaceAll(BLOCK_COMMENTS, "")
@@ -583,6 +644,7 @@ const readSettings = (root, options) => {
   const relativeOption = options.get("relative-path");
   const version = options.get("version");
   const detected = VERSION_5.test(html) ? 5 : 4;
+
   return {
     cover: COVER_OPTION.exec(html)?.groups.file ?? "_coverpage.md",
     history: HISTORY_OPTION.test(html),
@@ -603,14 +665,18 @@ const readSettings = (root, options) => {
 
 const listFiles = (root, dir = "") => {
   const out = [];
+
   for (const name of readdirSync(path.join(root, dir)).toSorted()) {
     const rel = dir ? `${dir}/${name}` : name;
     const stat = statSync(path.join(root, rel), { throwIfNoEntry: false });
+
     if (name === "node_modules" || name.startsWith(".") || !stat) {
       continue;
     }
+
     out.push(...(stat.isDirectory() ? listFiles(root, rel) : [rel]));
   }
+
   return out;
 };
 
@@ -622,7 +688,9 @@ const routeOfFile = (rel, settings) => {
   if (rel === settings.homepage) {
     return "/";
   }
+
   const route = `/${rel.replace(MD_EXT, "")}`;
+
   return (
     route
       .replace(README_ROUTE, "$<lead>")
@@ -633,34 +701,42 @@ const routeOfFile = (rel, settings) => {
 /** The file a Docsify route (after `#`) loads, relative to the docs root. */
 const fileOfRoute = (route, settings) => {
   let file = route.replace(LEADING_SLASHES, "");
+
   if (file === "" || file === "README" || file === "README.md") {
     return settings.homepage;
   }
+
   if (file.endsWith("/")) {
     file += "README.md";
   } else if (!ROUTE_EXT.test(file)) {
     file += ".md";
   }
+
   return posix.normalize(file);
 };
 
 /** A page file as it exists now: a rerun finds `x.mdx` and `index.md`. */
 const existingPage = (root, file) => {
   const candidates = [file, file.replace(MD_EXT, ".mdx")];
+
   if (README.test(file)) {
     const dir = posix.dirname(file);
     candidates.push(posix.join(dir, "index.md"), posix.join(dir, "index.mdx"));
   }
+
   return candidates.find((candidate) => existsSync(path.join(root, candidate)));
 };
 
 const sidebarItem = (text, stack) => {
   // An icon inside the label (`[![x](x.svg)Name](url)`) isn't the link.
   const link = SIDEBAR_LINK.exec(text.replaceAll(MD_IMAGE, ""));
+
   if (!link) {
     return null;
   }
+
   const { href, label, title } = link.groups;
+
   return {
     groups: stack.map((entry) => entry.label),
     href,
@@ -673,35 +749,47 @@ const sidebarItem = (text, stack) => {
 const parseSidebar = (text) => {
   const items = [];
   const stack = [];
+
   for (const line of text.split("\n")) {
     const match = SIDEBAR_ITEM.exec(line);
+
     if (!match) {
       continue;
     }
+
     const depth = match.groups.indent.replaceAll("\t", "  ").length;
+
     while (stack.length > 0 && stack.at(-1).depth >= depth) {
       stack.pop();
     }
+
     const item = sidebarItem(match.groups.item.trim(), stack);
+
     if (item) {
       items.push(item);
     }
+
     stack.push({ depth, label: item?.label ?? match.groups.item.trim() });
   }
+
   return items;
 };
 
 const loadEmoji = (file) => {
   const map = new Map();
+
   if (!file) {
     return map;
   }
+
   for (const match of readFileSync(file, "utf-8").matchAll(EMOJI_ENTRY)) {
     const points = match.groups.hex
       .split("-")
       .map((hex) => Number.parseInt(hex, 16));
+
     map.set(match.groups.name, String.fromCodePoint(...points));
   }
+
   return map;
 };
 
@@ -727,6 +815,7 @@ const count = (page, kind) => {
 
 const isSetextUnderline = (lines, states, index) => {
   const previous = lines[index - 1];
+
   return (
     SETEXT.test(lines[index]) &&
     !inCode(states[index]) &&
@@ -743,6 +832,7 @@ const isSetextUnderline = (lines, states, index) => {
 const setextToAtx = (page) => {
   const { lines } = page;
   const states = scanLines(lines);
+
   for (let index = 1; index < lines.length; index += 1) {
     if (isSetextUnderline(lines, states, index)) {
       const { rule } = SETEXT.exec(lines[index]).groups;
@@ -765,19 +855,24 @@ const convertTabs = (page) => {
   let indent = null;
   let tabOpen = false;
   const blankLast = () => out.length > 0 && out.at(-1).trim() === "";
+
   const closeTab = () => {
     if (tabOpen && !blankLast()) {
       out.push("");
     }
+
     if (tabOpen) {
       out.push(`${indent}</Tab>`);
     }
+
     tabOpen = false;
   };
+
   for (const [index, line] of page.lines.entries()) {
     remap[index] = out.length;
     const code = inCode(states[index]);
     const label = indent === null || code ? undefined : tabLabel(line);
+
     if (!code && TABS_START.test(line)) {
       [indent] = LEADING_SPACE.exec(line);
       out.push(`${indent}<Tabs>`);
@@ -794,6 +889,7 @@ const convertTabs = (page) => {
       out.push(line);
     }
   }
+
   if (indent !== null) {
     review(
       page,
@@ -803,6 +899,7 @@ const convertTabs = (page) => {
     closeTab();
     out.push(`${indent}</Tabs>`);
   }
+
   remapReviews(page, remap);
   page.lines = out;
 };
@@ -810,6 +907,7 @@ const convertTabs = (page) => {
 /** The last line of the paragraph a `!>` or `?>` callout starts. */
 const paragraphEnd = (lines, states, start) => {
   let end = start;
+
   while (
     end + 1 < lines.length &&
     lines[end + 1].trim() !== "" &&
@@ -818,25 +916,30 @@ const paragraphEnd = (lines, states, start) => {
   ) {
     end += 1;
   }
+
   return end;
 };
 
 const legacyCallout = (page, lines, states, index) => {
   const match = LEGACY_CALLOUT.exec(lines[index]);
+
   // `!>` starts a callout only where a paragraph starts.
   const startsParagraph =
     index === 0 ||
     lines[index - 1].trim() === "" ||
     ATX.test(lines[index - 1]) ||
     states[index - 1].fence;
+
   // Four columns in, it's an indented code block, which Docsify showed as code.
   if (!(match && startsParagraph) || isCodeIndent(match.groups.indent)) {
     return null;
   }
+
   const { body, indent, mark } = match.groups;
   const end = paragraphEnd(lines, states, index);
   const type = mark === "!" ? "warning" : "tip";
   count(page, `${mark}> → :::${type}`);
+
   return {
     end,
     lines: [
@@ -850,11 +953,14 @@ const legacyCallout = (page, lines, states, index) => {
 
 const alertCallout = (page, lines, states, index) => {
   const match = ALERT.exec(lines[index]);
+
   if (!match || isCodeIndent(match.groups.indent)) {
     return null;
   }
+
   const { body, indent, kind, options } = match.groups;
   const type = ALERTS[kind.toLowerCase()] ?? "note";
+
   if (!ALERTS[kind.toLowerCase()]) {
     review(
       page,
@@ -862,16 +968,21 @@ const alertCallout = (page, lines, states, index) => {
       `custom alert type [!${kind}] became :::note; pick the closest callout`
     );
   }
+
   const settings = options.slice(1).split("|").filter(Boolean);
+
   const label = settings
     .find((option) => option.startsWith("label:"))
     ?.slice(6)
     .trim();
+
   if (settings.some((option) => !option.startsWith("label:"))) {
     count(page, "alert options dropped (style, icon, …)");
   }
+
   const content = body ? [`${indent}${body}`] : [];
   let end = index;
+
   while (
     end + 1 < lines.length &&
     QUOTE_LINE.test(lines[end + 1]) &&
@@ -881,8 +992,10 @@ const alertCallout = (page, lines, states, index) => {
     const quoted = QUOTE_LINE.exec(lines[end]).groups;
     content.push(`${quoted.indent}${quoted.body}`);
   }
+
   count(page, `[!${kind.toUpperCase()}] → :::${type}`);
   const opener = `${indent}:::${type}${label ? `[${label}]` : ""}`;
+
   return { end, lines: [opener, ...content, `${indent}:::`] };
 };
 
@@ -891,13 +1004,16 @@ const convertCallouts = (page) => {
   const states = scanLines(lines);
   const out = [];
   const remap = [];
+
   for (let index = 0; index < lines.length; index += 1) {
     remap[index] = out.length;
     const skip = inCode(states[index]) || states[index].comment;
+
     const callout = skip
       ? null
       : (legacyCallout(page, lines, states, index) ??
         alertCallout(page, lines, states, index));
+
     if (callout) {
       out.push(...callout.lines);
       index = callout.end;
@@ -905,6 +1021,7 @@ const convertCallouts = (page) => {
       out.push(lines[index]);
     }
   }
+
   remapReviews(page, remap);
   page.lines = out;
 };
@@ -915,14 +1032,19 @@ const extractFragment = (text, name, version) => {
   const marker = `(?:###|\\/\\/\\/)\\s*\\[${escaped}\\]`;
   const body = version === 5 ? "(?<body>[\\s\\S]*?)" : "(?<body>[\\s\\S]*)";
   const found = new RegExp(`${marker}${body}${marker}`, "u").exec(text);
+
   if (!found) {
     return null;
   }
+
   const lines = found.groups.body.split("\n");
+
   const indents = lines
     .filter((line) => line.trim() !== "")
     .map((line) => LEADING_SPACE.exec(line)[0].length);
+
   const indent = indents.length > 0 ? Math.min(...indents) : 0;
+
   return lines
     .map((line) => line.slice(indent))
     .join("\n")
@@ -932,42 +1054,54 @@ const extractFragment = (text, name, version) => {
 /** Docsify's embed type: an explicit `:type=`, else by extension. */
 const includeType = (config, target) => {
   const explicit = config.get("type");
+
   if (explicit) {
     return explicit;
   }
+
   if (MD_EXT.test(target)) {
     return "markdown";
   }
+
   if (MMD.test(target)) {
     return "mermaid";
   }
+
   if (HTML_EXT.test(target)) {
     return "iframe";
   }
+
   if (VIDEO.test(target)) {
     return "video";
   }
+
   return AUDIO.test(target) ? "audio" : "code";
 };
 
 /** A `:fragment=`'s lines, copied to a file beside its target. */
 const fragmentFile = (page, index, ctx, { config, file, target }) => {
   const name = config.get("fragment");
+
   const fragment = extractFragment(
     readFileSync(path.join(ctx.root, file), "utf-8"),
     name,
     ctx.settings.version
   );
+
   if (fragment === null) {
     review(page, index, `fragment [${name}] not found in ${target}`);
+
     return null;
   }
+
   const ext = posix.extname(file);
   const prefix = MD_EXT.test(ext) && !isPartialPath(file) ? "_" : "";
+
   const copy = posix.join(
     posix.dirname(file),
     `${prefix}${stemOf(file)}.${name}${ext}`
   );
+
   ctx.newFiles.set(copy, `${fragment}\n`);
   review(
     page,
@@ -975,6 +1109,7 @@ const fragmentFile = (page, index, ctx, { config, file, target }) => {
     `fragment [${name}] copied to ${copy}; if ${target} is generated, have its generator write that file`
   );
   count(page, "fragment include → copied file");
+
   return copy;
 };
 
@@ -982,10 +1117,13 @@ const includeLanguage = (page, index, { file, rest, target, type }) => {
   if (type === "mermaid") {
     return "mermaid";
   }
+
   if (type === "code") {
     const [lang] = rest.split(WHITESPACE_RUN);
+
     return lang || (MD_EXT.test(file) ? "markdown" : "");
   }
+
   if (!MD_EXT.test(file)) {
     review(
       page,
@@ -993,36 +1131,44 @@ const includeLanguage = (page, index, { file, rest, target, type }) => {
       `${target} is included as Markdown, but Blume splices only .md and .mdx as content: give it a .md name (a symlink works)`
     );
   }
+
   return "";
 };
 
 /** Report an include the run leaves as it is; true when it does. */
 const reviewUnconvertedInclude = (page, index, include, ctx) => {
   const { file, target, type } = include;
+
   if (EXTERNAL.test(target)) {
     review(
       page,
       index,
       `remote include ${target}: vendor the file into the content root, or fetch the page with mdxRemote()`
     );
+
     return true;
   }
+
   if (["audio", "iframe", "video"].includes(type)) {
     review(
       page,
       index,
       `${type} embed of ${target}: write a raw <${type}> (the file goes in public/), or <YouTube>`
     );
+
     return true;
   }
+
   if (!existsSync(path.join(ctx.root, file))) {
     review(
       page,
       index,
       `include target ${target} doesn't exist; Docsify 4 rendered this whole page blank. Repoint it or drop it`
     );
+
     return true;
   }
+
   return false;
 };
 
@@ -1035,6 +1181,7 @@ const takesFragment = (type, version) =>
 
 const convertInclude = (page, index, ctx) => {
   const match = INCLUDE_LINE.exec(page.lines[index]);
+
   if (!match) {
     if (INLINE_INCLUDE.test(page.lines[index])) {
       review(
@@ -1043,21 +1190,27 @@ const convertInclude = (page, index, ctx) => {
         "an include inside other text: put it on its own line, then convert it"
       );
     }
+
     return;
   }
+
   const { indent, options, target } = match.groups;
+
   if (isCodeIndent(indent)) {
     return;
   }
+
   const { config, rest } = parseConfig(options);
   // Docsify joins the page's folder and the target even when the target
   // starts with `/`, so `/x` from `guide/page.md` loaded `guide/x`.
   const file = docsPath(posix.dirname(page.rel), target);
   const type = includeType(config, target);
   const include = { config, file, rest, target, type };
+
   if (reviewUnconvertedInclude(page, index, include, ctx)) {
     return;
   }
+
   if (config.has("fragment") && takesFragment(type, ctx.settings.version)) {
     include.file = fragmentFile(page, index, ctx, include);
   } else if (config.has("fragment")) {
@@ -1067,16 +1220,20 @@ const convertInclude = (page, index, ctx) => {
       `Docsify ${ctx.settings.version} ignored :fragment= on a ${type} include and showed all of ${target}, so it's included whole`
     );
   }
+
   if (include.file === null) {
     return;
   }
+
   const lang = includeLanguage(page, index, include);
   page.includes.push({ file: include.file, lang });
   const into = ctx.moves.get(page.rel) ?? page.rel;
+
   const relative = relativeFile(
     into,
     ctx.moves.get(include.file) ?? include.file
   );
+
   const attribute = lang ? ` lang="${lang}"` : "";
   page.lines[index] = `${indent}<include${attribute}>${relative}</include>`;
   count(
@@ -1089,6 +1246,7 @@ const convertInclude = (page, index, ctx) => {
 
 const convertIncludes = (page, ctx) => {
   const states = scanLines(page.lines);
+
   for (const index of page.lines.keys()) {
     if (!(inCode(states[index]) || states[index].comment)) {
       convertInclude(page, index, ctx);
@@ -1100,27 +1258,34 @@ const convertIncludes = (page, ctx) => {
 const headingMarkers = (page, text, ignoreAll) => {
   let rest = text;
   let toc = ignoreAll;
+
   for (const pattern of [IGNORE_COMMENT, IGNORE_BARE]) {
     if (pattern.test(rest)) {
       rest = rest.replace(pattern, "");
       toc = true;
     }
   }
+
   const custom = HEADING_ID.exec(rest)?.groups.id;
   const pin = custom ? ` [#${slugV4(custom)}]` : "";
+
   if (custom) {
     rest = rest.replace(HEADING_ID, "");
     count(page, ":id= → [#id]");
   }
+
   const marker = toc && !TOC_MARKER.test(` ${rest}`) ? " [!toc]" : "";
+
   if (marker) {
     count(page, "docsify-ignore → [!toc]");
   }
+
   return `${rest.trim()}${marker}${pin}`;
 };
 
 const convertHeadingAttributes = (page) => {
   const states = scanLines(page.lines);
+
   const headings = page.lines
     .map((line, index) => ({ index, match: ATX.exec(line) }))
     .filter(
@@ -1129,9 +1294,11 @@ const convertHeadingAttributes = (page) => {
         !inCode(states[index]) &&
         !states[index].comment
     );
+
   const ignoreAll = headings.some(({ match }) =>
     IGNORE_ALL.test(match.groups.text)
   );
+
   for (const { index, match } of headings) {
     const text = headingMarkers(page, match.groups.text, ignoreAll);
     page.lines[index] = `${match.groups.hashes} ${text}`;
@@ -1141,9 +1308,11 @@ const convertHeadingAttributes = (page) => {
 /** The route an absolute link to the old site's own hash URL names, if any. */
 const siteRoute = (href, site) => {
   const rest = href.slice(site.length) || "/";
+
   if (rest.startsWith("/#/")) {
     return rest.slice(2);
   }
+
   return rest.startsWith("#/") ? rest.slice(1) : null;
 };
 
@@ -1151,21 +1320,27 @@ const siteRoute = (href, site) => {
 const resolveDocsifyHref = (href, page, ctx) => {
   if (ctx.site && href.toLowerCase().startsWith(ctx.site)) {
     const route = siteRoute(href, ctx.site);
+
     return route === null ? null : { ...splitAnchor(route), hash: true };
   }
+
   if (SCHEME.test(href) || href.startsWith("//") || href === "") {
     return null;
   }
+
   if (href.startsWith("#/")) {
     return { ...splitAnchor(href.slice(1)), hash: true };
   }
+
   if (href.startsWith("#")) {
     return null;
   }
+
   const parts = splitAnchor(href);
   const relative = ctx.settings.relativePath && !parts.path.startsWith("/");
   const base = relative ? posix.dirname(`/${page.rel}`) : "/";
   const trailing = parts.path.endsWith("/") ? "/" : "";
+
   return {
     anchor: parts.anchor,
     hash: false,
@@ -1177,14 +1352,19 @@ const resolveDocsifyHref = (href, page, ctx) => {
 const stripAttributes = (page, title, kind) => {
   const trimmed = title.trim();
   const inner = trimmed.slice(1, -1);
+
   if (!(trimmed && HAS_CONFIG.test(inner))) {
     return { config: new Map(), title };
   }
+
   const { config, rest } = parseConfig(inner);
+
   for (const key of config.keys()) {
     count(page, `${kind} attribute :${key} dropped`);
   }
+
   const [quote] = trimmed;
+
   return { config, title: rest ? ` ${quote}${rest}${quote}` : "" };
 };
 
@@ -1203,36 +1383,48 @@ const reviewFileLink = (page, index, file, ctx) => {
 /** A page link's new href: a file link relative to the linking page. */
 const linkFor = (href, page, index, ctx) => {
   const target = resolveDocsifyHref(href, page, ctx);
+
   if (!target) {
     return href;
   }
+
   const routed = fileOfRoute(target.path, ctx.settings);
+
   if (!MD_EXT.test(routed)) {
     reviewFileLink(page, index, routed, ctx);
+
     return href;
   }
+
   const file = ctx.pageFiles.has(routed)
     ? routed
     : existingPage(ctx.root, routed);
+
   if (!ctx.pageFiles.has(file)) {
     review(
       page,
       index,
       `link ${href} → ${routed}, which isn't a page here (an alias, or dead on the old site too)`
     );
+
     return href;
   }
+
   const into = ctx.moves.get(page.rel) ?? page.rel;
   // The title H1 leaves the body, and its anchor with it: link the page.
   const title = target.anchor && target.anchor === ctx.titleIds.get(file);
+
   if (title) {
     count(page, "link to a title H1 → link to its page");
   }
+
   const anchor = target.anchor && !title ? `#${target.anchor}` : "";
   const next = relativeFile(into, ctx.moves.get(file) ?? file) + anchor;
+
   if (next !== href && !title) {
     count(page, target.hash ? "hash link → file link" : "link → file link");
   }
+
   return next;
 };
 
@@ -1240,6 +1432,7 @@ const linkFor = (href, page, index, ctx) => {
 const rootedUrl = (url, ctx) => {
   const rooted = `/${docsPath(".", url)}`;
   ctx.publicFiles.add(splitAnchor(rooted).path);
+
   return rooted;
 };
 
@@ -1249,9 +1442,11 @@ const rootedUrl = (url, ctx) => {
  */
 const noteRootFile = (url, ctx) => {
   const file = splitAnchor(url).path;
+
   const stat = url.startsWith("//")
     ? undefined
     : statSync(path.join(ctx.root, file), { throwIfNoEntry: false });
+
   if (stat?.isFile() && !ctx.pageFiles.has(file.slice(1))) {
     ctx.publicFiles.add(file);
   }
@@ -1267,32 +1462,42 @@ const assetFor = (href, page, index, ctx) => {
   const dir = posix.dirname(page.rel);
   const file = docsPath(dir, target);
   const rooted = target.startsWith("/");
+
   if (!existsSync(path.join(ctx.root, file))) {
     const root = rooted && existsSync(path.join(ctx.root, target));
+
     const hint = root
       ? `; Docsify read a leading-slash path from the page's folder, so it looked for ${file}. If ${target.slice(1)} is the image meant, point the link at it`
       : "";
+
     review(
       page,
       index,
       `image ${href} doesn't exist (it was broken on the old site too)${hint}`
     );
   }
+
   const climbs = posix.normalize(posix.join(dir, target)) !== file;
+
   if (!(ctx.moves.has(page.rel) || climbs || rooted)) {
     return href;
   }
+
   const into = ctx.moves.get(page.rel) ?? page.rel;
   const next = relativeFile(into, file) + (anchor ? `#${anchor}` : "");
+
   if (posix.normalize(next) !== posix.normalize(href)) {
     let kind = "relative path rebased for the move";
+
     if (rooted) {
       kind = "leading-slash image → path from the page's folder";
     } else if (climbs) {
       kind = "path above the docs root clamped";
     }
+
     count(page, kind);
   }
+
   return next;
 };
 
@@ -1306,13 +1511,16 @@ const assetFor = (href, page, index, ctx) => {
  */
 const ignoredLinkFor = (href, page, ctx) => {
   const local = !(EXTERNAL.test(href) || href.startsWith("#") || href === "");
+
   if (!local) {
     return { href };
   }
+
   const { anchor, path: target } = splitAnchor(href);
   const rooted = target.startsWith("/");
   const dir = ctx.settings.history && !rooted ? posix.dirname(page.rel) : ".";
   const file = docsPath(dir, target);
+
   if (ctx.pageFiles.has(file)) {
     count(
       page,
@@ -1320,15 +1528,20 @@ const ignoredLinkFor = (href, page, ctx) => {
     );
     const route = routeOfPage(ctx.moves.get(file) ?? file);
     const copy = route === "/" ? "/index.md" : `${route}.md`;
+
     return { href: copy + (anchor ? `#${anchor}` : ""), raw: true };
   }
+
   if (rooted) {
     noteRootFile(href, ctx);
   }
+
   if (rooted || ctx.settings.history) {
     return { href };
   }
+
   count(page, "':ignore' link → root path");
+
   return { href: rootedUrl(href, ctx) };
 };
 
@@ -1339,37 +1552,46 @@ const escapeAttribute = (value) =>
 const rawLink = (label, href, title) => {
   const text = title.trim().slice(1, -1);
   const titled = text ? ` title="${escapeAttribute(text)}"` : "";
+
   return `<a href="${escapeAttribute(href)}"${titled}>${label}</a>`;
 };
 
 const rewriteMatch = (page, index, ctx, { kind, line, match }) => {
   const { href, text, title } = match.groups;
   const original = line.slice(match.index, match.index + match[0].length);
+
   if (title.includes(":include")) {
     return original;
   }
+
   const stripped = stripAttributes(page, title, kind);
   const local = !(EXTERNAL.test(href) || href.startsWith("#") || href === "");
   const textAt = match.index + (kind === "image" ? 2 : 1);
   const label = line.slice(textAt, textAt + text.length);
   let target = href;
+
   if (kind === "link" && stripped.config.has("ignore")) {
     const ignored = ignoredLinkFor(href, page, ctx);
+
     if (ignored.raw) {
       return rawLink(label, ignored.href, stripped.title);
     }
+
     target = ignored.href;
   } else if (kind === "link") {
     target = linkFor(href, page, index, ctx);
   } else if (local) {
     target = assetFor(href, page, index, ctx);
   }
+
   const bang = kind === "image" ? "!" : "";
+
   return `${bang}[${label}](${target}${stripped.title})`;
 };
 
 const rewriteLinks = (page, index, line, ctx) => {
   const masked = maskCode(line);
+
   const matches = [
     ...[...masked.matchAll(LINK)].map((match) => ({
       kind: "link",
@@ -1382,8 +1604,10 @@ const rewriteLinks = (page, index, line, ctx) => {
       match,
     })),
   ].toSorted((a, b) => a.match.index - b.match.index);
+
   let out = "";
   let cursor = 0;
+
   for (const entry of matches) {
     if (entry.match.index >= cursor) {
       out +=
@@ -1392,6 +1616,7 @@ const rewriteLinks = (page, index, line, ctx) => {
       cursor = entry.match.index + entry.match[0].length;
     }
   }
+
   return out + line.slice(cursor);
 };
 
@@ -1401,15 +1626,19 @@ const rewriteRawUrls = (page, line, ctx) =>
     if (url.startsWith("/")) {
       noteRootFile(url, ctx);
     }
+
     const absolute =
       url === "" ||
       EXTERNAL.test(url) ||
       url.startsWith("/") ||
       url.startsWith("#");
+
     if (absolute) {
       return whole;
     }
+
     count(page, "raw HTML relative URL → root path");
+
     return `${start}${quote}${rootedUrl(url, ctx)}${quote}`;
   });
 
@@ -1417,10 +1646,12 @@ const rewriteEmoji = (page, line, ctx) => {
   const masked = maskCode(line);
   let out = "";
   let cursor = 0;
+
   for (const match of masked.matchAll(SHORTCODE)) {
     const before = masked.slice(Math.max(0, match.index - 8), match.index);
     const inUrl = URL_BEFORE.test(before);
     const emoji = inUrl ? undefined : ctx.emoji.get(match.groups.name);
+
     if (emoji) {
       out += line.slice(cursor, match.index) + emoji;
       cursor = match.index + match[0].length;
@@ -1429,12 +1660,14 @@ const rewriteEmoji = (page, line, ctx) => {
       page.shortcodes.add(match[0]);
     }
   }
+
   return out + line.slice(cursor);
 };
 
 /** Links, images, raw HTML URLs, emoji, and page-level syntax on one line. */
 const rewriteLine = (page, index, ctx) => {
   let line = page.lines[index];
+
   if (SCRIPT.test(line)) {
     review(
       page,
@@ -1442,17 +1675,22 @@ const rewriteLine = (page, index, ctx) => {
       "a <script> in the page: Docsify 4 ran it only with executeScript or Vue; move it to an island or drop it"
     );
   }
+
   if (UPDATED.test(line)) {
     line = line.replace(UPDATED, "");
     review(page, index, '{docsify-updated} removed: set lastModified: "git"');
   }
+
   line = rewriteLinks(page, index, line, ctx);
+
   if (!ctx.settings.history) {
     line = rewriteRawUrls(page, line, ctx);
   }
+
   if (!ctx.settings.noEmoji) {
     line = rewriteEmoji(page, line, ctx);
   }
+
   page.lines[index] = line;
 };
 
@@ -1460,6 +1698,7 @@ const rewriteLine = (page, index, ctx) => {
 
 const splitFrontmatter = (lines) => {
   const end = lines[0] === "---" ? lines.indexOf("---", 1) : -1;
+
   return end === -1
     ? { body: lines, front: null }
     : { body: lines.slice(end + 1), front: lines.slice(1, end) };
@@ -1470,18 +1709,23 @@ const collectHeadings = (page) => {
   const states = scanLines(page.lines);
   const headings = [];
   let firstBlock = null;
+
   for (const [index, line] of page.lines.entries()) {
     const blank =
       line.trim() === "" || line === DELETED || states[index].comment;
+
     const match = blank || inCode(states[index]) ? null : ATX.exec(line);
+
     if (match?.groups.text === undefined) {
       firstBlock ??= blank ? null : "text";
       continue;
     }
+
     const level = match.groups.hashes.length;
     headings.push({ index, level, text: match.groups.text });
     firstBlock ??= level === 1 ? "h1" : "heading";
   }
+
   return { firstBlock, headings };
 };
 
@@ -1490,6 +1734,7 @@ const titleId = (page, version) => {
   const probe = { edits: {}, lines: [...page.original] };
   setextToAtx(probe);
   const { firstBlock, headings } = collectHeadings(probe);
+
   return firstBlock === "h1"
     ? docsifyBaseId(headings[0].text, version)
     : undefined;
@@ -1498,9 +1743,11 @@ const titleId = (page, version) => {
 const reviewTitle = (page, { h1s, label, title }) => {
   const labelWords = words(label);
   const fileWords = words(page.rel);
+
   const shared = [...words(title)].some(
     (word) => labelWords.has(word) || fileWords.has(word)
   );
+
   if (!shared || (h1s.length > 1 && title !== label)) {
     review(
       page,
@@ -1515,6 +1762,7 @@ const demoteHeadings = (page, headings, from) => {
     if (heading.index < from || page.lines[heading.index] === DELETED) {
       continue;
     }
+
     if (heading.level === 6) {
       review(
         page,
@@ -1523,6 +1771,7 @@ const demoteHeadings = (page, headings, from) => {
       );
       continue;
     }
+
     page.lines[heading.index] = page.lines[heading.index].replace(
       LEADING_HASH,
       "$<indent>##"
@@ -1538,9 +1787,12 @@ const titleAndDemote = (page, ctx) => {
   // A folder's README is named for its folder, not "README".
   const stem = stemOf(page.rel);
   const dir = posix.dirname(page.rel);
+
   const name =
     INDEX_STEM.test(stem) && dir !== "." ? posix.basename(dir) : stem;
+
   const label = ctx.sidebarByFile.get(page.rel)?.label ?? humanize(name);
+
   if (firstBlock !== "h1") {
     if (h1s.length > 0) {
       demoteHeadings(page, headings, 0);
@@ -1550,38 +1802,50 @@ const titleAndDemote = (page, ctx) => {
         `content comes before the first H1, so the title is "${label}" and every heading moved down a level`
       );
     }
+
     return label;
   }
+
   const [first, second] = h1s;
+
   const title = plainText(
     first.text.replace(PIN_MARKER, "").replace(TOC_MARKER, "")
   );
+
   // Only a sidebar label is worth comparing; the home page's is "Home".
   if (ctx.sidebarByFile.has(page.rel) && page.route !== "/") {
     reviewTitle(page, { h1s, label, title });
   }
+
   page.lines[first.index] = DELETED;
   count(page, "H1 → frontmatter title");
   demoteHeadings(page, headings, second?.index ?? Number.POSITIVE_INFINITY);
+
   return title;
 };
 
 const buildFrontmatter = (page, title, ctx) => {
   const sidebar = ctx.sidebarByFile.get(page.rel);
   const entries = [`title: ${yamlString(title)}`];
+
   if (sidebar?.label && sidebar.label !== title) {
     entries.push("sidebar:", `  label: ${yamlString(sidebar.label)}`);
   }
+
   if (sidebar?.title) {
     entries.push("seo:", `  title: ${yamlString(sidebar.title)}`);
   }
+
   if (ctx.hasSidebar && !sidebar && page.route !== "/") {
     entries.push("hidden: true");
     count(page, "unlisted page → hidden: true");
   }
+
   const existing = page.front ?? [];
+
   for (const line of existing) {
     const key = FRONT_KEY.exec(line)?.groups.key;
+
     if (key && !BLUME_KEYS.has(key)) {
       review(
         page,
@@ -1590,6 +1854,7 @@ const buildFrontmatter = (page, title, ctx) => {
       );
     }
   }
+
   return [...entries, ...existing.filter((line) => !line.startsWith("title:"))];
 };
 
@@ -1597,9 +1862,11 @@ const buildFrontmatter = (page, title, ctx) => {
 
 const mdxSafeLine = (line, inComment) => {
   const comment = inComment || line.includes("<!--") || line.includes("-->");
+
   const uncommented = comment
     ? line.replaceAll(COMMENT_OPEN, "{/*").replaceAll(COMMENT_CLOSE, "*/}")
     : line;
+
   return uncommented
     .replaceAll(CLOSE_BR, "<br />")
     .replaceAll(VOID_TAG, "<$<tag>$<rest> />")
@@ -1608,10 +1875,12 @@ const mdxSafeLine = (line, inComment) => {
 
 const makeMdxSafe = (page) => {
   const states = scanLines(page.lines);
+
   for (const [index, line] of page.lines.entries()) {
     const next = states[index].fence
       ? line
       : mdxSafeLine(line, states[index].comment);
+
     if (next !== line) {
       page.lines[index] = next;
       count(page, "MDX-safe HTML (comment, void tag, autolink)");
@@ -1623,13 +1892,16 @@ const makeMdxSafe = (page) => {
 const reviewParagraphBlocks = (page, states) => {
   const starts = [];
   let offset = 0;
+
   for (const line of page.lines) {
     starts.push(offset);
     offset += line.length + 1;
   }
+
   const joined = page.lines
     .map((line, index) => (states[index].fence ? "" : line))
     .join("\n");
+
   for (const match of joined.matchAll(P_WITH_BLOCK)) {
     const index = starts.findLastIndex((start) => start <= match.index);
     review(
@@ -1645,6 +1917,7 @@ const reviewAttributes = (page, index, masked) => {
     const names = [...tag.groups.attributes.matchAll(ATTRIBUTE_NAME)].map(
       (name) => name.groups.name.toLowerCase()
     );
+
     if (new Set(names).size !== names.length) {
       review(
         page,
@@ -1658,9 +1931,11 @@ const reviewAttributes = (page, index, masked) => {
 const reviewLine = (page, index, { line, startsBlock }) => {
   const masked = maskCode(line);
   const html = masked.trimStart().startsWith("<");
+
   if (startsBlock && INDENTED.test(line) && !html) {
     review(page, index, "an indented code block: MDX has none, so fence it");
   }
+
   if (CELL_WITH_TEXT.test(masked)) {
     review(
       page,
@@ -1668,7 +1943,9 @@ const reviewLine = (page, index, { line, startsBlock }) => {
       "an HTML table tag shares its line with text: give each structural tag its own line"
     );
   }
+
   reviewAttributes(page, index, masked);
+
   if (BRACE.test(masked.replaceAll(MDX_COMMENT, "")) && !html) {
     review(
       page,
@@ -1684,16 +1961,20 @@ const reviewMdxHazards = (page) => {
   reviewParagraphBlocks(page, states);
   let previousBlank = true;
   let inList = false;
+
   for (const [index, line] of page.lines.entries()) {
     if (line === DELETED) {
       continue;
     }
+
     if (!states[index].fence) {
       reviewLine(page, index, { line, startsBlock: previousBlank && !inList });
     }
+
     if (line.trim() !== "") {
       inList = LIST_OR_QUOTE.test(line) || (inList && line.startsWith(" "));
     }
+
     previousBlank = line.trim() === "";
   }
 };
@@ -1706,27 +1987,35 @@ const reviewMdxHazards = (page) => {
  */
 const includedMarkdown = (line, page, ctx) => {
   const include = INCLUDE_LINE.exec(line);
+
   if (!include || isCodeIndent(include.groups.indent)) {
     return null;
   }
+
   const { options, target } = include.groups;
+
   if (EXTERNAL.test(target)) {
     return { file: "" };
   }
+
   const file = docsPath(posix.dirname(page.rel), target);
   const { config } = parseConfig(options);
   const type = includeType(config, file);
+
   if (type !== "markdown" || !existsSync(path.join(ctx.root, file))) {
     return { file: "" };
   }
+
   const cut =
     config.has("fragment") && takesFragment(type, ctx.settings.version);
+
   return { file, fragment: cut ? config.get("fragment") : undefined };
 };
 
 const setextHeading = (lines, index) => {
   const line = lines[index];
   const under = index + 1 < lines.length ? SETEXT.exec(lines[index + 1]) : null;
+
   const plain =
     under &&
     line.trim() !== "" &&
@@ -1734,9 +2023,11 @@ const setextHeading = (lines, index) => {
     !ATX.test(line) &&
     !line.trimStart().startsWith("<") &&
     (index === 0 || lines[index - 1].trim() === "");
+
   if (!plain) {
     return null;
   }
+
   return {
     level: under.groups.rule.startsWith("=") ? 1 : 2,
     text: line.trim(),
@@ -1745,10 +2036,13 @@ const setextHeading = (lines, index) => {
 
 const snapshotHeading = (lines, index) => {
   const atx = ATX.exec(lines[index])?.groups;
+
   if (atx) {
     return { level: atx.hashes.length, setext: false, text: atx.text ?? "" };
   }
+
   const setext = setextHeading(lines, index);
+
   return setext ? { ...setext, setext: true } : null;
 };
 
@@ -1757,23 +2051,29 @@ const snapshotHeadings = (page, ctx, lines, seen) => {
   const states = scanLines(lines);
   const out = [];
   let inTabs = false;
+
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
     inTabs = (inTabs || TABS_START.test(line)) && !TABS_END.test(line);
     const included = includedMarkdown(line, page, ctx);
     const tab = inTabs && tabLabel(line) !== undefined;
+
     const skip =
       inCode(states[index]) ||
       states[index].comment ||
       tab ||
       included !== null;
+
     const heading = skip ? null : snapshotHeading(lines, index);
+
     if (included?.file && !seen.has(included.file)) {
       const { file, fragment } = included;
       const raw = readFileSync(path.join(ctx.root, file), "utf-8");
+
       const text = fragment
         ? (extractFragment(raw, fragment, ctx.settings.version) ?? "")
         : raw;
+
       const { body } = splitFrontmatter(text.split("\n"));
       const nested = new Set([...seen, file]);
       out.push(...snapshotHeadings({ rel: file }, ctx, body, nested));
@@ -1782,37 +2082,45 @@ const snapshotHeadings = (page, ctx, lines, seen) => {
       index += heading.setext ? 1 : 0;
     }
   }
+
   return out;
 };
 
 const snapshotHtml = (headings, version) => {
   const counts = new Map();
   const html = [];
+
   for (const { level, text } of headings) {
     // Docsify counts an empty id too: the second empty heading is `-1`.
     const base = docsifyBaseId(text, version);
     const seen = counts.has(base) ? counts.get(base) + 1 : 0;
     counts.set(base, seen);
     const id = seen ? `${base}-${seen}` : base;
+
     if (id !== "") {
       const visible = visibleText(withoutConfig(text))
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;");
+
       const attribute = id.replaceAll('"', "&quot;");
       html.push(`<h${level} id="${attribute}">${visible}</h${level}>`);
     }
   }
+
   return html;
 };
 
 const writeSnapshot = (pages, ctx, dir) => {
   mkdirSync(dir, { recursive: true });
   const routes = new Set(ctx.oldRoutes);
+
   for (const page of pages) {
     const headings = snapshotHeadings(page, ctx, page.original, new Set());
     const html = snapshotHtml(headings, ctx.settings.version);
+
     const file =
       page.route === "/" ? "index.html" : `${page.route.slice(1)}/index.html`;
+
     mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
     writeFileSync(
       path.join(dir, file),
@@ -1820,6 +2128,7 @@ const writeSnapshot = (pages, ctx, dir) => {
     );
     routes.add(page.route);
   }
+
   const list = [...routes].toSorted().join("\n");
   writeFileSync(path.join(dir, "old-routes.txt"), `${list}\n`);
 };
@@ -1830,29 +2139,36 @@ const navRoute = (href) => {
     .replace(QUERY, "")
     .replace(MD_EXT, "")
     .replace(LEADING_SLASHES, "");
+
   const route = `/${bare}`.replace(README_ROUTE, "$<lead>");
+
   return route.length > 1 ? route.replace(TRAILING_SLASHES, "$<first>") : route;
 };
 
 /** Old routes the sidebar, navbar, and cover link (aliases included). */
 const collectOldRoutes = (ctx, files) => {
   const routes = new Set();
+
   const navFiles = files.filter((rel) =>
     isNavFile(posix.basename(rel), ctx.settings)
   );
+
   for (const file of navFiles) {
     const text = readFileSync(path.join(ctx.root, file), "utf-8").replaceAll(
       MD_IMAGE,
       ""
     );
+
     for (const match of text.matchAll(NAV_LINK)) {
       const { href } = match.groups;
       const anchorOnly = href.startsWith("#") && !href.startsWith("#/");
+
       if (!(SCHEME.test(href) || anchorOnly)) {
         routes.add(navRoute(href));
       }
     }
   }
+
   return routes;
 };
 
@@ -1860,12 +2176,15 @@ const collectOldRoutes = (ctx, files) => {
 
 const sidebarFile = (item, folder, ctx) => {
   const href = item.href.replace(HASH_PREFIX, "");
+
   const relative =
     ctx.settings.relativePath && !href.startsWith("/") && folder !== ".";
+
   const base = relative ? `/${folder}` : "/";
   const resolved = posix.normalize(posix.join(base, splitAnchor(href).path));
   const trailing = href.endsWith("/") ? "/" : "";
   const routed = fileOfRoute(`${resolved}${trailing}`, ctx.settings);
+
   return MD_EXT.test(routed) ? existingPage(ctx.root, routed) : undefined;
 };
 
@@ -1874,18 +2193,23 @@ const loadSidebars = (ctx, files, notes) => {
   const sidebars = files.filter(
     (rel) => posix.basename(rel) === ctx.settings.sidebar
   );
+
   for (const file of sidebars) {
     ctx.hasSidebar = true;
     const folder = posix.dirname(file);
+
     if (folder !== ".") {
       notes.push(
         `${file}: a per-folder sidebar; make /${folder} a navigation.tabs entry`
       );
     }
+
     const text = readFileSync(path.join(ctx.root, file), "utf-8");
+
     for (const item of parseSidebar(text)) {
       const external = SCHEME.test(item.href) || item.href.startsWith("//");
       const page = external ? undefined : sidebarFile(item, folder, ctx);
+
       if (!page) {
         notes.push(
           `${file}: "${item.label}" → ${item.href} isn't a page here (external, an alias, a static file, or a dead link)`
@@ -1903,6 +2227,7 @@ const loadSidebars = (ctx, files, notes) => {
 const newPage = (rel, text, settings) => {
   const { body, front } = splitFrontmatter(text.split("\n"));
   const partial = isPartialPath(rel);
+
   return {
     converted: front?.some((line) => line.startsWith("title:")) ?? false,
     edits: {},
@@ -1921,12 +2246,15 @@ const newPage = (rel, text, settings) => {
 /** Every Markdown file Docsify could route to; partials convert too. */
 const loadPages = (ctx, files, notes) => {
   const pages = [];
+
   for (const rel of files) {
     const nav = isNavFile(posix.basename(rel), ctx.settings);
+
     const text =
       MD_EXT.test(rel) && !nav
         ? readFileSync(path.join(ctx.root, rel), "utf-8")
         : null;
+
     if (text !== null && HTML_DOCUMENT.test(text)) {
       notes.push(
         `${rel}: an HTML document saved as Markdown; publish the HTML from public/ instead`
@@ -1935,6 +2263,7 @@ const loadPages = (ctx, files, notes) => {
       pages.push(newPage(rel, text, ctx.settings));
     }
   }
+
   return pages;
 };
 
@@ -1942,6 +2271,7 @@ const loadPages = (ctx, files, notes) => {
 const nextPath = (page, ctx, options) => {
   const dir = posix.dirname(page.rel);
   let next = page.rel;
+
   if (page.rel === ctx.settings.homepage && page.rel !== "index.md") {
     next = "index.md";
   } else if (
@@ -1950,22 +2280,27 @@ const nextPath = (page, ctx, options) => {
   ) {
     next = posix.join(dir, "index.md");
   }
+
   const groups = ctx.groupsByFile.get(page.rel) ?? [];
   const folder = groups.map(slugifyFolder).join("/");
   const regroup = options.has("group-folders") && folder !== "";
+
   if (regroup && posix.dirname(next) !== folder) {
     next = posix.join(folder, posix.basename(next));
   }
+
   return next;
 };
 
 const planMoves = (pages, ctx, options) => {
   const targets = new Set();
+
   for (const page of pages.filter(
     (entry) => !(entry.partial || entry.converted)
   )) {
     const next = nextPath(page, ctx, options);
     const taken = targets.has(next) || existsSync(path.join(ctx.root, next));
+
     if (next !== page.rel && taken) {
       review(page, 0, `can't move to ${next}: a file is already there`);
     } else if (next !== page.rel) {
@@ -1980,16 +2315,19 @@ const needsMdx = (page) => page.lines.some((line) => MDX_ONLY.test(line));
 /** Pages that need MDX: their own syntax, or a partial they include. */
 const planMdx = (pages, ctx) => {
   const byFile = new Map(pages.map((page) => [page.rel, page]));
+
   for (const page of pages.filter((entry) => !entry.partial)) {
     const viaPartial = page.includes.some(
       ({ file, lang }) =>
         !lang && byFile.has(file) && needsMdx(byFile.get(file))
     );
+
     if (needsMdx(page) || viaPartial) {
       const next = (ctx.moves.get(page.rel) ?? page.rel).replace(
         MD_EXT,
         ".mdx"
       );
+
       ctx.moves.set(page.rel, next);
     }
   }
@@ -2002,11 +2340,13 @@ const convertPage = (page, ctx) => {
   convertIncludes(page, ctx);
   convertHeadingAttributes(page);
   const states = scanLines(page.lines);
+
   for (const index of page.lines.keys()) {
     const skip =
       inCode(states[index]) ||
       states[index].comment ||
       page.lines[index] === DELETED;
+
     if (!skip) {
       rewriteLine(page, index, ctx);
     }
@@ -2018,11 +2358,14 @@ const finishPage = (page, ctx) => {
     const title = titleAndDemote(page, ctx);
     page.front = buildFrontmatter(page, title, ctx);
   }
+
   if ((ctx.moves.get(page.rel) ?? "").endsWith(".mdx")) {
     makeMdxSafe(page);
     reviewMdxHazards(page);
   }
+
   const hint = ctx.emoji.size === 0 ? " (pass --emoji)" : "";
+
   for (const code of [...page.shortcodes].toSorted()) {
     review(
       page,
@@ -2035,19 +2378,24 @@ const finishPage = (page, ctx) => {
 /** Old route → new route, for every page whose route changed. */
 const routeTable = (pages, ctx) => {
   const table = {};
+
   for (const page of pages.filter(
     (entry) => !(entry.partial || entry.converted)
   )) {
     const next = routeOfPage(ctx.moves.get(page.rel) ?? page.rel);
+
     if (next !== page.route) {
       table[page.route] = next;
     }
+
     // A `homepage: "intro.md"` page also answered at its own route.
     const own = `/${page.rel.replace(MD_EXT, "")}`;
+
     if (page.route === "/" && !README.test(page.rel) && own !== next) {
       table[own] = next;
     }
   }
+
   return table;
 };
 
@@ -2058,31 +2406,40 @@ const routeTable = (pages, ctx) => {
 const groupMetas = (ctx) => {
   const metas = new Map();
   const top = [];
+
   for (const [file, groups] of ctx.groupsByFile) {
     const [first, ...rest] = (ctx.moves.get(file) ?? file).split("/");
     const topChild = childSlug(rest.length > 0 ? first : stemOf(first));
+
     if (topChild !== "index" && !top.includes(topChild)) {
       top.push(topChild);
     }
+
     for (const [depth, group] of groups.entries()) {
       const folder = groups
         .slice(0, depth + 1)
         .map(slugifyFolder)
         .join("/");
+
       const meta = metas.get(folder) ?? { pages: [], title: group };
       const last = depth === groups.length - 1;
+
       const child = last
         ? stripOrder(stemOf(ctx.moves.get(file) ?? file))
         : slugifyFolder(groups[depth + 1]);
+
       if (!meta.pages.includes(child)) {
         meta.pages.push(child);
       }
+
       metas.set(folder, meta);
     }
   }
+
   if (metas.size > 0 && top.length > 1) {
     metas.set(".", { pages: top });
   }
+
   return metas;
 };
 
@@ -2090,33 +2447,42 @@ const groupMetas = (ctx) => {
 const renderPage = (page) => {
   const positions = [];
   const body = [];
+
   for (const line of page.lines) {
     positions.push(body.length);
+
     if (line !== DELETED) {
       body.push(line);
     }
   }
+
   const leading = Math.max(
     0,
     body.findIndex((line) => line.trim() !== "")
   );
+
   const front = page.front ? ["---", ...page.front, "---", ""] : [];
+
   const reviews = page.reviews
     .map(({ index, message }) => {
       const position = Math.max(0, (positions[index] ?? body.length) - leading);
+
       return { line: front.length + position + 1, message };
     })
     .toSorted((a, b) => a.line - b.line);
+
   return { reviews, text: [...front, ...body.slice(leading)].join("\n") };
 };
 
 const writeMetas = (ctx, metas, notes) => {
   for (const [folder, meta] of metas) {
     const file = path.join(ctx.root, folder, "meta.ts");
+
     if (existsSync(file)) {
       notes.push(`${folder}/meta.ts exists; left it alone`);
       continue;
     }
+
     mkdirSync(path.dirname(file), { recursive: true });
     const pages = meta.pages.map(yamlString).join(", ");
     const title = meta.title ? `  title: ${yamlString(meta.title)},\n` : "";
@@ -2131,11 +2497,13 @@ const writeRouteTable = (table, file) => {
   const previous = existsSync(file)
     ? JSON.parse(readFileSync(file, "utf-8"))
     : {};
+
   const merged = Object.fromEntries(
     Object.entries({ ...previous, ...table }).toSorted(([a], [b]) =>
       a.localeCompare(b)
     )
   );
+
   writeFileSync(file, `${JSON.stringify(merged, null, 2)}\n`);
 };
 
@@ -2144,14 +2512,18 @@ const writeResults = (ctx, { metas, notes, options, results, table }) => {
     const target = path.join(ctx.root, result.renamed ?? result.file);
     mkdirSync(path.dirname(target), { recursive: true });
     writeFileSync(target, result.text);
+
     if (result.renamed) {
       rmSync(path.join(ctx.root, result.file));
     }
   }
+
   for (const [file, text] of ctx.newFiles) {
     writeFileSync(path.join(ctx.root, file), text);
   }
+
   writeMetas(ctx, metas, notes);
+
   if (Object.keys(table).length > 0) {
     const out = options.get("routes-out") ?? "docsify-routes.json";
     writeRouteTable(table, path.resolve(out));
@@ -2164,6 +2536,7 @@ const siteNotes = (files, settings, notes) => {
       `${settings.cover}: rebuild the cover as the top of index.md (title, tagline, links); drop its background`
     );
   }
+
   if (files.includes(settings.navbar)) {
     notes.push(
       `${settings.navbar}: map its links to navigation.tabs (doc sections) or navigation.actions (the rest)`
@@ -2173,16 +2546,21 @@ const siteNotes = (files, settings, notes) => {
 
 const takeSnapshot = (pages, ctx, options, notes) => {
   const dir = options.get("snapshot");
+
   if (!dir) {
     return;
   }
+
   const converted = pages.filter((page) => page.converted).length;
+
   if (converted > 0) {
     notes.push(
       `snapshot skipped: ${converted} page(s) already have a title, so this isn't the first run`
     );
+
     return;
   }
+
   const routed = pages.filter((page) => !page.partial);
   writeSnapshot(routed, ctx, path.resolve(dir));
 };
@@ -2191,6 +2569,7 @@ const pageResult = (page, ctx) => {
   const next = ctx.moves.get(page.rel) ?? page.rel;
   const { reviews, text } = renderPage(page);
   const before = readFileSync(path.join(ctx.root, page.rel), "utf-8");
+
   return {
     changed: text !== before || next !== page.rel,
     edits: page.edits,
@@ -2228,27 +2607,36 @@ const run = (root, options) => {
   ctx.pageFiles = new Set(
     pages.filter((page) => !page.partial).map((page) => page.rel)
   );
+
   for (const page of pages.filter((entry) => !entry.partial)) {
     ctx.titleIds.set(page.rel, titleId(page, ctx.settings.version));
   }
+
   takeSnapshot(pages, ctx, options, notes);
   planMoves(pages, ctx, options);
   const fresh = pages.filter((page) => !page.converted);
+
   for (const page of fresh) {
     convertPage(page, ctx);
   }
+
   planMdx(fresh, ctx);
+
   for (const page of pages) {
     finishPage(page, ctx);
   }
+
   const table = routeTable(pages, ctx);
   const metas = options.has("group-folders") ? groupMetas(ctx) : new Map();
+
   const results = pages
     .map((page) => pageResult(page, ctx))
     .filter((result) => result.changed || result.reviews.length > 0);
+
   if (options.has("write")) {
     writeResults(ctx, { metas, notes, options, results, table });
   }
+
   return {
     files: results.map(({ text: _text, ...rest }) => rest),
     metas: [...metas.keys()].toSorted(),
@@ -2290,11 +2678,14 @@ const VALUE_OPTIONS = new Set([
 const parseArgs = (argv) => {
   const options = new Map();
   const positional = [];
+
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
+
     const [key, inline] = arg.startsWith("--")
       ? arg.slice(2).split("=", 2)
       : [];
+
     if (key === undefined) {
       positional.push(arg);
     } else if (VALUE_OPTIONS.has(key) && inline === undefined) {
@@ -2304,23 +2695,29 @@ const parseArgs = (argv) => {
       options.set(key, inline ?? "");
     }
   }
+
   return { options, positional };
 };
 
 const printFiles = (files, totals) => {
   let reviewCount = 0;
+
   for (const file of files) {
     const name = file.renamed ? `${file.file} → ${file.renamed}` : file.file;
     process.stdout.write(`\n${name}\n`);
+
     for (const [kind, n] of Object.entries(file.edits).toSorted()) {
       process.stdout.write(`  ${n} × ${kind}\n`);
       totals.set(kind, (totals.get(kind) ?? 0) + n);
     }
+
     for (const { line, message } of file.reviews) {
       process.stdout.write(`  REVIEW line ${line}: ${message}\n`);
     }
+
     reviewCount += file.reviews.length;
   }
+
   return reviewCount;
 };
 
@@ -2328,7 +2725,9 @@ const printList = (heading, items) => {
   if (items.length === 0) {
     return;
   }
+
   process.stdout.write(`\n${heading}\n`);
+
   for (const item of items) {
     process.stdout.write(`  ${item}\n`);
   }
@@ -2371,16 +2770,22 @@ const printReport = (result, options) => {
 const main = () => {
   const { options, positional } = parseArgs(process.argv.slice(2));
   const [dir] = positional;
+
   if (options.has("help") || !dir) {
     process.stdout.write(`${HELP}\n`);
+
     return;
   }
+
   const result = run(path.resolve(dir), options);
+
   if (options.has("json")) {
     const json = { ...result, wrote: options.has("write") };
     process.stdout.write(`${JSON.stringify(json, null, 2)}\n`);
+
     return;
   }
+
   printReport(result, options);
 };
 

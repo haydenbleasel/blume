@@ -28,6 +28,7 @@ describe("parseYouTubeId", () => {
       "https://www.youtube.com/shorts/dQw4w9WgXcQ",
       "https://www.youtube.com/live/dQw4w9WgXcQ",
     ];
+
     for (const url of cases) {
       expect(parseYouTubeId(url)).toBe("dQw4w9WgXcQ");
     }
@@ -57,6 +58,7 @@ describe("parseYouTubePlaylist", () => {
       `https://www.youtube-nocookie.com/embed/videoseries?si=x&list=${LIST}`,
       `https://www.youtube.com/playlist?list=${LIST}`,
     ];
+
     for (const url of cases) {
       expect(parseYouTubePlaylist(url)).toBe(LIST);
     }

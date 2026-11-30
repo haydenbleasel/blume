@@ -59,19 +59,25 @@ export const previewPageUrl = (
 ): string | null => {
   const queryAt = url.search(/[?#]/u);
   const pathname = queryAt === -1 ? url : url.slice(0, queryAt);
+
   if (pathname.endsWith("/")) {
     return null;
   }
+
   let route: string;
+
   try {
     route = decodeURIComponent(stripBasePath(base, pathname));
   } catch {
     return null;
   }
+
   const page = join(distDir, route);
+
   if (!page.startsWith(`${distDir}/`)) {
     return null;
   }
+
   return isDirectory(`${page}.html`) === true &&
     isDirectory(join(page, "index.html")) === false
     ? `${pathname}/index.html${queryAt === -1 ? "" : url.slice(queryAt)}`
@@ -92,7 +98,9 @@ export const previewRedirects = (
   if (config.redirects.length === 0) {
     return [];
   }
+
   let manifest: Pick<BlumeManifest, "routes">;
+
   try {
     manifest = JSON.parse(
       readFileSync(join(runtimeDir, "blume.manifest.json"), "utf-8")
@@ -100,6 +108,7 @@ export const previewRedirects = (
   } catch {
     manifest = { routes: [] };
   }
+
   return compileEveryRedirect(platformRedirects({ config, manifest }));
 };
 
@@ -128,18 +137,23 @@ export const previewAnswer = (
 ): HostAnswer | null => {
   const url = request.url ?? "/";
   const redirect = matchCompiledRedirect(routing.redirects, requestPath(url));
+
   if (redirect) {
     return { kind: "redirect", location: redirect[0], status: redirect[1] };
   }
+
   const slash = trailingSlashAnswer(
     request,
     routing.base,
     routing.isPublicFolder
   );
+
   if (slash) {
     return slash;
   }
+
   const page = previewPageUrl(routing.distDir, routing.base, url);
+
   return page === null ? null : { kind: "rewrite", url: page };
 };
 
@@ -155,6 +169,7 @@ export const servePreview = (
   if (!("server" in preview && preview.server instanceof Server)) {
     return;
   }
+
   answerRequestsFirst(preview.server, (request) =>
     previewAnswer(routing, request)
   );

@@ -23,6 +23,7 @@ const ejectOrExit = async (
       reportDiagnostics([error.diagnostic], root);
       process.exit(1);
     }
+
     throw error;
   }
 };
@@ -55,6 +56,7 @@ export const ejectCommand = defineCommand({
         "Eject is one-way: it writes astro.config.mjs, src/, and (if absent) tsconfig.json, rewrites your package.json scripts, adds the packages the Astro app imports to its dependencies, and removes .blume. An existing tsconfig.json is left untouched."
       );
       logger.info("Re-run with --yes to proceed.");
+
       return;
     }
 
@@ -68,17 +70,21 @@ export const ejectCommand = defineCommand({
     }
 
     logger.success(`Ejected ${files.length} file(s):`);
+
     for (const file of files) {
       process.stdout.write(`  ${relative(root, file)}\n`);
     }
+
     // Print run commands matching the project's package manager (lockfile
     // detection, since eject runs inside an existing project).
     const pm = await detectProjectPackageManager(root);
     const { build, dev, install } = commandsFor(pm);
     // Newly added dependencies aren't installed yet, so install comes first.
     const run = added.length > 0 ? [install, dev, build] : [dev, build];
+
     const addedNote =
       added.length > 0 ? `Added to package.json: ${added.join(", ")}.\n\n` : "";
+
     logger.box(
       `Your project is now a standalone Astro app.\n\n${addedNote}${run.map((command) => `  ${command}`).join("\n")}\n\nThe blume package remains importable.`
     );

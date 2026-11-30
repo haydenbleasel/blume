@@ -65,6 +65,7 @@ export const emptyComponentOverrides = (): ComponentOverrideAnalysis => ({
 
 const GROUPS = ["mdx", "layout"] as const;
 const GROUP_SET = new Set<string>(GROUPS);
+
 type Group = (typeof GROUPS)[number];
 
 const isGroup = (name: string): name is Group => GROUP_SET.has(name);
@@ -90,6 +91,7 @@ const LAYOUT_SLOTS = [
   "PageFooter",
   "Footer",
 ];
+
 const LAYOUT_SLOT_SET: ReadonlySet<string> = new Set(LAYOUT_SLOTS);
 
 /** The authoring forms an override accepts; the fix every rejection points at. */
@@ -189,11 +191,14 @@ const addImportBindings = (
   ) {
     return;
   }
+
   const specifier = statement.moduleSpecifier.text;
   const clause = statement.importClause;
+
   if (!clause) {
     return;
   }
+
   if (clause.name) {
     map.set(clause.name.text, {
       imported: "default",
@@ -201,7 +206,9 @@ const addImportBindings = (
       specifier,
     });
   }
+
   const named = clause.namedBindings;
+
   if (named && ts.isNamedImports(named)) {
     for (const element of named.elements) {
       map.set(element.name.text, {
@@ -218,9 +225,11 @@ const collectImports = (
   sourceFile: ts.SourceFile
 ): Map<string, ImportBinding> => {
   const map = new Map<string, ImportBinding>();
+
   for (const statement of sourceFile.statements) {
     addImportBindings(map, statement);
   }
+
   return map;
 };
 
@@ -231,16 +240,20 @@ const unwrapObject = (
   if (ts.isObjectLiteralExpression(expression)) {
     return expression;
   }
+
   if (ts.isCallExpression(expression)) {
     const [arg] = expression.arguments;
+
     return arg && ts.isObjectLiteralExpression(arg) ? arg : undefined;
   }
+
   if (
     ts.isAsExpression(expression) ||
     ts.isParenthesizedExpression(expression)
   ) {
     return unwrapObject(expression.expression);
   }
+
   return undefined;
 };
 
@@ -255,10 +268,12 @@ const findDefaultExport = (
 const probeExtension = (base: string): string | null => {
   for (const extension of COMPONENT_EXTS) {
     const candidate = `${base}.${extension}`;
+
     if (existsSync(candidate)) {
       return candidate;
     }
   }
+
   return null;
 };
 
@@ -277,7 +292,9 @@ const resolvesLocally = (absolute: string): boolean => {
   if (existsSync(absolute) || probeExtension(absolute)) {
     return true;
   }
+
   const base = absolute.replace(SCRIPT_EXT, "");
+
   return (
     base !== absolute &&
     TS_SOURCE_EXTS.some((extension) => existsSync(`${base}.${extension}`))
@@ -293,10 +310,12 @@ const toImport = (
   const relative = specifier.startsWith(".") || isAbsolute(specifier);
   let path = specifier;
   let extension = extname(specifier).slice(1).toLowerCase();
+
   if (relative) {
     const absolute = isAbsolute(specifier)
       ? specifier
       : resolve(dir, specifier);
+
     if (extension) {
       path = absolute;
     } else {
@@ -305,6 +324,7 @@ const toImport = (
       extension = probed ? extname(probed).slice(1).toLowerCase() : "";
     }
   }
+
   return {
     framework: FRAMEWORK_BY_EXT.get(extension) ?? null,
     name: imported,
@@ -324,6 +344,7 @@ const sourceFor = (
   context: AnalysisContext
 ): OverrideImport | null => {
   const local = specifier.startsWith(".") || isAbsolute(specifier);
+
   if (local && !resolvesLocally(resolve(context.dir, specifier))) {
     reject(
       context,
@@ -331,8 +352,10 @@ const sourceFor = (
       node,
       true
     );
+
     return null;
   }
+
   return toImport(specifier, imported, context.dir);
 };
 
@@ -348,6 +371,7 @@ const resolveIdentifier = (
   context: AnalysisContext
 ): OverrideImport | null => {
   const binding = context.imports.get(name);
+
   if (binding) {
     return sourceFor(
       binding.specifier,
@@ -357,11 +381,13 @@ const resolveIdentifier = (
       context
     );
   }
+
   reject(
     context,
     `${label} refers to "${name}", which isn't imported in this file; import the component from its file.`,
     node
   );
+
   return null;
 };
 
@@ -383,34 +409,44 @@ const applyDescriptorProperty = (
         property,
         context
       );
+
       return;
     }
+
     const shorthand = property.name.text;
+
     if (shorthand === "client" || shorthand === "media") {
       reject(
         context,
         `${label} writes \`${shorthand}\` as a shorthand property; only \`component\` may be shorthand, \`${shorthand}\` must be a string literal.`,
         property
       );
+
       return;
     }
+
     reject(
       context,
       `${label} has a \`${shorthand}\` field; ${ALLOWED_FIELDS}`,
       property
     );
+
     return;
   }
+
   if (!ts.isPropertyAssignment(property)) {
     reject(
       context,
       `${label} contains a spread, method, or accessor; write it as a plain \`{ component, client, media }\` object literal.`,
       property
     );
+
     return;
   }
+
   const name = propName(property.name);
   const init = property.initializer;
+
   if (name === "component") {
     if (ts.isStringLiteral(init)) {
       descriptor.source = sourceFor(
@@ -471,12 +507,15 @@ const readDescriptor = (
   const descriptor: RawDescriptor = { source: null };
   const before = context.errors.length;
   let hadComponent = false;
+
   for (const property of object.properties) {
     if (property.name && propName(property.name) === "component") {
       hadComponent = true;
     }
+
     applyDescriptorProperty(descriptor, property, label, context);
   }
+
   if (!hadComponent) {
     reject(
       context,
@@ -484,6 +523,7 @@ const readDescriptor = (
       object
     );
   }
+
   return context.errors.length === before ? descriptor : null;
 };
 
@@ -495,6 +535,7 @@ const finalize = (
   warnings: string[]
 ): NormalizedOverride | null => {
   const { client, media, source } = descriptor;
+
   if (!source) {
     return null;
   }
@@ -518,12 +559,15 @@ const finalize = (
   }
 
   const normalized: NormalizedOverride = { key, source };
+
   if (client) {
     normalized.client = client;
   }
+
   if (media) {
     normalized.media = media;
   }
+
   return normalized;
 };
 
@@ -537,6 +581,7 @@ const normalizeEntry = (
 
   if (ts.isShorthandPropertyAssignment(entry)) {
     const name = entry.name.text;
+
     return finalize(
       name,
       { source: resolveIdentifier(name, `${group}.${name}`, entry, context) },
@@ -551,26 +596,34 @@ const normalizeEntry = (
       `${group} contains a spread (\`...${entry.expression.getText()}\`); list each override explicitly.`,
       entry
     );
+
     return null;
   }
+
   const key = propName(entry.name);
+
   if (!key) {
     reject(
       context,
       `${group} has an entry with a computed key (\`${entry.name.getText()}\`); keys must be plain names.`,
       entry
     );
+
     return null;
   }
+
   const label = `${group}.${key}`;
+
   if (!ts.isPropertyAssignment(entry)) {
     reject(
       context,
       `${label} is a method or accessor, which Blume can't analyze statically.`,
       entry
     );
+
     return null;
   }
+
   const value = entry.initializer;
 
   if (ts.isIdentifier(value)) {
@@ -581,6 +634,7 @@ const normalizeEntry = (
       warnings
     );
   }
+
   if (ts.isStringLiteral(value)) {
     return finalize(
       key,
@@ -589,8 +643,10 @@ const normalizeEntry = (
       warnings
     );
   }
+
   if (ts.isObjectLiteralExpression(value)) {
     const descriptor = readDescriptor(value, label, context);
+
     return descriptor ? finalize(key, descriptor, key, warnings) : null;
   }
 
@@ -599,6 +655,7 @@ const normalizeEntry = (
     `${label} is an inline expression, which Blume can't analyze statically.`,
     entry
   );
+
   return null;
 };
 
@@ -614,25 +671,32 @@ const collectGroupOverrides = (
       `The top-level object contains a spread (\`...${property.expression.getText()}\`); list \`mdx\` and \`layout\` explicitly.`,
       property
     );
+
     return;
   }
+
   const name = propName(property.name);
+
   if (name === "islands") {
     reject(
       context,
       'The `islands` group was folded into `mdx`: move each entry there and give it a `client` mode, e.g. `mdx: { Counter: { component: Counter, client: "visible" } }`.',
       property
     );
+
     return;
   }
+
   if (!(name && isGroup(name))) {
     reject(
       context,
       `\`${name ?? property.name.getText()}\` isn't an override group; use \`mdx\` or \`layout\`.`,
       property
     );
+
     return;
   }
+
   if (
     !ts.isPropertyAssignment(property) ||
     !ts.isObjectLiteralExpression(property.initializer)
@@ -642,13 +706,17 @@ const collectGroupOverrides = (
       `\`${name}\` must be an object literal of overrides.`,
       property
     );
+
     return;
   }
+
   for (const entry of property.initializer.properties) {
     const normalized = normalizeEntry(entry, name, context);
+
     if (normalized) {
       result[name].push(normalized);
     }
+
     if (
       name === "layout" &&
       normalized &&
@@ -687,6 +755,7 @@ const rejectionDiagnostic = (
         rejection.node.getStart(sourceFile)
       )
     : undefined;
+
   return {
     code: "BLUME_COMPONENTS_INVALID",
     column: position && position.character + 1,
@@ -706,7 +775,9 @@ const invalidOverrides = (
   const issues = rejections.map((rejection) =>
     rejectionDiagnostic(filePath, sourceFile, rejection)
   );
+
   const first = issues.find((issue) => issue.line !== undefined);
+
   return new ComponentOverridesError(
     {
       code: "BLUME_COMPONENTS_INVALID",
@@ -734,6 +805,7 @@ export const analyzeComponentOverrides = (
   filePath: string
 ): ComponentOverrideAnalysis => {
   const result = emptyComponentOverrides();
+
   const sourceFile = ts.createSourceFile(
     filePath,
     source,
@@ -743,6 +815,7 @@ export const analyzeComponentOverrides = (
   );
 
   const exported = findDefaultExport(sourceFile);
+
   if (!exported) {
     throw invalidOverrides(filePath, sourceFile, [
       {
@@ -751,7 +824,9 @@ export const analyzeComponentOverrides = (
       },
     ]);
   }
+
   const object = unwrapObject(exported.expression);
+
   if (!object) {
     throw invalidOverrides(filePath, sourceFile, [
       {
@@ -776,5 +851,6 @@ export const analyzeComponentOverrides = (
   if (context.errors.length > 0) {
     throw invalidOverrides(filePath, sourceFile, context.errors);
   }
+
   return result;
 };

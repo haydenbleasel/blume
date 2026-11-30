@@ -242,6 +242,7 @@ const configIssues = (
   options: { file?: string; source?: string }
 ): Diagnostic[] => {
   const code = "BLUME_CONFIG_INVALID";
+
   const located = diagnosticsFromIssues(
     error.issues.map((issue) => ({
       message: issue.message,
@@ -249,6 +250,7 @@ const configIssues = (
     })),
     { code, source: options.source }
   );
+
   return diagnosticsFromZod(error, { code, ...options })
     .map((diagnostic, index) => ({
       ...diagnostic,
@@ -275,13 +277,16 @@ const colorDiagnostics = (
   configFile: string | null
 ): Diagnostic[] => {
   const invalid = invalidColorSettings(config);
+
   if (invalid.length === 0) {
     return [];
   }
+
   const source =
     configFile && existsSync(configFile)
       ? readFileSync(configFile, "utf-8")
       : undefined;
+
   const located = diagnosticsFromIssues(
     invalid.map((setting) => ({
       message: `${JSON.stringify(setting.value)} isn't a CSS color, so ${
@@ -297,6 +302,7 @@ const colorDiagnostics = (
       source,
     }
   );
+
   return located.map((diagnostic, index) => ({
     ...diagnostic,
     severity: "warning",
@@ -322,6 +328,7 @@ export const loadConfig = async (
   const configFile = findConfigFile(root);
 
   let raw: unknown;
+
   if (configFile) {
     try {
       raw = await importConfigModule(configFile);
@@ -336,6 +343,7 @@ export const loadConfig = async (
         severity: "error",
       });
     }
+
     // Validating whatever else the module holds would build a silent default
     // site (a bare `defineConfig({…})` call) or reject a named `config` export
     // as an unknown key, neither of which names the actual mistake.
@@ -353,26 +361,31 @@ export const loadConfig = async (
 
   // Read before parsing: schema defaults erase the set-vs-defaulted distinction.
   const probe = themeFontsProbeSchema.safeParse(raw);
+
   const themeFontsConfigured =
     probe.success && probe.data.theme?.fonts !== undefined;
 
   const parsed = blumeConfigSchema.safeParse(raw ?? {});
+
   if (!parsed.success) {
     // Read the raw config text (when on disk) so errors carry a line/column.
     const source =
       configFile && existsSync(configFile)
         ? readFileSync(configFile, "utf-8")
         : undefined;
+
     const diagnostics = configIssues(parsed.error, {
       file: configFile ?? undefined,
       source,
     });
+
     // SAFETY: a failed parse carries at least one issue, and `configIssues`
     // turns each into a diagnostic, so there is always a first.
     const [primary, ...rest] = diagnostics as [Diagnostic, ...Diagnostic[]];
     // Surface every issue in one failing run — reporting only the first turns
     // a three-mistake config into three fix-rerun-fail loops.
     const moreIssues = rest.map((d) => `  - ${d.message}`).join("\n");
+
     const detail =
       rest.length > 0
         ? {
@@ -380,6 +393,7 @@ export const loadConfig = async (
             message: `${primary.message}\n${rest.length} more config issue(s):\n${moreIssues}`,
           }
         : primary;
+
     throw new ConfigValidationError(detail, diagnostics);
   }
 

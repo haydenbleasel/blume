@@ -28,11 +28,13 @@ const renderedRows = (node: SchemaNode): number => {
     case "array": {
       return node.items ? renderedRows(node.items.node) : 0;
     }
+
     case "branches": {
       return node.groups
         .flatMap((group) => group.branches)
         .reduce((total, branch) => total + renderedRows(branch.slot.node), 0);
     }
+
     case "properties": {
       return node.rows.reduce(
         (total, row) =>
@@ -44,6 +46,7 @@ const renderedRows = (node: SchemaNode): number => {
         0
       );
     }
+
     default: {
       return 0;
     }
@@ -55,6 +58,7 @@ const rowsOf = (node: SchemaNode | undefined): Map<string, SchemaRow> => {
   if (node?.kind !== "properties") {
     throw new Error(`expected a properties node, got ${node?.kind}`);
   }
+
   return new Map(node.rows.map((row) => [row.name, row]));
 };
 
@@ -68,6 +72,7 @@ describe("schemaTree", () => {
     // this one body.
     const count = 16;
     const links = [1, 2, 3, 4];
+
     const schemas = Object.fromEntries(
       Array.from({ length: count }, (_, index): [string, SchemaLike] => [
         `S${index}`,
@@ -83,6 +88,7 @@ describe("schemaTree", () => {
         },
       ])
     );
+
     const rows = renderedRows(schemaTree(ref("S0"), schemas));
     // At most every table in the free top levels (1 + 4 + 16 of them, five
     // rows each), plus one more expansion per model below them.
@@ -102,7 +108,9 @@ describe("schemaTree", () => {
         type: "object",
       },
     } satisfies Record<string, SchemaLike>;
+
     const top = rowsOf(schemaTree(ref("Customer"), schemas));
+
     for (const name of ["billing", "shipping"]) {
       const row = top.get(name);
       expect(row && rowExpands(row)).toBe(true);
@@ -128,6 +136,7 @@ describe("schemaTree", () => {
       },
       Product: { properties: { price: ref("Money") }, type: "object" },
     } satisfies Record<string, SchemaLike>;
+
     const order = rowsOf(schemaTree(ref("Order"), schemas));
     expect(rowsOf(childOf(order.get("total"))).has("amount")).toBe(true);
 
@@ -145,6 +154,7 @@ describe("schemaTree", () => {
       properties: { next: ref(next) },
       type: "object",
     });
+
     const schemas = {
       A: {
         properties: { d: ref("D"), next: ref("B") },
@@ -157,6 +167,7 @@ describe("schemaTree", () => {
       },
       D: { properties: { id: { type: "string" } }, type: "object" },
     } satisfies Record<string, SchemaLike>;
+
     const a = rowsOf(schemaTree(ref("A"), schemas));
     const c = childOf(rowsOf(childOf(a.get("next"))).get("next"));
     const list = rowsOf(c).get("list");
@@ -175,6 +186,7 @@ describe("schemaTree", () => {
         type: "object",
       },
     } satisfies Record<string, SchemaLike>;
+
     const category = rowsOf(schemaTree(ref("Category"), schemas));
     // A direct self-reference gets no disclosure at all.
     expect(category.get("parent")?.children).toBeUndefined();
@@ -191,10 +203,12 @@ describe("schemaTree", () => {
     const schemas = {
       Cat: { properties: { meow: { type: "boolean" } }, type: "object" },
     } satisfies Record<string, SchemaLike>;
+
     const union = schemaTree(
       { oneOf: [ref("Cat"), { type: "string" }] },
       schemas
     );
+
     const [oneOf] = union.kind === "branches" ? union.groups : [];
     expect(oneOf?.label).toBe("One of");
     expect(
@@ -249,6 +263,7 @@ describe("schemaTree", () => {
         {}
       )
     );
+
     expect(rows.get("name")?.required).toBe(true);
     expect(rows.get("name")?.children).toBeUndefined();
     expect(rows.get("tags")?.children).toBeUndefined();
@@ -279,6 +294,7 @@ describe("schemaTree", () => {
         type: "object",
       },
     } satisfies Record<string, SchemaLike>;
+
     const names = (node: SchemaNode | undefined) => [...rowsOf(node).keys()];
 
     const request = rowsOf(schemaTree(ref("User"), schemas, "request"));

@@ -20,6 +20,7 @@ const dirs: string[] = [];
 const makeRoot = async (): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), "blume-eject-scripts-"));
   dirs.push(dir);
+
   return dir;
 };
 
@@ -110,11 +111,13 @@ describe("updatePackageScripts", () => {
         name: "docs",
       })
     );
+
     const added = await updatePackageScripts(
       root,
       ["astro", "@tailwindcss/vite", "blume", "@astrojs/mdx", "left-pad"],
       { "@astrojs/mdx": "^8.0.1", astro: "^7.3.2" }
     );
+
     // Already-listed packages (in any dependency field) are left as they are.
     expect(added).toEqual(["astro", "@astrojs/mdx", "left-pad"]);
     const pkg = await readPkg(root);
@@ -157,6 +160,7 @@ describe("blumeDependencyRanges", () => {
       peerDependencies: Record<string, string>;
       version: string;
     };
+
     const ranges = blumeDependencyRanges();
     expect(ranges.astro).toBe(manifest.dependencies.astro);
     expect(ranges["@astrojs/cloudflare"]).toBe(
@@ -234,9 +238,11 @@ describe("refuseIfEjected", () => {
 
   it("lets a Blume project through", async () => {
     const root = await makeRoot();
+
     const exit = spyOn(process, "exit").mockImplementation(() => {
       throw new Error("exit");
     });
+
     try {
       await refuseIfEjected(root, "dev");
       expect(exit).not.toHaveBeenCalled();
@@ -253,9 +259,11 @@ describe("refuseIfEjected", () => {
     );
     await writeFile(join(root, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n");
     const errorSpy = spyOn(logger, "error").mockImplementation(silentLog);
+
     const exit = spyOn(process, "exit").mockImplementation(() => {
       throw new Error("exit");
     });
+
     try {
       await expect(refuseIfEjected(root, "build")).rejects.toThrow("exit");
       expect(exit).toHaveBeenCalledWith(1);

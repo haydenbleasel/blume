@@ -19,11 +19,14 @@ export const pageSite = (
   key?: readonly (string | number)[]
 ): FindingSite => {
   const file = page.source;
+
   if (!file) {
     return { url: page.url };
   }
+
   const source = key ? context.sources.get(file) : undefined;
   const position = source ? locateFrontmatterKey(source, key ?? []) : undefined;
+
   return {
     column: position?.column,
     file,

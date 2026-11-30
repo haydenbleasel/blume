@@ -30,6 +30,7 @@ const labelOf = (accent: string, mode: "light" | "dark"): string => {
   const css = buildThemeCss(themeOf({ accent }));
   const at = css.indexOf(':root[data-theme="dark"]');
   const block = mode === "dark" ? css.slice(at) : css.slice(0, at);
+
   return (
     /--blume-accent-foreground: (?<ink>[^;]+);/u.exec(block)?.groups?.ink ?? ""
   );
@@ -91,6 +92,7 @@ describe("buildThemeCss — backgrounds and dark mode", () => {
         backgroundImage: "/bg.png",
       })
     );
+
     expect(css).toContain('--blume-background-image: url("/bg.png");');
     expect(css).toContain("--blume-action: oklch(0.53 0.16 150);");
     expect(css).toContain("--blume-action-foreground: oklch(1 0 0);");
@@ -105,6 +107,7 @@ describe("buildThemeCss — backgrounds and dark mode", () => {
         backgroundImage: { dark: "/dark.png" },
       })
     );
+
     expect(css).toContain(':root[data-theme="dark"] {');
     expect(css).toContain("--blume-accent: oklch(0.6 0.2 290);");
     expect(css).toContain("--blume-background: oklch(0.2 0 0);");
@@ -345,6 +348,7 @@ describe("buildFontEntries", () => {
     const [entry] = buildFontEntries({
       body: { name: "Noto Sans JP" },
     });
+
     expect(entry).toStrictEqual({
       cssVariable: "--blume-ff-noto-sans-jp",
       fallbacks: ["ui-sans-serif", "system-ui", "sans-serif"],
@@ -365,6 +369,7 @@ describe("buildFontEntries", () => {
         weights: [400, "100..900"],
       },
     });
+
     expect(entry).toStrictEqual({
       cssVariable: "--blume-ff-supreme",
       fallbacks: ["ui-serif", "Georgia", "serif"],
@@ -396,6 +401,7 @@ describe("buildFontEntries", () => {
         ],
       },
     });
+
     expect(entry).toStrictEqual({
       cssVariable: "--blume-ff-custom-sans",
       fallbacks: ["ui-sans-serif", "system-ui", "sans-serif"],
@@ -413,6 +419,7 @@ describe("buildFontEntries", () => {
       body: "inter",
       display: { name: "Inter", weights: [400, 900] },
     });
+
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({
       name: "Inter",
@@ -443,6 +450,7 @@ describe("buildFontEntries", () => {
       name: "Custom Sans",
       variants: [{ src: "./fonts/custom.woff2" }],
     };
+
     const entries = buildFontEntries({ body: local, display: local });
     expect(entries).toHaveLength(1);
   });
@@ -469,6 +477,7 @@ describe("buildFontEntries", () => {
       { body: { name: "Noto Sans JP", subsets: ["japanese", "latin"] } },
       ["vi"]
     );
+
     expect(entry).toMatchObject({ subsets: ["japanese", "latin"] });
   });
 
@@ -477,6 +486,7 @@ describe("buildFontEntries", () => {
       body: { name: "Inter", subsets: ["latin", "greek"] },
       display: { name: "Inter", subsets: ["latin", "cyrillic"] },
     });
+
     expect(entries).toHaveLength(1);
     // Roles resolve display-first, so display's subsets lead the union.
     expect(entries[0]).toMatchObject({
@@ -533,6 +543,7 @@ describe("buildFontsCss", () => {
       display: "geist",
       mono: "ibm-plex-mono",
     });
+
     expect(css).toContain("--blume-font-display-src: var(--blume-ff-geist);");
     expect(css).toContain("--blume-font-body-src: var(--blume-ff-inter);");
     expect(css).toContain(
@@ -549,6 +560,7 @@ describe("buildFontsCss", () => {
       body: { name: "Noto Sans JP" },
       mono: { name: "Berkeley Mono", variants: [{ src: "./fonts/bm.woff2" }] },
     });
+
     expect(css).toContain(
       "--blume-font-body-src: var(--blume-ff-noto-sans-jp);"
     );
@@ -717,6 +729,7 @@ describe("theme.fonts schema", () => {
     const result = blumeConfigSchema.safeParse({
       theme: { fonts: { body: "comic-sans" } },
     });
+
     expect(result.success).toBeFalsy();
     expect(result.error?.issues[0]?.message).toContain("Unknown font");
   });
@@ -725,6 +738,7 @@ describe("theme.fonts schema", () => {
     const theme = themeOf({
       fonts: { body: { name: "Noto Sans JP", weights: [400, 700] } },
     });
+
     expect(theme.fonts.body).toStrictEqual({
       name: "Noto Sans JP",
       provider: "google",
@@ -738,6 +752,7 @@ describe("theme.fonts schema", () => {
         body: { name: "Be Vietnam Pro", subsets: ["latin", "vietnamese"] },
       },
     });
+
     expect(theme.fonts.body).toStrictEqual({
       name: "Be Vietnam Pro",
       provider: "google",
@@ -760,6 +775,7 @@ describe("theme.fonts schema", () => {
         },
       },
     });
+
     expect(theme.fonts.mono).toStrictEqual({
       fallback: "mono",
       name: "Berkeley Mono",
@@ -771,6 +787,7 @@ describe("theme.fonts schema", () => {
     const result = blumeConfigSchema.safeParse({
       theme: { fonts: { body: { name: "Inter", provider: "adobe" } } },
     });
+
     expect(result.success).toBeFalsy();
   });
 
@@ -791,6 +808,7 @@ describe("theme.fonts schema", () => {
     const result = blumeConfigSchema.safeParse({
       theme: { fonts: { body: { name: "Inter", weights: ["bold"] } } },
     });
+
     expect(result.success).toBeFalsy();
   });
 });

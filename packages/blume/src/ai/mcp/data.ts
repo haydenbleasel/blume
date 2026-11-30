@@ -65,6 +65,7 @@ export interface McpData {
 /** Build the MCP data snapshot from a resolved project. */
 export const buildMcpData = async (project: BlumeProject): Promise<McpData> => {
   const { config, graph, manifest } = project;
+
   const [documents, rawMarkdown] = await Promise.all([
     // The MCP server is independent of on-page search, so index docs even when
     // the search provider is `none`. Documents are agent-facing, so
@@ -88,6 +89,7 @@ export const buildMcpData = async (project: BlumeProject): Promise<McpData> => {
   const pageById = new Map(graph.pages.map((page) => [page.id, page]));
 
   const routes: McpRoute[] = [];
+
   // Fallback routes render the fallback locale's page at another locale's
   // URL: listing them would pass that page off as a translation, once per
   // locale. `get_page` still resolves them through `pages`, as llms.txt and
@@ -96,8 +98,10 @@ export const buildMcpData = async (project: BlumeProject): Promise<McpData> => {
     if (route.hidden || route.fallback) {
       continue;
     }
+
     const page = pageById.get(route.id);
     const facets = page ? pageFacets(page, config) : undefined;
+
     const entry: McpRoute = {
       contentType: route.contentType,
       description: page?.description,
@@ -108,9 +112,11 @@ export const buildMcpData = async (project: BlumeProject): Promise<McpData> => {
       title: route.title,
       version: route.version,
     };
+
     if (facets) {
       entry.facets = facets;
     }
+
     routes.push(entry);
   }
 
@@ -127,15 +133,19 @@ export const buildMcpData = async (project: BlumeProject): Promise<McpData> => {
         title: doc.title,
         version: doc.version,
       };
+
       if (doc.facets) {
         document.facets = doc.facets;
       }
+
       if (doc.boost !== undefined) {
         document.boost = doc.boost;
       }
+
       if (doc.keywords) {
         document.keywords = doc.keywords;
       }
+
       return document;
     }),
     instructions: config.agents.mcp.instructions,
@@ -146,14 +156,17 @@ export const buildMcpData = async (project: BlumeProject): Promise<McpData> => {
     site: config.deployment.options.site ?? null,
     version: manifest.blumeVersion,
   };
+
   if (config.versions) {
     data.archivedVersions = config.versions.archived.map(
       (version) => version.id
     );
     data.navigationByVersion = graph.navigationByVersion;
   }
+
   if (config.i18n) {
     data.navigationByLocale = graph.navigationByLocale;
   }
+
   return data;
 };

@@ -64,6 +64,7 @@ export const AMPLITUDE_DEFAULT_INIT = {
  */
 export const amplitudeHead = (options: AmplitudeOptions): HeadScript[] => {
   const { key, ...init } = options;
+
   return [
     {
       attributes: {

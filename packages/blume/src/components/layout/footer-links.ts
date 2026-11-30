@@ -35,6 +35,7 @@ export const footerLinks = (
 ): FooterLinkItem[] => {
   const { i18n, locale } = context;
   const defaultLocale = i18n?.defaultLocale;
+
   const localize = (href: string): string =>
     i18n && locale
       ? localizeHref(href, {
@@ -46,6 +47,7 @@ export const footerLinks = (
           routes: context.routes,
         })
       : href;
+
   return links.map((link) => ({
     href: localize(link.href),
     label: resolveLocalizable(link.label, locale, defaultLocale),

@@ -4,6 +4,10 @@ import core from "ultracite/oxlint/core";
 import react from "ultracite/oxlint/react";
 
 export default defineConfig({
+  // Oxlint doesn't inherit `env` through `extends`, so the browser globals the
+  // core preset declares have to be repeated here; without them rules such as
+  // `no-implied-eval` and `no-eval` miss `setTimeout("…")` and `window.eval`.
+  env: core.env,
   // Tests run on Bun's `bun:test` runner (Jest-compatible API), so the Vitest
   // lint preset is intentionally not extended — its
   // `prefer-importing-vitest-globals` rule misreads `bun:test` imports.

@@ -91,15 +91,18 @@ describe("deployBase", () => {
     const srcRoot = fileURLToPath(new URL("../src/", import.meta.url));
     const accessor = "components/islands/base-path.ts";
     const direct: string[] = [];
+
     for await (const found of new Bun.Glob("**/*.{astro,ts,tsx}").scan(
       srcRoot
     )) {
       const file = found.replaceAll("\\", "/");
       const source = await readFile(join(srcRoot, file), "utf-8");
+
       if (file !== accessor && source.includes("import.meta.env.BASE_URL")) {
         direct.push(file);
       }
     }
+
     expect(direct).toStrictEqual([]);
     // And it reads the constant the integration defines.
     expect(await readFile(join(srcRoot, accessor), "utf-8")).toContain(
@@ -127,6 +130,7 @@ describe("buildStructuredData under deployment.base", () => {
       siteUrl: "https://example.com",
       title: "Intro",
     });
+
     // SAFETY: buildStructuredData always emits `@graph` as the node array.
     const graph = (data?.["@graph"] ?? []) as JsonLdNode[];
     const site = graph.find((n) => n["@type"] === "WebSite");
@@ -156,6 +160,7 @@ const makeProject = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -187,9 +192,11 @@ describe("SEO files under deployment.base", () => {
     expect(full).toContain("https://example.com/sub/getting-started");
 
     const [feed] = buildRssFeeds(project);
+
     if (!feed) {
       throw new Error("expected a blog RSS feed");
     }
+
     const xml = renderRssFeed(feed);
     expect(xml).toContain("https://example.com/sub/blog/hello");
     // The feed's self link sits under the base; its on-disk path stays base-less.

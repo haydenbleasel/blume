@@ -58,66 +58,87 @@ const adapterScripts = (
     case "adobe": {
       return adobeHead(adapter.options);
     }
+
     case "amplitude": {
       return amplitudeHead(adapter.options);
     }
+
     case "clarity": {
       return clarityHead(adapter.options);
     }
+
     case "clearbit": {
       return clearbitHead(adapter.options);
     }
+
     case "clics": {
       return clicsHead(adapter.options);
     }
+
     case "cloudflare": {
       return cloudflareHead(adapter.options);
     }
+
     case "databuddy": {
       return databuddyHead(adapter.options);
     }
+
     case "fathom": {
       return fathomHead(adapter.options);
     }
+
     case "google-analytics": {
       return googleAnalyticsHead(adapter.options);
     }
+
     case "google-tag-manager": {
       return googleTagManagerHead(adapter.options);
     }
+
     case "heap": {
       return heapHead(adapter.options);
     }
+
     case "hightouch": {
       return hightouchHead(adapter.options);
     }
+
     case "hotjar": {
       return hotjarHead(adapter.options);
     }
+
     case "logrocket": {
       return logrocketHead(adapter.options);
     }
+
     case "mixpanel": {
       return mixpanelHead(adapter.options);
     }
+
     case "notra": {
       return notraHead(adapter.options, base);
     }
+
     case "one-dollar-stats": {
       return oneDollarStatsHead(adapter.options);
     }
+
     case "pirsch": {
       return pirschHead(adapter.options);
     }
+
     case "plausible": {
       return plausibleHead(adapter.options);
     }
+
     case "posthog": {
       return posthogHead(adapter.options);
     }
+
     case "segment": {
       return segmentHead(adapter.options);
     }
+
     default: {
       return scriptHead(adapter.options, base);
     }
@@ -137,6 +158,7 @@ export const analyticsHead = (
 ): HeadNode[] => {
   const nodes: HeadNode[] = [];
   let hasVercel = false;
+
   for (const adapter of adapters) {
     if (adapter.kind === "vercel") {
       if (!hasVercel) {
@@ -149,5 +171,6 @@ export const analyticsHead = (
       }
     }
   }
+
   return nodes;
 };

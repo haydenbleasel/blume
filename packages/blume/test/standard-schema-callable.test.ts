@@ -30,28 +30,35 @@ describe("callable Standard Schemas", () => {
     for (const value of [null, undefined, "schema", 1, {}, () => 1]) {
       expect(isStandardSchema(value)).toBe(false);
     }
+
     expect(isStandardSchema({ "~standard": {} })).toBe(false);
   });
 
   it("accepts one in frontmatter.extend and validates pages with it", () => {
     const team = callableSchema();
+
     const config = blumeConfigSchema.parse({
       frontmatter: { extend: { team } },
     });
+
     const ctx = {
       defaultType: "doc",
       frontmatterExtend: config.frontmatter.extend,
       source: { name: "s", staged: false },
     };
+
     const ok = normalizeEntry(
       { body: { format: "md", text: "" }, data: { team: "core" }, ref: "a.md" },
       ctx
     );
+
     expect(ok.pages[0]?.custom).toStrictEqual({ team: "core" });
+
     const bad = normalizeEntry(
       { body: { format: "md", text: "" }, data: { team: "web" }, ref: "b.md" },
       ctx
     );
+
     expect(bad.diagnostics[0]?.message).toBe("team: must be core");
   });
 });

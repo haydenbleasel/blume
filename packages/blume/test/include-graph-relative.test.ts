@@ -30,6 +30,7 @@ const fixture = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -44,6 +45,7 @@ describe("includeHmrPlugin with a project-relative graph", () => {
     const sent: { type: string }[] = [];
     const page = { id: "index" };
     const modules = new Map([[join(root, "docs", "index.md"), [page]]]);
+
     const result = await includeHmrPlugin(
       join(root, "includes.json")
     ).handleHotUpdate({
@@ -55,6 +57,7 @@ describe("includeHmrPlugin with a project-relative graph", () => {
             moduleGraph: {
               getModulesByFile: (file: string) => {
                 const found = modules.get(file);
+
                 return found ? new Set(found) : undefined;
               },
               invalidateModule: (mod: never) => {
@@ -70,6 +73,7 @@ describe("includeHmrPlugin with a project-relative graph", () => {
         },
       },
     });
+
     expect(result).toEqual([]);
     expect(invalidated).toEqual([page]);
     expect(sent).toEqual([{ type: "full-reload" }]);
@@ -82,13 +86,16 @@ describe("evictStaleIncluders with a project-relative graph", () => {
       "docs/_s.md": "Tip.\n",
       "includes.json": RELATIVE_GRAPH,
     });
+
     const stored = new Map<string, DataEntry>([
       [
         "index.md",
         { data: {}, digest: "raw", filePath: "docs/index.md", id: "index.md" },
       ],
     ]);
+
     const meta = new Map<string, string>();
+
     // SAFETY: the eviction reads only `config.root`, `generateDigest`,
     // `meta.get`/`set`, and the store's `entries`/`delete`; the fake provides
     // each of them.

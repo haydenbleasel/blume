@@ -18,6 +18,7 @@ const anchorResolves = (target: PageSnapshot, fragment: string): boolean => {
   if (MAGIC_FRAGMENTS.has(fragment)) {
     return true;
   }
+
   // Hrefs usually carry the fragment percent-encoded while the HTML id is not;
   // check both spellings so an encoded match isn't reported as broken.
   try {
@@ -42,9 +43,11 @@ export const linkChecks: CheckModule = {
   run(context) {
     const found: Diagnostic[] = [];
     const origin = siteOrigin(context.project.config.deployment.options.site);
+
     const deployBase = normalizeBasePath(
       context.project.config.deployment.options.base
     );
+
     /** Broken chrome targets, and the first page each was seen on. */
     const brokenChrome = new Map<string, PageSnapshot>();
     const redirectedChrome = new Map<string, PageSnapshot>();
@@ -67,11 +70,14 @@ export const linkChecks: CheckModule = {
       // before it looks for an id; only the part in front of `:~:` names an
       // element, and an empty one scrolls to the text instead.
       const [fragment = ""] = hash.split(FRAGMENT_DIRECTIVE);
+
       if (anchorResolves(target, fragment)) {
         return;
       }
+
       const where =
         target === page ? "this page" : `${target.url}, which has no such id`;
+
       if (link.content) {
         found.push(
           finding(
@@ -82,6 +88,7 @@ export const linkChecks: CheckModule = {
         );
       } else {
         const key = `${target.url}#${fragment}`;
+
         if (!brokenChromeAnchors.has(key)) {
           brokenChromeAnchors.set(key, page);
         }
@@ -93,13 +100,16 @@ export const linkChecks: CheckModule = {
       // files them under "ignored" — but their fragment still has to exist.
       if (link.href.startsWith("#")) {
         checkAnchor(page, link, page, link.href.slice(1));
+
         return;
       }
 
       const resolved = resolveHref(page.url, link.href, origin, deployBase);
+
       if (resolved.kind === "external" || resolved.kind === "ignored") {
         return;
       }
+
       if (resolved.kind === "outside-base") {
         // A full URL on this host outside the base names another app there
         // (the navigation docs say to link one that way), not a page of this
@@ -107,6 +117,7 @@ export const linkChecks: CheckModule = {
         if (resolved.absolute) {
           return;
         }
+
         if (link.content) {
           found.push(
             finding(
@@ -118,12 +129,14 @@ export const linkChecks: CheckModule = {
         } else if (!brokenChrome.has(resolved.path)) {
           brokenChrome.set(resolved.path, page);
         }
+
         return;
       }
 
       const anchorTarget = resolved.hash
         ? context.byUrl.get(resolved.path)
         : undefined;
+
       if (anchorTarget) {
         checkAnchor(page, link, anchorTarget, resolved.hash);
       }
@@ -150,6 +163,7 @@ export const linkChecks: CheckModule = {
 
       const { path } = resolved;
       const redirect = redirectAt(context.redirects, path);
+
       if (redirect) {
         if (link.content) {
           found.push(
@@ -162,6 +176,7 @@ export const linkChecks: CheckModule = {
         } else if (!redirectedChrome.has(path)) {
           redirectedChrome.set(path, page);
         }
+
         return;
       }
 
@@ -198,6 +213,7 @@ export const linkChecks: CheckModule = {
         )
       );
     }
+
     for (const [path, page] of redirectedChrome) {
       const redirect = redirectAt(context.redirects, path);
       found.push(
@@ -209,6 +225,7 @@ export const linkChecks: CheckModule = {
         )
       );
     }
+
     for (const [key, page] of brokenChromeAnchors) {
       found.push(
         finding(
@@ -220,12 +237,14 @@ export const linkChecks: CheckModule = {
     }
 
     const homeUrl = normalizeBasePath(context.project.config.basePath) || "/";
+
     for (const page of orphanPages(context.pages, context.graph, homeUrl)) {
       // A `sidebar.hidden` page is in no other page's navigation either, so
       // it isn't reachable from the sidebar at all.
       const fromNavigation = [
         ...(context.graph.chromeIn.get(page.url) ?? []),
       ].some((from) => from !== page.url);
+
       found.push(
         finding(
           "BLUME_AUDIT_ORPHAN_PAGE",

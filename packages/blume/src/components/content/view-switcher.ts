@@ -52,9 +52,11 @@ const otherViews = (title: string): string =>
  */
 export const viewStyle = (titles: readonly string[]): string => {
   const [first] = titles;
+
   if (first === undefined) {
     return "";
   }
+
   const selectors = [
     `body:not([data-blume-view]) ${otherViews(first)}`,
     ...titles.map(
@@ -62,6 +64,7 @@ export const viewStyle = (titles: readonly string[]): string => {
         `body[data-blume-view=${cssString(title)}] ${otherViews(title)}`
     ),
   ];
+
   return `${selectors.join(",")}{display:none!important}`;
 };
 

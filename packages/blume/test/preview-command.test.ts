@@ -33,6 +33,7 @@ const project = async (
     join(root, "blume.config.ts"),
     `export default { deployment: ${JSON.stringify(deployment)} };\n`
   );
+
   return root;
 };
 
@@ -42,17 +43,20 @@ const preview = async (
   const env = { ...process.env, NO_COLOR: "1" };
   // `bun test` sets NODE_ENV=test, which lowers consola's log level.
   delete env.NODE_ENV;
+
   const proc = Bun.spawn(["bun", CLI, "preview"], {
     cwd,
     env,
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [exitCode, stdout, stderr] = await Promise.all([
     proc.exited,
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
   ]);
+
   return { exitCode, output: `${stdout}${stderr}` };
 };
 

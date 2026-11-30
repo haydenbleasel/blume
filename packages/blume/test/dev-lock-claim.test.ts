@@ -32,6 +32,7 @@ const outDir = async (): Promise<string> => {
   dirs.push(root);
   const dir = join(root, ".blume");
   mkdirSync(dir, { recursive: true });
+
   return dir;
 };
 
@@ -90,11 +91,13 @@ describe("acquireDevLock", () => {
     plantLock(dir, DEAD, 0);
     // The parent test runner is alive, so its mutex holds until it's gone.
     writeFileSync(mutex, JSON.stringify({ pid: process.ppid }));
+
     const reaper = Bun.spawn([
       process.execPath,
       "-e",
       `require("node:fs").rmSync(${JSON.stringify(mutex)})`,
     ]);
+
     const release = acquireDevLock(dir);
     expect(await reaper.exited).toBe(0);
     expect(readDevLock(dir)?.pid).toBe(process.pid);
@@ -105,6 +108,7 @@ describe("acquireDevLock", () => {
     const dir = await outDir();
     const release = acquireDevLock(dir);
     let thrown: unknown;
+
     try {
       // A live holder (this process's parent) refuses the claim.
       plantLock(dir, JSON.stringify({ pid: process.ppid }), 0);
@@ -112,6 +116,7 @@ describe("acquireDevLock", () => {
     } catch (error) {
       thrown = error;
     }
+
     expect(thrown).toBeInstanceOf(DevLockHeldError);
     expect(await readdir(dir)).toEqual(["dev.lock"]);
     release();
@@ -119,6 +124,7 @@ describe("acquireDevLock", () => {
 
   it("surfaces a filesystem that can't hard-link the lock into place", async () => {
     const dir = await outDir();
+
     // Only a lock that already exists (EEXIST) is a lost race to retry; any
     // other link failure would retry forever, so it reaches the caller.
     const link = spyOn(fs, "linkSync").mockImplementation(() => {
@@ -126,11 +132,13 @@ describe("acquireDevLock", () => {
         code: "EPERM",
       });
     });
+
     try {
       expect(() => acquireDevLock(dir)).toThrow("EPERM");
     } finally {
       link.mockRestore();
     }
+
     // No lock was claimed, and the staged payload was cleaned up.
     expect(await readdir(dir)).toEqual([]);
     expect(readDevLock(dir)).toBeNull();

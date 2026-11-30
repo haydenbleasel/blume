@@ -9,6 +9,7 @@ describe("codeBlockHtml", () => {
       lang: "ts",
       title: "x.ts",
     });
+
     expect(html).toContain("astro-code");
     expect(html).toContain('data-title="x.ts"');
     expect(html).not.toContain("\n</code>");

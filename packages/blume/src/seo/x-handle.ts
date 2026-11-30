@@ -18,6 +18,8 @@ export const normalizeXHandle = <Value>(value: Value): string | undefined => {
   if (!isString(value)) {
     return;
   }
+
   const handle = value.trim().replace(/^@+/u, "");
+
   return handle ? `@${handle}` : undefined;
 };

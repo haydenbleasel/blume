@@ -63,6 +63,7 @@ const emptyProject = (search: SearchInput): BlumeProject => {
     manifest: { routes: [] },
     sources: [],
   };
+
   // SAFETY: the sync dispatcher reads only config, graph.pages,
   // manifest.routes, and sources from the project; the remaining BlumeProject
   // fields are never touched by these tests.
@@ -83,6 +84,7 @@ const reporter = () => {
     success: [],
     warn: [],
   };
+
   return {
     calls,
     start: (m: string) => calls.start.push(m),
@@ -92,11 +94,13 @@ const reporter = () => {
 };
 
 const ALGOLIA = { apiKey: "pub", appId: "APP", indexName: "docs" };
+
 const ORAMA_CLOUD = {
   apiKey: "pub",
   endpoint: "https://x.orama.run",
   indexId: "idx",
 };
+
 const TYPESENSE = { apiKey: "k", collection: "docs", host: "h.ts.net" };
 
 /**
@@ -186,6 +190,7 @@ describe("search config schema", () => {
         facets: { tags: ["a", "b"], weights: [1, null] },
       }),
     });
+
     expect(result.success).toBe(true);
   });
 
@@ -196,10 +201,12 @@ describe("search config schema", () => {
       ["nan", Number.NaN],
       ["undefined", undefined],
     ] as const;
+
     for (const [name, value] of cases) {
       const result = blumeConfigSchema.safeParse({
         search: { ...algolia(ALGOLIA), options: { ...ALGOLIA, probe: value } },
       });
+
       expect(result.success, `${name} should be rejected`).toBe(false);
       // The shorthand normalizes to the object form, hence `provider`.
       expect(result.error?.issues[0]?.path).toEqual([
@@ -209,6 +216,7 @@ describe("search config schema", () => {
         "probe",
       ]);
     }
+
     expect(
       blumeConfigSchema.safeParse({
         search: { ...orama(), options: { probe: () => 1 } },
@@ -224,6 +232,7 @@ describe("search config schema", () => {
       const result = blumeConfigSchema.safeParse({
         search: { ...adapter, options: { probe: 1 } },
       });
+
       expect(result.success, `${adapter.kind} should reject`).toBe(false);
       // Zod anchors an unrecognized-keys issue at the object and lists the
       // offending keys on it, rather than one issue per key.
@@ -255,6 +264,7 @@ describe("search config schema", () => {
       popular: [{ href: "/docs", label: "Docs" }],
       provider: pagefind(),
     });
+
     expect(config.search.provider).toStrictEqual(pagefind());
     expect(config.search.indexing.includeCodeBlocks).toBe(true);
     expect(config.search.popular).toHaveLength(1);
@@ -262,11 +272,13 @@ describe("search config schema", () => {
 
   it("resolves false to the none adapter at either level", () => {
     expect(parse(false).search.provider).toStrictEqual(NONE_SEARCH_ADAPTER);
+
     // The object form still carries indexing, which the MCP index reads.
     const config = parse({
       indexing: { includeHiddenPages: true },
       provider: false,
     });
+
     expect(config.search.provider.mode).toBe("none");
     expect(config.search.indexing.includeHiddenPages).toBe(true);
   });
@@ -287,6 +299,7 @@ describe("search config schema", () => {
       requiredSecrets: ["X"],
       runtimeDeps: [],
     };
+
     expect(parse(stale).search.provider).toStrictEqual(algolia(ALGOLIA));
   });
 
@@ -294,10 +307,13 @@ describe("search config schema", () => {
     const result = blumeConfigSchema.safeParse({
       search: { ...algolia(ALGOLIA), options: { appId: "APP" } },
     });
+
     expect(result.success).toBe(false);
+
     const paths = result.success
       ? []
       : result.error.issues.map((issue) => issue.path.join("."));
+
     expect(paths).toContain("search.provider.options.apiKey");
     expect(paths).toContain("search.provider.options.indexName");
   });
@@ -306,6 +322,7 @@ describe("search config schema", () => {
     const result = blumeConfigSchema.safeParse({
       search: { ...orama(), kind: "elastic" },
     });
+
     expect(result.success).toBe(false);
   });
 
@@ -316,9 +333,11 @@ describe("search config schema", () => {
     for (const search of ["orama", null, true]) {
       const result = blumeConfigSchema.safeParse({ search });
       expect(result.success).toBe(false);
+
       const messages = result.success
         ? []
         : result.error.issues.map((issue) => issue.message);
+
       expect(messages[0]).toContain('"blume/search"');
     }
   });
@@ -331,9 +350,11 @@ describe("search config schema", () => {
         provider: "algolia",
       },
     });
+
     const messages = result.success
       ? []
       : result.error.issues.map((issue) => issue.message);
+
     expect(messages).toContainEqual(
       expect.stringContaining("not a provider name")
     );
@@ -349,9 +370,11 @@ describe("search config schema", () => {
       ["typesense", "typesense({ host, collection, apiKey })"],
     ] as const) {
       const result = blumeConfigSchema.safeParse({ search: { [key]: {} } });
+
       const messages = result.success
         ? []
         : result.error.issues.map((issue) => issue.message);
+
       expect(messages.join(" ")).toContain(adapter);
     }
   });
@@ -364,9 +387,11 @@ describe("runtimeDependencies", () => {
         config: parse(adapter),
         needsReact: false,
       });
+
       for (const dep of deps) {
         expect(declared).toContain(dep);
       }
+
       for (const dep of ALL_DEPS.filter((d) => !deps.includes(d))) {
         expect(declared).not.toContain(dep);
       }
@@ -378,6 +403,7 @@ describe("runtimeDependencies", () => {
       config: parse(false),
       needsReact: false,
     });
+
     expect(declared).toStrictEqual(["@astrojs/mdx"]);
   });
 });
@@ -387,6 +413,7 @@ describe("searchClientTemplate", () => {
     it(`imports only the ${adapter.kind} client module`, () => {
       const client = searchClientTemplate(parse(adapter));
       expect(client).toContain(`search/${module}.ts`);
+
       for (const other of ALL_MODULES.filter((m) => m !== module)) {
         expect(client).not.toContain(`search/${other}.ts`);
       }
@@ -397,6 +424,7 @@ describe("searchClientTemplate", () => {
     const client = searchClientTemplate(
       parse(algolia({ ...ALGOLIA, hitsPerPage: 5 }))
     );
+
     expect(client).toContain(
       `create(${JSON.stringify({ ...ALGOLIA, hitsPerPage: 5 })})`
     );
@@ -417,6 +445,7 @@ describe("searchClientTemplate", () => {
       },
       search: orama(),
     });
+
     expect(searchClientTemplate(config)).toContain(
       'create({ indexUrl, locale: "ja" })'
     );
@@ -426,6 +455,7 @@ describe("searchClientTemplate", () => {
     expect(searchClientTemplate(parse(orama()))).toContain(
       "create({ indexUrl })"
     );
+
     // FlexSearch has no tokenizer hook, so its client never takes a locale.
     const config = blumeConfigSchema.parse({
       i18n: {
@@ -434,6 +464,7 @@ describe("searchClientTemplate", () => {
       },
       search: flexsearch(),
     });
+
     expect(searchClientTemplate(config)).toContain("create({ indexUrl })");
   });
 
@@ -465,6 +496,7 @@ describe("searchClientTemplate", () => {
   it("falls back to a no-op client when search is disabled", () => {
     const client = searchClientTemplate(parse(false));
     expect(client).toContain("Promise.resolve({ hits: [], sections: [] })");
+
     for (const module of ALL_MODULES) {
       expect(client).not.toContain(`search/${module}.ts`);
     }
@@ -477,6 +509,7 @@ describe("mixedbreadSearchEndpointTemplate", () => {
       { storeId: "store-123" },
       []
     );
+
     expect(endpoint).toContain('import { getSecret } from "astro:env/server"');
     expect(endpoint).toContain('getSecret("MIXEDBREAD_API_KEY")');
     expect(endpoint).toContain('const STORE_ID = "store-123";');
@@ -488,6 +521,7 @@ describe("mixedbreadSearchEndpointTemplate", () => {
       { storeId: "store-123" },
       []
     );
+
     expect(endpoint).toContain(
       'import { readCappedText } from "blume/core/request-body.ts";'
     );
@@ -502,6 +536,7 @@ describe("serverFeatures", () => {
     expect(serverFeatures(parse(mixedbread({ storeId: "s" })))).toStrictEqual([
       "Search (mixedbread)",
     ]);
+
     for (const adapter of [orama(), pagefind(), algolia(ALGOLIA)]) {
       expect(serverFeatures(parse(adapter))).toStrictEqual([]);
     }
@@ -524,6 +559,7 @@ describe("toSearchRecords", () => {
         version: "",
       },
     ];
+
     expect(toSearchRecords(docs)).toStrictEqual([
       {
         _id: "/a",
@@ -555,6 +591,7 @@ describe("toSearchRecords", () => {
         version: "",
       },
     ]);
+
     expect(record).toMatchObject({ boost: 4, keywords: ["setup"] });
   });
 
@@ -572,6 +609,7 @@ describe("toSearchRecords", () => {
         version: "",
       },
     ]);
+
     expect(record?.tag).toBeUndefined();
   });
 });
@@ -581,11 +619,13 @@ describe("syncSearchProvider", () => {
     const logs = [orama(), pagefind(), mixedbread({ storeId: "s" })].map(
       (search) => ({ log: reporter(), search })
     );
+
     await Promise.all(
       logs.map(({ log, search }) =>
         syncSearchProvider(emptyProject(search), log)
       )
     );
+
     for (const { log } of logs) {
       expect(log.calls.start).toHaveLength(0);
       expect(log.calls.warn).toHaveLength(0);
@@ -615,6 +655,7 @@ describe("syncSearchProvider", () => {
     // `indexId` is what turns the Orama Cloud sync on.
     process.env.ORAMA_PRIVATE_API_KEY = "private";
     const log = reporter();
+
     try {
       await syncSearchProvider(
         emptyProject(
@@ -625,6 +666,7 @@ describe("syncSearchProvider", () => {
     } finally {
       Reflect.deleteProperty(process.env, "ORAMA_PRIVATE_API_KEY");
     }
+
     expect(log.calls.warn[0]).toContain("indexId");
   });
 

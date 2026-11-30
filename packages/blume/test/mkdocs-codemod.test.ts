@@ -73,6 +73,7 @@ const project = async (
       }
     )
   );
+
   return dir;
 };
 
@@ -81,8 +82,10 @@ const runCodemod = (cwd: string, ...args: string[]): string => {
     cwd,
     encoding: "utf-8",
   });
+
   expect(result.stderr).toBe("");
   expect(result.status).toBe(0);
+
   return result.stdout;
 };
 
@@ -117,6 +120,7 @@ describe("mkdocs-codemod", () => {
         "",
       ].join("\n"),
     });
+
     const report = runCodemod(dir, "--write", "docs");
     expect(report).toContain("docs/index.md → docs/index.mdx");
     expect(body(await readFile(join(dir, "docs/index.mdx"), "utf-8"))).toBe(
@@ -185,6 +189,7 @@ describe("mkdocs-codemod", () => {
         "",
       ].join("\n"),
     });
+
     runCodemod(dir, "--write", "docs");
     expect(body(await readFile(join(dir, "docs/index.mdx"), "utf-8"))).toBe(
       [
@@ -240,6 +245,7 @@ describe("mkdocs-codemod", () => {
       ].join("\n"),
       "examples/hello.py": 'print("hi")\n',
     });
+
     const report = runCodemod(dir, "--write", "docs");
     expect(report).toContain("copied to _snippets/CONTRIBUTING.md");
     expect(report).toContain("line ranges and sections have no equivalent");
@@ -284,6 +290,7 @@ describe("mkdocs-codemod", () => {
         "",
       ].join("\n"),
     });
+
     const report = runCodemod(dir, "--write", "docs");
     expect(report).toContain(
       "inline Markdown stripped from the title: The `fixture` CLI"
@@ -328,6 +335,7 @@ describe("mkdocs-codemod", () => {
       ].join("\n"),
       "docs/x.md": "# X\n",
     });
+
     const report = runCodemod(dir, "--write", "docs");
     expect(report).toContain("button '{ .md-button }' dropped");
     expect(body(await readFile(join(dir, "docs/index.mdx"), "utf-8"))).toBe(
@@ -365,6 +373,7 @@ describe("mkdocs-codemod", () => {
       ].join("\n"),
       "docs/sub/README.md": "# Sub\n",
     });
+
     runCodemod(dir, "--write", "docs");
     expect(existsSync(join(dir, "docs/sub/index.md"))).toBe(true);
     expect(existsSync(join(dir, "docs/guide/install.mdx"))).toBe(true);
@@ -392,6 +401,7 @@ describe("mkdocs-codemod", () => {
       ].join("\n"),
       "docs/guide/plain.md": "# Plain\n\n{{ config.site_name }}\n",
     });
+
     const report = runCodemod(dir, "--write", "docs");
     expect(report).toContain("mkdocstrings");
     expect(report).toContain("1 line(s) with {{ }} / {% %}");
@@ -422,6 +432,7 @@ describe("mkdocs-codemod", () => {
         "  - pymdownx.snippets:\n      auto_append:\n        - includes/links.md\n"
       ),
     });
+
     expect(runCodemod(dir, "docs")).toContain(
       "snippets auto_append includes/links.md — abbreviations: delete; link definitions: <include> the file at the end of each page that uses them"
     );
@@ -485,6 +496,7 @@ describe("mkdocs-codemod", () => {
       ].join("\n"),
       "inc/step.md": "Do the step.\n",
     });
+
     const report = runCodemod(dir, "--write", "docs");
     expect(report).toContain(
       "raw <img> with a relative src — Blume reads it from the page's folder"
@@ -548,6 +560,7 @@ describe("mkdocs-codemod", () => {
       "docs/guide/install.md": '# Install\n\n--8<-- "docs/shared/note.md"\n',
       "docs/shared/note.md": "!!! note\n    Shared.\n",
     });
+
     const report = runCodemod(dir, "--write", "docs");
     expect(report).toContain("is a page too");
     expect(existsSync(join(dir, "docs/shared/note.mdx"))).toBe(true);

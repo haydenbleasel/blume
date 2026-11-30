@@ -34,6 +34,7 @@ describe("cardCacheKey", () => {
       description: "Docs",
       title: "Guide",
     };
+
     const key = await cardCacheKey("1.0.0", base);
     expect(key).toMatch(/^[0-9a-f]{64}$/u);
     expect(await cardCacheKey("1.0.0", { ...base })).toBe(key);
@@ -50,10 +51,12 @@ describe("cardCacheKey", () => {
   it("keys a local font by its contents and a Google font by its request", async () => {
     const font = join(dir, "brand.ttf");
     await writeFile(font, "glyphs v1");
+
     const options: OgCardOptions = {
       fonts: [{ name: "Brand", src: font }, "Noto Sans JP"],
       title: "Guide",
     };
+
     const first = await cardCacheKey("1.0.0", options);
     // Same bytes, same key — the digest is memoized per path, so overwriting
     // the file within a process keeps the first digest; a second path with
@@ -93,10 +96,13 @@ describe("throughCardCache", () => {
 
   it("renders on a miss, stores the card, and reads it back on the next request", async () => {
     let renders = 0;
+
     const render = (options: OgCardOptions) => {
       renders += 1;
+
       return Promise.resolve(png(`card:${options.title}`));
     };
+
     const first = await throughCardCache(cache, { title: "A" }, render);
     expect(new TextDecoder().decode(first)).toBe("card:A");
     expect(renders).toBe(1);
@@ -113,10 +119,13 @@ describe("throughCardCache", () => {
   it("renders duplicate titles once while the first render is in flight", async () => {
     let renders = 0;
     const pending = Promise.withResolvers<Uint8Array>();
+
     const render = () => {
       renders += 1;
+
       return pending.promise;
     };
+
     const a = throughCardCache(cache, { title: "Same" }, render);
     const b = throughCardCache(cache, { title: "Same" }, render);
     pending.resolve(png("same"));
@@ -127,10 +136,13 @@ describe("throughCardCache", () => {
 
   it("renders every card and tallies nothing without a cache", async () => {
     let renders = 0;
+
     const render = () => {
       renders += 1;
+
       return Promise.resolve(png("x"));
     };
+
     await throughCardCache(undefined, { title: "A" }, render);
     await throughCardCache(undefined, { title: "A" }, render);
     expect(renders).toBe(2);
@@ -141,11 +153,13 @@ describe("throughCardCache", () => {
     // A regular file where the directory should be: mkdir fails.
     const blocked = join(cache.dir, "..", "blocked");
     await writeFile(blocked, "");
+
     const result = await throughCardCache(
       { dir: blocked, version: "1.0.0" },
       { title: "A" },
       () => Promise.resolve(png("rendered"))
     );
+
     expect(new TextDecoder().decode(result)).toBe("rendered");
     expect(await readFile(blocked, "utf-8")).toBe("");
   });
@@ -198,6 +212,7 @@ describe("ogCacheDir", () => {
   it("uses node_modules/.cache when the project has a node_modules, else the runtime cache", async () => {
     const root = await mkdtemp(join(tmpdir(), "blume-og-dir-"));
     const context = { outDir: join(root, ".blume"), root };
+
     try {
       expect(ogCacheDir(context)).toBe(join(root, ".blume", ".cache", "og"));
       await writeFile(join(root, "node_modules"), "");

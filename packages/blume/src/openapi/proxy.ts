@@ -136,11 +136,13 @@ const filterHeaders = (
   keep: (name: string) => boolean = () => true
 ): Headers => {
   const headers = new Headers();
+
   for (const [name, value] of source) {
     if (!drop[name] && keep(name)) {
       headers.set(name, value);
     }
   }
+
   return headers;
 };
 
@@ -158,6 +160,7 @@ const forwardedHeaders = (source: Headers): Headers => {
       .split(",")
       .map((name) => name.trim().toLowerCase())
   );
+
   return filterHeaders(
     source,
     REQUEST_DROP,
@@ -200,6 +203,7 @@ const followUpstream = async (args: {
   // `fetch` with `this` set to `args`, which Node allows and workerd rejects
   // as an "Illegal invocation".
   const { fetchImpl } = args;
+
   const response = await fetchImpl(args.url, {
     body: args.body,
     headers: args.headers,
@@ -207,29 +211,38 @@ const followUpstream = async (args: {
     redirect: "manual",
     signal: args.signal,
   });
+
   const location = REDIRECT_STATUS.has(response.status)
     ? response.headers.get("location")
     : null;
+
   if (location === null) {
     return response;
   }
+
   if (args.hop >= MAX_REDIRECTS) {
     throw new Error(`Too many redirects from ${args.url.href}.`);
   }
+
   let next: URL;
+
   try {
     next = new URL(location, args.url);
   } catch {
     throw new Error(`Upstream redirected to an invalid URL: ${location}`);
   }
+
   if (next.protocol !== "http:" && next.protocol !== "https:") {
     throw new Error(`Upstream redirected to a non-http(s) URL: ${location}`);
   }
+
   if (!args.allowed.has(next.origin)) {
     return forbidden(next.origin);
   }
+
   // 307/308 replay the request as-is; the rest degrade to a bodyless GET.
   const replay = response.status === 307 || response.status === 308;
+
   return followUpstream({
     ...args,
     body: replay ? args.body : undefined,
@@ -269,20 +282,26 @@ export const createPlaygroundProxyHandler = (
   maxBodyBytes = MAX_BODY_BYTES
 ) => {
   const allowed = new Set(origins);
+
   return async (request: Request): Promise<Response> => {
     const target = new URL(request.url).searchParams.get("url");
+
     if (!target) {
       return badRequest("Missing `url` query parameter.");
     }
+
     let parsed: URL;
+
     try {
       parsed = new URL(target);
     } catch {
       return badRequest(`Invalid target URL: ${target}`);
     }
+
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
       return badRequest("Only http(s) target URLs are allowed.");
     }
+
     if (!allowed.has(parsed.origin)) {
       return forbidden(parsed.origin);
     }
@@ -291,9 +310,11 @@ export const createPlaygroundProxyHandler = (
     // (fetch rejects it), and a buffered body avoids the `duplex` requirement
     // streaming request bodies have in Node. The buffer is capped.
     const bodyless = request.method === "GET" || request.method === "HEAD";
+
     const body = bodyless
       ? undefined
       : await readCappedBody(request, maxBodyBytes);
+
     if (!bodyless && body === undefined) {
       return Response.json(
         {
@@ -304,6 +325,7 @@ export const createPlaygroundProxyHandler = (
     }
 
     let upstream: Response;
+
     try {
       upstream = await followUpstream({
         allowed,
@@ -321,6 +343,7 @@ export const createPlaygroundProxyHandler = (
       // `TimeoutError` DOMException — all Errors carrying `.name` and
       // `.message`.
       const { name, message } = error as Error;
+
       return Response.json(
         {
           error:
@@ -336,12 +359,15 @@ export const createPlaygroundProxyHandler = (
     // Marks proxied responses so the client (and debugging humans) can tell
     // them apart from direct responses.
     headers.set("x-blume-proxy", "1");
+
     for (const [name, value] of Object.entries(RESPONSE_SECURITY_HEADERS)) {
       headers.set(name, value);
     }
+
     if (DOCUMENT_TYPE.test(headers.get("content-type") ?? "")) {
       headers.set("Content-Disposition", "attachment");
     }
+
     return new Response(upstream.body, {
       headers,
       status: upstream.status,

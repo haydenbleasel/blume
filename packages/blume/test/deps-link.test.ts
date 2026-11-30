@@ -60,6 +60,7 @@ const resolvesAstro = (fromDir: string): boolean => {
     createRequire(pathToFileURL(join(fromDir, "_.js")).href).resolve(
       "astro/package.json"
     );
+
     return true;
   } catch {
     return false;
@@ -89,6 +90,7 @@ const isolatedFixture = async (): Promise<{
   await fakePackage(store, "@astrojs/mdx");
   const outDir = join(root, "project", ".blume");
   await mkdir(outDir, { recursive: true });
+
   return { outDir, pkgDir, store };
 };
 
@@ -110,6 +112,7 @@ const hoistedConflictFixture = async (
   await fakePackage(mdxCoLocated ? depsDir : projectModules, "@astrojs/mdx");
   const outDir = join(root, ".blume");
   await mkdir(outDir, { recursive: true });
+
   return { depsDir, outDir, pkgDir };
 };
 
@@ -130,6 +133,7 @@ const npmSplitFixture = async (): Promise<{
   await fakePackage(nestedDeps, "@astrojs/mdx");
   const outDir = join(root, ".blume");
   await mkdir(outDir, { recursive: true });
+
   return { nestedDeps, outDir, pkgDir };
 };
 
@@ -156,9 +160,11 @@ describe("symlinkDir", () => {
     const link = join(root, "link");
     const realSymlink = fsPromises.symlink;
     const types: string[] = [];
+
     const spy = spyOn(fsPromises, "symlink").mockImplementation(
       (symlinkTarget, path, type) => {
         types.push(String(type));
+
         if (type === "dir") {
           return Promise.reject(
             Object.assign(new Error("EPERM: operation not permitted"), {
@@ -166,9 +172,11 @@ describe("symlinkDir", () => {
             })
           );
         }
+
         return realSymlink(symlinkTarget, path, type);
       }
     );
+
     try {
       await symlinkDir(target, link);
     } finally {
@@ -286,9 +294,11 @@ describe("ensureDepsLink", () => {
 
   it("links when pnpm's bin shim exposes Astro only through NODE_PATH", async () => {
     const { outDir, pkgDir, store } = await isolatedFixture();
+
     const generateUrl = pathToFileURL(
       join(import.meta.dir, "../src/astro/generate.ts")
     ).href;
+
     const script = `
       const { ensureDepsLink } = await import(${JSON.stringify(generateUrl)});
       await ensureDepsLink(${JSON.stringify(outDir)}, ${JSON.stringify(pkgDir)});
@@ -303,10 +313,12 @@ describe("ensureDepsLink", () => {
       stderr: "pipe",
       stdout: "ignore",
     });
+
     const [exitCode, stderr] = await Promise.all([
       proc.exited,
       new Response(proc.stderr).text(),
     ]);
+
     if (exitCode !== 0) {
       throw new Error(stderr);
     }
@@ -500,9 +512,11 @@ describe("ensureDepsLink", () => {
     const staleTarget = join(root, "stale");
     await mkdir(staleTarget, { recursive: true });
     await symlink(staleTarget, link, "junction");
+
     const spy = spyOn(fsPromises, "readlink").mockRejectedValue(
       Object.assign(new Error("EACCES: permission denied"), { code: "EACCES" })
     );
+
     try {
       await ensureDepsLink(outDir, pkgDir);
       expect(spy).toHaveBeenCalledTimes(1);
@@ -524,6 +538,7 @@ describe("ensureDepsLink", () => {
     // freshly generated config would load the old package and crash on any
     // export added since (the 1.1.1 `blumeTwoslashTransformer` incident).
     const { outDir, pkgDir, store } = await isolatedFixture();
+
     const staleStore = join(
       root,
       "node_modules",
@@ -531,6 +546,7 @@ describe("ensureDepsLink", () => {
       "blume@0",
       "node_modules"
     );
+
     await fakePackage(staleStore, "astro");
     await fakePackage(staleStore, "@astrojs/mdx");
     await fakePackage(staleStore, "blume");
@@ -589,6 +605,7 @@ describe("ensureDepsLink", () => {
 const prerenderDir = async (): Promise<string> => {
   const dir = join(root, "dist", ".prerender");
   await mkdir(dir, { recursive: true });
+
   return dir;
 };
 

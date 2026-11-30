@@ -66,9 +66,11 @@ const readLines = async function* readLines(
 ): AsyncGenerator<string> {
   const decoder = new TextDecoder();
   let buffered = "";
+
   for await (const chunk of stream) {
     buffered += decoder.decode(chunk, { stream: true });
     let newline = buffered.indexOf("\n");
+
     while (newline !== -1) {
       yield buffered.slice(0, newline);
       buffered = buffered.slice(newline + 1);
@@ -79,6 +81,7 @@ const readLines = async function* readLines(
 
 const nextLine = async (racer: Racer): Promise<string> => {
   const { value } = await racer.lines.next();
+
   return value ?? "";
 };
 
@@ -88,6 +91,7 @@ const spawnRacer = (script: string, outDir: string, go: string): Racer => {
     stdin: "pipe",
     stdout: "pipe",
   });
+
   return {
     exited: proc.exited,
     lines: readLines(proc.stdout),
@@ -106,15 +110,18 @@ const race = async (
   const racers = Array.from({ length: RACERS }, () =>
     spawnRacer(script, outDir, go)
   );
+
   try {
     const ready = await Promise.all(racers.map(nextLine));
     expect(ready).toEqual(Array.from({ length: RACERS }, () => "ready"));
     writeFileSync(go, "");
+
     return await Promise.all(racers.map(nextLine));
   } finally {
     for (const racer of racers) {
       racer.release();
     }
+
     await Promise.all(racers.map((racer) => racer.exited));
   }
 };
@@ -129,10 +136,12 @@ describe("acquireDevLock across processes", () => {
     for (let round = 0; round < ROUNDS; round += 1) {
       const outDir = join(root, `round-${round}`, ".blume");
       mkdirSync(outDir, { recursive: true });
+
       if (round % 2 === 0) {
         // A dead server's leftover: every racer wants to take it over.
         writeFileSync(join(outDir, "dev.lock"), '{"pid":2147483647}');
       }
+
       // oxlint-disable-next-line no-await-in-loop -- rounds must not overlap
       const outcomes = await race(script, outDir, join(root, `go-${round}`));
       expect(outcomes.filter((outcome) => outcome === "won")).toEqual(["won"]);

@@ -81,6 +81,7 @@ interface Visit {
 /** Run the inline script for a visit, returning where it sent the visitor. */
 const visit = (options: Visit): string | null => {
   let sent: string | null = null;
+
   const document = {
     currentScript:
       options.script === false
@@ -94,15 +95,18 @@ const visit = (options: Visit): string | null => {
           },
     referrer: options.referrer ?? "",
   };
+
   // Keyed, so the script's inline literal can't drift from the constant.
   const localStorage = {
     getItem: (key: string) => {
       if (options.storageThrows) {
         throw new Error("blocked");
       }
+
       return key === LOCALE_STORAGE_KEY ? (options.stored ?? null) : null;
     },
   };
+
   const location = {
     hash: "#start",
     origin: "https://docs.example.com",
@@ -111,6 +115,7 @@ const visit = (options: Visit): string | null => {
     },
     search: "?a=1",
   };
+
   const navigator = { languages: options.languages };
   // oxlint-disable-next-line no-new-func -- runs the inline script as the page would
   new Function(
@@ -120,6 +125,7 @@ const visit = (options: Visit): string | null => {
     "navigator",
     LOCALE_REDIRECT_SCRIPT
   )(document, localStorage, location, navigator);
+
   return sent;
 };
 
@@ -154,6 +160,7 @@ describe("the browser-language script", () => {
 /** A `localStorage` stand-in, as the browser's would be. */
 const storage = (throws = false) => {
   const items = new Map<string, string>();
+
   const local: Storage = {
     clear: () => items.clear(),
     getItem: (key: string) => items.get(key) ?? null,
@@ -168,9 +175,11 @@ const storage = (throws = false) => {
       if (throws) {
         throw new Error("blocked");
       }
+
       items.set(key, value);
     },
   };
+
   return { items, local };
 };
 
@@ -197,6 +206,7 @@ const listen = (location?: { hash: string }) => {
     },
     location: location ?? { hash: "" },
   });
+
   return (event: Parameters<ClickListener>[0]) => {
     for (const listener of listeners) {
       listener(event);
@@ -210,6 +220,7 @@ const choice = (hreflang: string, href = "/fr/guide") => {
     ["hreflang", hreflang],
     ["href", href],
   ]);
+
   return {
     attributes,
     getAttribute: (name: string) => attributes.get(name) ?? null,

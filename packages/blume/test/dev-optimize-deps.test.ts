@@ -38,7 +38,9 @@ const includeFor = (search?: BlumeConfig["search"]): string[] => {
     searchClientPath: "/p/.blume/src/generated/search-client.ts",
     themePath: "/p/.blume/src/generated/app.css",
   });
+
   const match = /include: (?<list>\[[^\]]*\])/u.exec(out);
+
   // SAFETY: the template serializes the list with JSON.stringify.
   return JSON.parse(match?.groups?.list ?? "null") as string[];
 };

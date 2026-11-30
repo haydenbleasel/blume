@@ -28,6 +28,7 @@ const render = async (
 ): Promise<string> => {
   const renderer = await processor.createRenderer({});
   const { code } = await renderer.render(source);
+
   return code;
 };
 
@@ -54,10 +55,12 @@ describe("CMS text that reads as Blume syntax", () => {
         "2^10 and 2^20 cost $$5 and $$6 with the pets:read scope and og:image"
       )
     );
+
     const pages = await Promise.all([
       render(blumeMdxProcessor({}), text),
       render(blumeMarkdownProcessor({}), text),
     ]);
+
     for (const html of pages) {
       expect(html).toContain(
         "2^10 and 2^20 cost $$5 and $$6 with the pets:read scope and og:image"
@@ -70,6 +73,7 @@ describe("CMS text that reads as Blume syntax", () => {
     const text = escapeMarkdownText(
       "Open http://localhost:3000 or www.example.com:8080/x"
     );
+
     expect(text).toBe("Open http://localhost:3000 or www.example.com:8080/x");
     const html = await render(blumeMdxProcessor({}), text);
     expect(html).toContain('href="http://localhost:3000"');
@@ -86,6 +90,7 @@ describe("adjacent struck runs", () => {
         renderRun("three", strike),
       ].join("")
     );
+
     expect(text).toBe("~~one**two**three~~");
     const html = await render(blumeMdxProcessor({}), text);
     expect(html).toContain("<del>one<strong>two</strong>three</del>");
@@ -107,6 +112,7 @@ describe("adjacent struck runs", () => {
         renderLink("docs", "https://x.dev/a b"),
       ].join(" ")
     );
+
     expect(text).toBe(
       "`x~~~~y` [see](https://x.dev/~~~~) [docs](<https://x.dev/a b>)"
     );
@@ -118,6 +124,7 @@ describe("a heading that ends in ` #`", () => {
     const heading = `${headingPrefix(2)}${guardBlockStart(
       renderRun("Pricing #", {})
     )}`;
+
     expect(heading).toBe(String.raw`## Pricing \#`);
     const html = await render(blumeMdxProcessor({}), heading);
     expect(html).toContain("Pricing #</a>");
@@ -211,6 +218,7 @@ describe("notionSource titles and video URLs", () => {
 
   const load = async () => {
     const dir = await tempDir("notion-literals");
+
     const source = notionSource(
       { client, database: "db1", fetchImpl, name: "handbook" },
       ctxFor(join(dir, "cache"), {
@@ -218,7 +226,9 @@ describe("notionSource titles and video URLs", () => {
         assetsDir: join(dir, "assets"),
       })
     );
+
     const { entries } = await source.load();
+
     return entries;
   };
 

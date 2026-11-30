@@ -24,6 +24,7 @@ export interface TarEntry {
 
 /** ustar `name` field capacity. */
 const NAME_MAX = 100;
+
 /** ustar `prefix` field capacity; `prefix/name` reaches 255 bytes. */
 const PREFIX_MAX = 155;
 
@@ -36,6 +37,7 @@ const BLOCK_SIZE = 512;
 
 /** The two zero blocks that mark the end of an archive. */
 const END_OF_ARCHIVE = 2 * BLOCK_SIZE;
+
 /** tar's default record size (20 blocks), which the archive is padded to. */
 const RECORD_SIZE = 20 * BLOCK_SIZE;
 
@@ -70,13 +72,17 @@ const splitUstar = (
   path: string
 ): { name: string; prefix: string } | undefined => {
   let slash = path.lastIndexOf("/");
+
   while (slash > 0 && byteLength(path.slice(0, slash)) > PREFIX_MAX) {
     slash = path.lastIndexOf("/", slash - 1);
   }
+
   const name = path.slice(slash + 1);
+
   if (slash <= 0 || byteLength(name) > NAME_MAX) {
     return undefined;
   }
+
   return { name, prefix: path.slice(0, slash) };
 };
 
@@ -88,6 +94,7 @@ const paxPathRecord = (path: string): Uint8Array => {
   const body = ` path=${path}\n`;
   const size = byteLength(body);
   const length = size + String(size + String(size).length).length;
+
   return encoder.encode(`${length}${body}`);
 };
 
@@ -100,14 +107,19 @@ const paxPathRecord = (path: string): Uint8Array => {
 const entryBlocks = (entry: TarEntry): Block[] => {
   const mode = entry.executable ? "755" : "644";
   const file = { content: entry.content, mode };
+
   if (byteLength(entry.path) <= NAME_MAX) {
     return [{ ...file, name: entry.path }];
   }
+
   const split = splitUstar(entry.path);
+
   if (split) {
     return [{ ...file, ...split }];
   }
+
   const base = entry.path.slice(entry.path.lastIndexOf("/") + 1);
+
   return [
     {
       content: paxPathRecord(entry.path),
@@ -140,7 +152,9 @@ export const buildTarGz = (entries: readonly TarEntry[]): Uint8Array => {
       throw new Error(`tar path must be archive-relative: ${entry.path}`);
     }
   }
+
   const blocks = entries.flatMap(entryBlocks);
+
   const tar = createTar(
     blocks.map((block) => ({
       // Root-owned, epoch-mtime, empty owner names: every field a rebuild
@@ -157,11 +171,14 @@ export const buildTarGz = (entries: readonly TarEntry[]): Uint8Array => {
       name: block.name,
     }))
   );
+
   // nanotar writes neither `prefix` nor the PAX typeflag, so patch those
   // headers in place and re-sum them.
   let offset = 0;
+
   for (const block of blocks) {
     const header = tar.subarray(offset, offset + BLOCK_SIZE);
+
     if (block.prefix) {
       encoder.encodeInto(
         block.prefix,
@@ -169,13 +186,16 @@ export const buildTarGz = (entries: readonly TarEntry[]): Uint8Array => {
       );
       writeChecksum(header);
     }
+
     if (block.pax) {
       header[TYPEFLAG_OFFSET] = PAX_TYPEFLAG;
       writeChecksum(header);
     }
+
     offset +=
       BLOCK_SIZE * (1 + Math.ceil(block.content.byteLength / BLOCK_SIZE));
   }
+
   // nanotar pads the entries to a whole record but writes no end-of-archive
   // marker, so entries ending within two blocks of a record boundary leave
   // fewer than the two zero blocks readers expect (GNU tar warns "A lone zero
@@ -184,7 +204,9 @@ export const buildTarGz = (entries: readonly TarEntry[]): Uint8Array => {
   const archive = new Uint8Array(
     Math.ceil((offset + END_OF_ARCHIVE) / RECORD_SIZE) * RECORD_SIZE
   );
+
   archive.set(tar.subarray(0, offset));
+
   // Sync gzip with a pinned level; Node writes no timestamp into the header.
   return new Uint8Array(gzipSync(archive, { level: 9 }));
 };

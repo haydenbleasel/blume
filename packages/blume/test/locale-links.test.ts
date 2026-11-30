@@ -80,6 +80,7 @@ describe(localizeLinkPath, () => {
       basePath: "/docs",
       routes: new Set(["/docs", "/docs/guide", "/docs/fr", "/docs/fr/guide"]),
     };
+
     expect(localizeLinkPath("/docs/guide", based)).toBe("/docs/fr/guide");
     expect(localizeLinkPath("/docs", based)).toBe("/docs/fr");
     expect(localizeLinkPath("/docs/fr/guide", based)).toBe("/docs/fr/guide");
@@ -128,6 +129,7 @@ describe(localizeContentLinks, () => {
       "<a href='/guide#intro'>Intro</a>",
       '<a href="https://example.com">Out</a>',
     ].join("");
+
     expect(localizeContentLinks(html, rewrite)).toBe(
       [
         '<p><a href="/fr/guide">Guide</a> and <a class="x" href="/guide/setup" target="_blank">Setup</a></p>',
@@ -145,6 +147,7 @@ describe(localizeContentLinks, () => {
       '<pre><code>&lt;a href="/guide"&gt;</code></pre>',
       '<img src="/guide.png">',
     ].join("");
+
     expect(localizeContentLinks(html, rewrite)).toBe(html);
   });
 });

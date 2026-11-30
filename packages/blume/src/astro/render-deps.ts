@@ -46,6 +46,7 @@ export const candidateHolding = (
   null;
 
 const holdsAstro = (dir: string): boolean => existsSync(join(dir, "astro"));
+
 const holdsMdx = (dir: string): boolean =>
   existsSync(join(dir, "@astrojs", "mdx"));
 
@@ -69,6 +70,7 @@ const holdsMdx = (dir: string): boolean =>
  */
 export const blumeDepsDir = (pkgDir: string = packageRoot()): string | null => {
   const candidates = depsCandidates(pkgDir);
+
   return (
     candidates.find((dir) => holdsAstro(dir) && holdsMdx(dir)) ??
     candidates.find(holdsMdx) ??
@@ -85,10 +87,13 @@ export const packageNameOf = (specifier: string): string | null => {
   if (isBuiltin(specifier)) {
     return null;
   }
+
   const [first = "", second] = specifier.split("/");
+
   if (!first.startsWith("@")) {
     return first || null;
   }
+
   return second ? `${first}/${second}` : null;
 };
 
@@ -102,15 +107,20 @@ export const packageDirFrom = (
   fromDir: string
 ): string | null => {
   let dir = normalize(fromDir);
+
   while (true) {
     const candidate = join(dir, "node_modules", name);
+
     if (existsSync(join(candidate, "package.json"))) {
       return normalize(realpathSync(candidate));
     }
+
     const parent = dirname(dir);
+
     if (parent === dir) {
       return null;
     }
+
     dir = parent;
   }
 };
@@ -118,6 +128,7 @@ export const packageDirFrom = (
 /** Whether `child` is `parent` or sits somewhere under it. */
 const isWithin = (parent: string, child: string): boolean => {
   const path = relative(parent, child);
+
   return path === "" || !(path.startsWith("..") || isAbsolute(path));
 };
 
@@ -135,15 +146,18 @@ const linkPackageDir = async (link: string, target: string): Promise<void> => {
   // so the relative target is computed from the real path.
   const from = normalize(await realpath(dirname(link)));
   let existing: Awaited<ReturnType<typeof lstat>> | null;
+
   try {
     existing = await lstat(link);
   } catch {
     existing = null;
   }
+
   if (existing) {
     if (!existing.isSymbolicLink()) {
       return;
     }
+
     try {
       // Both sides in one separator style: Windows hands back `\\` paths.
       if (resolve(from, await readlink(link)) === normalize(target)) {
@@ -152,8 +166,10 @@ const linkPackageDir = async (link: string, target: string): Promise<void> => {
     } catch {
       // An unreadable link is replaced below.
     }
+
     await rm(link, { force: true });
   }
+
   try {
     await symlink(relative(from, target), link, "dir");
   } catch {
@@ -164,6 +180,7 @@ const linkPackageDir = async (link: string, target: string): Promise<void> => {
 /** The package names a `node_modules` directory holds, scoped ones included. */
 const packageNames = async (modulesDir: string): Promise<string[]> => {
   const entries = await readdir(modulesDir);
+
   const grouped = await Promise.all(
     entries
       .filter((entry) => !entry.startsWith("."))
@@ -171,10 +188,13 @@ const packageNames = async (modulesDir: string): Promise<string[]> => {
         if (!entry.startsWith("@")) {
           return [entry];
         }
+
         const scoped = await readdir(join(modulesDir, entry));
+
         return scoped.map((name) => `${entry}/${name}`);
       })
   );
+
   return grouped.flat();
 };
 
@@ -200,18 +220,22 @@ export const linkRenderDeps = async (
   pkgDir: string = packageRoot()
 ): Promise<void> => {
   const modulesDir = join(dir, "node_modules");
+
   // An earlier release linked the whole directory here; per-package links
   // need a real directory in its place.
   try {
     const existing = await lstat(modulesDir);
+
     if (existing.isSymbolicLink()) {
       await rm(modulesDir, { force: true });
     }
   } catch {
     // Nothing there yet.
   }
+
   const links = new Map(imported);
   const depsDir = blumeDepsDir(pkgDir);
+
   if (
     depsDir &&
     !(basename(depsDir) === "node_modules" && isWithin(dirname(depsDir), dir))
@@ -222,6 +246,7 @@ export const linkRenderDeps = async (
       }
     }
   }
+
   await Promise.all(
     [...links].map(([name, target]) =>
       linkPackageDir(join(modulesDir, name), target)
@@ -290,6 +315,7 @@ const BARE_SPECIFIER = /^[^\0./\\][^:]*$/u;
  */
 const importerDir = (importer: string | undefined): string | undefined => {
   const [path = ""] = (importer ?? "").split("?");
+
   return isAbsolute(path) ? dirname(path) : undefined;
 };
 
@@ -325,11 +351,14 @@ export const prerenderDepsPlugin = (
     const name = packageNameOf(source);
     const packages = imported.get(environment) ?? new Map<string, string>();
     imported.set(environment, packages);
+
     if (!name || packages.has(name)) {
       return;
     }
+
     const from = importerDir(importer) ?? root;
     const target = from === undefined ? null : packageDirFrom(name, from);
+
     if (target) {
       packages.set(name, target);
     }
@@ -346,30 +375,38 @@ export const prerenderDepsPlugin = (
       filter: { id: BARE_SPECIFIER },
       async handler(source, importer, options) {
         const environment = this.environment?.name;
+
         if (environment === undefined || environment === "client") {
           return null;
         }
+
         const resolved = await this.resolve(source, importer, {
           ...options,
           skipSelf: true,
         });
+
         if (resolved?.external) {
           record(environment, source, importer);
         }
+
         return resolved;
       },
     },
     async writeBundle(options) {
       const environment = this?.environment?.name;
       const { dir } = options;
+
       const serverSide =
         environment === undefined
           ? dir !== undefined && basename(dir) === ".prerender"
           : environment !== "client";
+
       if (!dir || !serverSide) {
         return;
       }
+
       const packages = imported.get(environment ?? "");
+
       // A bundle that leaves no package import external loads nothing from
       // `node_modules` at runtime, so it gets none. The Cloudflare adapter
       // bundles the Worker whole, and a copy of its output that follows the
@@ -378,6 +415,7 @@ export const prerenderDepsPlugin = (
       if (environment !== undefined && !packages?.size) {
         return;
       }
+
       await linkRenderDeps(dir, packages ?? new Map<string, string>(), pkgDir);
     },
   };

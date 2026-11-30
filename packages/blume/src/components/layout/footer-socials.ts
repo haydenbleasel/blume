@@ -81,6 +81,7 @@ export const footerSocialLinks = (
       ? [{ ...SOCIAL_ICONS[platform], href }]
       : []
   );
+
   return repo && !socials.github
     ? [{ ...SOCIAL_ICONS.github, ...repo }, ...links]
     : links;

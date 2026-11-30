@@ -56,6 +56,7 @@ const pages = Number(values.pages);
 const runs = Number(values.runs);
 const threshold = Number(values.threshold);
 const { only } = values;
+
 if (only !== undefined && only !== "build" && only !== "core") {
   console.error(`--only must be "build" or "core" (got "${only}").`);
   process.exit(1);
@@ -83,6 +84,7 @@ const checkoutBaseline = async (
   log(`Checking out baseline ${ref} into ${dir}`);
   await $`git worktree add --detach ${dir} ${ref}`.cwd(repoRoot);
   await $`bun install --frozen-lockfile`.cwd(dir);
+
   return { dir, side: { label: "baseline", pkg: join(dir, "packages/blume") } };
 };
 
@@ -115,9 +117,11 @@ const measureOutput = async (
   root: string
 ): Promise<Measurement[]> => {
   log(`Measuring the ${side.label} build output`);
+
   const result = await $`sh -c ${buildCommand(root, side.pkg)}`
     .env({ ...process.env, NO_COLOR: "1" })
     .quiet();
+
   return outputMeasurements({
     distDir: join(root, "dist"),
     log: `${result.stdout}${result.stderr}`,
@@ -137,8 +141,10 @@ const benchBuild = async (
   const fixtures = await Promise.all(
     sides.map((side) => createFixture({ packageRoot: side.pkg, pages }))
   );
+
   const scratch = await mkdtemp(join(tmpdir(), "blume-bench-hyperfine-"));
   const exportPath = join(scratch, "results.json");
+
   try {
     const modes = [
       { label: "warm caches", prepare: "true" },
@@ -147,6 +153,7 @@ const benchBuild = async (
         prepare: `rm -rf ${CACHE_PATHS.map((path) => $.escape(path)).join(" ")}`,
       },
     ];
+
     // hyperfine pairs each `--prepare` with the command at the same position.
     const commands = modes.flatMap((mode) =>
       sides.flatMap((side, index) => [
@@ -157,6 +164,7 @@ const benchBuild = async (
         buildCommand(fixtures[index]?.root ?? "", side.pkg),
       ])
     );
+
     log(
       `Timing \`blume build\` over ${pages} pages, warm and cold caches (1 warmup + ${runs} runs per side and mode)`
     );
@@ -164,6 +172,7 @@ const benchBuild = async (
       { ...process.env, NO_COLOR: "1" }
     );
     const results = fromHyperfine(await Bun.file(exportPath).text());
+
     const pick = (label: Side["label"]): Measurement[] =>
       modes.flatMap((mode) =>
         results
@@ -173,24 +182,30 @@ const benchBuild = async (
             name: `blume build (${pages} pages, ${mode.label})`,
           }))
       );
+
     const output: Record<Side["label"], Measurement[]> = {
       baseline: [],
       candidate: [],
     };
+
     // One side at a time: two builds at once would contend for the CPU.
     const collectOutput = async (queue: number[]): Promise<void> => {
       const [index, ...rest] = queue;
       const side = index === undefined ? undefined : sides[index];
+
       if (index === undefined || !side) {
         return;
       }
+
       output[side.label] = await measureOutput(
         side,
         fixtures[index]?.root ?? ""
       );
       await collectOutput(rest);
     };
+
     await collectOutput(sides.map((_, index) => index));
+
     return {
       baseline: [...pick("baseline"), ...output.baseline],
       candidate: [...pick("candidate"), ...output.candidate],
@@ -206,25 +221,32 @@ const benchBuild = async (
 /** The mitata suite of one side; empty when that checkout predates it. */
 const benchCore = async (side: Side): Promise<Measurement[]> => {
   const script = join(side.pkg, "bench/core.bench.ts");
+
   if (!existsSync(script)) {
     log(`${side.label} has no bench/core.bench.ts; skipping its core suite`);
+
     return [];
   }
+
   log(`Running the core suite for the ${side.label}`);
+
   const proc = Bun.spawn(["bun", script, "--json", "--pages", String(pages)], {
     cwd: side.pkg,
     stderr: "inherit",
     stdout: "pipe",
   });
+
   const [stdout, exitCode] = await Promise.all([
     new Response(proc.stdout).text(),
     proc.exited,
   ]);
+
   if (exitCode !== 0) {
     throw new Error(
       `core.bench.ts exited with ${exitCode} for the ${side.label}`
     );
   }
+
   return fromMitata(stdout);
 };
 
@@ -236,31 +258,39 @@ const buildCli = async (side: Side): Promise<void> => {
 
 const main = async (): Promise<number> => {
   let baseline: { side: Side; dir: string } | null = null;
+
   try {
     if (values.base) {
       baseline = await checkoutBaseline(values.base);
     }
+
     const sides = baseline ? [baseline.side, candidate] : [candidate];
+
     const results: Record<Side["label"], Measurement[]> = {
       baseline: [],
       candidate: [],
     };
+
     if (only !== "core") {
       await Promise.all(sides.map(buildCli));
       const build = await benchBuild(sides);
       results.baseline.push(...build.baseline);
       results.candidate.push(...build.candidate);
     }
+
     if (only !== "build") {
       // One side at a time: concurrent suites would contend for the CPU.
       const collectCore = async (queue: Side[]): Promise<void> => {
         const [side, ...rest] = queue;
+
         if (!side) {
           return;
         }
+
         results[side.label].push(...(await benchCore(side)));
         await collectCore(rest);
       };
+
       await collectCore(sides);
     }
 
@@ -268,17 +298,21 @@ const main = async (): Promise<number> => {
     const slow = regressions(rows, threshold);
     const table = formatTable(rows, threshold);
     let verdict = "No baseline given (pass --base <ref> to compare).";
+
     if (baseline) {
       verdict =
         slow.length === 0
           ? `No benchmark slowed by more than ${threshold}% (or output grew by more than ${DETERMINISTIC_THRESHOLD_PERCENT}%) against ${values.base}.`
           : `${slow.length} benchmark(s) regressed against ${values.base}: timings slower than ${threshold}% or output larger than ${DETERMINISTIC_THRESHOLD_PERCENT}%.`;
     }
+
     const report = `## Benchmarks\n\n${table}\n\n${verdict}\n`;
     console.log(`\n${report}`);
+
     if (process.env.GITHUB_STEP_SUMMARY) {
       await appendFile(process.env.GITHUB_STEP_SUMMARY, report, "utf-8");
     }
+
     return slow.length === 0 ? 0 : 1;
   } finally {
     if (baseline) {

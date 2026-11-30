@@ -31,7 +31,8 @@ export const rebaseSourceDirectives = (
   }
 ): string => {
   const base = dirname(options.from);
-  return css.replace(
+
+  return css.replaceAll(
     SOURCE_DIRECTIVE,
     (
       directive: string,
@@ -42,7 +43,9 @@ export const rebaseSourceDirectives = (
       if (isAbsolute(path)) {
         return directive;
       }
+
       const rebased = relative(options.to, resolve(base, path));
+
       return `@source${not ?? ""} ${quote}${rebased}${quote}`;
     }
   );

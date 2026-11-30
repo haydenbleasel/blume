@@ -42,6 +42,7 @@ export const pagePrompt = (
       ? ""
       : `
 - Write the translation in this style: ${target.style}`;
+
   const previousRule =
     previousTranslation === undefined
       ? ""
@@ -51,12 +52,14 @@ export const pagePrompt = (
             ? ""
             : " Where the previous translation disagrees with the style rule above, the style rule wins."
         }`;
+
   const previousSection =
     previousTranslation === undefined
       ? ""
       : `
 The previous translation begins after this line and ends at the "page source" marker.
 ${previousTranslation}`;
+
   return `Translate the following documentation page from ${localeName(
     source
   )} into ${localeName(target)}.

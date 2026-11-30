@@ -89,6 +89,7 @@ describe("customStaticRoutes", () => {
       // Two files can map to the same pattern set; routes are deduped.
       { pattern: "/about" },
     ]);
+
     expect(routes.toSorted()).toStrictEqual(["/", "/about"]);
   });
 });
@@ -119,6 +120,7 @@ describe("hasGeneratedChangelog", () => {
     const project = projectOf([
       { contentType: "changelog", route: "/changelog/v1" },
     ]);
+
     expect(hasGeneratedChangelog(project, [])).toBe(true);
   });
 
@@ -135,6 +137,7 @@ describe("hasGeneratedChangelog", () => {
         route: "/changelog/v2",
       },
     ]);
+
     expect(hasGeneratedChangelog(project, [])).toBe(false);
   });
 
@@ -147,6 +150,7 @@ describe("hasGeneratedChangelog", () => {
     const withEntries = projectOf([
       { contentType: "changelog", route: "/changelog/v1" },
     ]);
+
     expect(
       hasGeneratedChangelog(withEntries, [{ pattern: "/changelog" }])
     ).toBe(false);
@@ -154,6 +158,7 @@ describe("hasGeneratedChangelog", () => {
     const ownedByContent = projectOf([
       { contentType: "changelog", route: "/changelog" },
     ]);
+
     expect(hasGeneratedChangelog(ownedByContent, [])).toBe(false);
   });
 });
@@ -165,6 +170,7 @@ describe("navTargetRoutes", () => {
     const project = projectOf([
       { contentType: "changelog", route: "/changelog/v1" },
     ]);
+
     project.graph.routes = new Map([["/changelog/v1", "changelog/v1.mdx"]]);
     project.config.basePath = "";
     project.config.reference = [];

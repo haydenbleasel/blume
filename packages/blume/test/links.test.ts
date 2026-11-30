@@ -111,8 +111,10 @@ describe(extractLinks, () => {
       "    [in the item](/item)",
       "",
     ].join("\n");
+
     const targets = (format?: "md" | "mdx") =>
       extractLinks(body, 0, format).map((found) => found.target);
+
     expect(targets("md")).toStrictEqual(["/item"]);
     // MDX has no indented code, and a caller that names no format reads
     // every line, as before.
@@ -142,6 +144,7 @@ describe(extractLinks, () => {
     ]) {
       expect(mdTargets(`A paragraph.\n\n${line}\n`)).toStrictEqual([]);
     }
+
     // A footnote's indented paragraph is the footnote's, not code (GFM).
     expect(
       mdTargets("Text[^1]\n\n[^1]: First.\n\n    [in the note](/note)\n")
@@ -193,6 +196,7 @@ describe(extractLinks, () => {
       "",
       "See [the guide](/guides/intro) for more.",
     ].join("\n");
+
     const links = extractLinks(body);
     expect(links).toStrictEqual([
       { column: 17, line: 3, target: "/guides/intro" },
@@ -212,6 +216,7 @@ describe(extractLinks, () => {
       '<Card href="./fenced" />',
       "```",
     ].join("\n");
+
     expect(extractLinks(body, 4)).toStrictEqual([
       { column: 30, line: 5, target: "./install" },
       { column: 9, line: 8, target: "../setup.mdx#run" },
@@ -226,6 +231,7 @@ describe(extractLinks, () => {
       '<a class="x"',
       "  href='/wrapped#top'>a wrapped one</a>.",
     ].join("\n");
+
     expect(extractLinks(body)).toStrictEqual([
       { column: 13, line: 1, raw: true, target: "./raw" },
       { column: 9, line: 3, raw: true, target: "/wrapped#top" },
@@ -244,6 +250,7 @@ describe(extractLinks, () => {
       '<img src="./fenced.png">',
       "```",
     ].join("\n");
+
     expect(extractLinks(body)).toStrictEqual([
       { column: 19, line: 1, raw: true, src: "img", target: "./diagram.png" },
       { column: 52, line: 1, raw: true, src: "source", target: "/clip.webm" },
@@ -256,6 +263,7 @@ describe(extractLinks, () => {
       String.raw`Write \<a href="/escaped">x\</a> or \<Card href="./card" />.`,
       String.raw`\\<a href="/after-backslash">real</a>`,
     ].join("\n");
+
     expect(extractLinks(body)).toStrictEqual([
       { column: 12, line: 2, raw: true, target: "/after-backslash" },
     ]);
@@ -346,6 +354,7 @@ describe(extractLinks, () => {
       "[fenced]: /nope",
       "```",
     ].join("\n");
+
     expect(extractLinks(body)).toStrictEqual([
       { column: 10, line: 3, target: "/guides/intro" },
       { column: 13, line: 4, target: "./setup page" },
@@ -358,6 +367,7 @@ describe(extractLinks, () => {
     // recorded; one shown as inline code isn't a link at all.
     const body =
       "Visit <https://example.com/docs>, <mailto:a@b.dev>, or `<https://code.dev>`.";
+
     expect(extractLinks(body)).toStrictEqual([
       { column: 8, line: 1, target: "https://example.com/docs" },
     ]);
@@ -375,6 +385,7 @@ describe(extractLinks, () => {
       "",
       "](/across-paragraphs)",
     ].join("\n");
+
     expect(extractLinks(body, 2)).toStrictEqual([
       { column: 8, line: 4, target: "/wrapped" },
       { column: 6, image: true, line: 5, target: "./img.png" },
@@ -387,6 +398,7 @@ describe(validateLinks, () => {
     const diagnostics = await validate([
       makePage({ id: "a.mdx", links: [link("/missing")], route: "/a" }),
     ]);
+
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]?.code).toBe("BLUME_BROKEN_LINK");
     expect(diagnostics[0]?.severity).toBe("error");
@@ -397,6 +409,7 @@ describe(validateLinks, () => {
       makePage({ id: "a.mdx", links: [link("/b")], route: "/a" }),
       makePage({ id: "b.mdx", route: "/b" }),
     ]);
+
     expect(diagnostics).toHaveLength(0);
   });
 
@@ -413,6 +426,7 @@ describe(validateLinks, () => {
         redirects: [{ from: "/providers", to: "/providers/openai" }],
       }
     );
+
     expect(diagnostics).toHaveLength(0);
   });
 
@@ -426,6 +440,7 @@ describe(validateLinks, () => {
         redirects: [{ from: "/providers", to: "/providers/openai" }],
       }
     );
+
     expect(diagnostics[0]?.code).toBe("BLUME_BROKEN_LINK");
   });
 
@@ -439,6 +454,7 @@ describe(validateLinks, () => {
       makePage({ id: "guides/setup.mdx", route: "/guides/setup" }),
       makePage({ id: "about.mdx", route: "/about" }),
     ]);
+
     expect(diagnostics).toHaveLength(0);
   });
 
@@ -453,6 +469,7 @@ describe(validateLinks, () => {
       }),
       makePage({ id: "guides/setup.mdx", route: "/guides/setup" }),
     ]);
+
     expect(diagnostics).toHaveLength(0);
   });
 
@@ -471,6 +488,7 @@ describe(validateLinks, () => {
       ]),
       { basePath: "/docs", publicDir: null }
     );
+
     expect(
       diagnostics.map((diagnostic) => [diagnostic.line, diagnostic.message])
     ).toStrictEqual([
@@ -491,6 +509,7 @@ describe(validateLinks, () => {
       }),
       makePage({ id: "guides/setup.mdx", route: "/guides/setup" }),
     ]);
+
     expect(diagnostics).toHaveLength(0);
   });
 
@@ -513,6 +532,7 @@ describe(validateLinks, () => {
         route: "/fr/guides/setup",
       }),
     ]);
+
     expect(diagnostics).toHaveLength(0);
   });
 
@@ -522,12 +542,14 @@ describe(validateLinks, () => {
       hideDefaultLocalePrefix: true,
       locales: [{ code: "en" }, { code: "fr" }],
     };
+
     const english = makePage({
       headings: [heading("Ordering", "ordering")],
       id: "nav.mdx",
       locale: "en",
       route: "/nav",
     });
+
     const french = makePage({
       headings: [heading("Ordre", "ordre")],
       id: "fr/nav.mdx",
@@ -551,6 +573,7 @@ describe(validateLinks, () => {
         ]),
         { i18n, publicDir: null }
       );
+
       expect(diagnostics).toHaveLength(1);
       expect(diagnostics[0]?.code).toBe("BLUME_BROKEN_ANCHOR");
       expect(diagnostics[0]?.message).toContain("/fr/nav");
@@ -572,6 +595,7 @@ describe(validateLinks, () => {
         ]),
         { extraRoutes: ["/fr/nav"], i18n, publicDir: null }
       );
+
       expect(diagnostics).toHaveLength(0);
     });
 
@@ -605,6 +629,7 @@ describe(validateLinks, () => {
         ]),
         { contentRoot: "/abs", i18n, publicDir: null }
       );
+
       expect(diagnostics).toHaveLength(0);
     });
 
@@ -632,6 +657,7 @@ describe(validateLinks, () => {
         ]),
         { contentRoot: "/abs", i18n, publicDir: null }
       );
+
       expect(diagnostics).toHaveLength(0);
     });
 
@@ -648,6 +674,7 @@ describe(validateLinks, () => {
         ]),
         { contentRoot: "/abs", i18n, publicDir: null }
       );
+
       expect(diagnostics.map((d) => d.code)).toStrictEqual([
         "BLUME_BROKEN_LINK",
       ]);
@@ -668,6 +695,7 @@ describe(validateLinks, () => {
         ]),
         { i18n, publicDir: null }
       );
+
       expect(diagnostics.map((d) => d.message)).toStrictEqual([
         "No anchor target on /nav matches #missing.",
       ]);
@@ -687,6 +715,7 @@ describe(validateLinks, () => {
         ]),
         { i18n, publicDir: null }
       );
+
       expect(diagnostics).toHaveLength(0);
     });
   });
@@ -697,6 +726,7 @@ describe(validateLinks, () => {
       id: "b.mdx",
       route: "/b",
     });
+
     const diagnostics = await validate([
       makePage({
         id: "a.mdx",
@@ -705,6 +735,7 @@ describe(validateLinks, () => {
       }),
       target,
     ]);
+
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]?.code).toBe("BLUME_BROKEN_ANCHOR");
     expect(diagnostics[0]?.severity).toBe("warning");
@@ -719,6 +750,7 @@ describe(validateLinks, () => {
         route: "/a",
       }),
     ]);
+
     expect(diagnostics.map((d) => d.code)).toStrictEqual([
       "BLUME_BROKEN_ANCHOR",
     ]);
@@ -732,6 +764,7 @@ describe(validateLinks, () => {
       id: "b.mdx",
       route: "/b",
     });
+
     const diagnostics = await validate([
       makePage({
         id: "a.mdx",
@@ -740,6 +773,7 @@ describe(validateLinks, () => {
       }),
       target,
     ]);
+
     expect(diagnostics).toHaveLength(0);
   });
 
@@ -752,6 +786,7 @@ describe(validateLinks, () => {
       }),
       makePage({ anchors: ["restart-abandonment"], id: "b.mdx", route: "/b" }),
     ]);
+
     expect(diagnostics).toHaveLength(0);
   });
 
@@ -761,6 +796,7 @@ describe(validateLinks, () => {
       id: "café.mdx",
       route: "/café",
     });
+
     const diagnostics = await validate([
       makePage({
         id: "a.mdx",
@@ -770,6 +806,7 @@ describe(validateLinks, () => {
       }),
       target,
     ]);
+
     expect(diagnostics).toHaveLength(0);
   });
 
@@ -784,6 +821,7 @@ describe(validateLinks, () => {
       }),
       makePage({ id: "café.mdx", route: "/café" }),
     ]);
+
     expect(diagnostics.map((d) => d.code)).toStrictEqual(["BLUME_BROKEN_LINK"]);
   });
 
@@ -793,6 +831,7 @@ describe(validateLinks, () => {
     const diagnostics = await validate([
       makePage({ id: "a.mdx", links: [link("/logo.png")], route: "/a" }),
     ]);
+
     expect(diagnostics.map((d) => d.code)).toStrictEqual([
       "BLUME_BROKEN_ASSET",
     ]);
@@ -810,6 +849,7 @@ describe(validateLinks, () => {
       ],
       route: "/docs/a",
     });
+
     const diagnostics = await validateLinks(makeGraph([page]), {
       // Generated files sit at the site root like `public/` ones, outside
       // `basePath`.
@@ -821,6 +861,7 @@ describe(validateLinks, () => {
       ],
       publicDir: null,
     });
+
     // `robots.txt` is off in this config, so a link to it is broken.
     expect(diagnostics.map((d) => d.message)).toStrictEqual([
       "Asset /robots.txt was not found in the public directory.",
@@ -840,6 +881,7 @@ describe(validateLinks, () => {
         route: "/a",
       }),
     ]);
+
     expect(diagnostics).toHaveLength(0);
   });
 
@@ -852,6 +894,7 @@ describe(validateLinks, () => {
       }),
       makePage({ id: "b.mdx", route: "/b" }),
     ]);
+
     expect(diagnostics).toHaveLength(0);
   });
 
@@ -868,6 +911,7 @@ describe(validateLinks, () => {
       ]),
       { extraRoutes: ["/", "/changelog"], publicDir: null }
     );
+
     expect(diagnostics).toHaveLength(0);
   });
 
@@ -880,6 +924,7 @@ describe(validateLinks, () => {
       ]),
       { extraRoutes: ["/"], publicDir: null }
     );
+
     expect(diagnostics).toHaveLength(0);
   });
 
@@ -890,6 +935,7 @@ describe(validateLinks, () => {
       ]),
       { extraRoutes: ["/"], publicDir: null }
     );
+
     expect(diagnostics.map((d) => d.code)).toStrictEqual(["BLUME_BROKEN_LINK"]);
   });
 });
@@ -934,6 +980,7 @@ describe("validateLinks — assets against a public dir", () => {
     const diagnostics = await validateWithPublic([
       makePage({ id: "a.mdx", links: [link("/logo.png")], route: "/a" }),
     ]);
+
     expect(diagnostics).toHaveLength(0);
   });
 
@@ -951,6 +998,7 @@ describe("validateLinks — assets against a public dir", () => {
         route: "/a",
       }),
     ]);
+
     // A folder with no `index.html` serves nothing, and a host answers a
     // file's path with a trailing slash with a 404.
     expect(diagnostics.map((d) => d.message)).toStrictEqual([
@@ -977,6 +1025,7 @@ describe("validateLinks — assets against a public dir", () => {
       makePage({ id: "guides/index.mdx", route: "/guides" }),
       makePage({ id: "guides/setup.mdx", route: "/guides/setup" }),
     ]);
+
     expect(
       diagnostics.map((d) => [d.code, d.message, d.suggestion])
     ).toStrictEqual([
@@ -1012,6 +1061,7 @@ describe("validateLinks — assets against a public dir", () => {
     const diagnostics = await validateWithPublic([
       makePage({ id: "a.mdx", links: [link("/missing.png")], route: "/a" }),
     ]);
+
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]?.code).toBe("BLUME_BROKEN_ASSET");
     expect(diagnostics[0]?.severity).toBe("warning");
@@ -1025,6 +1075,7 @@ describe("validateLinks — assets against a public dir", () => {
       makePage({ id: "a.mdx", links: [link("/releases/v1.0")], route: "/a" }),
       makePage({ id: "releases/v1.0.mdx", route: "/releases/v1.0" }),
     ]);
+
     expect(diagnostics).toHaveLength(0);
   });
 
@@ -1041,12 +1092,14 @@ describe("validateLinks — assets against a public dir", () => {
     // page's directory; the diagnostic must invert that so the file, the
     // path, and the "next to" phrasing all describe the partial.
     const partial = join(contentDir, "_snippets", "tip.mdx");
+
     const diagnostics = await validateWithPublic([
       guidePage([
         { ...image("../_snippets/diagram.png"), file: partial },
         { ...image("../assets/up.png", 2), file: partial },
       ]),
     ]);
+
     expect(diagnostics.map((d) => d.message)).toStrictEqual([
       "Image ./diagram.png was not found next to tip.mdx.",
       "Image ../assets/up.png was not found next to tip.mdx.",
@@ -1061,6 +1114,7 @@ describe("validateLinks — assets against a public dir", () => {
     const diagnostics = await validateWithPublic([
       guidePage([image("./screenshot.png"), image("../images/diagram.png")]),
     ]);
+
     expect(diagnostics).toHaveLength(0);
   });
 
@@ -1076,6 +1130,7 @@ describe("validateLinks — assets against a public dir", () => {
         { ...link("./missing.pdf"), line: 4 },
       ]),
     ]);
+
     expect(
       diagnostics.map((d) => [d.line, d.code, d.suggestion])
     ).toStrictEqual([
@@ -1093,6 +1148,7 @@ describe("validateLinks — assets against a public dir", () => {
     const diagnostics = await validateWithPublic([
       guidePage([image("./spec.pdf")]),
     ]);
+
     expect(diagnostics.map((d) => d.code)).toStrictEqual([
       "BLUME_BROKEN_ASSET",
     ]);
@@ -1107,6 +1163,7 @@ describe("validateLinks — assets against a public dir", () => {
         image("./screenshot.png#frag", 2),
       ]),
     ]);
+
     expect(diagnostics.map((d) => d.code)).toStrictEqual([
       "BLUME_BROKEN_ASSET",
       "BLUME_BROKEN_ASSET",
@@ -1120,6 +1177,7 @@ describe("validateLinks — assets against a public dir", () => {
     const diagnostics = await validateWithPublic([
       guidePage([image("./my%20photo.png"), image("./my%2520photo.png")]),
     ]);
+
     expect(diagnostics.map((d) => d.code)).toStrictEqual([
       "BLUME_BROKEN_ASSET",
     ]);
@@ -1135,6 +1193,7 @@ describe("validateLinks — assets against a public dir", () => {
         { ...link("./draft.md"), line: 4 },
       ]),
     ]);
+
     expect(
       diagnostics.map((d) => [d.code, d.suggestion?.split(",")[0]])
     ).toStrictEqual([
@@ -1152,6 +1211,7 @@ describe("validateLinks — assets against a public dir", () => {
     const diagnostics = await validateWithPublic([
       guidePage([image("./Screenshot.PNG"), image("./folder.png")]),
     ]);
+
     expect(diagnostics.map((d) => d.code)).toStrictEqual([
       "BLUME_BROKEN_ASSET",
       "BLUME_BROKEN_ASSET",
@@ -1162,6 +1222,7 @@ describe("validateLinks — assets against a public dir", () => {
     const diagnostics = await validateWithPublic([
       guidePage([image("./missing.png")]),
     ]);
+
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]?.code).toBe("BLUME_BROKEN_ASSET");
     // The reference resolves beside the page source, so the diagnostic must
@@ -1179,6 +1240,7 @@ describe("validateLinks — assets against a public dir", () => {
       ]),
       { publicDir: null }
     );
+
     expect(diagnostics.map((d) => d.message)).toStrictEqual([
       "Image ./missing.png was not found next to a.mdx.",
     ]);
@@ -1186,6 +1248,7 @@ describe("validateLinks — assets against a public dir", () => {
 
   it("checks a media src in public/, or beside the page, which publishes it", async () => {
     const partial = join(contentDir, "_snippets", "media.mdx");
+
     const diagnostics = await validateWithPublic([
       guidePage([
         // `/guides/a` requests `../logo.png` at `/logo.png`, in public/.
@@ -1206,6 +1269,7 @@ describe("validateLinks — assets against a public dir", () => {
         sourcePath: undefined,
       }),
     ]);
+
     expect(
       diagnostics.map((d) => [d.line, d.message, d.suggestion])
     ).toStrictEqual([
@@ -1240,15 +1304,18 @@ describe("validateLinks — assets against a public dir", () => {
       { from: "/media/*", to: "/demo/*" },
       { from: "/alpha/:slug*", to: "/missing/:slug*" },
     ];
+
     const configFile = join(root, "blume.config.ts");
     await writeFile(
       configFile,
       `export default {\n  redirects: ${JSON.stringify(redirects, null, 2)},\n};\n`
     );
+
     const diagnostics = await validateLinks(
       makeGraph([guidePage([]), makePage({ id: "docs.mdx", route: "/docs" })]),
       { configFile, generatedFiles: ["/llms.txt"], publicDir, redirects }
     );
+
     expect(diagnostics.map((d) => [d.code, d.line, d.message])).toStrictEqual([
       [
         "BLUME_BROKEN_REDIRECT",
@@ -1282,6 +1349,7 @@ describe("validateLinks — assets against a public dir", () => {
         ],
       }
     );
+
     expect(diagnostics.map((d) => [d.message, d.line])).toStrictEqual([
       [
         "The redirect from /older sends readers to /b, which no page, file, or other redirect serves.",
@@ -1303,10 +1371,12 @@ describe("validateLinks — partial-origin links", () => {
       line: 2,
       target: "/nope",
     };
+
     const diagnostics = await validate([
       makePage({ id: "a.mdx", links: [{ ...partialLink }], route: "/a" }),
       makePage({ id: "b.mdx", links: [{ ...partialLink }], route: "/b" }),
     ]);
+
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]?.file).toBe(partial);
     expect(diagnostics[0]?.message).not.toContain("included by");
@@ -1322,6 +1392,7 @@ describe("validateLinks — partial-origin links", () => {
       line: 1,
       target: "./setup",
     };
+
     const diagnostics = await validate([
       makePage({ id: "setup.mdx", route: "/setup" }),
       makePage({ id: "a.mdx", links: [{ ...relativeLink }], route: "/a" }),
@@ -1331,6 +1402,7 @@ describe("validateLinks — partial-origin links", () => {
         route: "/deep/b",
       }),
     ]);
+
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]?.file).toBe(partial);
     expect(diagnostics[0]?.message).toContain("(included by b.mdx)");
@@ -1343,9 +1415,11 @@ describe("validateLinks — partial-origin links", () => {
       line: 4,
       target: "#missing",
     };
+
     const diagnostics = await validate([
       makePage({ id: "a.mdx", links: [{ ...anchorLink }], route: "/a" }),
     ]);
+
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]?.code).toBe("BLUME_BROKEN_ANCHOR");
     expect(diagnostics[0]?.message).toContain("(included by a.mdx)");
@@ -1359,6 +1433,7 @@ describe("validateLinks — partial-origin links", () => {
         route: "/a",
       }),
     ]);
+
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]?.message).not.toContain("included by");
   });
@@ -1369,6 +1444,7 @@ describe(isOffSitePath, () => {
     for (const path of [String.raw`/\host`, "//host", "/\t/host", "/\r/host"]) {
       expect(isOffSitePath(path)).toBe(true);
     }
+
     for (const path of ["/a//b", String.raw`/a/\b`, "/host"]) {
       expect(isOffSitePath(path)).toBe(false);
     }
@@ -1467,10 +1543,13 @@ describe(resolveRelativeHref, () => {
 
   it("maps a .md/.mdx file link through resolveFile, decoded", () => {
     const seen: string[] = [];
+
     const resolveFile = (path: string) => {
       seen.push(path);
+
       return path === "./01-caf\u00E9.mdx" ? "/guides/cafe" : undefined;
     };
+
     expect(resolveRelativeHref("./01-caf%C3%A9.mdx#a", leaf, resolveFile)).toBe(
       "/guides/cafe#a"
     );
@@ -1549,6 +1628,7 @@ describe("validateLinks — relative file links", () => {
       }),
       makePage({ id: "about.mdx", route: "/about" }),
     ]);
+
     expect(diagnostics).toHaveLength(0);
   });
 
@@ -1568,14 +1648,19 @@ describe("validateLinks — relative file links", () => {
         route: "/guides/prefixed",
       }),
     ]);
+
     expect(diagnostics).toHaveLength(0);
+
     const routes = new Map([
       ["/abs/guides/old.md", "/guides/kept"],
       ["/abs/guides/renamed.mdx", "/guides/new-name"],
     ]);
+
     const from = { isIndex: true, route: "/guides" };
+
     const resolveFile = (path: string): string | undefined =>
       routes.get(`/abs/guides/${path.slice(2)}`);
+
     expect(resolveRelativeHref("./renamed.md#x", from, resolveFile)).toBe(
       "/guides/new-name#x"
     );
@@ -1592,6 +1677,7 @@ describe("validateLinks — relative file links", () => {
         route: "/guides",
       }),
     ]);
+
     expect(diagnostics[0]?.message).toContain(
       "no page resolves to /guides/missing"
     );
@@ -1607,6 +1693,7 @@ describe("validateLinks — relative file links", () => {
       }),
       makePage({ id: "about.mdx", route: "/about" }),
     ]);
+
     expect(diagnostics).toHaveLength(0);
   });
 
@@ -1616,7 +1703,9 @@ describe("validateLinks — relative file links", () => {
       hideDefaultLocalePrefix: true,
       locales: [{ code: "en" }, { code: "fr" }],
     };
+
     const shared = "/abs/shared.$.mdx";
+
     const diagnostics = await validateLinks(
       makeGraph([
         makePage({
@@ -1649,6 +1738,7 @@ describe("validateLinks — relative file links", () => {
       ]),
       { i18n, publicDir: null }
     );
+
     // `/shared` moves into the linking page's locale, as the rendered link does.
     expect(diagnostics).toHaveLength(0);
   });
@@ -1659,6 +1749,7 @@ describe("validateLinks — relative file links", () => {
       hideDefaultLocalePrefix: true,
       locales: [{ code: "en" }, { code: "fr" }],
     };
+
     const diagnostics = await validateLinks(
       makeGraph([
         makePage({
@@ -1688,6 +1779,7 @@ describe("validateLinks — relative file links", () => {
       ]),
       { contentRoot: "/abs", i18n, publicDir: null }
     );
+
     expect(diagnostics).toHaveLength(0);
   });
 
@@ -1700,6 +1792,7 @@ describe("validateLinks — relative file links", () => {
       }),
       makePage({ id: "guides/node.js.mdx", route: "/guides/node.js" }),
     ]);
+
     // The page resolves; the missing one stays an (unchecked) asset.
     expect(
       diagnostics.filter(
@@ -1734,6 +1827,7 @@ describe("validateLinks — root-relative file links", () => {
       ),
       { contentRoot: "/abs", deployBase: "/base", publicDir: null }
     );
+
     // `/about.md` names no file: a page's Markdown copy, served as the page
     // is. A raw `<a href>` ships as written, onto a copy that isn't served.
     expect(diagnostics.map((d) => [d.line, d.message])).toStrictEqual([
@@ -1752,6 +1846,7 @@ describe("validateLinks — root-relative file links", () => {
       routeOfFile: (file: string) =>
         file === "/abs/a b.md" ? "/a-b" : undefined,
     };
+
     expect(resolveRootFileHref("/a%20b.md?x#y", options)).toBe("/a-b?x#y");
     expect(resolveRootFileHref("//cdn.dev/a b.md", options)).toBeUndefined();
     expect(resolveRootFileHref("./a b.md", options)).toBeUndefined();
@@ -1762,6 +1857,7 @@ describe("validateLinks — root-relative file links", () => {
     const diagnostics = await validate(
       rootLinkPages([link("/guides/01-setup.md")])
     );
+
     expect(diagnostics.map((d) => d.code)).toStrictEqual(["BLUME_BROKEN_LINK"]);
   });
 });

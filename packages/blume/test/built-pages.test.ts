@@ -90,6 +90,7 @@ describe("readBuiltPage", () => {
       "/pricing",
       "Acme"
     );
+
     expect(page.noindex).toBe(false);
     expect(page.document?.title).toBe("Pricing");
     expect(page.document?.description).toBe("Plans for every team.");
@@ -102,6 +103,7 @@ describe("readBuiltPage", () => {
     expect(markdown).toContain("echo bare");
     expect(markdown).toContain("![A diagram](/diagram.png)");
     expect(markdown).toContain("Agents only.");
+
     for (const left of [
       "decoration",
       "track()",
@@ -172,6 +174,7 @@ describe("readBuiltPage", () => {
         { dateModified: "2026-03-04", url: "https://acme.dev/pricing/" },
       ],
     });
+
     expect(
       readBuiltPage(
         pageHtml({ jsonLd: ["{not json", '"a string"', graph] }),
@@ -179,6 +182,7 @@ describe("readBuiltPage", () => {
         "Acme"
       ).lastModified
     ).toBe("2026-03-04T00:00:00.000Z");
+
     // A node may name the page through `mainEntityOfPage`, as a URL or as a
     // node with an `@id`, and a script may be an array of nodes.
     const entity = JSON.stringify([
@@ -187,14 +191,17 @@ describe("readBuiltPage", () => {
         mainEntityOfPage: { "@id": "https://acme.dev/pricing" },
       },
     ]);
+
     expect(
       readBuiltPage(pageHtml({ jsonLd: [entity] }), "/pricing", "Acme")
         .lastModified
     ).toBe("2026-05-06T00:00:00.000Z");
+
     const bare = JSON.stringify({
       dateModified: "2026-07-08",
       mainEntityOfPage: "/pricing",
     });
+
     expect(
       readBuiltPage(pageHtml({ jsonLd: [bare] }), "/pricing", "Acme")
         .lastModified
@@ -204,6 +211,7 @@ describe("readBuiltPage", () => {
   it("falls back to article:modified_time, then to no date", () => {
     const meta =
       '<meta content="2026-09-10T11:00:00Z" property="article:modified_time">';
+
     expect(
       readBuiltPage(pageHtml({ head: meta }), "/pricing", "Acme").lastModified
     ).toBe("2026-09-10T11:00:00.000Z");
@@ -218,8 +226,10 @@ describe("readBuiltPage", () => {
       "/pricing",
       "Acme"
     );
+
     expect(noindex.noindex).toBe(true);
     expect(noindex.document).toBeUndefined();
+
     const excluded = readBuiltPage(
       pageHtml({
         mainAttributes: 'data-blume-visibility="web" id="blume-content"',
@@ -227,6 +237,7 @@ describe("readBuiltPage", () => {
       "/pricing",
       "Acme"
     );
+
     expect(excluded.noindex).toBe(false);
     expect(excluded.document).toBeUndefined();
   });
@@ -282,6 +293,7 @@ describe("page-kind", () => {
       noindex: false,
       route: "/pricing",
     };
+
     expect(customMirrorName(page)).toBe("/pricing");
     expect(customMirrorName({ ...page, noindex: true, route: "/" })).toBe(
       "/index"
@@ -317,6 +329,7 @@ const fixture = async (
     })
   );
   await mkdir(dist, { recursive: true });
+
   return { dist, root };
 };
 
@@ -347,6 +360,7 @@ describe("readBuiltPages", () => {
         "pricing/index.html": pageHtml(),
       }
     );
+
     const project = await scanProject(root, { mode: "build" });
     const pages = await readBuiltPages(project, dist);
     // `/about` has no HTML; `/404`, the dynamic route, and `/guide` (a
@@ -371,6 +385,7 @@ describe("readBuiltPages", () => {
       dateModified: "2026-02-03",
       url: "https://acme.dev/docs/pricing",
     });
+
     const { dist, root } = await fixture(
       {
         "blume.config.ts":
@@ -380,6 +395,7 @@ describe("readBuiltPages", () => {
       },
       { "pricing/index.html": pageHtml({ jsonLd: [dated] }) }
     );
+
     const project = await scanProject(root, { mode: "build" });
     const [page] = await readBuiltPages(project, dist);
     expect(page?.lastModified).toBe("2026-02-03T00:00:00.000Z");
@@ -389,6 +405,7 @@ describe("readBuiltPages", () => {
     const { dist, root } = await fixture({
       "docs/index.md": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const project = await scanProject(root, { mode: "build" });
     expect(await readBuiltPages(project, dist)).toEqual([]);
     expect(builtMirrorRoutes(project, dist)).toEqual([]);
@@ -405,6 +422,7 @@ const publish = async (root: string, dist: string): Promise<string[]> => {
     { info: (message) => info.push(message), warn: () => {} },
     async () => await Promise.resolve(0)
   );
+
   return info;
 };
 
@@ -414,6 +432,7 @@ describe("custom pages in the build artifacts", () => {
       dateModified: "2026-04-05",
       url: "https://acme.dev/providers/oxlint",
     });
+
     const { dist, root } = await fixture(
       {
         "blume.config.ts":
@@ -440,6 +459,7 @@ describe("custom pages in the build artifacts", () => {
         }),
       }
     );
+
     const info = await publish(root, dist);
     expect(info).toContain(
       "Wrote Markdown copies of 2 custom page(s) for agents"
@@ -497,6 +517,7 @@ describe("custom pages in the build artifacts", () => {
         "pricing/index.html": pageHtml(),
       }
     );
+
     const info = await publish(root, dist);
     expect(info.some((line) => line.startsWith("Wrote Markdown copies"))).toBe(
       false

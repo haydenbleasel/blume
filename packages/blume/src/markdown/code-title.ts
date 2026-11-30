@@ -78,23 +78,28 @@ export const parseCodeTitle = (
   if (!raw) {
     return undefined;
   }
+
   // Blank every *other* quoted attr first, so a `title="…"` embedded in
   // another attribute's value (`caption='set title="X" here'`) can't be
   // promoted to the block title.
   const scrubbed = raw.replace(QUOTED_ATTR, (attr) =>
     attr.startsWith("title=") ? attr : " "
   );
+
   const explicit = scrubbed.match(TITLE_ATTR);
   const attrTitle = explicit?.groups?.dq ?? explicit?.groups?.sq;
+
   if (attrTitle) {
     return attrTitle;
   }
+
   // The shared tokenizer keeps a quoted attr (rejected below by its `=`) and
   // a spaced line range (`{1, 3-5}`) whole, so neither can shed a fragment
   // that reads as a bare title.
   const title = metaTokens(raw)
     .filter((token) => isTitleToken(token, lang))
     .join(" ");
+
   return BRACKETED_TITLE.exec(title)?.groups?.inner ?? (title || undefined);
 };
 
@@ -113,15 +118,19 @@ export const codeTitleTransformer = (): CodeTitleTransformer => ({
   pre(node) {
     const raw = this.options.meta?.__raw;
     const title = parseCodeTitle(raw, this.options.lang);
+
     if (title) {
       node.properties.dataTitle = title;
     }
+
     if (hasKeyword(raw, "lineNumbers")) {
       node.properties.dataLineNumbers = true;
     }
+
     if (hasKeyword(raw, "wrap")) {
       node.properties.dataWrap = true;
     }
+
     if (
       hasKeyword(raw, "expandable") &&
       lineCount(this.source) >= EXPANDABLE_MIN_LINES

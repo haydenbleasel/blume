@@ -27,6 +27,7 @@ describe("buildSnapshot", () => {
         '<main><h1 id="setup">Setup</h1><h2 id="install">Install</h2><div id="app"></div><p>No id here.</p></main>'
       )
     );
+
     expect(result.ids).toEqual(new Set(["setup", "install", "app"]));
   });
 
@@ -70,6 +71,7 @@ describe("buildSnapshot", () => {
         '<title>Second</title><meta name="description" content="One"><meta name="description" content="Two">'
       )
     );
+
     expect(result.titles).toEqual(["A title", "Second"]);
     expect(result.descriptions).toEqual(["One", "Two"]);
   });
@@ -82,6 +84,7 @@ describe("buildSnapshot", () => {
         '<nav><a href="/nav">Nav</a></nav><main><a href="/body">Body</a></main><footer><a href="/foot">Foot</a></footer>'
       )
     );
+
     expect(result.links).toEqual([
       { content: false, href: "/nav", rel: null, text: "Nav" },
       { content: true, href: "/body", rel: null, text: "Body" },
@@ -93,6 +96,7 @@ describe("buildSnapshot", () => {
     const result = snap(
       page('<main><nav><a href="/inner">Inner</a></nav></main>')
     );
+
     expect(result.links[0]?.content).toBe(false);
   });
 
@@ -104,6 +108,7 @@ describe("buildSnapshot", () => {
         "<main><p>Four real prose words.</p><pre><code>const a = 1; const b = 2; const c = 3;</code></pre></main>"
       )
     );
+
     expect(result.wordCount).toBe(4);
   });
 
@@ -116,9 +121,11 @@ describe("buildSnapshot", () => {
     // slightly across platforms.
     const sentence =
       "日本語のドキュメントページには単語の区切りとなる空白がありません。";
+
     const result = snap(
       `<html lang="ja"><main><p>${sentence.repeat(10)}</p></main></html>`
     );
+
     expect(result.wordCount).toBeGreaterThan(50);
   });
 
@@ -126,6 +133,7 @@ describe("buildSnapshot", () => {
     const result = snap(
       '<html lang="not a bcp47 tag!"><main><p>Three words here.</p></main></html>'
     );
+
     expect(result.wordCount).toBe(3);
   });
 
@@ -144,6 +152,7 @@ describe("buildSnapshot", () => {
         '<link rel="stylesheet" href="/a.css">'
       )
     );
+
     expect(result.images[0]).toMatchObject({ alt: null, src: "/a.png" });
     expect(result.images[1]).toMatchObject({
       alt: "",
@@ -162,6 +171,7 @@ describe("buildSnapshot", () => {
         '<script type="application/ld+json">{"@type":"WebSite"}</script><script type="application/ld+json">{oops}</script>'
       )
     );
+
     expect(result.jsonld).toEqual([{ "@type": "WebSite" }]);
     expect(result.jsonldErrors).toHaveLength(1);
   });
@@ -177,6 +187,7 @@ describe("buildSnapshot", () => {
     const result = snap(
       '<title>t</title><p>Loose prose.</p><a href="/x">x</a>'
     );
+
     expect(result.wordCount).toBe(0);
     expect(result.links).toEqual([
       { content: false, href: "/x", rel: null, text: "x" },
@@ -202,6 +213,7 @@ describe("html helpers", () => {
     const document = parseHtml(
       '<meta name="description"><meta name="description" content="Real">'
     );
+
     expect(metaContents(document, 'meta[name="description"]')).toEqual([
       "Real",
     ]);

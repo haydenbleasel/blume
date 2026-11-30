@@ -120,9 +120,11 @@ export const track = (
   // Read through `globalThis` so an SSR/import-time call sees `undefined`
   // instead of a bare-identifier ReferenceError.
   const browserWindow = globalThis.window;
+
   if (browserWindow === undefined) {
     return;
   }
+
   // SAFETY: AnalyticsWindow only adds optional provider globals, so any window
   // satisfies the intersection; each provider is feature-checked before use.
   const w = browserWindow as typeof browserWindow & AnalyticsWindow;

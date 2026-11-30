@@ -35,6 +35,7 @@ const delimiterOf = (run: string): NonNullable<FenceState>["delimiter"] => {
   if (run.startsWith("`")) {
     return "`";
   }
+
   return run.startsWith("$") ? "$" : "~";
 };
 
@@ -42,14 +43,18 @@ const delimiterOf = (run: string): NonNullable<FenceState>["delimiter"] => {
 const stripQuotes = (line: string, max: number) => {
   let rest = line;
   let depth = 0;
+
   while (depth < max) {
     const marker = QUOTE_MARKER.exec(rest);
+
     if (!marker) {
       break;
     }
+
     rest = rest.slice(marker[0].length);
     depth += 1;
   }
+
   return { depth, rest };
 };
 
@@ -71,17 +76,23 @@ export const nextFenceState = (
     line,
     fence === null ? Number.POSITIVE_INFINITY : fence.quotes
   );
+
   if (fence !== null && depth < fence.quotes) {
     return nextFenceState(line, null, math);
   }
+
   const trimmed = rest.trimStart();
+
   const run = trimmed.match(math ? CODE_OR_MATH_FENCE : CODE_FENCE)?.groups
     ?.run;
+
   if (run === undefined) {
     return fence;
   }
+
   const info = trimmed.slice(run.length);
   const delimiter = delimiterOf(run);
+
   if (fence === null) {
     // A backtick fence's info string cannot itself contain a backtick
     // (CommonMark), nor a math fence's a `$` — a line-leading ```inline```
@@ -91,8 +102,10 @@ export const nextFenceState = (
     if (delimiter !== "~" && info.includes(delimiter)) {
       return fence;
     }
+
     return { delimiter, length: run.length, quotes: depth };
   }
+
   // A closing fence may be followed only by whitespace: a same-length
   // ```js line inside an open ``` block is content, not a closer.
   return fence.delimiter === delimiter &&

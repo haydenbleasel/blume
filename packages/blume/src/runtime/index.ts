@@ -13,6 +13,7 @@ export type {
   BlumeFeed,
   BlumeRoute,
 } from "../core/data.ts";
+
 export type {
   Heading,
   NavNode,
@@ -52,23 +53,28 @@ export const getBlumeCollection = (
   query: BlumeCollectionQuery = {}
 ): BlumeRoute[] => {
   const collection = query.collection ?? "docs";
+
   return data.routes
     .filter((route) => {
       if (route.collection !== collection) {
         return false;
       }
+
       if (query.locale && route.locale !== query.locale) {
         return false;
       }
+
       if (query.prefix && !route.path.startsWith(query.prefix)) {
         return false;
       }
+
       if (
         !query.includeHidden &&
         (route.draft || route.hidden || route.fallback)
       ) {
         return false;
       }
+
       return true;
     })
     .toSorted((a, b) => a.path.localeCompare(b.path));

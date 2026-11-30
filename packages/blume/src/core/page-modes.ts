@@ -40,15 +40,19 @@ export const pageModeLayout = (mode: PageMode = "default"): PageModeLayout => {
     case "wide": {
       return { chrome: true, sidebar: true, toc: false, width: "full" };
     }
+
     case "center": {
       return { chrome: true, sidebar: false, toc: false, width: "center" };
     }
+
     case "custom": {
       return { chrome: false, sidebar: false, toc: false, width: "full" };
     }
+
     case "frame": {
       return { chrome: false, sidebar: true, toc: false, width: "full" };
     }
+
     default: {
       return { chrome: true, sidebar: true, toc: true, width: "content" };
     }

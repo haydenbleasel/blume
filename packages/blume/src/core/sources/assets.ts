@@ -18,18 +18,23 @@ import { hashText } from "./cache.ts";
 // spaces or parentheses sits in angle brackets, both with its own escapes.
 const MD_IMAGE =
   /!\[(?<alt>(?:\\.|[^\\\]])*)\]\((?:<(?<pointy>(?:\\.|[^\\<>\n])*)>|(?<bare>(?:\\.|[^\\\s)])+))\)/gu;
+
 // A backslash escape inside a destination, which Markdown reads as the
 // character it escapes.
 const DESTINATION_ESCAPE = /\\(?<char>[!-/:-@[-`{-~])/gu;
+
 // A `<video>` tag's `src`, split so the rewrite can swap the URL and keep the
 // surrounding attributes untouched. Notion's uploaded videos arrive as signed,
 // expiring URLs exactly like its images, so they rot the same way. `[^>]`
 // bounds the attribute run to a single tag.
 const HTML_VIDEO_SRC =
   /(?<open><video\b[^>]*?\ssrc=")(?<url>[^"]+)(?<close>")/gu;
+
 const REMOTE = /^https?:\/\//u;
+
 const CODE_FENCE_BLOCK =
   /^(?<fence>`{3,}|~{3,})[^\n]*\n[\s\S]*?^\k<fence>[^\n]*(?=\n|$)/gmu;
+
 // NUL delimiters cannot appear in authored markdown, so tokens never collide.
 // oxlint-disable-next-line no-control-regex -- the NUL is the collision guard.
 const FENCE_TOKEN = /\u0000blume-fence-(?<index>\d+)\u0000/gu;
@@ -59,9 +64,11 @@ const EXT_BY_MIME = new Map([
   ["video/quicktime", ".mov"],
   ["video/webm", ".webm"],
 ]);
+
 // The same images and videos as a URL's path names them, for a response
 // whose type says nothing about the bytes.
 const MEDIA_EXTS = new Set([...EXT_BY_MIME.values(), ".jpeg"]);
+
 // Response types that don't say what the bytes are; object stores answer
 // uploads this way, so the URL's extension decides.
 const OPAQUE_TYPES = new Set([
@@ -69,7 +76,9 @@ const OPAQUE_TYPES = new Set([
   "application/octet-stream",
   "binary/octet-stream",
 ]);
+
 const PART_SUFFIX = ".part";
+
 // Generous enough for a multi-hundred-megabyte recording on an ordinary
 // connection; its job is to fail a stalled download rather than hang the build.
 const DEFAULT_TIMEOUT_MS = 120_000;
@@ -101,6 +110,7 @@ export interface AssetContext {
 const extFromUrl = (url: string): string | null => {
   const clean = url.split("?")[0] ?? url;
   const ext = extname(clean).toLowerCase();
+
   return MEDIA_EXTS.has(ext) ? ext : null;
 };
 
@@ -115,6 +125,7 @@ const mediaType = (res: Response): string =>
 const exists = async (path: string): Promise<boolean> => {
   try {
     await access(path);
+
     return true;
   } catch {
     return false;
@@ -133,14 +144,17 @@ const completedFor = async (
   stem: string
 ): Promise<string | null> => {
   let names: string[];
+
   try {
     names = await readdir(dir);
   } catch {
     return null;
   }
+
   const candidates = names.filter(
     (name) => name.startsWith(stem) && MEDIA_EXTS.has(name.slice(stem.length))
   );
+
   return candidates.length === 1 ? (candidates[0] ?? null) : null;
 };
 
@@ -151,9 +165,11 @@ const completedFor = async (
  */
 const extFor = (type: string, urlExt: string | null): string => {
   const ext = EXT_BY_MIME.get(type) ?? (OPAQUE_TYPES.has(type) ? urlExt : null);
+
   if (ext) {
     return ext;
   }
+
   throw new Error(
     OPAQUE_TYPES.has(type)
       ? `responded with ${type || "no content type"} and its URL names no image or video file`
@@ -184,8 +200,10 @@ export const materializeAssets = async (
   // downloaded nor rewritten — the sample must keep showing what the author
   // wrote.
   const fences: string[] = [];
-  const masked = markdown.replace(CODE_FENCE_BLOCK, (block) => {
+
+  const masked = markdown.replaceAll(CODE_FENCE_BLOCK, (block) => {
     fences.push(block);
+
     return `\u0000blume-fence-${fences.length - 1}\u0000`;
   });
 
@@ -197,32 +215,41 @@ export const materializeAssets = async (
       (match) => match.groups?.url ?? ""
     ),
   ];
+
   const urls = new Set(referenced.filter((url) => REMOTE.test(url)));
 
   /** Fetch one asset into the asset dir and return its file name. */
   const download = async (url: string, stem: string): Promise<string> => {
     const urlExt = extFromUrl(url);
+
     // The name is usually known up front from the path's extension (every
     // Notion upload has one), so a file from an earlier run is reused as is;
     // otherwise the extension came from the last response, so look for it.
     if (urlExt && (await exists(join(ctx.assetsDir, `${stem}${urlExt}`)))) {
       return `${stem}${urlExt}`;
     }
+
     const completed = await completedFor(ctx.assetsDir, stem);
+
     if (completed) {
       return completed;
     }
+
     const res = await doFetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+
     if (!res.ok) {
       throw new Error(`${res.status}`);
     }
+
     // Writing a watch page or an API response out as `.mp4` gives a player
     // that can't play and a green build, and one saved as `.html` would be
     // served as a page on the docs origin: only images and videos are kept.
     const ext = extFor(mediaType(res), urlExt);
+
     if (!res.body) {
       throw new Error("empty response body");
     }
+
     const file = `${stem}${ext}`;
     const target = join(ctx.assetsDir, file);
     await mkdir(ctx.assetsDir, { recursive: true });
@@ -233,13 +260,16 @@ export const materializeAssets = async (
     // complete. Two pages fetching the same asset at once share one download
     // through `inFlight` (below), so no two attempts ever publish one file.
     const part = `${target}.${randomUUID()}${PART_SUFFIX}`;
+
     try {
       await writeFile(part, res.body);
     } catch (error) {
       await rm(part, { force: true });
       throw error;
     }
+
     await rename(part, target);
+
     return file;
   };
 
@@ -258,6 +288,7 @@ export const materializeAssets = async (
     // accept colliding.
     const stem = hashText(url.split("?")[0] ?? url);
     const pending = inFlight.get(stem);
+
     if (pending) {
       try {
         return await pending;
@@ -267,6 +298,7 @@ export const materializeAssets = async (
         return await publish(url);
       }
     }
+
     const own = (async () => {
       try {
         return await limit(() => download(url, stem));
@@ -274,7 +306,9 @@ export const materializeAssets = async (
         inFlight.delete(stem);
       }
     })();
+
     inFlight.set(stem, own);
+
     return await own;
   };
 
@@ -301,11 +335,13 @@ export const materializeAssets = async (
       MD_IMAGE,
       (match: string, alt: string, pointy?: string, bare?: string) => {
         const local = rewrites.get(imageUrl(pointy, bare));
+
         return local ? `![${alt}](${local})` : match;
       }
     )
     .replaceAll(HTML_VIDEO_SRC, (match, open, url, close) => {
       const local = rewrites.get(url);
+
       return local ? `${open}${local}${close}` : match;
     })
     .replaceAll(FENCE_TOKEN, (token, index) => fences[Number(index)] ?? token);

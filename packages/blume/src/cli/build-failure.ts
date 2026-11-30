@@ -67,6 +67,7 @@ const UNDEFINED_NAME = [
   /^(?<name>[\w$]+) is not defined$/u,
   /^Can't find variable: (?<name>[\w$]+)$/u,
 ];
+
 // A compiler message that opens with where it failed.
 const POSITIONED = /^\d+:\d+: /u;
 
@@ -82,8 +83,10 @@ const undefinedNameDiagnostic = (
 ): Diagnostic => {
   const escape =
     "show the braces as text: escape each opening brace (`\\{`) or put it in inline code";
+
   // `{{name}}` is a Blume variable the site doesn't define.
   const variable = site?.expression === `{{${name}}}`;
+
   return {
     code: "BLUME_MDX_UNDEFINED_NAME",
     column: site?.column,
@@ -123,24 +126,31 @@ const linkTo = (path: string, target: string): TsconfigLink | undefined => {
   const parsed = tsconfigLinksSchema.safeParse(
     ts.readConfigFile(path, ts.sys.readFile).config
   );
+
   if (!parsed.success) {
     return undefined;
   }
+
   const names = (written: string): boolean => {
     const resolved = resolve(dirname(path), written);
+
     return (
       written === target ||
       resolved === target ||
       join(resolved, "tsconfig.json") === target
     );
   };
+
   const extended = [parsed.data.extends ?? []].flat().find(names);
+
   if (extended !== undefined) {
     return { key: "extends", written: extended };
   }
+
   const referenced = (parsed.data.references ?? [])
     .map((reference) => reference.path)
     .find(names);
+
   return referenced === undefined
     ? undefined
     : { key: "references", written: referenced };
@@ -151,13 +161,16 @@ const tsconfigFix = ({ key, written }: TsconfigLink, name: string): string => {
   if (key === "references") {
     return `Create \`${written}\` (a framework's generated tsconfig appears once its prepare or build step runs), or remove it from \`references\` in ${name}.`;
   }
+
   if (written.startsWith(".") || isAbsolute(written)) {
     return `Restore \`${written}\`, or remove it from \`extends\` in ${name}.`;
   }
+
   const packageName = written
     .split("/")
     .slice(0, written.startsWith("@") ? 2 : 1)
     .join("/");
+
   return `Install the package that provides it (\`${packageName}\`), or remove it from \`extends\` in ${name}.`;
 };
 
@@ -173,19 +186,24 @@ const tsconfigExtendsDiagnostic = (
 ): Diagnostic => {
   const found = root
     ? ["tsconfig.json", "jsconfig.json"]
+        .values()
         .map((name) => join(root, name))
         .filter((path) => existsSync(path))
         .map((path) => ({ link: linkTo(path, target), path }))
         .find(({ link }) => link !== undefined)
     : undefined;
+
   const file = found?.path;
   const { key, written } = found?.link ?? { key: "extends", written: target };
+
   const line = file
     ? readFileSync(file, "utf-8")
         .split("\n")
         .findIndex((text) => text.includes(JSON.stringify(written))) + 1
     : 0;
+
   const name = file ? basename(file) : "tsconfig.json";
+
   return {
     code: "BLUME_TSCONFIG_EXTENDS",
     file,
@@ -229,9 +247,11 @@ const locateFailure = async (
   if (!locate) {
     return null;
   }
+
   if (name) {
     return await locate(page, { kind: "undefined-name", name });
   }
+
   return error.name === "MDXError" && !POSITIONED.test(error.message)
     ? await locate(page, { kind: "syntax" })
     : null;
@@ -243,28 +263,37 @@ const failureDiagnostic = async (
   context: BuildFailureContext
 ): Promise<Diagnostic> => {
   const raised = blumeErrorSchema.safeParse(error);
+
   if (raised.success) {
     return raised.data.diagnostic;
   }
+
   const tsconfig = missingTsconfig(error);
+
   if (tsconfig) {
     return tsconfigExtendsDiagnostic(tsconfig, context.root);
   }
+
   const parsed = buildErrorSchema.safeParse(error);
   const { id, loc } = parsed.success ? parsed.data : {};
   const file = loc?.file ?? id;
   const name = undefinedName(error);
+
   const site = file?.endsWith(".mdx")
     ? await locateFailure(error, file, name, context.locate)
     : null;
+
   if (file?.endsWith(".mdx") && name) {
     return undefinedNameDiagnostic(name, file, site);
   }
+
   if (site?.diagnostic) {
     return site.diagnostic;
   }
+
   // A named error (`MDXError`, `CompilerError`) says which step failed.
   const label = error.name === "Error" ? "" : `${error.name}: `;
+
   return {
     code: "BLUME_BUILD_FAILED",
     column: loc?.column,
@@ -288,6 +317,7 @@ export const astroBuildDiagnostics = async (
 ): Promise<Diagnostic[]> => {
   const parsed = buildErrorSchema.safeParse(rejection);
   const failures = parsed.success ? (parsed.data.errors ?? []) : [];
+
   return await Promise.all(
     (failures.length > 0 ? failures : [rejection]).map(
       async (failure) => await failureDiagnostic(failure, context)
@@ -307,9 +337,11 @@ export const buildFailureLocator =
     const page = project.graph.pages.find(
       (candidate) => candidate.sourcePath === file
     );
+
     const source = project.sources.find(
       (candidate) => candidate.name === page?.source.name
     );
+
     return locateMdxFailure(
       {
         contentRoot: source?.staged ? undefined : source?.contentRoot,

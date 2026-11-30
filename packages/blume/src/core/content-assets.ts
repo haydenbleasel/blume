@@ -49,9 +49,11 @@ export const contentAssetParam = (
   absPath: string
 ): string => {
   const rel = relative(projectRoot, absPath);
+
   if (rel.startsWith("..")) {
     return `_/${hashText(absPath)}${extname(absPath)}`;
   }
+
   return rel;
 };
 
@@ -94,18 +96,25 @@ export const rewriteRelativeAssets = (options: {
 }): string => {
   const { source, sourcePath, projectRoot, deployBase, format, register } =
     options;
+
   const sourceDir = dirname(sourcePath);
+
   const served = (abs: string): string => {
     const param = contentAssetParam(projectRoot, abs);
     register?.(param, abs);
+
     return contentAssetUrl(param, deployBase);
   };
+
   const toUrl = (target: string): string | null => {
     const abs = resolveRelativeImage(sourceDir, target);
+
     return abs === null ? null : served(abs);
   };
+
   const toFileUrl = (target: string): string | null => {
     const file = resolveRelativeFile(sourceDir, target);
+
     return file === null ? null : `${served(file.path)}${file.suffix}`;
   };
 
@@ -117,9 +126,11 @@ export const rewriteRelativeAssets = (options: {
   // `markdown/content-assets.ts`), as are links and element URLs naming any
   // other file beside the page.
   const withCards = rewriteCardImages(withImages, toUrl, format);
+
   const withLinks = RELATIVE_DESTINATION.test(withCards)
     ? rewriteLinkTargets(withCards, toFileUrl, format)
     : withCards;
+
   return RELATIVE_ELEMENT_URL.test(withLinks)
     ? rewriteElementUrls(
         withLinks,
@@ -151,8 +162,10 @@ export const collectContentAssets = async (project: {
       if (!route.sourcePath) {
         return;
       }
+
       const page = pageById.get(route.id);
       let source: string;
+
       try {
         source = page
           ? await readExpandedEntryText(project, page)
@@ -160,6 +173,7 @@ export const collectContentAssets = async (project: {
       } catch {
         return;
       }
+
       rewriteRelativeAssets({
         format: page?.format ?? null,
         projectRoot: project.context.root,
@@ -171,5 +185,6 @@ export const collectContentAssets = async (project: {
       });
     })
   );
+
   return files;
 };

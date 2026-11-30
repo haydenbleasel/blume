@@ -30,17 +30,21 @@ npm install blume
 
 const okText = (source: string, agent: string): string => {
   const result = validateTranslation(source, agent);
+
   if (!result.ok) {
     throw new Error(`expected ok, got: ${result.reason}`);
   }
+
   return result.text;
 };
 
 const failReason = (source: string, agent: string): string => {
   const result = validateTranslation(source, agent);
+
   if (result.ok) {
     throw new Error("expected failure");
   }
+
   return result.reason;
 };
 
@@ -86,6 +90,7 @@ Lancez l'installateur.
 npm install blume
 \`\`\`
 `;
+
     const text = okText(SOURCE, agent);
     const parsed = matter(text);
     expect(parsed.data).toStrictEqual({
@@ -114,6 +119,7 @@ Lancez l'installateur.
 npm install blume
 \`\`\`
 `;
+
     const parsed = matter(okText(SOURCE, agent));
     // Deleted keys restored from the source…
     expect(parsed.data.description).toBe("How to install.");
@@ -132,6 +138,7 @@ npm install blume
       withSeo(seo)
         .replace("# Install\n", "# Installation\n")
         .replace("Run the installer.", "Lancez l'installateur.");
+
     // It names the source-language page, so the translation falls back to
     // its own default canonical; the rest of `seo` stays.
     const kept = "  canonical: https://acme.com/install\n  noindex: true\n";
@@ -155,6 +162,7 @@ Lancez l'installateur.
 npm install blume
 \`\`\`
 `;
+
     const parsed = matter(okText(SOURCE, agent));
     expect(parsed.data.title).toBe("Install");
   });
@@ -172,6 +180,7 @@ Lancez l'installateur.
 npm install blume
 \`\`\`\`
 \`\`\``;
+
     // The outer ``` fence is stripped; the inner ```` fence pair remains and
     // matches the source's fence-line count.
     const text = okText(SOURCE, agent);
@@ -199,6 +208,7 @@ npm install blume
       SOURCE,
       "---\ntitle: Instalação\ndescription: Instale o Blume: depois execute.\n---\n# Installation\n\nOlá.\n"
     );
+
     expect(reason).toBe(
       "frontmatter does not parse as YAML: bad indentation of a mapping entry (3:29)"
     );
@@ -218,6 +228,7 @@ title: Installation
 
 Lancez npm install blume.
 `;
+
     const reason = failReason(SOURCE, agent);
     expect(reason).toContain("code fence count changed");
     expect(reason).toContain("2");
@@ -229,11 +240,13 @@ Lancez npm install blume.
     const text = okText(source, "# Installation\n\nLancez l'installateur.");
     // The heading is pinned to the source id so `#install` links resolve.
     expect(text).toBe("# Installation [#install]\n\nLancez l'installateur.\n");
+
     // Frontmatter the agent invents on a frontmatter-less source is dropped.
     const stripped = okText(
       source,
       "---\ntitle: Installation\n---\n# Installation\n\nLancez l'installateur.\n"
     );
+
     expect(stripped.startsWith("# Installation")).toBe(true);
   });
 });
@@ -242,6 +255,7 @@ describe("parseMetaTitles", () => {
   it("extracts titles from a fenced or prose-wrapped JSON reply", () => {
     const reply =
       'Voilà :\n```json\n{"guides": "Guides FR", "reference": "Référence"}\n```';
+
     expect(parseMetaTitles(reply, ["guides", "reference"])).toStrictEqual({
       missing: [],
       titles: { guides: "Guides FR", reference: "Référence" },

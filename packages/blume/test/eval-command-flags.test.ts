@@ -34,6 +34,7 @@ const EVALS = `questions:
 const tempDir = async (prefix: string): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), prefix));
   dirs.push(dir);
+
   return dir;
 };
 
@@ -46,6 +47,7 @@ const fixture = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -86,6 +88,7 @@ process.stdin.on("end", () => {
   );
 });`
   );
+
   return bin;
 };
 
@@ -103,11 +106,13 @@ const run = async (
       stdout: "pipe",
     }
   );
+
   const [exitCode, stderr] = await Promise.all([
     proc.exited,
     new Response(proc.stderr).text(),
     new Response(proc.stdout).text(),
   ]);
+
   return { exitCode, stderr };
 };
 
@@ -150,6 +155,7 @@ describe("blume eval flags", () => {
       "--threshold",
       "0"
     );
+
     expect(stderr).not.toContain("No evals file found");
     expect(stderr).toContain("install-node-version");
     expect(exitCode).toBe(0);

@@ -34,6 +34,7 @@ describe("downlevelComponents engine", () => {
       '<Callout type="info">real</Callout>',
       "",
     ].join("\n");
+
     const out = downlevelComponents(source);
     expect(out).toContain('<Callout type="info">shown as code</Callout>');
     expect(out).toContain("> **Info**\n>\n> real");
@@ -56,6 +57,7 @@ describe("downlevelComponents engine", () => {
       "  - nested",
       "",
     ].join("\n");
+
     const out = downlevelComponents(source);
     expect(out).toBe(
       source.replace(
@@ -76,6 +78,7 @@ describe("downlevelComponents engine", () => {
         "",
       ].join("\n")
     );
+
     expect(out).toBe(
       [
         "> **Note**",
@@ -101,6 +104,7 @@ describe("downlevelComponents engine", () => {
       '  <YouTube id="dQw4w9WgXcQ" />',
       "",
     ].join("\n");
+
     const out = downlevelComponents(source);
     expect(out).toContain(
       "[Watch on YouTube](https://www.youtube.com/watch?v=dQw4w9WgXcQ)"
@@ -121,6 +125,7 @@ describe("TypeTable", () => {
         '    size: { type: "number", default: "4" },',
       ].join("\n")
     );
+
     expect(out).toContain("| Prop | Type | Default | Description |");
     expect(out).toContain("| - | - | - | - |");
     expect(out).toContain("| `name` | `string` | - | The name. |");
@@ -131,6 +136,7 @@ describe("TypeTable", () => {
     const out = table(
       '    mode: { type: "Mode", typeDescriptionLink: "/docs/mode", description: "Pick one.", typeDescription: "A union." },'
     );
+
     expect(out).toContain(
       "| `mode?` | [`Mode`](/docs/mode) | - | Pick one. A union. |"
     );
@@ -140,6 +146,7 @@ describe("TypeTable", () => {
     const out = table(
       '    kind: { type: "a | b", description: "Line one.\\nLine two." },'
     );
+
     expect(out).toContain("`a \\| b`");
     expect(out).toContain("Line one. Line two.");
   });
@@ -157,6 +164,7 @@ describe("TypeTable", () => {
       "</TypeTable>",
       "",
     ].join("\n");
+
     const out = downlevelComponents(source);
     expect(out).toMatch(/\| `a\?` \| `string` \| - \| \|\n\nExtra notes\./u);
   });
@@ -165,6 +173,7 @@ describe("TypeTable", () => {
     const out = downlevelComponents(
       "<TypeTable type={{}}>\n  Only notes.\n</TypeTable>\n"
     );
+
     expect(out.trim()).toBe("Only notes.");
   });
 
@@ -183,6 +192,7 @@ describe("Callout", () => {
     const out = downlevelComponents(
       '<Callout type="warning">\n  Careful with **this**.\n\n  Second paragraph.\n</Callout>\n'
     );
+
     expect(out).toBe(
       "> **Warning**\n>\n> Careful with **this**.\n>\n> Second paragraph.\n"
     );
@@ -205,6 +215,7 @@ describe("Callout", () => {
     const out = downlevelComponents(
       '<Callout type="note">\n  See this:\n\n  <YouTube id="dQw4w9WgXcQ" />\n</Callout>\n'
     );
+
     expect(out).toContain(
       "> [Watch on YouTube](https://www.youtube.com/watch?v=dQw4w9WgXcQ)"
     );
@@ -228,6 +239,7 @@ describe("Steps", () => {
         "",
       ].join("\n")
     );
+
     expect(out).toBe(
       [
         "1. **Install**",
@@ -248,6 +260,7 @@ describe("Steps", () => {
     const out = downlevelComponents(
       '<Steps>\n  <Step>\n    Just do it.\n  </Step>\n  <Step title="Done" />\n</Steps>\n'
     );
+
     expect(out).toBe("1. Just do it.\n\n2. **Done**\n");
   });
 
@@ -267,6 +280,7 @@ describe("Steps", () => {
         "",
       ].join("\n")
     );
+
     expect(out).toBe(
       [
         "1. **Watch**",
@@ -295,6 +309,7 @@ describe("Tabs", () => {
         "",
       ].join("\n")
     );
+
     expect(out).toBe(
       "**npm**\n\n`npm i blume`\n\n**bun**\n\n`bun add blume`\n"
     );
@@ -304,6 +319,7 @@ describe("Tabs", () => {
     const out = downlevelComponents(
       '<Tabs>\n  <Tab>\n    First body.\n  </Tab>\n  <Tab title="named" />\n</Tabs>\n'
     );
+
     expect(out).toBe("**Tab 1**\n\nFirst body.\n\n**named**\n");
   });
 
@@ -318,6 +334,7 @@ describe("Card and CardGroup", () => {
     const out = downlevelComponents(
       '<Card title="Frontmatter" href="/reference/frontmatter" icon="file">\n  Page metadata: title, description, sidebar.\n</Card>\n'
     );
+
     expect(out).toBe(
       "**[Frontmatter](/reference/frontmatter)**\n\nPage metadata: title, description, sidebar.\n"
     );
@@ -327,6 +344,7 @@ describe("Card and CardGroup", () => {
     const out = downlevelComponents(
       '<Card title="Deploy" href="/deploy" cta="Read the guide">\n  Ship it.\n</Card>\n'
     );
+
     expect(out).toBe("**[Deploy](/deploy)**\n\nShip it.\n\nRead the guide\n");
   });
 
@@ -396,6 +414,7 @@ describe("Card and CardGroup", () => {
         "",
       ].join("\n")
     );
+
     expect(out).toBe("**[Inner](/i)**\n\nIn.\n");
   });
 
@@ -423,6 +442,7 @@ describe("Card and CardGroup", () => {
         "",
       ].join("\n")
     );
+
     expect(out).toBe(
       "**[One](/one)**\n\nFirst.\n\n**[Two](/two)**\n\nSecond.\n"
     );
@@ -444,6 +464,7 @@ describe("Card and CardGroup", () => {
         "",
       ].join("\n")
     );
+
     expect(out).toBe(
       '**[Good](/a)**\n\nBody A.\n\n<Card title={dynamic()} href="/b">\n  Body B.\n</Card>\n'
     );
@@ -460,6 +481,7 @@ describe("Card and CardGroup", () => {
       ].join("\n"),
       { Card: ({ props }) => `- ${String(props.title)}` }
     );
+
     expect(out).toBe("- One\n\n- Two\n");
   });
 
@@ -478,6 +500,7 @@ describe("Card and CardGroup", () => {
         "",
       ].join("\n")
     );
+
     expect(out).toBe(
       'Pick one:\n\n**[A](/a)**\n\nA body.\n\n**[B](/b)**\n\nB body.\n\n<Widget name="sparkles" />\n'
     );
@@ -496,6 +519,7 @@ describe("Card and CardGroup", () => {
         "",
       ].join("\n")
     );
+
     expect(out).toBe('<Card title={a()} href="/a">\n  First.\n</Card>\n');
   });
 
@@ -553,6 +577,7 @@ describe("custom serializers", () => {
           `![${String(props.title)}](/charts/${String(props.slug)}.png)`,
       }
     );
+
     expect(out).toBe("# T\n\n![Revenue](/charts/rev.png)\n");
   });
 
@@ -560,6 +585,7 @@ describe("custom serializers", () => {
     const out = downlevelComponents('<Callout type="tip">Body.</Callout>\n', {
       Callout: ({ children }) => `NOTE: ${children}`,
     });
+
     expect(out).toBe("NOTE: Body.\n");
   });
 
@@ -585,6 +611,7 @@ describe("custom serializers", () => {
             .join("\n"),
       }
     );
+
     expect(out).toBe("- One: > **Note**\n>\n> Nested.\n");
   });
 
@@ -625,6 +652,7 @@ describe("frontmatter in scope", () => {
       undefined,
       { start: 90, video_title: "Launch video" }
     );
+
     expect(out).toBe(
       "[Launch video](https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=90s)\n"
     );
@@ -636,6 +664,7 @@ describe("frontmatter in scope", () => {
       undefined,
       { version: 2 }
     );
+
     expect(out).toBe("> **Since v2**\n>\n> Body.\n");
   });
 
@@ -647,6 +676,7 @@ describe("frontmatter in scope", () => {
       undefined,
       {}
     );
+
     expect(out).toBe(
       "[Watch on YouTube](https://www.youtube.com/watch?v=dQw4w9WgXcQ)\n"
     );
@@ -660,6 +690,7 @@ describe("frontmatter in scope", () => {
       undefined,
       { owner: "Platform" }
     );
+
     expect(out).toBe(
       "Owned by {frontmatter.owner}.\n\n> **Platform**\n>\n> Body.\n"
     );
@@ -681,6 +712,7 @@ describe("frontmatter in scope", () => {
       },
       { last_verified: "2026-07-01", status: "retracted" }
     );
+
     expect(out).toBe("> Status: retracted (verified 2026-07-01)\n");
   });
 
@@ -690,6 +722,7 @@ describe("frontmatter in scope", () => {
       { StatusBanner: ({ frontmatter }) => `> ${String(frontmatter.status)}` },
       { status: "draft" }
     );
+
     expect(out).toBe("> draft\n");
   });
 
@@ -697,6 +730,7 @@ describe("frontmatter in scope", () => {
     const out = downlevelComponents("<Probe />\n", {
       Probe: ({ frontmatter }) => `keys:${Object.keys(frontmatter).length}`,
     });
+
     expect(out).toBe("keys:0\n");
   });
 });
@@ -714,6 +748,7 @@ describe("exampleComponentSerializers (<Component> downleveling)", () => {
       '## Preview\n\n<Component path="forms/login" />\n',
       examples
     );
+
     expect(out).toBe(
       "## Preview\n\n```tsx\nexport const Login = () => null;\n```\n"
     );
@@ -734,6 +769,7 @@ describe("exampleComponentSerializers (<Component> downleveling)", () => {
       ...examples,
       Component: ({ props }) => `see \`${String(props.path)}\``,
     });
+
     expect(out).toBe("see `forms/login`\n");
   });
 
@@ -741,6 +777,7 @@ describe("exampleComponentSerializers (<Component> downleveling)", () => {
     const withTicks = exampleComponentSerializers({
       md: { lang: "md", source: "```ts\nconst x = 1;\n```\n" },
     });
+
     const out = downlevelComponents('<Component path="md" />\n', withTicks);
     expect(out).toBe("````md\n```ts\nconst x = 1;\n```\n````\n");
   });
@@ -979,10 +1016,12 @@ describe("data and inline components", () => {
     ).toBe(
       "**Brand**\n\n- **Accent**: `#2563eb`\n- **Surface**: `#ffffff` (light), `#0a0a0a` (dark)\n- **Ink**: `#111111`\n- **Same**: `#000000`\n"
     );
+
     for (const value of ["{[1]}", "{new Date(0)}", "{{}}"]) {
       const item = `<Color.Item name="X" value=${value} />`;
       expect(md([item])).toBe(`${item}\n`);
     }
+
     expect(md(['<Color.Item value="#fff" />'])).toBe(
       '<Color.Item value="#fff" />\n'
     );
@@ -1003,6 +1042,7 @@ describe("nested content under a component", () => {
         "",
       ].join("\n")
     );
+
     expect(out).toBe(
       "1. **Install**\n\n    - macOS\n      - brew install acme\n    - Linux\n"
     );

@@ -29,6 +29,7 @@ const fakeServer = (
   let onClose: (() => void) | undefined;
   const graphs = { ssr: options.known ?? [], ...options.environments };
   const environments: RuntimeModuleServer["environments"] = {};
+
   for (const [name, ids] of Object.entries(graphs)) {
     const known = new Set(ids);
     const log: string[] = [];
@@ -43,6 +44,7 @@ const fakeServer = (
       },
     };
   }
+
   const server: RuntimeModuleServer = {
     environments,
     httpServer:
@@ -59,6 +61,7 @@ const fakeServer = (
       },
     },
   };
+
   return {
     close: () => onClose?.(),
     invalidated,
@@ -77,6 +80,7 @@ const modules = (
 beforeEach(() => {
   publishRuntimeModules(new Map());
 });
+
 afterEach(() => {
   publishRuntimeModules(new Map());
 });
@@ -89,6 +93,7 @@ describe("publishRuntimeModules", () => {
         ["blume:openapi", "{}"],
       ])
     );
+
     expect(changed.toSorted()).toEqual(["blume:data", "blume:openapi"]);
     expect(readRuntimeModule("blume:data")).toBe('{"a":1}');
     expect(readRuntimeModule("blume:openapi")).toBe("{}");
@@ -97,9 +102,11 @@ describe("publishRuntimeModules", () => {
 
   it("is quiet when nothing changed", () => {
     publishRuntimeModules(modules([["blume:data", "{}"]]));
+
     const { server, invalidated, sent } = fakeServer({
       known: ["\0blume:data"],
     });
+
     runtimeModulesPlugin().configureServer(server);
 
     expect(publishRuntimeModules(modules([["blume:data", "{}"]]))).toEqual([]);
@@ -128,14 +135,17 @@ describe("publishRuntimeModules", () => {
         ["blume:rss", "1"],
       ])
     );
+
     // One server has loaded all three, one only the page data, and one is
     // still warming up with nothing in its graph.
     const full = fakeServer({
       known: ["\0blume:data", "\0blume:openapi", "\0blume:rss"],
     });
+
     const partial = fakeServer({ known: ["\0blume:data"] });
     const cold = fakeServer();
     const plugin = runtimeModulesPlugin();
+
     for (const { server } of [full, partial, cold]) {
       plugin.configureServer(server);
     }
@@ -154,6 +164,7 @@ describe("publishRuntimeModules", () => {
     ]);
     expect(partial.invalidated).toEqual(["\0blume:data"]);
     expect(cold.invalidated).toEqual([]);
+
     for (const { sent } of [full, partial, cold]) {
       expect(sent).toEqual(["full-reload"]);
     }
@@ -171,6 +182,7 @@ describe("publishRuntimeModules", () => {
         ["blume:raw-markdown", "1"],
       ])
     );
+
     const cloudflare = fakeServer({
       environments: {
         astro: [],
@@ -179,6 +191,7 @@ describe("publishRuntimeModules", () => {
       },
       known: ["\0blume:data"],
     });
+
     runtimeModulesPlugin().configureServer(cloudflare.server);
 
     publishRuntimeModules(
@@ -231,9 +244,11 @@ describe("runtimeModulesPlugin", () => {
 
   it("claims every runtime module id ahead of Vite's resolver", () => {
     expect(plugin.enforce).toBe("pre");
+
     for (const id of RUNTIME_MODULE_FILES.keys()) {
       expect(plugin.resolveId(id)).toBe(`\0${id}`);
     }
+
     expect(plugin.resolveId("blume:theme")).toBeUndefined();
     expect(plugin.resolveId("react")).toBeUndefined();
   });

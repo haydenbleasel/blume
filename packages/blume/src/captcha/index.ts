@@ -21,8 +21,13 @@
  * half is `client.ts`, the server half `verify.ts`.
  */
 export type { AdapterDescriptor, JsonValue } from "../core/adapter.ts";
+
 export { hcaptcha } from "./hcaptcha.ts";
+
 export type { HcaptchaAdapter, HcaptchaOptions } from "./hcaptcha.ts";
+
 export type { CaptchaAdapter, CaptchaSettings } from "./schema.ts";
+
 export { turnstile } from "./turnstile.ts";
+
 export type { TurnstileAdapter, TurnstileOptions } from "./turnstile.ts";

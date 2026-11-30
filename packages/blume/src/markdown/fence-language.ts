@@ -59,15 +59,19 @@ export const normalizeFence = (
   if (!lang) {
     return null;
   }
+
   const glued = GLUED_RANGE.exec(lang)?.groups;
   const id = glued?.lang ?? lang;
+
   const fenceMeta =
     (glued?.range
       ? [glued.range, meta].filter(Boolean).join(" ")
       : meta
     )?.replace(GLUED_TITLE_RANGE, "$<title> $<range>") ?? null;
+
   const lower = id.toLowerCase();
   const language = !isKnownLanguage(id) && isKnownLanguage(lower) ? lower : id;
+
   return language === lang && fenceMeta === (meta ?? null)
     ? null
     : { lang: language, meta: fenceMeta };
@@ -96,9 +100,11 @@ interface FenceContext {
 export const fenceLanguagePlugin = () => ({
   code(node: CodeNode, ctx: FenceContext) {
     const fence = normalizeFence(node.lang, node.meta);
+
     if (!fence) {
       return;
     }
+
     ctx.setProperty(node, "lang", fence.lang);
     ctx.setProperty(node, "meta", fence.meta);
   },

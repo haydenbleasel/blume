@@ -141,6 +141,7 @@ const fixture = async (
     join(root, "book", "excerpts.json"),
     manifest ?? JSON.stringify({ excerpts, out: "../docs/_excerpts" })
   );
+
   return root;
 };
 
@@ -153,6 +154,7 @@ const excerpt = (root: string, name: string): Promise<string> =>
 /** Every file under `dir`, relative, sorted. */
 const listFiles = async (dir: string): Promise<string[]> => {
   const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+
   return entries
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name).slice(dir.length + 1))
@@ -175,6 +177,7 @@ describe("include-excerpts", () => {
       "trailing.rs": "../src/lib.rs:2:x",
       "whole.rs": "../src/lib.rs",
     });
+
     const result = runScript(join(root, "book"));
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
@@ -223,6 +226,7 @@ describe("include-excerpts", () => {
         { text: "}" },
       ],
     });
+
     const result = runScript(join(root, "book"));
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
@@ -271,6 +275,7 @@ describe("include-excerpts", () => {
       }
     }`
     );
+
     const result = runScript(join(root, "book"));
     expect(result.status).toBe(1);
     expect(result.stdout).toBe("");
@@ -300,6 +305,7 @@ describe("include-excerpts", () => {
       "a.rs": "../src/lib.rs:main",
       "b.rs": "../src/lib.rs:all",
     });
+
     const book = join(root, "book");
     expect(runScript(book).status).toBe(0);
     const before = await stat(join(root, "docs", "_excerpts", "a.rs"));
@@ -387,18 +393,21 @@ describe("include-excerpts", () => {
     const root = await fixture({ "main.rs": "../src/lib.rs:main" });
     expect(runScript(join(root, "book")).status).toBe(0);
     const page = join(root, "docs", "guide.md");
+
     const body = [
       "## Run it",
       "",
       '<include lang="rust">/_excerpts/main.rs</include>',
       "",
     ].join("\n");
+
     await put(page, body);
 
     const expanded = await expandIncludes(body, {
       contentRoot: join(root, "docs"),
       sourcePath: page,
     });
+
     expect(expanded.errors).toEqual([]);
     expect(expanded.text).toContain(
       '```rust\nfn main() {\n    println!("hi");\n}\n```'

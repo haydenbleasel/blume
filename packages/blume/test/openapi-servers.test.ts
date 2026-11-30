@@ -85,6 +85,7 @@ describe("templated servers in the request model", () => {
       ],
       strings: EN_UI.reference,
     });
+
     expect(model.servers).toStrictEqual([
       "https://us.api.example.com/v1",
       "/relative",
@@ -113,6 +114,7 @@ describe("templated servers in the request model", () => {
         { protocol: "ws" },
       ],
     });
+
     expect(model.servers.map((option) => option.label)).toStrictEqual([
       "wss://prod.events.example.com/v1",
       "ws://",
@@ -170,10 +172,12 @@ describe("the built-in proxy's allowlist", () => {
     );
     const project = await scanProject(root);
     const { warnings } = await generateRuntime(project);
+
     const endpoint = await readFile(
       join(project.context.outDir, "src/blume-openapi/api-proxy.ts"),
       "utf-8"
     );
+
     expect(endpoint).toContain(
       'createPlaygroundProxyHandler(["https://eu.api.example.com","https://own.example.com","https://path.example.com"])'
     );

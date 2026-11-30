@@ -91,16 +91,20 @@ export const contentAssetsPlugin = (
         RUNTIME_MODULE_FILES.get("blume:content-assets") ?? ""
       )
     : undefined;
+
   const readAssets = snapshotReader("blume:content-assets", assetsFile);
 
   // The map is published as `param → absolute path`; parsed once per
   // published text and inverted, so each reference looks its file up directly.
   let cached: { params: Map<string, string>; text: string } | undefined;
+
   const servedParams = (): Map<string, string> | undefined => {
     const text = readAssets();
+
     if (text === undefined) {
       return undefined;
     }
+
     if (cached?.text !== text) {
       const files: Record<string, string> = JSON.parse(text);
       cached = {
@@ -110,12 +114,14 @@ export const contentAssetsPlugin = (
         text,
       };
     }
+
     return cached.params;
   };
 
   /** The served URL of `file`, or undefined when the endpoint doesn't serve it. */
   const servedUrl = (file: string | null, suffix = ""): string | undefined => {
     const param = file === null ? undefined : servedParams()?.get(file);
+
     return param === undefined
       ? undefined
       : `${contentAssetUrl(param, options.deployBase)}${suffix}`;
@@ -124,13 +130,16 @@ export const contentAssetsPlugin = (
   /** The served URL of a file a link or an element URL names beside the page. */
   const fileUrl = (dir: string, target: string): string | undefined => {
     const file = resolveRelativeFile(dir, target);
+
     return file ? servedUrl(file.path, file.suffix) : undefined;
   };
 
   const rewriteUrl = (node: UrlNode, ctx: ContentAssetsContext): void => {
     const dir = pageDir(ctx);
+
     const next =
       dir && isStringValue(node.url) ? fileUrl(dir, node.url) : undefined;
+
     if (next !== undefined) {
       ctx.setProperty(node, "url", next);
     }
@@ -138,9 +147,11 @@ export const contentAssetsPlugin = (
 
   const rewriteHtml = (node: HtmlNode, ctx: ContentAssetsContext): void => {
     const dir = pageDir(ctx);
+
     if (dir === undefined) {
       return;
     }
+
     // An HTML node's value is raw HTML: it holds no Markdown code, and a
     // comment in it renders nothing whether it's rewritten or not.
     const next = rewriteElementUrls(
@@ -149,6 +160,7 @@ export const contentAssetsPlugin = (
         isLinkElementUrl(url) ? (fileUrl(dir, url.value) ?? null) : null,
       null
     );
+
     if (next !== node.value) {
       ctx.setProperty(node, "value", next);
     }
@@ -161,6 +173,7 @@ export const contentAssetsPlugin = (
     attribute: JsxAttribute
   ): string | undefined => {
     const { name, value } = attribute;
+
     if (
       attribute.type !== "mdxJsxAttribute" ||
       name === undefined ||
@@ -168,9 +181,11 @@ export const contentAssetsPlugin = (
     ) {
       return undefined;
     }
+
     if (tag === "Card" && name === "img") {
       return servedUrl(resolveRelativeImage(dir, value));
     }
+
     return isLinkElementUrl({ attribute: name, tag, value })
       ? fileUrl(dir, value)
       : undefined;
@@ -179,19 +194,26 @@ export const contentAssetsPlugin = (
   const rewriteElement = (node: JsxNode, ctx: ContentAssetsContext): void => {
     const dir = pageDir(ctx);
     const { name } = node;
+
     if (!(dir && name)) {
       return;
     }
+
     const attributes = node.attributes ?? [];
     let changed = false;
+
     const next = attributes.map((attribute) => {
       const url = attributeUrl(dir, name, attribute);
+
       if (url === undefined) {
         return attribute;
       }
+
       changed = true;
+
       return { name: attribute.name, type: attribute.type, value: url };
     });
+
     if (changed) {
       // Sätteri can't set a JSX element's attributes in place, so the element
       // is swapped for a copy; its children carry over and are still visited.

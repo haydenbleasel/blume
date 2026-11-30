@@ -54,11 +54,14 @@ const decodeMarkdown = (href: string): string =>
       if (escaped !== undefined) {
         return escaped;
       }
+
       if (named !== undefined) {
         return NAMED_REFERENCES.get(named) ?? "";
       }
+
       const code =
         hex === undefined ? Number(decimal) : Number.parseInt(hex, 16);
+
       return fromReference(code);
     }
   );
@@ -72,9 +75,12 @@ const URL_IGNORED = /[\t\n\r]/gu;
 export const isSafeHref = (href: string): boolean => {
   const cleaned = decodeMarkdown(href).replaceAll(URL_IGNORED, "");
   let start = 0;
+
   while (start < cleaned.length && (cleaned.codePointAt(start) ?? 0) <= 0x20) {
     start += 1;
   }
+
   const scheme = SCHEME.exec(cleaned.slice(start))?.groups?.scheme;
+
   return scheme === undefined || SAFE_SCHEMES.has(scheme.toLowerCase());
 };

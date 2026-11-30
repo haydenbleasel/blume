@@ -25,6 +25,7 @@ describe(codeFenceDiagnostics, () => {
       }),
       "docs"
     );
+
     expect(diagnostics).toStrictEqual([
       {
         code: "BLUME_UNKNOWN_CODE_LANGUAGE",
@@ -72,6 +73,7 @@ describe(codeFenceDiagnostics, () => {
       entry('```py hl_lines="2 4-5" linenums="1"\nx\n```\n'),
       "docs"
     );
+
     expect(
       diagnostics.map(({ message, suggestion }) => ({ message, suggestion }))
     ).toStrictEqual([
@@ -94,6 +96,7 @@ describe(codeFenceDiagnostics, () => {
       entry("```py linenums='5'\nx\n```\n"),
       "docs"
     );
+
     expect(diagnostic?.suggestion).toBe(
       "Write `lineNumbers` after the language instead. Blume numbers every block from 1."
     );
@@ -106,6 +109,7 @@ describe(codeFenceDiagnostics, () => {
       ),
       "docs"
     );
+
     expect(
       diagnostics.map(({ line, message, suggestion }) => ({
         line,
@@ -135,6 +139,7 @@ describe(codeFenceDiagnostics, () => {
       ),
       "docs"
     );
+
     expect(
       diagnostics.map(({ line, message, suggestion }) => ({
         line,
@@ -177,6 +182,7 @@ describe(codeFenceDiagnostics, () => {
       entry('```js filename="app.js"\nx\n```\n'),
       "docs"
     );
+
     expect(diagnostic?.suggestion).toBe('Write `title="app.js"` instead.');
   });
 
@@ -199,6 +205,7 @@ describe(codeFenceDiagnostics, () => {
       }),
       "docs"
     );
+
     expect(diagnostic).toMatchObject({
       code: "BLUME_UNKNOWN_CODE_LANGUAGE",
       file: "/docs/part.mdx",
@@ -211,6 +218,7 @@ describe(codeFenceDiagnostics, () => {
       entry("```zen\nx\n```\n", { bodyLineOffset: 2, sourcePath: undefined }),
       "notion"
     );
+
     expect(diagnostic).toMatchObject({ file: "notion:guide.mdx", line: 3 });
   });
 

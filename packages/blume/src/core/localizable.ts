@@ -17,6 +17,7 @@ export const resolveLocalizable = (
   if (isSingleLabel(label)) {
     return label;
   }
+
   return (
     (locale === undefined ? undefined : label[locale]) ??
     (defaultLocale === undefined ? undefined : label[defaultLocale]) ??

@@ -18,9 +18,11 @@ import {
 /** The light-mode `text-<hue>-<step>` utility in a class string. */
 const lightStep = (classes: string, hue: string): number => {
   const match = classes.match(new RegExp(`(?:^| )text-${hue}-(\\d+)`, "u"));
+
   if (!match) {
     throw new Error(`no light text step for ${hue} in "${classes}"`);
   }
+
   return Number(match[1]);
 };
 
@@ -54,6 +56,7 @@ describe("tinted label colors", () => {
     for (const [hue, classes] of Object.entries(TINT)) {
       expect(classes).toMatch(new RegExp(`^bg-${hue}-500/\\d+ `, "u"));
     }
+
     for (const [hue, classes] of Object.entries(STROKE)) {
       expect(classes).toMatch(new RegExp(`^border-${hue}-500/\\d+ `, "u"));
     }
@@ -94,6 +97,7 @@ describe("methodColor", () => {
 
   it("only ever hands out entries from the shared tables", () => {
     const allowed = new Set([...Object.values(TINT), MUTED]);
+
     for (const classes of Object.values(METHOD_COLORS)) {
       expect(allowed.has(classes)).toBe(true);
     }

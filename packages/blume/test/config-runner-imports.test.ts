@@ -42,11 +42,14 @@ const { exports: packageExports } = z
 const resolveBlume = (specifier: string): string => {
   const subpath = `.${specifier.slice("blume".length)}`;
   const direct = packageExports[subpath];
+
   if (direct) {
     return join(PACKAGE_ROOT, direct);
   }
+
   for (const [pattern, target] of Object.entries(packageExports)) {
     const prefix = pattern.slice(0, -1);
+
     if (pattern.endsWith("/*") && subpath.startsWith(prefix)) {
       return join(
         PACKAGE_ROOT,
@@ -55,6 +58,7 @@ const resolveBlume = (specifier: string): string => {
       );
     }
   }
+
   throw new Error(`"${specifier}" matches no export of the blume package.`);
 };
 
@@ -62,6 +66,7 @@ const isBlume = (specifier: string): boolean =>
   specifier === "blume" || specifier.startsWith("blume/");
 
 const CODE_FILE = /\.(?:[cm]?[jt]s|tsx)$/u;
+
 const transpilers = {
   ts: new Bun.Transpiler({ loader: "ts" }),
   tsx: new Bun.Transpiler({ loader: "tsx" }),
@@ -76,12 +81,15 @@ const transpilers = {
 const dynamicImportsReachableFrom = (entries: string[]): string[] => {
   const seen = new Set<string>();
   const found: string[] = [];
+
   const visit = (file: string): void => {
     if (seen.has(file) || !CODE_FILE.test(file) || !existsSync(file)) {
       return;
     }
+
     seen.add(file);
     const transpiler = file.endsWith(".tsx") ? transpilers.tsx : transpilers.ts;
+
     for (const { kind, path } of transpiler.scanImports(
       readFileSync(file, "utf-8")
     )) {
@@ -94,9 +102,11 @@ const dynamicImportsReachableFrom = (entries: string[]): string[] => {
       }
     }
   };
+
   for (const entry of entries) {
     visit(entry);
   }
+
   return found;
 };
 
@@ -108,6 +118,7 @@ describe("modules the generated Astro config loads", () => {
     pagesRoot: null,
     root: "/r",
   } as ProjectContext;
+
   const output = astroConfigTemplate({
     askPath: "/r/.blume/src/generated/Ask.astro",
     config: blumeConfigSchema.parse({ deployment: vercel() }),
@@ -125,6 +136,7 @@ describe("modules the generated Astro config loads", () => {
     searchClientPath: "/r/.blume/src/generated/search-client.ts",
     themePath: "/r/.blume/src/generated/app.css",
   });
+
   const entries = [
     ...output.matchAll(/from "(?<specifier>blume(?:\/[^"]*)?)"/gu),
   ].map((match) => match.groups?.specifier ?? "");

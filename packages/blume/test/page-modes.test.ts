@@ -52,6 +52,7 @@ describe("the mode frontmatter", () => {
     for (const mode of PAGE_MODES) {
       expect(pageMetaSchema.safeParse({ mode }).success).toBe(true);
     }
+
     expect(pageMetaSchema.safeParse({ mode: "assistant" }).success).toBe(false);
   });
 });

@@ -30,6 +30,7 @@ describe(newTabAttrs, () => {
     for (const href of ["/guide", "#install", "mailto:a@b.c", "http-status"]) {
       expect(newTabAttrs(href)).toStrictEqual({});
     }
+
     expect(newTabAttrs()).toStrictEqual({});
   });
 });
@@ -44,15 +45,18 @@ describe(externalLinksPlugin, () => {
   /** Run the plugin over one `<a>` and return the properties it recorded. */
   const visit = (properties: LinkNode["properties"]) => {
     const node: LinkNode = { properties, tagName: "a", type: "element" };
+
     const recorded: Record<
       string,
       string | number | boolean | (string | number)[]
     > = {};
+
     externalLinksPlugin().element.visit(node, {
       setProperty(_node, key, value) {
         recorded[key] = value;
       },
     });
+
     return recorded;
   };
 
@@ -81,6 +85,7 @@ const renderTo = async (
 ): Promise<string> => {
   const renderer = await processor.createRenderer({});
   const result = await renderer.render(source);
+
   return result.code;
 };
 
@@ -103,6 +108,7 @@ describe("markdown.externalLinks in the processors", () => {
   ] as const) {
     it(`opens external ${name} links in a new tab when on`, async () => {
       const html = await renderTo(make({ externalLinks: true }), SOURCE);
+
       for (const href of [
         "https://status.example.com",
         "http://www.bare.example.com",
@@ -110,6 +116,7 @@ describe("markdown.externalLinks in the processors", () => {
       ]) {
         expect(html).toContain(`<a href="${href}" ${EXTERNAL}>`);
       }
+
       // Site routes, fragments, and other schemes stay in the tab.
       expect(html).toContain('<a href="/guide">');
       expect(html).toContain('<a href="#install">');
@@ -130,6 +137,7 @@ describe("markdown.externalLinks in the processors", () => {
       blumeMarkdownProcessor({ externalLinks: true }),
       '<https://auto.example.com>\n\n<a href="https://raw.example.com">raw</a>'
     );
+
     expect(html).toContain(`<a href="https://auto.example.com" ${EXTERNAL}>`);
     expect(html).toContain('<a href="https://raw.example.com">raw</a>');
   });
@@ -144,6 +152,7 @@ describe("markdown.externalLinks config", () => {
     const config = blumeConfigSchema.parse({
       markdown: { externalLinks: true },
     });
+
     // SAFETY: astroConfigTemplate reads only root, outDir, and pagesRoot from
     // the context.
     const context = {
@@ -151,6 +160,7 @@ describe("markdown.externalLinks config", () => {
       pagesRoot: null,
       root: "/r",
     } as ProjectContext;
+
     const output = astroConfigTemplate({
       askPath: "/r/.blume/src/generated/Ask.astro",
       config,
@@ -165,6 +175,7 @@ describe("markdown.externalLinks config", () => {
       searchClientPath: "/r/.blume/src/generated/search-client.ts",
       themePath: "/r/.blume/src/generated/app.css",
     });
+
     expect(output.match(/"externalLinks":true/gu)).toHaveLength(2);
   });
 
@@ -174,6 +185,7 @@ describe("markdown.externalLinks config", () => {
       sources: [],
       userTheme: "",
     });
+
     expect(css).toContain(
       ".prose :where(a[data-blume-external]:not(:has(img, svg)))::after"
     );

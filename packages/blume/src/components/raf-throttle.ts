@@ -8,10 +8,12 @@
  */
 export const rafThrottle = (fn: () => void): (() => void) => {
   let ticking = false;
+
   return () => {
     if (ticking) {
       return;
     }
+
     ticking = true;
     requestAnimationFrame(() => {
       ticking = false;

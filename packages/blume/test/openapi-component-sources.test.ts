@@ -13,6 +13,7 @@ const source = async (path: string): Promise<string> => {
     new URL(`../src/components/openapi/${path}`, import.meta.url),
     "utf-8"
   );
+
   // A Windows checkout may carry CRLF line endings.
   return text.replaceAll("\r\n", "\n");
 };
@@ -40,9 +41,11 @@ describe("PanelTabs", () => {
 
   it("moves between tabs with the arrow keys, Home, and End", async () => {
     const panel = await source("panel.ts");
+
     for (const key of ["Home", "End"]) {
       expect(panel).toContain(`event.key === "${key}"`);
     }
+
     // The arrows swap under dir="rtl", as they do in `<Tabs>`.
     expect(panel).toContain(
       'const rtl = getComputedStyle(this).direction === "rtl";'
@@ -64,6 +67,7 @@ describe("PanelTabs", () => {
         "utf-8"
       ).then((text) => text.replaceAll("\r\n", "\n")),
     ]);
+
     expect(tabs).toMatch(
       /<div class="flex shrink-0 items-center gap-1" data-panel-actions>\s*\{copy && \(/u
     );
@@ -75,10 +79,12 @@ describe("PanelTabs", () => {
     expect(tabs).toContain(
       "blume-panel-tabs:has(> [data-panel]:not(.hidden) > [data-panel-text])\n    [data-blume-ask] {\n    display: none;"
     );
+
     // The panel branch runs before the overlay buttons and skips them.
     const start = root.indexOf(
       'const panelTabs = pre.closest("blume-panel-tabs");'
     );
+
     const end = root.indexOf("const topClass =");
     expect(start).toBeGreaterThan(-1);
     expect(start).toBeLessThan(end);
@@ -96,6 +102,7 @@ describe("SchemaTable", () => {
       source("SchemaTable.astro"),
       source("SchemaProperty.astro"),
     ]);
+
     expect(table).toContain(
       "{limits && <SchemaLimits schema={node.schema} />}"
     );
@@ -131,8 +138,10 @@ describe("logical spacing", () => {
       "SchemaProperty.astro",
       "playground-client.ts",
     ];
+
     const physical =
       /(?<![\w-])(?:m[lr]|p[lr]|border-[lr]|text-(?:left|right))(?:-[\d.]+)?(?![\w-])/u;
+
     const sources = await Promise.all(files.map(source));
     expect(
       sources.map((text, index) => [files[index], physical.exec(text)?.[0]])

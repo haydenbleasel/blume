@@ -70,15 +70,19 @@ export const readClientMode = (
   warnings: string[]
 ): IslandClientMode => {
   const mode = source.match(CLIENT_EXPORT)?.groups?.mode;
+
   if (!mode) {
     return DEFAULT_CLIENT;
   }
+
   if (!isClientMode(mode)) {
     warnings.push(
       `Island "${file}" declares an unknown client mode "${mode}"; defaulting to "${DEFAULT_CLIENT}". Use "load", "idle", "visible", or "only".`
     );
+
     return DEFAULT_CLIENT;
   }
+
   return mode;
 };
 
@@ -94,6 +98,7 @@ export const discoverIslands = async (
   root: string
 ): Promise<IslandDiscovery> => {
   const dir = join(root, "islands");
+
   // Enumerate everything and let ISLAND_FILE do the filtering below, so
   // unknown extensions take the skip guard instead of relying on a glob
   // pattern staying in sync with the regex and framework map.
@@ -102,7 +107,9 @@ export const discoverIslands = async (
     cwd: dir,
     onlyFiles: true,
   });
+
   const files = matches.toSorted();
+
   const sources = await pMap(files, (file) => readFile(file, "utf-8"), {
     concurrency: READ_CONCURRENCY,
   });
@@ -117,10 +124,13 @@ export const discoverIslands = async (
     const base = basename(file);
     const ext = base.match(ISLAND_FILE)?.groups?.ext;
     const framework = ext ? FRAMEWORK_BY_EXT.get(ext) : undefined;
+
     if (!framework) {
       return;
     }
+
     const name = base.replace(ISLAND_FILE, "");
+
     // The name is used verbatim as both an MDX tag and an unquoted object key
     // in the generated island map, so it must be a plain PascalCase identifier
     // — a `-`, `.`, or space (e.g. `Time-Picker.tsx`) would otherwise emit a
@@ -129,15 +139,20 @@ export const discoverIslands = async (
       warnings.push(
         `Island "${file}" must have a PascalCase identifier filename to be used in MDX (letters, digits, and underscores only, e.g. Counter.tsx → <Counter />); skipping it.`
       );
+
       return;
     }
+
     const existing = seen.get(name);
+
     if (existing) {
       warnings.push(
         `Two islands both resolve to <${name}> ("${existing}" and "${file}"); ignoring the second. Give them distinct filenames.`
       );
+
       return;
     }
+
     seen.set(name, file);
     islands.push({
       client: readClientMode(source, file, warnings),

@@ -30,6 +30,7 @@ const fenceFor = (source: string): string => {
     2,
     ...[...source.matchAll(/`+/gu)].map(([run]) => run.length)
   );
+
   return "`".repeat(longest + 1);
 };
 
@@ -39,7 +40,9 @@ export const withCode = (question: string, code: CodeAttachment): string => {
     code.source.length > MAX_ATTACHED_CODE
       ? `${code.source.slice(0, MAX_ATTACHED_CODE)}\n…`
       : code.source.replace(/\n+$/u, "");
+
   const fence = fenceFor(source);
+
   return `${question}\n\n${fence}${code.language}\n${source}\n${fence}`;
 };
 
@@ -49,9 +52,11 @@ const TRAILING_FENCE =
 /** A user message split back into the words and the attached code. */
 export const splitCode = (content: string): SplitQuestion => {
   const match = TRAILING_FENCE.exec(content);
+
   if (!match?.groups) {
     return { text: content };
   }
+
   return {
     code: {
       language: match.groups.language ?? "",

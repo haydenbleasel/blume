@@ -34,10 +34,12 @@ const build = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
 const noRoutes: BlumeManifest["routes"] = [];
+
 // SAFETY: the crawl reads only `routes` off the manifest, so the fixture can
 // omit the other manifest fields.
 const manifest = { routes: noRoutes } as BlumeManifest;
@@ -62,6 +64,7 @@ const crawl = (staticDir: string, deployBase?: string) =>
 
 const errorOf = async (staticDir: string): Promise<string | undefined> => {
   const { sitemap } = await crawl(staticDir);
+
   return sitemap?.error;
 };
 
@@ -79,6 +82,7 @@ describe("crawling a sitemap index", () => {
       "sitemap-2.xml": urlset(`${SITE}/b`),
       "sitemap.xml": index(`${SITE}/sitemap-1.xml`, `${SITE}/sitemap-2.xml`),
     });
+
     const { sitemap } = await crawl(dir);
     expect(sitemap?.error).toBeUndefined();
     expect(sitemap?.urls).toEqual([`${SITE}/`, `${SITE}/a`, `${SITE}/b`]);
@@ -95,6 +99,7 @@ describe("crawling a sitemap index", () => {
       "sitemap-1.xml": urlset(`${SITE}/base/`),
       "sitemap.xml": index(`${SITE}/base/sitemap-1.xml`),
     });
+
     const { sitemap } = await crawl(dir, "/base");
     expect(sitemap?.error).toBeUndefined();
     expect(sitemap?.urls).toEqual([`${SITE}/base/`]);
@@ -105,6 +110,7 @@ describe("crawling a sitemap index", () => {
       "index.html": PAGE,
       "sitemap.xml": index(`${SITE}/sitemap-1.xml`),
     });
+
     expect(await errorOf(missing)).toContain(
       "which is not a urlset in the build"
     );
@@ -114,6 +120,7 @@ describe("crawling a sitemap index", () => {
       "sitemap-1.xml": index(`${SITE}/sitemap-2.xml`),
       "sitemap.xml": index(`${SITE}/sitemap-1.xml`),
     });
+
     expect(await errorOf(nested)).toContain(
       "which is not a urlset in the build"
     );
@@ -122,6 +129,7 @@ describe("crawling a sitemap index", () => {
       "index.html": PAGE,
       "sitemap.xml": index("not a url"),
     });
+
     expect(await errorOf(unparseable)).toContain(
       "which is not a valid absolute URL"
     );
@@ -135,12 +143,15 @@ describe("crawling a sitemap index", () => {
       "sitemap-2.xml": urlset(`${SITE}/a`),
       "sitemap.xml": index(`${SITE}/sitemap-1.xml`, `${SITE}/sitemap-2.xml`),
     });
+
     const { sitemap } = await crawl(dir);
+
     const ctx = context({
       pages: [snapshot({ url: "/" }), snapshot({ url: "/a" })],
       site: SITE,
       sitemap,
     });
+
     expect(run(ctx)).toEqual([]);
   });
 });
@@ -175,6 +186,7 @@ describe("sitemap size limits", () => {
         ],
       }),
     });
+
     expect(run(within)).toEqual([]);
 
     const over = context({
@@ -191,9 +203,11 @@ describe("sitemap size limits", () => {
         ],
       }),
     });
+
     const finding = diagnosticsOf(over).find(
       (diagnostic) => diagnostic.code === "BLUME_AUDIT_SITEMAP_TOO_LARGE"
     );
+
     expect(finding?.url).toBe("/sitemap-1.xml");
     expect(finding?.message).toContain("sitemap-1.xml holds 50001 URLs");
   });
@@ -216,6 +230,7 @@ describe("indexable pages missing from the sitemap", () => {
       site: SITE,
       sitemap: doc(),
     });
+
     expect(run(ctx)).toEqual([]);
   });
 
@@ -229,6 +244,7 @@ describe("indexable pages missing from the sitemap", () => {
       site: SITE,
       sitemap: doc(),
     });
+
     expect(run(ctx)).toEqual([
       "INDEXABLE_PAGE_NOT_IN_SITEMAP",
       "INDEXABLE_PAGE_NOT_IN_SITEMAP",

@@ -22,15 +22,18 @@ export const snapshotReader = (
   /** The ejected snapshot file's text, re-read only when it changes. */
   const readFile = (target: string): string | undefined => {
     let stamp: number;
+
     try {
       stamp = statSync(target).mtimeMs;
     } catch {
       return undefined;
     }
+
     if (stamp !== fileStamp) {
       fileStamp = stamp;
       fileText = readFileSync(target, "utf-8");
     }
+
     return fileText;
   };
 

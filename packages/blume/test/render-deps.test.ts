@@ -46,6 +46,7 @@ const fakePackage = async (
     JSON.stringify({ name, version }),
     "utf-8"
   );
+
   return dir;
 };
 
@@ -61,16 +62,19 @@ const conflictFixture = async () => {
   const modules = join(root, "project", "node_modules");
   const hoisted = await fakePackage(modules, "js-yaml", "4.1.0");
   const pkgDir = join(modules, "blume");
+
   const nested = await fakePackage(
     join(pkgDir, "node_modules"),
     "js-yaml",
     "5.4.2"
   );
+
   await fakePackage(modules, "astro");
   await fakePackage(modules, "@astrojs/mdx");
   const importer = join(pkgDir, "src", "core", "yaml.ts");
   const outDir = join(root, "project", "dist", ".prerender");
   await mkdir(outDir, { recursive: true });
+
   return { hoisted, importer, nested, outDir, pkgDir };
 };
 
@@ -86,6 +90,7 @@ const isolatedFixture = async () => {
   await fakePackage(store, "@astrojs/mdx");
   const outDir = join(root, "project", "dist", "server");
   await mkdir(outDir, { recursive: true });
+
   return { astro, outDir, pkgDir, store };
 };
 
@@ -95,12 +100,14 @@ const context = (
   resolved: { external?: boolean; id: string } | null
 ) => {
   const calls: { importer?: string; source: string }[] = [];
+
   return {
     calls,
     ctx: {
       environment: { name },
       resolve: (source: string, importer: string | undefined) => {
         calls.push({ importer, source });
+
         return Promise.resolve(resolved);
       },
     },
@@ -199,14 +206,17 @@ describe("linkRenderDeps", () => {
     const link = join(outDir, "node_modules", "js-yaml");
     await mkdir(dirname(link), { recursive: true });
     await symlink(join(root, "gone"), link, "dir");
+
     const spy = spyOn(fsPromises, "readlink").mockRejectedValue(
       new Error("EIO")
     );
+
     try {
       await linkRenderDeps(outDir, new Map([["js-yaml", nested]]), pkgDir);
     } finally {
       spy.mockRestore();
     }
+
     expect(await linkTarget(link)).toBe(nested);
   });
 
@@ -214,20 +224,25 @@ describe("linkRenderDeps", () => {
     const { nested, outDir, pkgDir } = await conflictFixture();
     const realSymlink = fsPromises.symlink;
     const types: string[] = [];
+
     const spy = spyOn(fsPromises, "symlink").mockImplementation(
       (target, path, type) => {
         types.push(String(type));
+
         if (type === "dir") {
           return Promise.reject(new Error("EPERM"));
         }
+
         return realSymlink(target, path, type);
       }
     );
+
     try {
       await linkRenderDeps(outDir, new Map([["js-yaml", nested]]), pkgDir);
     } finally {
       spy.mockRestore();
     }
+
     expect(types).toEqual(["dir", "junction"]);
     const link = join(outDir, "node_modules", "js-yaml");
     // The junction carries the absolute target.
@@ -272,6 +287,7 @@ describe("prerenderDepsPlugin", () => {
     const { importer, nested, outDir, pkgDir } = await conflictFixture();
     const plugin = prerenderDepsPlugin(pkgDir);
     plugin.configResolved({ root: join(root, "project", ".blume") });
+
     const { calls, ctx } = context("prerender", {
       external: true,
       id: "js-yaml",
@@ -283,6 +299,7 @@ describe("prerenderDepsPlugin", () => {
       `${importer}?v=1`,
       { isEntry: false }
     );
+
     await plugin.writeBundle.call(
       { environment: { name: "prerender" } },
       { dir: outDir }
@@ -298,6 +315,7 @@ describe("prerenderDepsPlugin", () => {
   it("keeps the first importer's copy of a package", async () => {
     const { hoisted, importer, nested, outDir, pkgDir } =
       await conflictFixture();
+
     const plugin = prerenderDepsPlugin(pkgDir);
     const { ctx } = context("ssr", { external: true, id: "js-yaml" });
     await plugin.resolveId.handler.call(ctx, "js-yaml", importer, {});
@@ -439,6 +457,7 @@ describe("prerenderDepsPlugin", () => {
     const { filter } = prerenderDepsPlugin(root).resolveId;
     expect(filter.id.test("js-yaml")).toBe(true);
     expect(filter.id.test("@scope/pkg/sub")).toBe(true);
+
     for (const id of [
       "./x",
       "../x",

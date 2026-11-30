@@ -36,18 +36,23 @@ export const browserLanguageTargets = (
   context: LocaleRedirectContext
 ): Record<string, string> | null => {
   const { i18n } = context;
+
   if (!i18n?.routeByBrowserLanguage) {
     return null;
   }
+
   const home = (code: string): string =>
     withBasePath(context.basePath, localizeRoute("/", code, i18n));
+
   if (context.route !== home(i18n.defaultLocale)) {
     return null;
   }
+
   const targets = i18n.locales
     .filter(({ code }) => code !== i18n.defaultLocale)
     .map(({ code }) => [code, home(code)] as const)
     .filter(([, path]) => context.routes.has(path));
+
   return targets.length > 0 ? Object.fromEntries(targets) : null;
 };
 
@@ -106,15 +111,19 @@ export const rememberLocaleChoice = (target: ChoiceTarget): void => {
     (event) => {
       const link = chosenLink(event.target);
       const code = link?.getAttribute("hreflang");
+
       if (!(link && code)) {
         return;
       }
+
       // Rewritten even without a fragment, so one left by an earlier click
       // (one that opened a new tab) doesn't stick.
       const href = link.getAttribute("href");
+
       if (href !== null) {
         link.setAttribute("href", href.split("#")[0] + target.location.hash);
       }
+
       try {
         localStorage.setItem(LOCALE_STORAGE_KEY, code);
       } catch {

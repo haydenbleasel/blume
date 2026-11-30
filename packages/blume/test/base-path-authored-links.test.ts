@@ -101,8 +101,10 @@ describe("withAuthoredBasePath", () => {
 
 // Publishing replaces the whole snapshot set; keep whatever another suite left.
 const saved = new Map<RuntimeModuleId, string>();
+
 for (const id of RUNTIME_MODULE_FILES.keys()) {
   const text = readRuntimeModule(id);
+
   if (text !== undefined) {
     saved.set(id, text);
   }
@@ -128,12 +130,14 @@ const render = async (
 ): Promise<string> => {
   const renderer = await blumeMarkdownProcessor(options).createRenderer({});
   const result = await renderer.render(source);
+
   return result.code;
 };
 
 describe("markdown base-links under deployment.base", () => {
   it("serves images and file links from the deployment base, not basePath", async () => {
     publishRoutes(["/docs/guide", "/docs/releases/v1.2"]);
+
     const html = await render(
       [
         "![Logo](/logo.png)",
@@ -145,6 +149,7 @@ describe("markdown base-links under deployment.base", () => {
       ].join("\n\n"),
       { basePath: "/docs", deployBase: "/sub" }
     );
+
     expect(html).toContain('src="/sub/logo.png"');
     expect(html).toContain('href="/sub/files/spec.pdf"');
     expect(html).toContain('href="/sub/docs/guide"');
@@ -157,17 +162,21 @@ describe("markdown base-links under deployment.base", () => {
 
   it("bases a reference-style image through its definition", async () => {
     publishRoutes([]);
+
     const html = await render("![Logo][logo]\n\n[logo]: /logo.png", {
       deployBase: "/sub",
     });
+
     expect(html).toContain('src="/sub/logo.png"');
   });
 
   it("leaves images at the root when only basePath is set", async () => {
     publishRoutes([]);
+
     const html = await render("![Logo](/logo.png)\n\n[Spec](/spec.pdf)", {
       basePath: "/docs",
     });
+
     expect(html).toContain('src="/logo.png"');
     expect(html).toContain('href="/spec.pdf"');
   });
@@ -202,10 +211,13 @@ describe("raw HTML URLs under deployment.base", () => {
   it("gains it on an .mdx element, leaving components to their own base", async () => {
     publishRoutes([]);
     const processor = blumeMdxProcessor({ deployBase: "/sub" });
+
     if (!processor.createMdxRenderer) {
       throw new Error("The satteri processor has no MDX renderer.");
     }
+
     const renderer = await processor.createMdxRenderer({}, { optimize: false });
+
     const { code } = await renderer.process(
       [
         '<a href="/guide">Guide</a> <img src="/logo.png" />',
@@ -215,6 +227,7 @@ describe("raw HTML URLs under deployment.base", () => {
       "/site/docs/index.mdx",
       {}
     );
+
     expect(code).toContain('href: "/sub/guide"');
     expect(code).toContain('src: "/sub/logo.png"');
     expect(code).toContain('href: "#top"');

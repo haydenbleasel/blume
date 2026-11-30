@@ -93,12 +93,15 @@ const isBoolean = (value: SpecValue): value is boolean =>
  */
 const serialization = (node: Record<string, SpecValue>): ParamSerialization => {
   const rule: ParamSerialization = {};
+
   if (isString(node.style)) {
     rule.style = node.style;
   }
+
   if (isBoolean(node.explode)) {
     rule.explode = node.explode;
   }
+
   return rule;
 };
 
@@ -109,13 +112,17 @@ const formEncoding = (
   if (!isExampleObject(encoding)) {
     return undefined;
   }
+
   const fields: NonNullable<PlaygroundBody["encoding"]> = {};
+
   for (const [name, entry] of Object.entries(encoding)) {
     const rule = isExampleObject(entry) ? serialization(entry) : {};
+
     if (Object.keys(rule).length > 0) {
       fields[name] = rule;
     }
   }
+
   return Object.keys(fields).length > 0 ? fields : undefined;
 };
 
@@ -133,14 +140,17 @@ const modelParams = (
   components: ComponentsLike | undefined
 ): PlaygroundParam[] => {
   const params: PlaygroundParam[] = [];
+
   for (const param of parameters) {
     const where = param.in;
+
     if (
       !param.name ||
       (where !== "path" && where !== "query" && where !== "header")
     ) {
       continue;
     }
+
     const required = where === "path" ? true : param.required === true;
     const schema = resolveSchema(schemas, param.schema);
     params.push({
@@ -159,6 +169,7 @@ const modelParams = (
       ...serialization(param),
     });
   }
+
   return params;
 };
 
@@ -167,6 +178,7 @@ const jsonContentType = (
   content: Record<string, MediaTypeLike> | undefined
 ): [string, MediaTypeLike] | undefined => {
   const entries = Object.entries(content ?? {});
+
   return entries.find(([type]) => type.includes("json")) ?? entries[0];
 };
 
@@ -183,20 +195,26 @@ const bodyFields = (
   example: SpecValue
 ): PlaygroundBodyField[] | undefined => {
   const resolved = resolveSchema(schemas, schema);
+
   if (declaredTypes(resolved.type).some((type) => type !== "object")) {
     return undefined;
   }
+
   const { properties, required } = objectProperties(resolved, schemas);
   // Without an example object the fields start empty; an empty optional
   // field isn't sent.
   const defaults = isExampleObject(example) ? example : undefined;
   const fields: PlaygroundBodyField[] = [];
+
   for (const [name, property] of properties) {
     const propertySchema = resolveSchema(schemas, property);
+
     if (property.readOnly === true || propertySchema.readOnly === true) {
       continue;
     }
+
     const type = scalarType(property, schemas);
+
     if (
       !(type in PRIMITIVE_TYPES) ||
       propertySchema.properties ||
@@ -204,6 +222,7 @@ const bodyFields = (
     ) {
       return undefined;
     }
+
     fields.push({
       description: propertySchema.description,
       enum: propertySchema.enum?.map(String),
@@ -213,6 +232,7 @@ const bodyFields = (
       value: inputValue(defaults?.[name]),
     });
   }
+
   return fields.length > 0 ? fields : undefined;
 };
 
@@ -228,13 +248,16 @@ const modelBody = (
   components: ComponentsLike | undefined
 ): PlaygroundBody | undefined => {
   const media = jsonContentType(requestBody?.content);
+
   if (!media) {
     return undefined;
   }
+
   const [contentType, mediaType] = media;
   const exampleData = mediaExample(mediaType, schemas, "request", components);
   const encoding = bodyEncoding(contentType);
   const raw = encoding === "raw";
+
   const body: PlaygroundBody = {
     contentType,
     example:
@@ -244,11 +267,14 @@ const modelBody = (
       : bodyFields(mediaType.schema, schemas, exampleData),
     schema: playgroundRules(mediaType.schema, schemas, exampleData),
   };
+
   const fieldEncoding =
     encoding === "form" ? formEncoding(mediaType.encoding) : undefined;
+
   if (fieldEncoding) {
     body.encoding = fieldEncoding;
   }
+
   return body;
 };
 
@@ -265,9 +291,11 @@ const authInput = (
 ): PlaygroundAuthInput | undefined => {
   const { scheme } = resolved;
   const label = schemeLabel(resolved, strings);
+
   switch (scheme?.type) {
     case "http": {
       const kind = (scheme.scheme ?? "bearer").toLowerCase();
+
       if (kind === "basic") {
         return {
           carrier: AUTHORIZATION_HEADER,
@@ -278,6 +306,7 @@ const authInput = (
           prefix: "Basic ",
         };
       }
+
       if (kind === "bearer") {
         return {
           carrier: AUTHORIZATION_HEADER,
@@ -288,6 +317,7 @@ const authInput = (
           prefix: "Bearer ",
         };
       }
+
       // Digest and friends: a paste field like bearer, scheme-name prefix.
       return {
         carrier: AUTHORIZATION_HEADER,
@@ -298,6 +328,7 @@ const authInput = (
         prefix: `${kind.charAt(0).toUpperCase() + kind.slice(1)} `,
       };
     }
+
     case "oauth2":
     case "openIdConnect": {
       // Token paste, no flow — the playground doesn't run OAuth dances.
@@ -310,8 +341,10 @@ const authInput = (
         prefix: "Bearer ",
       };
     }
+
     case "apiKey": {
       const where = scheme.in;
+
       return {
         carrier: {
           in: where === "query" || where === "cookie" ? where : "header",
@@ -324,6 +357,7 @@ const authInput = (
         prefix: "",
       };
     }
+
     default: {
       return undefined;
     }
@@ -341,6 +375,7 @@ export const playgroundAuth = (
 ): PlaygroundAuthInput[] =>
   (security.alternatives[0] ?? []).flatMap((resolved) => {
     const input = authInput(resolved, strings);
+
     return input ? [input] : [];
   });
 
@@ -360,8 +395,10 @@ export const acceptHeader = (
   responses?: Record<string, ResponseLike>
 ): string | undefined => {
   const entries = Object.entries(responses ?? {});
+
   const success = ([status]: [string, ResponseLike]): boolean =>
     status.startsWith("2");
+
   for (const [, response] of [
     ...entries.filter(success),
     ...entries.filter((entry) => !success(entry)),
@@ -372,6 +409,7 @@ export const acceptHeader = (
       }
     }
   }
+
   return undefined;
 };
 
@@ -406,9 +444,12 @@ export const operationModel = (args: {
       withServerDefaults(server.url ?? "", server.variables)
     ),
   };
+
   const accept = acceptHeader(args.responses);
+
   if (accept) {
     model.accept = accept;
   }
+
   return model;
 };

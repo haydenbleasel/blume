@@ -30,6 +30,7 @@ const fixture = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -42,10 +43,12 @@ const validate = async (
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [exitCode, stderr] = await Promise.all([
     proc.exited,
     new Response(proc.stderr).text(),
   ]);
+
   // CI forces color, so read the report as plain text.
   return { exitCode, stderr: stripVTControlCharacters(stderr) };
 };
@@ -56,6 +59,7 @@ describe("blume validate --strict", () => {
     const root = await fixture({
       "docs/index.md": "---\ntitle: Home\n---\n\n![logo](/logo.png)\n",
     });
+
     const { exitCode, stderr } = await validate(root, "--strict");
     expect(stderr).toContain("BLUME_BROKEN_ASSET");
     expect(stderr).toContain("docs/index.md:5:9");
@@ -73,6 +77,7 @@ describe("blume validate --strict", () => {
         "",
       ].join("\n"),
     };
+
     const on = await validate(await fixture(files), "--strict");
     expect(on.stderr).not.toContain("BLUME_BROKEN_ASSET");
     expect(on.exitCode).toBe(0);
@@ -84,6 +89,7 @@ describe("blume validate --strict", () => {
       }),
       "--strict"
     );
+
     expect(off.stderr).toContain("Asset /llms.txt was not found");
     expect(off.stderr).not.toContain("/openapi.json");
     expect(off.exitCode).toBe(1);
@@ -95,6 +101,7 @@ describe("blume validate --strict", () => {
       "docs/a.md": "---\ntitle: A\n---\n\n[bad](/b#nope)\n",
       "docs/b.md": "---\ntitle: B\n---\n\n## Setup\n",
     };
+
     const lax = await validate(await fixture(files));
     expect(lax.exitCode).toBe(0);
 
@@ -149,6 +156,7 @@ describe("blume validate — component anchors", () => {
         "docs/index.mdx": page,
       }).then((root) => validate(root)),
     ]);
+
     expect(broken(plain.stderr)).toStrictEqual(["nope"]);
     // The overridden accordion item and the island tab render what they like.
     expect(broken(own.stderr)).toStrictEqual([
@@ -173,6 +181,7 @@ describe("blume validate — routes beyond the content graph", () => {
       "docs/a.md": "---\ntitle: A\n---\n\n[home](/)\n",
       "pages/index.astro": "<h1>home</h1>",
     });
+
     const { exitCode, stderr } = await validate(root);
     expect(stderr).not.toContain("BLUME_BROKEN_LINK");
     expect(exitCode).toBe(0);
@@ -194,6 +203,7 @@ describe("blume validate — routes beyond the content graph", () => {
       ].join("\n"),
       "docs/a.md": "---\ntitle: A\n---\n\n[API](/reference)\n",
     });
+
     const { exitCode, stderr } = await validate(root, "--strict");
     expect(stderr).not.toContain("BLUME_BROKEN");
     expect(exitCode).toBe(0);
@@ -212,6 +222,7 @@ describe("blume validate — routes beyond the content graph", () => {
       ].join("\n"),
       "docs/a.md": "---\ntitle: A\n---\n\nA.\n",
     });
+
     const { exitCode, stderr } = await validate(root);
     expect(stderr).toContain(
       "BLUME_BROKEN_REDIRECT The redirect from /older sends readers to /b"
@@ -225,6 +236,7 @@ describe("blume validate — routes beyond the content graph", () => {
       "docs/a.md": "---\ntitle: A\n---\n\n[updates](/changelog)\n",
       "docs/v1.md": "---\ntitle: v1\ntype: changelog\n---\n\nFirst release.\n",
     });
+
     const { exitCode, stderr } = await validate(root);
     expect(stderr).not.toContain("BLUME_BROKEN_LINK");
     expect(exitCode).toBe(0);
@@ -245,6 +257,7 @@ describe("blume validate — routes beyond the content graph", () => {
       "docs/guide.md": "---\ntitle: Guide\n---\n\nSteps.\n",
       "docs/intro.md": "---\ntitle: Intro\n---\n\n[guide](./guide)\n",
     });
+
     const { exitCode, stderr } = await validate(root);
     expect(stderr).not.toContain("BLUME_BROKEN_LINK");
     expect(exitCode).toBe(0);
@@ -255,6 +268,7 @@ describe("blume validate — routes beyond the content graph", () => {
       "docs/a.md": "---\ntitle: A\n---\n\n[nope](/missing)\n",
       "pages/index.astro": "<h1>home</h1>",
     });
+
     const { exitCode, stderr } = await validate(root);
     expect(stderr).toContain("BLUME_BROKEN_LINK");
     // The link sits on line 5 of the file *including* its frontmatter block —
@@ -269,14 +283,18 @@ describe("blume validate --ignore", () => {
     // citty keeps only the last value of a repeated string flag, so this runs
     // the real CLI: every `--ignore`, in either spelling, has to count.
     const requested: string[] = [];
+
     const server = Bun.serve({
       fetch(request) {
         requested.push(new URL(request.url).pathname);
+
         return new Response("gone", { status: 404 });
       },
       port: 0,
     });
+
     const origin = `http://localhost:${server.port}`;
+
     try {
       const root = await fixture({
         "docs/a.md": [
@@ -292,6 +310,7 @@ describe("blume validate --ignore", () => {
           "",
         ].join("\n"),
       });
+
       const { exitCode, stderr } = await validate(
         root,
         "--external",
@@ -299,6 +318,7 @@ describe("blume validate --ignore", () => {
         `${origin}/placeholder/**`,
         `--ignore=${origin}/local`
       );
+
       expect(stderr).toContain(`External link ${origin}/gone is unreachable`);
       expect(stderr).not.toContain("/placeholder/api");
       expect(stderr).not.toContain(`${origin}/local`);

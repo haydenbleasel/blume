@@ -58,6 +58,7 @@ describe("resolveHref", () => {
   it("ignores anchors, other schemes, and empty hrefs", () => {
     // oxlint-disable-next-line no-script-url -- the point is that we ignore it
     const scheme = "javascript:x";
+
     for (const href of ["", "#top", "mailto:a@b.dev", "tel:123", scheme]) {
       expect(resolveHref("/", href, SITE)).toEqual({ kind: "ignored" });
     }
@@ -144,6 +145,7 @@ describe("buildGraph", () => {
       snapshot({ url: "/b" }),
       snapshot({ url: "/c" }),
     ];
+
     const graph = buildGraph(pages, SITE);
     expect([...(graph.contentOut.get("/a") ?? [])]).toEqual(["/b"]);
     expect([...(graph.chromeOut.get("/a") ?? [])]).toEqual(["/c"]);
@@ -157,6 +159,7 @@ describe("buildGraph", () => {
       snapshot({ links: [link("/lonely", false)], url: "/" }),
       snapshot({ url: "/lonely" }),
     ];
+
     const orphans = orphanPages(pages, buildGraph(pages, SITE));
     expect(orphans.map((page) => page.url)).toEqual(["/lonely"]);
   });
@@ -166,6 +169,7 @@ describe("buildGraph", () => {
       snapshot({ url: "/" }),
       snapshot({ indexable: false, url: "/hidden" }),
     ];
+
     expect(orphanPages(pages, buildGraph(pages, SITE))).toEqual([]);
   });
 
@@ -184,6 +188,7 @@ describe("resolveRedirects", () => {
       [{ from: "/old", status: 301, to: "/new" }],
       served
     );
+
     expect(result?.outcome).toBe("ok");
   });
 
@@ -192,6 +197,7 @@ describe("resolveRedirects", () => {
       [{ from: "/old-whitepaper", status: 301, to: "/files/whitepaper.pdf" }],
       (path) => served(path) || path === "/files/whitepaper.pdf"
     );
+
     expect(result?.outcome).toBe("ok");
   });
 
@@ -200,6 +206,7 @@ describe("resolveRedirects", () => {
       [{ from: "/old", status: 301, to: "/gone" }],
       served
     );
+
     expect(result?.outcome).toBe("broken");
   });
 
@@ -211,6 +218,7 @@ describe("resolveRedirects", () => {
       ],
       served
     );
+
     expect(result?.outcome).toBe("chain");
     expect(result?.chain).toEqual(["/a", "/b", "/final"]);
   });
@@ -223,6 +231,7 @@ describe("resolveRedirects", () => {
       ],
       served
     );
+
     expect(result?.outcome).toBe("loop");
   });
 
@@ -236,6 +245,7 @@ describe("resolveRedirects", () => {
       // `/beta` itself goes to `/v2`.
       (path) => served(path) || path === "/v2"
     );
+
     expect(pattern?.outcome).toBe("pattern");
     expect(via?.chain).toEqual([
       "/older",
@@ -259,6 +269,7 @@ describe("resolveRedirects", () => {
       ],
       served
     );
+
     expect(broken?.outcome).toBe("broken");
     expect(broken?.chain).toEqual(["/mcp", "/user-api"]);
     expect(through?.outcome).toBe("broken");
@@ -267,11 +278,13 @@ describe("resolveRedirects", () => {
     expect(loop?.chain).toEqual(["/a", "/a"]);
     // A bare path that lands leaves the pattern as it was.
     expect(ok?.outcome).toBe("pattern");
+
     // One whose bare path holds a capture names no single path to walk.
     const [captured] = resolveRedirects(
       [{ from: "/:lang/*", status: 301, to: "/gone" }],
       served
     );
+
     expect(captured?.outcome).toBe("pattern");
   });
 
@@ -284,6 +297,7 @@ describe("resolveRedirects", () => {
       ],
       served
     );
+
     expect(result?.outcome).toBe("loop");
     expect(result?.chain.length).toBeGreaterThan(32);
   });
@@ -293,6 +307,7 @@ describe("resolveRedirects", () => {
       [{ from: "/a", status: 301, to: "/a" }],
       served
     );
+
     expect(result?.outcome).toBe("loop");
   });
 
@@ -306,6 +321,7 @@ describe("resolveRedirects", () => {
       ],
       served
     );
+
     expect(withFragment?.outcome).toBe("ok");
     expect(withQuery?.outcome).toBe("ok");
   });
@@ -315,6 +331,7 @@ describe("resolveRedirects", () => {
     // page URLs carry `basePath` (it is a real directory in the build), so both
     // sides gain it before resolution.
     const basePath = "/docs";
+
     const [result] = resolveRedirects(
       [
         {
@@ -325,6 +342,7 @@ describe("resolveRedirects", () => {
       ],
       (path) => path === "/docs" || path === "/docs/new"
     );
+
     expect(result?.outcome).toBe("ok");
     expect(result?.chain).toEqual(["/docs/old", "/docs/new"]);
   });
@@ -334,6 +352,7 @@ describe("resolveRedirects", () => {
       [{ from: "/a", status: 301, to: "https://other.dev/x" }],
       served
     );
+
     expect(result?.outcome).toBe("ok");
   });
 });
@@ -354,6 +373,7 @@ describe("parseSitemap", () => {
       '<?xml version="1.0"?><urlset><url><loc>https://x.dev/a</loc></url><url><loc>https://x.dev/b</loc></url></urlset>',
       100
     );
+
     expect(doc.urls).toEqual(["https://x.dev/a", "https://x.dev/b"]);
     expect(doc.error).toBeUndefined();
   });
@@ -364,6 +384,7 @@ describe("parseSitemap", () => {
       "<urlset><url><loc>https://x.dev/a?b=1&amp;c=2</loc></url></urlset>",
       10
     );
+
     expect(doc.urls).toEqual(["https://x.dev/a?b=1&c=2"]);
   });
 
@@ -379,6 +400,7 @@ describe("parseSitemap", () => {
         "</sm:urlset>",
       10
     );
+
     expect(doc.urls).toEqual([
       "https://x.dev/cdata",
       "https://x.dev/a?b=1&c=2",
@@ -401,6 +423,7 @@ describe("parseSitemap", () => {
       </urlset>`,
       10
     );
+
     expect(doc.error).toBeUndefined();
     expect(doc.urls).toEqual(["https://x.dev/kept"]);
     expect([...(doc.lastmod?.keys() ?? [])]).toEqual([]);
@@ -423,6 +446,7 @@ describe("parseSitemap", () => {
       </sitemapindex>`,
       10
     );
+
     expect(doc.error).toBeUndefined();
     expect(doc.sitemaps).toEqual([
       "https://x.dev/sitemap-1.xml",
@@ -443,6 +467,7 @@ describe("parseRobots", () => {
       "",
       "Sitemap: https://x.dev/sitemap.xml",
     ].join("\n");
+
     const doc = parseRobots("/dist/robots.txt", text);
     expect(doc.sitemaps).toEqual(["https://x.dev/sitemap.xml"]);
     expect(doc.invalid).toEqual([]);

@@ -18,17 +18,21 @@ const CHROME = "nav, aside, header, footer";
  */
 const countWords = (prose: string, lang: string | null): number => {
   let segmenter: Intl.Segmenter;
+
   try {
     segmenter = new Intl.Segmenter(lang ?? undefined, { granularity: "word" });
   } catch {
     segmenter = new Intl.Segmenter(undefined, { granularity: "word" });
   }
+
   let count = 0;
+
   for (const segment of segmenter.segment(prose)) {
     if (segment.isWordLike) {
       count += 1;
     }
   }
+
   return count;
 };
 
@@ -43,10 +47,12 @@ const CONTENT_ROOTS = ["main", "article", "body"];
 const contentRoot = (document: HtmlDocument) => {
   for (const selector of CONTENT_ROOTS) {
     const found = document.querySelector(selector);
+
     if (found) {
       return found;
     }
   }
+
   return null;
 };
 
@@ -60,9 +66,11 @@ const contentRoot = (document: HtmlDocument) => {
  */
 const contentLinks = (document: HtmlDocument): Set<unknown> => {
   const root = contentRoot(document);
+
   if (!root) {
     return new Set();
   }
+
   return new Set(
     root.querySelectorAll("a[href]").filter((anchor) => !anchor.closest(CHROME))
   );
@@ -87,6 +95,7 @@ const collectAssets = (
 const collectJsonLd = (document: HtmlDocument) => {
   const jsonld: unknown[] = [];
   const jsonldErrors: string[] = [];
+
   for (const script of document.querySelectorAll(
     'script[type="application/ld+json"]'
   )) {
@@ -96,6 +105,7 @@ const collectJsonLd = (document: HtmlDocument) => {
       jsonldErrors.push(error instanceof Error ? error.message : String(error));
     }
   }
+
   return { jsonld, jsonldErrors };
 };
 
@@ -106,15 +116,18 @@ const prefixedMeta = (
   prefix: string
 ) => {
   const found: Record<string, string> = {};
+
   for (const element of document.querySelectorAll(
     `meta[${keyAttr}^="${prefix}"]`
   )) {
     const key = element.getAttribute(keyAttr)?.trim();
     const content = element.getAttribute("content")?.trim();
+
     if (key && content) {
       found[key] = content;
     }
   }
+
   return found;
 };
 
@@ -132,6 +145,7 @@ export const buildSnapshot = (options: {
   const document = parseHtml(html);
 
   const inContent = contentLinks(document);
+
   const links: SnapshotLink[] = document
     .querySelectorAll("a[href]")
     .map((anchor) => ({

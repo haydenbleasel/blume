@@ -8,6 +8,7 @@ describe("yaml", () => {
   it("keeps js-yaml 4's default schema: timestamps become Dates and merge keys resolve", () => {
     const src =
       "date: 2024-01-01\nbase: &b\n  x: 1\nchild:\n  <<: *b\n  y: 2\n";
+
     expect(load(src, { schema: YAML_SCHEMA })).toEqual({
       base: { x: 1 },
       child: { x: 1, y: 2 },

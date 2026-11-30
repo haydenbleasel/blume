@@ -62,6 +62,7 @@ const inMemoryHost = (
   const readFile = host.readFile.bind(host);
   host.readFile = (requested) =>
     requested === VIRTUAL_FILE ? source : readFile(requested);
+
   return host;
 };
 
@@ -92,10 +93,12 @@ export const extractTypeTable = async (
 
   let fileName: string;
   let program: Program;
+
   if (source === undefined) {
     if (path === undefined) {
       throw new Error("AutoTypeTable needs a `path` or inline `type` source.");
     }
+
     fileName = nodePath.isAbsolute(path) ? path : nodePath.join(root, path);
     program = ts.createProgram([fileName], compilerOptions);
   } else {
@@ -108,6 +111,7 @@ export const extractTypeTable = async (
   }
 
   const sourceFile = program.getSourceFile(fileName);
+
   if (!sourceFile) {
     throw new Error(`Could not read "${path ?? VIRTUAL_FILE}".`);
   }
@@ -118,6 +122,7 @@ export const extractTypeTable = async (
         ts.isTypeAliasDeclaration(statement)) &&
       statement.name?.text === name
   );
+
   if (!declaration) {
     throw new Error(`No interface or type named "${name}" found.`);
   }
@@ -128,6 +133,7 @@ export const extractTypeTable = async (
   return checker.getPropertiesOfType(type).map((symbol) => {
     const decl = symbol.declarations?.[0];
     const signature = decl && ts.isPropertySignature(decl) ? decl : undefined;
+
     // Slice the text from the file that declares the property: an inherited
     // member (`Props extends Base`, Base imported) lives in another file, and
     // its positions mean nothing in the documented one.
@@ -136,12 +142,15 @@ export const extractTypeTable = async (
       : checker.typeToString(
           checker.getTypeOfSymbolAtLocation(symbol, decl ?? declaration)
         );
+
     const description = ts
       .displayPartsToString(symbol.getDocumentationComment(checker))
       .trim();
+
     const defaultTag = symbol
       .getJsDocTags(checker)
       .find((tag) => tag.name === "default" || tag.name === "defaultValue");
+
     const defaultValue = defaultTag
       ? ts.displayPartsToString(defaultTag.text).trim()
       : "";

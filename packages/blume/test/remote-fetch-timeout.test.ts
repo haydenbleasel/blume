@@ -19,6 +19,7 @@ afterAll(async () => {
 const ctx = async (): Promise<SourceContext> => {
   const cacheDir = await mkdtemp(join(tmpdir(), "blume-remote-timeout-"));
   dirs.push(cacheDir);
+
   return { cacheDir, mode: "build", projectRoot: cacheDir, refresh: true };
 };
 
@@ -35,18 +36,22 @@ const asFetch = (
  */
 const hangingServer = () => {
   const signals: (AbortSignal | undefined)[] = [];
+
   const fetchImpl = asFetch((_input, init) => {
     signals.push(init?.signal ?? undefined);
+
     return Promise.reject(
       new DOMException("The operation timed out.", "TimeoutError")
     );
   });
+
   return { fetchImpl, signals };
 };
 
 describe("remote source fetch timeouts", () => {
   it("names the stalled URL when every mdxRemote file times out", async () => {
     const { fetchImpl, signals } = hangingServer();
+
     const source = mdxRemoteSource(
       {
         fetchImpl,
@@ -72,6 +77,7 @@ describe("remote source fetch timeouts", () => {
 
   it("names the stalled tree listing in github mode", async () => {
     const { fetchImpl, signals } = hangingServer();
+
     const source = mdxRemoteSource(
       {
         fetchImpl,
@@ -96,6 +102,7 @@ describe("remote source fetch timeouts", () => {
     const fetchImpl = asFetch(() =>
       Promise.reject(new TypeError("fetch failed"))
     );
+
     const source = mdxRemoteSource(
       {
         fetchImpl,
@@ -118,6 +125,7 @@ describe("remote source fetch timeouts", () => {
 
   it("warns with the stalled URL when GitHub Releases times out", async () => {
     const { fetchImpl, signals } = hangingServer();
+
     const source = githubReleasesSource(
       { fetchImpl, name: "changelog", owner: "acme", repo: "sdk" },
       await ctx()

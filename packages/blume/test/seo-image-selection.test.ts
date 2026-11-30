@@ -30,6 +30,7 @@ interface ImageScope {
   withBase: (path: string) => string;
   withMountedBase: (path: string) => string;
 }
+
 interface SelectedImage {
   generated: boolean;
   image: string | null;
@@ -48,9 +49,11 @@ const select = (
   const last = source.indexOf(end, first);
   expect(first).toBeGreaterThan(-1);
   expect(last).toBeGreaterThan(first);
+
   const snippet = new Bun.Transpiler({ loader: "ts" }).transformSync(
     source.slice(first, last)
   );
+
   // oxlint-disable-next-line no-new-func -- executes the generated code under test
   return new Function(
     "scope",
@@ -105,9 +108,11 @@ describe("social image selection", () => {
         start: "const absolutizeOgImage =",
       },
     ];
+
     for (const { source, start, end, result } of sources) {
       const run = (scope: ImageScope) =>
         select(source, start, end, result, scope);
+
       expect(run(scopeFor("/default.png"))).toEqual({
         generated: false,
         image: "https://example.com/sub/default.png",
@@ -158,6 +163,7 @@ describe("social image selection", () => {
       exportPdf: false,
       needsReact: false,
     });
+
     const run = (scope: ImageScope) =>
       select(
         source,
@@ -167,6 +173,7 @@ describe("social image selection", () => {
         scope,
         "!defaultOgImage && Boolean(ogImage)"
       );
+
     expect(run(scopeFor({ en: "/en.png", fr: "/fr.png" }))).toEqual({
       generated: false,
       image: "https://example.com/sub/fr.png",

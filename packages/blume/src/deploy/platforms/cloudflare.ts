@@ -44,19 +44,24 @@ const WRANGLER_CONFIG_FILES = [
  */
 const adapterOptions = (context: ProjectContext) => {
   const options = { imageService: "compile", prerenderEnvironment: "node" };
+
   const wranglerPath = WRANGLER_CONFIG_FILES.map((file) =>
     join(context.root, file)
   ).find((file) => existsSync(file));
+
   if (!wranglerPath) {
     return options;
   }
+
   let configPath = relative(context.outDir, wranglerPath);
+
   // The wrangler config always lives at the project root, above the `.blume`
   // runtime, so `relative` yields a `../…` path; normalize the theoretical
   // sibling case to an explicit `./` so it reads as relative.
   if (!configPath.startsWith(".") && !configPath.startsWith("/")) {
     configPath = `./${configPath}`;
   }
+
   return { ...options, configPath };
 };
 
@@ -81,27 +86,33 @@ export const emitCloudflareNegotiation = async (
   const { config, context } = project;
   const serverDir = join(distDir(context), "server");
   const wranglerPath = join(serverDir, "wrangler.json");
+
   if (!existsSync(wranglerPath)) {
     warnNegotiationSkipped(log);
+
     return;
   }
+
   // The adapter writes the prerendered files under the deployment base
   // (`dist/client/<base>/`), where the wrapper fetches them from.
   const staticDir = join(
     clientDir(context),
     normalizeBasePath(config.deployment.options.base)
   );
+
   // The content routes, plus the custom pages the build wrote a Markdown
   // copy of (see `ai/built-pages.ts`).
   const routePaths = [
     ...markdownRoutePaths(project),
     ...builtMirrorRoutes(project, staticDir),
   ];
+
   // The homepage mirror is served from the static layer, so its
   // `x-markdown-tokens` estimate rides the wrapper Worker, mirroring the
   // Vercel routing config.
   const rawMarkdown = await buildRawMarkdown(project);
   const home = rawMarkdown["/"];
+
   // The 404 twins the wrapper may substitute for the HTML shell are only
   // wired when the build actually emitted them (a project that owns `/404`
   // gets neither), like the Vercel routing config.
@@ -137,10 +148,13 @@ export const emitCloudflareNegotiation = async (
       routePaths,
     }
   );
+
   if (injected === null) {
     warnNegotiationSkipped(log);
+
     return;
   }
+
   await writeFile(
     join(serverDir, NEGOTIATION_WORKER_FILE),
     injected.worker,
@@ -179,27 +193,34 @@ export const emitCloudflareDeployConfig = async (
   context: ProjectContext
 ): Promise<void> => {
   const builtConfig = join(distDir(context), "server", "wrangler.json");
+
   if (!existsSync(builtConfig)) {
     return;
   }
+
   const source = join(context.outDir, DEPLOY_CONFIG);
   const target = join(context.root, DEPLOY_CONFIG);
+
   const rebase = (path: string): string =>
     relative(dirname(target), resolve(dirname(source), path));
+
   const deployConfig: DeployConfig = existsSync(source)
     ? JSON.parse(await readFile(source, "utf-8"))
     : { configPath: relative(dirname(source), builtConfig) };
+
   const rebased: DeployConfig = {
     auxiliaryWorkers: (deployConfig.auxiliaryWorkers ?? []).map((worker) => ({
       configPath: rebase(worker.configPath),
     })),
     configPath: rebase(deployConfig.configPath),
   };
+
   if (deployConfig.prerenderWorkerConfigPath) {
     rebased.prerenderWorkerConfigPath = rebase(
       deployConfig.prerenderWorkerConfigPath
     );
   }
+
   await mkdir(dirname(target), { recursive: true });
   await writeFile(target, `${JSON.stringify(rebased)}\n`, "utf-8");
 };
@@ -233,10 +254,13 @@ const projectWorkerName = async (
 ): Promise<string | undefined> => {
   const { config, context } = project;
   const packageFile = join(context.root, "package.json");
+
   const manifest: { name?: string } = existsSync(packageFile)
     ? JSON.parse(await readFile(packageFile, "utf-8"))
     : {};
+
   const { site } = config.deployment.options;
+
   return [
     String(manifest.name ?? ""),
     site ? new URL(site).hostname : "",
@@ -260,21 +284,28 @@ export const nameCloudflareWorker = async (
     "server",
     "wrangler.json"
   );
+
   if (!existsSync(wranglerPath)) {
     return;
   }
+
   // Only the two name fields are read; every other key rides through as parsed.
   const wrangler: { name?: string; topLevelName?: string } = JSON.parse(
     await readFile(wranglerPath, "utf-8")
   );
+
   const name = await projectWorkerName(project);
+
   if (wrangler.name !== RUNTIME_WORKER_NAME || name === undefined) {
     return;
   }
+
   wrangler.name = name;
+
   if (wrangler.topLevelName === RUNTIME_WORKER_NAME) {
     wrangler.topLevelName = name;
   }
+
   await writeFile(wranglerPath, JSON.stringify(wrangler), "utf-8");
   log.info(
     `Named the Cloudflare Worker "${name}"; set "name" in a wrangler.jsonc at the project root to choose another.`
@@ -290,23 +321,29 @@ export const bindCloudflareRateLimit = async (
   log: BuildLog
 ): Promise<void> => {
   const { rateLimit } = project.config;
+
   if (rateLimit?.kind !== "cloudflare") {
     return;
   }
+
   const wranglerPath = join(
     distDir(project.context),
     "server",
     "wrangler.json"
   );
+
   const bound = existsSync(wranglerPath)
     ? withRateLimitBinding(await readFile(wranglerPath, "utf-8"), rateLimit)
     : null;
+
   if (bound === null) {
     log.warn(
       "Could not declare the rate limiting binding in dist/server/wrangler.json — the routes count in memory instead."
     );
+
     return;
   }
+
   await writeFile(wranglerPath, bound, "utf-8");
   log.success("Declared the Workers rate limiting binding");
 };
@@ -343,6 +380,7 @@ export const cloudflarePlatform: DeployPlatform = {
       await bindCloudflareRateLimit(project, log);
       await emitCloudflareDeployConfig(project.context);
     }
+
     return true;
   },
   hiddenRuntime: {

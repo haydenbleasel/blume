@@ -32,8 +32,10 @@ export const resolveSearchPopular = (
       label,
       route: withBasePath(basePath, href),
     };
+
     if (icon) {
       page.icon = icon;
     }
+
     return page;
   });

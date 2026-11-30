@@ -164,6 +164,7 @@ describe("problem details", () => {
       status: 404,
       title: "t",
     });
+
     expect(body).toStrictEqual({
       code: "X",
       detail: "d",
@@ -198,6 +199,7 @@ describe("problem details", () => {
       status: 410,
       title: "t",
     });
+
     expect(response.status).toBe(410);
     expect(response.headers.get("content-type")).toBe(
       `${PROBLEM_TYPE}; charset=utf-8`
@@ -347,6 +349,7 @@ describe("search endpoint", () => {
   const searchBody = async (path: string): Promise<SearchBody> => {
     const response = await search(get(path));
     const body: SearchBody = await response.json();
+
     return body;
   };
 
@@ -394,15 +397,19 @@ describe("search endpoint", () => {
     const rfc = await searchBody(
       "/api/docs/search?q=configure&contentTypes=rfc,blog"
     );
+
     expect(routes(rfc)).toStrictEqual(["/guides/config"]);
+
     const repeated = await searchBody(
       "/api/docs/search?q=configure&contentTypes=rfc&contentTypes=blog"
     );
+
     expect(repeated.results).toHaveLength(1);
 
     const faceted = await searchBody(
       "/api/docs/search?q=docs&filters[status]=stable"
     );
+
     expect(routes(faceted)).toStrictEqual(["/guides/install"]);
     // A malformed filter key is ignored, not an error.
     const loose = await searchBody("/api/docs/search?q=install&filters[]=x");
@@ -412,10 +419,12 @@ describe("search endpoint", () => {
   it("scopes by locale and passes version through", async () => {
     const french = await searchBody("/api/docs/search?q=install&locale=fr");
     expect(french.results).toStrictEqual([]);
+
     // Unversioned site: `version` is accepted and ignored.
     const versioned = await searchBody(
       "/api/docs/search?q=install&locale=en&version=v9"
     );
+
     expect(versioned.count).toBeGreaterThan(0);
   });
 });
@@ -426,6 +435,7 @@ describe("API catch-all", () => {
       base: "",
       site: "https://docs.example.com",
     });
+
     expect(response.status).toBe(404);
     expect(response.headers.get("content-type")).toBe(
       `${PROBLEM_TYPE}; charset=utf-8`
@@ -454,10 +464,12 @@ describe("API catch-all", () => {
 
   it("answers a per-page JSON miss as the page miss it is", async () => {
     const context = { base: "/docs", site: "https://docs.example.com" };
+
     const nope = await apiNotFoundResponse(
       get("/docs/api/docs/pages/guides/n%C3%B6pe.json"),
       context
     ).json();
+
     expect(nope.code).toBe("PAGE_NOT_FOUND");
     expect(nope.detail).toBe(
       'No documentation page has the route "/guides/nöpe".'
@@ -465,16 +477,20 @@ describe("API catch-all", () => {
     expect(nope.instance).toBe(
       "https://docs.example.com/docs/api/docs/pages/guides/nöpe.json"
     );
+
     const home = await apiNotFoundResponse(get("/api/docs/pages/index.json"), {
       base: "",
       site: null,
     }).json();
+
     expect(home.detail).toBe('No documentation page has the route "/".');
+
     // A malformed escape still names the page it asked for.
     const malformed = await apiNotFoundResponse(
       get("/api/docs/pages/%E0%A4%A.json"),
       { base: "", site: null }
     ).json();
+
     expect(malformed.detail).toBe(
       'No documentation page has the route "/%E0%A4%A".'
     );
@@ -485,6 +501,7 @@ describe("API catch-all", () => {
       base: "/docs",
       site: null,
     }).json();
+
     expect(body.links).toStrictEqual([
       { href: "/docs/openapi.json", label: "OpenAPI description" },
       { href: "/docs/api/docs/pages.json", label: "Page index" },

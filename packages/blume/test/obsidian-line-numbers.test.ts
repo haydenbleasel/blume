@@ -9,6 +9,7 @@ import { obsidianSource } from "../src/core/sources/obsidian.ts";
 import type { PageLink } from "../src/core/types.ts";
 
 const dirs: string[] = [];
+
 afterAll(async () => {
   await Promise.all(dirs.map((d) => rm(d, { force: true, recursive: true })));
 });
@@ -18,19 +19,24 @@ const linksOf = async (note: string): Promise<PageLink[]> => {
   const root = await mkdtemp(join(tmpdir(), "blume-obsidian-lines-"));
   dirs.push(root);
   await writeFile(join(root, "Note.md"), note);
+
   const source = obsidianSource(
     { name: "vault", vault: "." },
     { cacheDir: join(root, ".cache"), mode: "build", projectRoot: root }
   );
+
   const { entries } = await source.load();
   const [entry] = entries;
+
   if (!entry) {
     throw new Error("expected the note");
   }
+
   const { pages } = normalizeEntry(entry, {
     defaultType: "doc",
     source: { name: source.name, staged: true },
   });
+
   return pages[0]?.links ?? [];
 };
 
@@ -56,6 +62,7 @@ describe("Obsidian link line numbers", () => {
       "A [broken link](/nowhere) here.",
       "",
     ].join("\n");
+
     const [link] = await linksOf(note);
     expect(link?.target).toBe("/nowhere");
     expect(link?.line).toBe(14);

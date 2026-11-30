@@ -21,13 +21,16 @@ const USER_AGENT_LINE = /^\s*user-agent\s*:\s*(?<agent>[^#]*)/iu;
  */
 const namedAgents = (raw: string): string[] => {
   const agents = new Map<string, string>();
+
   for (const line of raw.split(/\r?\n/u)) {
     const agent = USER_AGENT_LINE.exec(line)?.groups?.agent?.trim() ?? "";
     const key = agent.toLowerCase().split("/")[0]?.trim() ?? "";
+
     if (key && key !== "*" && !agents.has(key)) {
       agents.set(key, agent);
     }
   }
+
   return [...agents.values()];
 };
 
@@ -91,25 +94,32 @@ export const robotsChecks: CheckModule = {
     // consecutive User-agent lines form one group as the spec requires.
     const parser = robotsParser(`${MATCH_ORIGIN}/robots.txt`, robots.raw);
     const lines = robots.raw.split(/\r?\n/u);
+
     const ruleAt = (url: string, agent: string) => {
       const line = parser.getMatchingLineNumber(url, agent);
+
       return { line, rule: line > 0 ? lines[line - 1]?.trim() : undefined };
     };
+
     // A crawler named in its own group follows only that group, so a rule
     // there can block it from a page every other crawler may read.
     const agents = namedAgents(robots.raw);
     const blockedFor = new Map<string, string[]>();
+
     for (const loc of context.sitemap?.urls ?? []) {
       let pathname: string;
+
       try {
         ({ pathname } = new URL(loc));
       } catch {
         continue;
       }
+
       // Match the pathname as served: robots.txt rules are literal prefixes,
       // so `Disallow: /page/` must see the trailing slash to match.
       const path = normalizePath(pathname);
       const url = `${MATCH_ORIGIN}${pathname}`;
+
       if (parser.isDisallowed(url, "*")) {
         const { rule } = ruleAt(url, "*");
         found.push(
@@ -121,11 +131,14 @@ export const robotsChecks: CheckModule = {
         );
         continue;
       }
+
       for (const agent of agents) {
         if (!parser.isDisallowed(url, agent)) {
           continue;
         }
+
         const blocked = blockedFor.get(agent);
+
         if (blocked) {
           blocked.push(url);
         } else {

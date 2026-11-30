@@ -24,6 +24,7 @@ export const declaredTypes = (
   if (!type) {
     return [];
   }
+
   return (Array.isArray(type) ? type : [type]).filter(
     (entry) => entry !== "null"
   );
@@ -44,5 +45,6 @@ export const inputValue = (value: SpecValue): string => {
   if (value === undefined || value === null) {
     return "";
   }
+
   return isString(value) ? value : JSON.stringify(value);
 };

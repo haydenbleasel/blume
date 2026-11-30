@@ -46,6 +46,7 @@ export const prepareProject = async (
   // Under Yarn Plug'n'Play the generated runtime can't resolve anything; say
   // so before scanning, instead of failing inside Astro's config load.
   const pnp = yarnPnpDiagnostic(options.root);
+
   if (pnp) {
     reportDiagnostics([pnp], options.root);
     process.exit(1);
@@ -57,6 +58,7 @@ export const prepareProject = async (
   loadEnvFiles(options.root);
 
   let project: BlumeProject;
+
   try {
     project = await scanProject(options.root, {
       // Fail-fast on missing secrets: warn now, not at the first request, and
@@ -78,6 +80,7 @@ export const prepareProject = async (
     } else {
       reportInternalError(error);
     }
+
     process.exit(1);
   }
 
@@ -87,6 +90,7 @@ export const prepareProject = async (
     project.config.deployment.options.output === "static"
   ) {
     const features = serverFeatures(project.config);
+
     if (features.length > 0) {
       // A host adapter already names the target, so only its
       // `output: "static"` stands in the way; otherwise name one.
@@ -110,17 +114,21 @@ export const prepareProject = async (
   }
 
   const hadErrors = reportDiagnostics(project.diagnostics, options.root);
+
   const dropped =
     project.droppedPages > 0
       ? `${project.droppedPages} page(s) failed validation and were dropped from the site. `
       : "";
+
   const optIn = options.strictOptIn ?? options.mode === "dev";
+
   if (hadErrors && options.strict) {
     logger.error(
       `Aborting due to errors. ${dropped}Fix the diagnostics above, or ${optIn ? "drop --strict" : "pass --no-strict"} to continue despite them.`
     );
     process.exit(1);
   }
+
   if (hasErrors(project.diagnostics) && !options.strict) {
     logger.warn(
       `Continuing despite errors. ${dropped}${optIn ? "Pass --strict" : "Drop --no-strict"} to fail instead.`
@@ -128,6 +136,7 @@ export const prepareProject = async (
   }
 
   let warnings: string[];
+
   try {
     ({ warnings } = await generateRuntime(project));
   } catch (error) {
@@ -138,8 +147,10 @@ export const prepareProject = async (
       reportDiagnostics([error.diagnostic], options.root);
       process.exit(1);
     }
+
     throw error;
   }
+
   for (const warning of warnings) {
     logger.warn(warning);
   }

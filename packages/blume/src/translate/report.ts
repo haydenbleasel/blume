@@ -80,6 +80,7 @@ export const spinnerLine = (
   // oldest active entry exists.
   const first = active[0] as WorkItem;
   const more = active.length > 1 ? ` (+${active.length - 1} more)` : "";
+
   // SAFETY: `frame % SPINNER_FRAMES.length` is always an index into the
   // non-empty frames array.
   return `  ${colors.cyan(SPINNER_FRAMES[frame % SPINNER_FRAMES.length] as string)} ${itemLabel(first)}${more} ${colors.dim(`${done}/${total}`)}`;
@@ -90,13 +91,17 @@ export const itemEndLine = (result: TranslateItemResult): string => {
   const color = STATUS_COLOR[result.status];
   const glyph = color(GLYPH[result.status]);
   const label = itemLabel(result.item);
+
   if (result.status === "translated") {
     const cells = [seconds(result.durationMs), money(result.costUsd)]
       .filter((cell) => cell !== "")
       .join(" ");
+
     return `  ${glyph} ${label} ${colors.dim(cells)}`;
   }
+
   const word = result.status === "partial" ? "partial" : "failed";
+
   return `  ${glyph} ${label} ${color(word)}${
     result.detail ? colors.dim(`: ${result.detail}`) : ""
   }`;
@@ -119,6 +124,7 @@ export const translateSummaryLine = (
   workList: TranslateWorkList
 ): string => {
   const { counts } = result;
+
   const parts = [
     `Translated ${counts.translated} file${counts.translated === 1 ? "" : "s"} into ${workList.targetLocales.length} locale${workList.targetLocales.length === 1 ? "" : "s"}`,
     counts.failed > 0 ? `${counts.failed} failed` : "",
@@ -128,6 +134,7 @@ export const translateSummaryLine = (
     duration(result.durationMs),
     money(result.costUsd),
   ].filter((part) => part !== "");
+
   return parts.join(" · ");
 };
 
@@ -205,6 +212,7 @@ export const checkSummaryLine = (workList: TranslateWorkList): string => {
   const rows = driftRows(workList);
   const missing = rows.filter((row) => row.status === "missing").length;
   const stale = rows.filter((row) => row.status === "stale").length;
+
   const parts = [
     missing > 0 ? `${missing} missing` : "",
     stale > 0 ? `${stale} stale` : "",
@@ -213,6 +221,7 @@ export const checkSummaryLine = (workList: TranslateWorkList): string => {
       : "",
     `${workList.upToDate} up to date`,
   ].filter((part) => part !== "");
+
   return parts.join(" · ");
 };
 
@@ -228,19 +237,24 @@ export const hasDrift = (workList: TranslateWorkList): boolean =>
  */
 export const checkReportJson = (workList: TranslateWorkList): string => {
   const diagnostics = [...workList.diagnostics, ...driftDiagnostics(workList)];
+
   const locales: Record<
     string,
     { missing: string[]; stale: string[]; untracked: string[] }
   > = {};
+
   for (const locale of workList.targetLocales) {
     locales[locale] = { missing: [], stale: [], untracked: [] };
   }
+
   for (const row of driftRows(workList)) {
     locales[row.locale]?.[row.status].push(row.sourceRel);
   }
+
   for (const entry of workList.untracked) {
     locales[entry.locale]?.untracked.push(entry.sourceRel);
   }
+
   return `${JSON.stringify(
     {
       diagnostics,
@@ -273,6 +287,7 @@ export const translateReportJson = (
   workList: TranslateWorkList
 ): string => {
   const diagnostics = [...workList.diagnostics, ...result.diagnostics];
+
   return `${JSON.stringify(
     {
       diagnostics,
@@ -333,6 +348,7 @@ export const createProgressRenderer = (options: {
       );
     }
   };
+
   const clearTimer = (): void => {
     if (timer) {
       clearInterval(timer);
@@ -343,27 +359,37 @@ export const createProgressRenderer = (options: {
   return {
     onProgress(event) {
       ({ total } = event);
+
       if (event.kind === "item-start") {
         active.set(event.index, event.item);
+
         if (!options.isTTY) {
           return;
         }
+
         if (!timer) {
           startedAt = now();
           timer = setInterval(paint, SPINNER_INTERVAL_MS);
           timer.unref?.();
         }
+
         paint();
+
         return;
       }
+
       active.delete(event.index);
       done += 1;
       const line = itemEndLine(event.result);
+
       if (!options.isTTY) {
         options.write(`${line}\n`);
+
         return;
       }
+
       options.write(`${REWRITE}${line}\n`);
+
       if (active.size > 0) {
         paint();
       } else {

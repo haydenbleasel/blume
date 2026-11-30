@@ -59,14 +59,18 @@ const generateProxy = async (
   );
   const project = await scanProject(root);
   await generateRuntime(project);
+
   const astroConfig = await readFile(
     join(project.context.outDir, "astro.config.mjs"),
     "utf-8"
   );
+
   const specs: OpenApiData = JSON.parse(
     readRuntimeModule("blume:openapi") ?? "{}"
   );
+
   const [spec] = Object.values(specs);
+
   return {
     astroConfig,
     injected: INJECTED_PROXY.exec(astroConfig)?.groups?.pattern ?? "",
@@ -85,6 +89,7 @@ describe("built-in playground proxy route", () => {
     const { astroConfig, injected, proxy } = await generateProxy(
       'deployment: { base: "/sub" },'
     );
+
     // Astro serves every route, the injected endpoint included, under its
     // `base`; the spec data stays base-less like every internal route in it.
     expect(astroConfig).toContain('base: "/sub",');
@@ -104,6 +109,7 @@ describe("built-in playground proxy route", () => {
       join(packageRoot(), "src/components/openapi/Playground.astro"),
       "utf-8"
     );
+
     expect(source).toContain(
       'import { withMountedBase } from "../islands/base-path.ts";'
     );

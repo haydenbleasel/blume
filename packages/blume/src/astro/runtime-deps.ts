@@ -15,6 +15,7 @@ import type { Diagnostic } from "../core/types.ts";
 export const canResolveFrom = (fromDir: string, spec: string): boolean => {
   try {
     createRequire(pathToFileURL(join(fromDir, "_.js")).href).resolve(spec);
+
     return true;
   } catch {
     return false;
@@ -48,10 +49,12 @@ const unresolved = (
   pkgDir: string
 ): MissingDependency[] =>
   deps
+    .values()
     .filter(
       (dep) => !(canResolveFrom(root, dep) || canResolveFrom(pkgDir, dep))
     )
-    .map((dep) => ({ dep, install: [dep], owner }));
+    .map((dep) => ({ dep, install: [dep], owner }))
+    .toArray();
 
 /**
  * The search adapter's SDK, when missing. Provider SDKs are optional peers,
@@ -157,6 +160,7 @@ export const islandFrameworkDependencies = (
 ): MissingDependency[] =>
   [...frameworks].flatMap((framework) => {
     const dep = ISLAND_FRAMEWORK_DEPS.get(framework);
+
     return dep && !canResolveFrom(root, dep)
       ? [
           {
@@ -204,12 +208,15 @@ export const missingDependencyDiagnostic = async (
   pkgDir: string = packageRoot()
 ): Promise<Diagnostic | undefined> => {
   const missing = missingRuntimeDependencies(config, root, frameworks, pkgDir);
+
   if (missing.length === 0) {
     return undefined;
   }
+
   const { add } = commandsFor(await detectProjectPackageManager(root));
   const needs = missing.map(({ dep, owner }) => `${owner} needs "${dep}"`);
   const packages = [...new Set(missing.flatMap(({ install }) => install))];
+
   return {
     code: "BLUME_DEPENDENCY_MISSING",
     message:

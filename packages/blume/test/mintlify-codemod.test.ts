@@ -32,6 +32,7 @@ afterAll(async () => {
 const runCodemod = (...args: string[]): string => {
   const result = spawnSync("node", [CODEMOD, ...args], { encoding: "utf-8" });
   expect(result.status).toBe(0);
+
   return result.stdout;
 };
 
@@ -151,6 +152,7 @@ describe("mintlify-codemod", () => {
 
   it("leaves an existing pagination key and a structured value for review", async () => {
     const file = join(root, "conflict.mdx");
+
     const source = [
       "---",
       "pagination: true",
@@ -160,6 +162,7 @@ describe("mintlify-codemod", () => {
       "---",
       "",
     ].join("\n");
+
     await writeFile(file, source);
     const report = runCodemod("--write", file);
     expect(report).toContain(
@@ -180,6 +183,7 @@ describe("mintlify-codemod", () => {
       "twitter",
       "youtube",
     ];
+
     // Lucide's `apple` is the fruit, not FontAwesome's Apple logo.
     const dropped = ["apple", "discord", "x-twitter"];
     // Every kept brand resolves in Blume's bundled Lucide set, so it renders.
@@ -188,22 +192,27 @@ describe("mintlify-codemod", () => {
     const dir = join(root, "brands");
     await mkdir(dir);
     const page = (name: string): string => join(dir, `${name}.mdx`);
+
     const write = (name: string, icon: string): Promise<void> =>
       writeFile(
         page(name),
         ["---", "title: Brand", `icon: ${icon}`, "---", ""].join("\n")
       );
+
     const data = async (name: string) =>
       matter(await readFile(page(name), "utf-8")).data;
+
     await Promise.all([
       ...[...kept, ...dropped].map((name) => write(name, name)),
       write("cased", "GitHub"),
     ]);
 
     const report = runCodemod("--write", dir);
+
     for (const name of dropped) {
       expect(report).toContain(`icon dropped (no Lucide equivalent): ${name}`);
     }
+
     expect(report).toContain("GitHub → github");
     expect(report).toContain(`${dropped.length + 1} file(s) with findings`);
 

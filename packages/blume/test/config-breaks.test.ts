@@ -15,6 +15,7 @@ const messages = (
   result: ReturnType<typeof blumeConfigSchema.safeParse>
 ): string[] => {
   expect(result.success).toBe(false);
+
   return result.success
     ? []
     : result.error.issues.map((issue) => issue.message);
@@ -96,6 +97,7 @@ describe("lastModified", () => {
     for (const value of [true, { type: "git" }, { type: "frontmatter" }]) {
       const result = parse({ lastModified: value });
       expect(result.success).toBe(false);
+
       if (!result.success) {
         expect(result.error.issues).toHaveLength(1);
         expect(result.error.issues[0]).toMatchObject({
@@ -161,6 +163,7 @@ describe("agents", () => {
     const { ai } = blumeConfigSchema.parse({
       ai: { assistant: { enabled: true }, openInChat: ["claude"] },
     });
+
     expect(ai.assistant?.enabled).toBe(true);
     expect(ai.openInChat).toEqual(["claude"]);
     expect(Object.keys(ai).toSorted()).toEqual(["assistant", "openInChat"]);
@@ -197,6 +200,7 @@ describe("agents", () => {
         webmcp: false,
       },
     });
+
     expect(agents).toMatchObject({
       agentReadability: false,
       api: false,
@@ -240,6 +244,7 @@ describe("ai.assistant provider", () => {
   it("lists the adapters for a provider value that was never a 1.x name", () => {
     const hint =
       'ai.assistant.provider takes an adapter from "blume/ai": openai(), anthropic(), gemini(), grok(), gateway(), openrouter(), llmgateway(), or inkeep().';
+
     expect(
       messages(parse({ ai: { assistant: { provider: "ollama" } } }))
     ).toEqual([hint]);
@@ -344,6 +349,7 @@ describe("ai.ask", () => {
         },
       },
     });
+
     expect(messages(result)).toEqual([
       "i18n.ui.en.ask was renamed to i18n.ui.en.assistant.",
       "i18n.ui.en.search.askAi was renamed to i18n.ui.en.search.assistant.",
@@ -368,6 +374,7 @@ describe("ai.ask", () => {
         },
       },
     });
+
     expect(result.success).toBe(true);
   });
 });
@@ -379,6 +386,7 @@ describe("the 1.x reference blocks", () => {
     const found = messages(
       parse({ graphql: {}, lastModified: true, theme: { radius: "md" } })
     );
+
     expect(found).toHaveLength(2);
     expect(found.join("\n")).toContain(
       "The top-level `graphql` config was replaced by `reference`"

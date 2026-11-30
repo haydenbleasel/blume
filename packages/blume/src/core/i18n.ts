@@ -45,6 +45,7 @@ export const resolveFallbackLocale = (
   if (i18n.fallbackLocale === null) {
     return null;
   }
+
   return i18n.fallbackLocale ?? i18n.defaultLocale;
 };
 
@@ -73,9 +74,11 @@ export const localizeRoute = (
   i18n: LocaleRouting
 ): string => {
   const prefix = localePrefix(code, i18n);
+
   if (!prefix) {
     return logicalRoute;
   }
+
   return logicalRoute === "/" ? prefix : `${prefix}${logicalRoute}`;
 };
 
@@ -107,13 +110,16 @@ export const detectLocale = (parts: string[], i18n: ResolvedI18nConfig) => {
   // (`pt-br/`) must match a configured `pt-BR`. The configured casing is what
   // flows into routes and labels.
   const first = parts[0]?.toLowerCase();
+
   const matched = i18n.locales.find(
     (locale) =>
       locale.code !== i18n.defaultLocale && locale.code.toLowerCase() === first
   );
+
   if (matched) {
     return { locale: matched.code, rest: parts.slice(1) };
   }
+
   return { locale: i18n.defaultLocale, rest: parts };
 };
 
@@ -141,6 +147,7 @@ export const localePlacement = (
   // the French copy at `/fr/fr/…`.
   if (base.endsWith(".$")) {
     const shared = `${base.slice(0, -2)}${ext}`;
+
     return {
       locales: i18n.locales.map((locale) => locale.code),
       navPath:
@@ -152,6 +159,7 @@ export const localePlacement = (
 
   if (i18n.parser === "dot") {
     const lastDot = base.lastIndexOf(".");
+
     // Only a dot inside the filename (not a directory) is a locale suffix. Any
     // configured locale counts — including the default, so the symmetric
     // authoring `intro.en.mdx` + `intro.fr.mdx` shares one translation key
@@ -160,9 +168,11 @@ export const localePlacement = (
       // Case-insensitive, like `detectLocale`: `intro.pt-br.mdx` matches a
       // configured `pt-BR` and adopts its casing.
       const suffix = base.slice(lastDot + 1).toLowerCase();
+
       const matched = i18n.locales.find(
         (locale) => locale.code.toLowerCase() === suffix
       );
+
       if (matched) {
         return {
           locales: [matched.code],
@@ -170,10 +180,12 @@ export const localePlacement = (
         };
       }
     }
+
     return { locales: [i18n.defaultLocale], navPath: rel };
   }
 
   const { locale, rest } = detectLocale(rel.split("/"), i18n);
+
   return { locales: [locale], navPath: rest.join("/") };
 };
 
@@ -204,18 +216,23 @@ export const localeTargetPath = (
   if (i18n.parser === "dot") {
     let base = rel.slice(0, rel.length - ext.length);
     const lastDot = base.lastIndexOf(".");
+
     if (lastDot > base.lastIndexOf("/")) {
       const suffix = base.slice(lastDot + 1).toLowerCase();
+
       if (i18n.locales.some((entry) => entry.code.toLowerCase() === suffix)) {
         base = base.slice(0, lastDot);
       }
     }
+
     return `${base}.${locale}${ext}`;
   }
+
   const folder = folders.includes(locale)
     ? locale
     : (folders.find((name) => name.toLowerCase() === locale.toLowerCase()) ??
       locale);
+
   return `${folder}/${rel}`;
 };
 
@@ -253,9 +270,11 @@ export const i18nDiagnostics = (
   const configured = new Set(
     i18n.locales.map((locale) => locale.code.toLowerCase())
   );
+
   const versionDirs = new Set(versions?.archived.map((version) => version.id));
   const seen = new Set<string>();
   const diagnostics: Diagnostic[] = [];
+
   for (const page of pages) {
     // The locale-looking folder is the first segment of the source-local ref
     // (e.g. `fr/guide.md`), not the namespaced id (`filesystem:fr/guide.md`).
@@ -264,6 +283,7 @@ export const i18nDiagnostics = (
     const parts = page.source.ref.split("/");
     const folder = parts[0] && versionDirs.has(parts[0]) ? parts[1] : parts[0];
     const first = folder?.toLowerCase();
+
     if (
       folder !== undefined &&
       first === i18n.defaultLocale.toLowerCase() &&
@@ -273,6 +293,7 @@ export const i18nDiagnostics = (
       diagnostics.push(defaultLocaleFolderDiagnostic(folder, i18n));
       continue;
     }
+
     if (
       first &&
       !seen.has(first) &&
@@ -288,5 +309,6 @@ export const i18nDiagnostics = (
       });
     }
   }
+
   return diagnostics;
 };

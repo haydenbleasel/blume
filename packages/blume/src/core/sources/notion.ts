@@ -189,6 +189,7 @@ interface LinkedRuns {
  */
 const richParts = (rich: NotionRichText[] = []): InlinePart[] => {
   const linked: LinkedRuns[] = [];
+
   for (const { annotations = {}, href, plain_text: text } of rich) {
     const run: InlineRun = {
       marks: {
@@ -199,13 +200,16 @@ const richParts = (rich: NotionRichText[] = []): InlinePart[] => {
       },
       text,
     };
+
     const last = linked.at(-1);
+
     if (last && last.href === (href ?? undefined)) {
       last.runs.push(run);
     } else {
       linked.push({ href: href ?? undefined, runs: [run] });
     }
   }
+
   return linked.flatMap(({ href, runs }) => linkParts(runs, href));
 };
 
@@ -219,6 +223,7 @@ const richParts = (rich: NotionRichText[] = []): InlinePart[] => {
  */
 const richToMarkdown = (rich?: NotionRichText[], mdx = false): string => {
   const parts = richParts(rich);
+
   return mdx ? renderInlineMdx(parts) : renderInline(parts);
 };
 
@@ -237,6 +242,7 @@ const isBlockPayload = (
 /** The payload object stored under a block's own `type` key, if present. */
 const payloadOf = (block: NotionBlock): NotionBlockPayload | undefined => {
   const value = block[block.type];
+
   return isBlockPayload(value) ? value : undefined;
 };
 
@@ -269,20 +275,25 @@ const withNotionRetry = async <T>(
     // failed request's HTTP status; anything else reads `undefined` and is
     // rethrown below.
     const { status } = error as { status?: number };
+
     if (status !== RATE_LIMITED || attempt === MAX_RETRIES) {
       throw error;
     }
+
     // SAFETY: same APIResponseError shape — `headers` is the failed
     // response's fetch `Headers`, read with `get()`; a missing header (or
     // headers without `get`) yields no positive wait and falls back to
     // exponential backoff.
     const { headers } = error as { headers?: Headers };
     const retryAfter = Number(headers?.get?.("retry-after"));
+
     const wait =
       retryAfter > 0
         ? retryAfter * SECOND_MS
         : BASE_DELAY_MS * 2 ** attempt * (1 + Math.random());
+
     await sleep(wait);
+
     return withNotionRetry(call, attempt + 1);
   }
 };
@@ -295,6 +306,7 @@ const collectAll = async <T>(
 ): Promise<T[]> => {
   const res = await page(cursor);
   const all = [...acc, ...res.results];
+
   return res.has_more && res.next_cursor
     ? collectAll(page, res.next_cursor, all)
     : all;
@@ -335,6 +347,7 @@ const YOUTUBE_HOST = /(?:^|\.)(?:youtube(?:-nocookie)?\.com|youtu\.be)$/u;
 // playlist URL embeds too.
 const isYouTubeUrl = (url: string): boolean => {
   const host = URL.parse(url)?.hostname ?? "";
+
   return YOUTUBE_HOST.test(host) && youtubeEmbedSrc(url) !== null;
 };
 
@@ -361,9 +374,11 @@ const renderTable = (block: NotionBlock, rows: NotionBlock[]): string =>
  */
 const renderVideo = (data: NotionBlockPayload): string => {
   const url = data.external?.url ?? data.file?.url;
+
   if (!url) {
     return "";
   }
+
   const caption = richToMarkdown(data.caption);
   // A YouTube link pasted into Notion becomes a `video` block holding an
   // external URL. That URL is a watch page, not a media file, so it has to
@@ -372,6 +387,7 @@ const renderVideo = (data: NotionBlockPayload): string => {
   // is its accessible name, so it gets the caption's plain text; the Markdown
   // rendering goes to the Frame's caption, as it does for an upload.
   const title = caption ? ` title=${jsxString(richToPlain(data.caption))}` : "";
+
   // Everything else (a Notion upload, or a direct link to a media file) is a
   // real video file: `materializeAssets` rewrites the `src`, which matters most
   // for uploads, whose Notion URLs are signed and expire. It finds the file by
@@ -382,6 +398,7 @@ const renderVideo = (data: NotionBlockPayload): string => {
   const media = isYouTubeUrl(url)
     ? `<YouTube${title} url=${jsxString(url)} />`
     : `<video controls src="${url.replaceAll('"', "%22")}" />`;
+
   return caption
     ? `<Frame caption=${jsxString(caption.replaceAll(FRAME_ESCAPED, ""))}>\n${media}\n</Frame>`
     : media;
@@ -391,45 +408,59 @@ const renderVideo = (data: NotionBlockPayload): string => {
 const renderLeaf = (block: NotionBlock, mdx: boolean): string | null => {
   const data = payloadOf(block) ?? {};
   const text = blockText(blockField(block), mdx);
+
   switch (block.type) {
     case "paragraph": {
       return text;
     }
+
     case "heading_1": {
       return `# ${text}`;
     }
+
     case "heading_2": {
       return `## ${text}`;
     }
+
     case "heading_3": {
       return `### ${text}`;
     }
+
     case "bulleted_list_item": {
       return `- ${text}`;
     }
+
     case "numbered_list_item": {
       return `1. ${text}`;
     }
+
     case "to_do": {
       return `- [${data.checked ? "x" : " "}] ${text}`;
     }
+
     case "quote": {
       return `> ${text}`;
     }
+
     case "divider": {
       return "---";
     }
+
     case "code": {
       // The code's own text, verbatim: escapes would show inside the fence.
       return codeFence(richToPlain(blockField(block)), data.language ?? "");
     }
+
     case "image": {
       const url = data.external?.url ?? data.file?.url;
+
       return url ? image(richToPlain(data.caption), url) : "";
     }
+
     case "video": {
       return renderVideo(data);
     }
+
     default: {
       return null;
     }
@@ -459,15 +490,19 @@ export const notionSource = (
   const downloads = pLimit(ASSET_DOWNLOAD_CONCURRENCY);
   // Shared with the gate so two pages naming one asset share one download.
   const inFlight = new Map<string, Promise<string>>();
+
   // Every Notion API call goes through the limiter, inside the retry — so a
   // call sleeping through a backoff doesn't hold a slot while it waits.
   const notionCall = <T>(call: () => Promise<T>): Promise<T> =>
     withNotionRetry(() => limit(call));
+
   const cache = snapshotCache(
     ctx?.cacheDir ?? join(".blume", "cache", options.name)
   );
+
   const assetsDir =
     ctx?.assetsDir ?? join(".blume", "public", "blume-assets", options.name);
+
   const assetsBaseUrl = ctx?.assetsBaseUrl ?? `/blume-assets/${options.name}`;
   let snapshot = new Map<string, SourceEntry>();
 
@@ -475,7 +510,9 @@ export const notionSource = (
     if (options.client) {
       return options.client;
     }
+
     let Client: new (config: { auth?: string }) => NotionClientLike;
+
     try {
       // `require`, not `import()`: an ejected app scans in
       // `astro:build:done` (see `core/node-require.ts`). The module is
@@ -496,11 +533,14 @@ export const notionSource = (
         severity: "error",
       });
     }
+
     // Every Notion API call needs the integration token.
     const auth = options.token ?? process.env.NOTION_TOKEN;
+
     if (!auth) {
       throw missingSecretError(options.name, "NOTION_TOKEN");
     }
+
     return new Client({ auth });
   };
 
@@ -525,6 +565,7 @@ export const notionSource = (
       if (!target.has_children) {
         return "";
       }
+
       return render(client, await childrenOf(client, target.id));
     };
 
@@ -535,23 +576,31 @@ export const notionSource = (
       ]
         .filter(Boolean)
         .join("\n\n");
+
       return `<Callout>\n${body}\n</Callout>`;
     }
+
     if (block.type === "toggle") {
       // The item's title renders as text, not Markdown.
       const title = jsxString(richToPlain(blockField(block)));
+
       return `<Accordion>\n<AccordionItem title=${title}>\n${await children(block)}\n</AccordionItem>\n</Accordion>`;
     }
+
     if (block.type === "column_list") {
       const cols = await childrenOf(client, block.id);
+
       const rendered = await Promise.all(
         cols.map(async (col) => `<Column>\n${await children(col)}\n</Column>`)
       );
+
       return `<Columns>\n${rendered.join("\n")}\n</Columns>`;
     }
+
     if (block.type === "table") {
       return renderTable(block, await childrenOf(client, block.id));
     }
+
     return `{/* unsupported Notion block: ${block.type} */}`;
   };
 
@@ -562,51 +611,64 @@ export const notionSource = (
     const parts = await Promise.all(
       blocks.map(async (block) => {
         const leaf = renderLeaf(block, textAsMdx);
+
         if (leaf === null) {
           return renderContainer(client, block, renderBlocks);
         }
+
         // Leaf blocks can still carry children (nested list items, indented
         // paragraphs); dropping them would silently lose content.
         if (!block.has_children) {
           return leaf;
         }
+
         const nested = await renderBlocks(
           client,
           await childrenOf(client, block.id)
         );
+
         if (!nested) {
           return leaf;
         }
+
         if (isListItem(block)) {
           // Indent past the list marker so the children belong to the item
           // (`1. ` needs three columns, `- `/`- [x] ` two).
           const indent = " ".repeat(
             block.type === "numbered_list_item" ? 3 : 2
           );
+
           const indented = nested
             .split("\n")
             .map((line) => (line ? `${indent}${line}` : line))
             .join("\n");
+
           return `${leaf}\n${indented}`;
         }
+
         // Other leaves (paragraph, quote) keep their children as following
         // sibling blocks — the indentation semantics are lost but the content
         // survives.
         return `${leaf}\n\n${nested}`;
       })
     );
+
     // Join with a blank line, except between consecutive list items, which stay
     // tight so they render as a single list rather than separate loose ones.
     const pairs = blocks.flatMap((block, i) => {
       const text = parts[i] ?? "";
+
       return text ? [{ block, text }] : [];
     });
+
     return pairs
       .map((pair, i) => {
         if (i === 0) {
           return pair.text;
         }
+
         const tight = isListItem(pairs[i - 1]?.block) && isListItem(pair.block);
+
         return `${tight ? "\n" : "\n\n"}${pair.text}`;
       })
       .join("");
@@ -616,12 +678,14 @@ export const notionSource = (
     if (props.title) {
       return page.properties[props.title];
     }
+
     return Object.values(page.properties).find((p) => p.type === "title");
   };
 
   const isDraft = (page: NotionPage): boolean => {
     const prop = page.properties[props.status ?? "Status"];
     const status = prop?.status?.name ?? prop?.select?.name;
+
     // A page without a Status/select property stays published; one with a
     // status is a draft unless it matches the published value.
     return Boolean(
@@ -631,6 +695,7 @@ export const notionSource = (
 
   const orderOf = (page: NotionPage): number | undefined => {
     const order = page.properties[props.order ?? "Order"]?.number;
+
     return order === null ? undefined : order;
   };
 
@@ -638,25 +703,33 @@ export const notionSource = (
     const data: NotionFrontmatter = {};
     // Frontmatter holds plain text: Markdown marks or escapes would show.
     const title = richToPlain(titleProperty(page)?.title);
+
     if (title) {
       data.title = title;
     }
+
     const description = richToPlain(
       page.properties[props.description ?? "Description"]?.rich_text
     );
+
     if (description) {
       data.description = description;
     }
+
     if (isDraft(page)) {
       data.draft = true;
     }
+
     const order = orderOf(page);
+
     if (order !== undefined) {
       data.sidebar = { order };
     }
+
     const slugProp = richToPlain(
       page.properties[props.slug ?? "Slug"]?.rich_text
     );
+
     // A Slug property is path-aware: `guides/setup` keeps its `/` (per-segment
     // slugging) instead of mashing into `guidessetup`. A title is one name, so
     // its slashes become hyphens: "CI/CD Setup" routes to `ci-cd-setup`, not
@@ -665,6 +738,7 @@ export const notionSource = (
       (slugProp
         ? slugifyPath(slugProp)
         : slugify(title.replaceAll("/", "-"))) || page.id;
+
     return { data, slug };
   };
 
@@ -674,6 +748,7 @@ export const notionSource = (
   ): Promise<{ entry: SourceEntry; diagnostics: Diagnostic[] }> => {
     const { data, slug } = frontmatter(page);
     const mdx = await renderBlocks(client, await childrenOf(client, page.id));
+
     const assets = await materializeAssets(mdx, {
       assetsBaseUrl,
       assetsDir,
@@ -681,7 +756,9 @@ export const notionSource = (
       inFlight,
       limit: downloads,
     });
+
     const raw = matter.stringify(assets.markdown, data);
+
     return {
       diagnostics: assets.diagnostics,
       entry: {
@@ -703,7 +780,9 @@ export const notionSource = (
     const database = await notionCall(() =>
       client.databases.retrieve({ database_id: options.database })
     );
+
     const [dataSource] = database.data_sources;
+
     if (!dataSource) {
       throw new BlumeError({
         code: "BLUME_SOURCE_MISCONFIGURED",
@@ -711,6 +790,7 @@ export const notionSource = (
         severity: "error",
       });
     }
+
     return dataSource.id;
   };
 
@@ -732,26 +812,33 @@ export const notionSource = (
     refresh = ctx?.refresh ?? true
   ): Promise<SourceLoadResult> => {
     const assetDiagnostics: Diagnostic[] = [];
+
     const result = await loadWithCache(
       options.name,
       cache,
       async () => {
         const client = resolveClient();
         const dataSourceId = await resolveDataSource(client);
+
         const pages = await collectAll((cursor) =>
           queryDataSource(client, dataSourceId, cursor)
         );
+
         const built = await Promise.all(
           pages.map((page) => toEntry(client, page))
         );
+
         for (const item of built) {
           assetDiagnostics.push(...item.diagnostics);
         }
+
         return built.map((item) => item.entry);
       },
       refresh
     );
+
     snapshot = new Map(result.entries.map((entry) => [entry.ref, entry]));
+
     return {
       diagnostics: [...result.diagnostics, ...assetDiagnostics],
       entries: result.entries,
@@ -760,10 +847,13 @@ export const notionSource = (
 
   const read = async (ref: string): Promise<string> => {
     const cached = snapshot.get(ref);
+
     if (cached) {
       return cached.raw ?? cached.body.text;
     }
+
     const all = await cache.read();
+
     return all.find((e) => e.ref === ref)?.raw ?? "";
   };
 

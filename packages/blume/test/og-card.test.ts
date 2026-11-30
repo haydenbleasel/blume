@@ -47,17 +47,22 @@ const withStubbedFonts = async (
   // test.
   globalThis.fetch = ((input: RequestInfo | URL) => {
     const url = String(input instanceof Request ? input.url : input);
+
     if (url.includes("css2")) {
       css2Requests.push(url);
+
       return Promise.resolve(
         new Response(css, { headers: { "Content-Type": "text/css" } })
       );
     }
+
     files.push(url.slice(url.indexOf("/s/") + 3));
+
     return Promise.resolve(
       new Response(SUBSET_WOFF2, { headers: { "Content-Type": "font/woff2" } })
     );
   }) as typeof fetch;
+
   try {
     await body(css2Requests, files);
   } finally {
@@ -75,10 +80,12 @@ const expectPng = async (options: OgCardOptions): Promise<void> => {
 // carries `currentColor` so logoMark's foreground repaint runs.
 const SQUARE_LOGO =
   '<svg viewBox="0 0 24 24"><path d="M0 0h24v24H0z" fill="currentColor" /></svg>';
+
 // A wide wordmark: 400x40 → computed width 320 > MARK_MAX_WIDTH, forcing the
 // down-scale branch.
 const WIDE_LOGO =
   '<svg viewBox="0 0 400 40"><rect fill="currentColor" height="40" width="400" /></svg>';
+
 // No viewBox → the aspect match is null and width falls back to MARK_HEIGHT.
 const NO_VIEWBOX_LOGO =
   '<svg height="24" width="24"><path d="M0 0h24v24H0z" fill="currentColor" /></svg>';
@@ -104,12 +111,14 @@ const withStubbedGlyphFetch = async (
   // test.
   globalThis.fetch = ((input: RequestInfo | URL) => {
     urls.push(String(input));
+
     return Promise.resolve(
       new Response(STUB_GLYPH, {
         headers: { "Content-Type": "image/svg+xml" },
       })
     );
   }) as typeof fetch;
+
   try {
     await body(urls);
   } finally {
@@ -119,9 +128,11 @@ const withStubbedGlyphFetch = async (
 
 // 46 chars: past the 40-char threshold but within 60 (titleSize → 64).
 const MEDIUM_TITLE = "Documentation for the Blume framework here now";
+
 // Well past 60 chars (titleSize → 52).
 const LONG_TITLE =
   "The complete guide to building fast markdown documentation sites with Blume";
+
 // Past 140 chars so truncate trims it inside the body.
 const LONG_DESCRIPTION =
   "Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua ut enim ad minim veniam quis nostrud.";
@@ -177,6 +188,7 @@ describe("renderOgImage", () => {
         ...card,
         images: [{ data: new TextEncoder().encode(STUB_GLYPH), src: glyphUrl }],
       });
+
       expect(urls).toEqual([]);
       // The same glyph bytes, so the same card as the fetched render.
       expect(Buffer.from(prefetched).equals(Buffer.from(fetched))).toBe(true);
@@ -237,11 +249,13 @@ describe("renderOgImage", () => {
     // Without a logo the accent-initial tile stands in; `logo: false` must
     // suppress that fallback too, so the two renders cannot be identical.
     const withTile = await renderOgImage({ brand: "Acme", title: "Hi" });
+
     const without = await renderOgImage({
       brand: "Acme",
       logo: false,
       title: "Hi",
     });
+
     expect(Buffer.from(withTile).equals(Buffer.from(without))).toBe(false);
   });
 
@@ -290,10 +304,12 @@ describe("renderOgImage", () => {
       logo: filledLogo("#ff0000"),
       title: "Hi",
     });
+
     const blue = await renderOgImage({
       logo: filledLogo("#0000ff"),
       title: "Hi",
     });
+
     expect(Buffer.from(red).equals(Buffer.from(blue))).toBe(false);
   });
 
@@ -340,8 +356,10 @@ describe("renderOgImage", () => {
     // test.
     globalThis.fetch = ((input: RequestInfo | URL) => {
       css2Requests.push(String(input));
+
       return Promise.resolve(new Response("", { status: 404 }));
     }) as typeof fetch;
+
     try {
       await expect(
         renderOgImage({ fonts: ["Noto Sans Thai"], title: "สวัสดี" })
@@ -349,6 +367,7 @@ describe("renderOgImage", () => {
     } finally {
       globalThis.fetch = original;
     }
+
     expect(css2Requests).toHaveLength(1);
     await withStubbedFonts(async (retried) => {
       await expectPng({ fonts: ["Noto Sans Thai"], title: "สวัสดี" });
@@ -421,14 +440,17 @@ describe("renderOgImage", () => {
       },
       "/site"
     );
+
     expect(og.families).toEqual({
       body: "Source Sans 3",
       title: "Source Serif 4",
     });
+
     const css = [
       face("Source Serif 4", "sourceserif4/x.woff2", "U+0000-00FF"),
       face("Source Sans 3", "sourcesans3/x.woff2", "U+0000-00FF"),
     ].join("\n");
+
     await withStubbedFonts(async () => {
       await expectPng({
         ...og,
@@ -452,18 +474,22 @@ describe("renderOgImage", () => {
       { name: "Sans 3", src: katexFont("KaTeX_SansSerif-Regular.woff2") },
       { name: 'Brand "Serif" \\ 4', src: katexFont("KaTeX_Main-Bold.woff2") },
     ];
+
     const card = async (family: string): Promise<string> =>
       Buffer.from(
         await renderOgImage({ families: { title: family }, fonts, title: "Hi" })
       ).toString("base64");
+
     const unresolved = await card("Unloaded Face");
     expect(await card("Control")).toBe(unresolved);
+
     const cards = [
       unresolved,
       await card("3270"),
       await card("Sans 3"),
       await card('Brand "Serif" \\ 4'),
     ];
+
     expect(new Set(cards).size).toBe(cards.length);
   });
 
@@ -515,12 +541,15 @@ describe("renderOgImage script fallbacks", () => {
     // lists but Geist lacks would ship as tofu. With no font loaded, a Han
     // character renders as the missing-glyph box.
     const tofu = await drawGlyph("日");
+
     const codePoints = BUILT_IN_GLYPHS.flatMap(([from, to]) =>
       Array.from({ length: to - from + 1 }, (_, index) => from + index)
     );
+
     const drawn = await Promise.all(
       codePoints.map((codePoint) => drawGlyph(String.fromCodePoint(codePoint)))
     );
+
     const missing = codePoints.filter((_, index) => drawn[index] === tofu);
     expect(missing.map((codePoint) => codePoint.toString(16))).toEqual([]);
   });
@@ -548,11 +577,13 @@ describe("renderOgImage script fallbacks", () => {
         fallbacks: ["Stub Latin"],
         title: "Line one two",
       });
+
       const broken = await renderOgImage({
         description: "One\vtwo\u0085three\u2028four\u2029five",
         fallbacks: ["Stub Latin"],
         title: "Line\u2028one\u2029two",
       });
+
       expect(Buffer.from(broken).equals(Buffer.from(spaced))).toBe(true);
       expect(css2Requests).toEqual([]);
       expect(files).toEqual([]);
@@ -577,6 +608,7 @@ describe("renderOgImage script fallbacks", () => {
       face("Stub KR", "kr.woff2", "U+3040-30FF, U+AC00-D7A3"),
       face("Stub Thai", "thai.woff2", "U+0E00-0E7F"),
     ].join("\n");
+
     await withStubbedFonts(async (_, files) => {
       const fallbacks = ["Stub JP", "Stub KR", "Stub Thai"];
       await expectPng({ fallbacks, title: "こんにちは" });
@@ -593,6 +625,7 @@ describe("renderOgImage script fallbacks", () => {
       face("Stub Arrows A", "arrows-a.woff2", "U+2190-21FF"),
       face("Stub Arrows B", "arrows-b.woff2", "U+2190-21FF"),
     ].join("\n");
+
     await withStubbedFonts(async (_, files) => {
       await expectPng({
         fallbacks: ["Stub Arrows A", "Stub Arrows B"],
@@ -606,6 +639,7 @@ describe("renderOgImage script fallbacks", () => {
 describe("cachedOgImage", () => {
   it("stores a rendered card and serves it back on the next request", async () => {
     const dir = join(await mkdtemp(join(tmpdir(), "blume-og-cached-")), "og");
+
     try {
       const cache = { dir, version: "test" };
       const first = await cachedOgImage(cache, { brand: "Acme", title: "Hi" });

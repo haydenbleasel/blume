@@ -30,6 +30,7 @@ export const blumePackageJson = (
       ([dep, range]) => `    ${JSON.stringify(dep)}: ${JSON.stringify(range)}`
     )
     .join(",\n");
+
   return `{
   "name": ${JSON.stringify(name)},
   "private": true,

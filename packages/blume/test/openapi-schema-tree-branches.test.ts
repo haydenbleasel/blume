@@ -31,9 +31,11 @@ describe("schemaTree unions with shared properties", () => {
       },
       SCHEMAS
     );
+
     if (node.kind !== "branches") {
       throw new Error(`expected a branches node, got ${node.kind}`);
     }
+
     expect(node.groups.map((group) => group.label)).toStrictEqual(["One of"]);
     expect(
       node.groups[0]?.branches.map((branch) => branch.label)
@@ -54,6 +56,7 @@ describe("schemaTree unions with shared properties", () => {
       },
       SCHEMAS
     );
+
     expect(
       node.kind === "branches" && node.groups.map((group) => group.label)
     ).toStrictEqual(["Any of"]);

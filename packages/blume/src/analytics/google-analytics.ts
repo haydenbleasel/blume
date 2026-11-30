@@ -64,10 +64,12 @@ export const googleAnalyticsHead = (
   options: GoogleAnalyticsOptions
 ): HeadScript[] => {
   const { id, ...parameters } = options;
+
   const config =
     Object.keys(parameters).length === 0
       ? `gtag("config",${inlineJson(id)});`
       : `gtag("config",${inlineJson(id)},${inlineJson(parameters)});`;
+
   return [
     {
       attributes: {

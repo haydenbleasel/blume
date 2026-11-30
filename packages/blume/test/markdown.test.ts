@@ -56,6 +56,7 @@ const captureReplacement = (
       replacement = value;
     },
   });
+
   return replacement;
 };
 
@@ -75,6 +76,7 @@ const metaAttrs = (
     { options: { lang, meta: { __raw: raw } }, source },
     node
   );
+
   return node.properties;
 };
 
@@ -215,6 +217,7 @@ describe(toPackageCommands, () => {
     const fromNpm = toPackageCommands(
       "npm create vite@latest my-app -- --template react-ts"
     );
+
     expect(fromNpm).toStrictEqual({
       aube: "aube create vite@latest my-app --template react-ts",
       bun: "bun create vite@latest my-app --template react-ts",
@@ -470,6 +473,7 @@ describe(blumeShikiTransformers, () => {
     const names = blumeShikiTransformers().map(
       (transformer) => transformer.name ?? ""
     );
+
     expect(names).toHaveLength(8);
     // Upstream Shiki transformers (notation + meta-highlight range) run first.
     expect(names).toContain("@shikijs/transformers:notation-highlight");
@@ -487,6 +491,7 @@ describe(blumeShikiTransformers, () => {
     const names = blumeShikiTransformers({ icons: false }).map(
       (transformer) => transformer.name ?? ""
     );
+
     expect(names).toHaveLength(7);
     expect(names).not.toContain("blume:language-icon");
     expect(names.at(-1)).toBe("blume:code-meta");
@@ -523,6 +528,7 @@ describe("language icon CSS", () => {
       '  ```json title="x"',
       "  ```",
     ].join("\n");
+
     expect(languageIconSlugsIn(markdown)).toEqual([
       "json",
       "python",
@@ -558,6 +564,7 @@ describe(languageIconTransformer, () => {
   const runIcon = (lang?: string): IconPreNode => {
     const node: IconPreNode = { children: [], properties: {} };
     languageIconTransformer().pre.call({ options: { lang } }, node);
+
     return node;
   };
 
@@ -628,9 +635,11 @@ describe("directiveToCalloutPlugin", () => {
 
   it("rewrites a known directive into a typed <Callout>", () => {
     const node = { children: [body], name: "tip", type: "containerDirective" };
+
     const result = captureReplacement((ctx) =>
       directiveToCalloutPlugin().containerDirective(node, ctx)
     );
+
     expect(result).toStrictEqual(
       jsxFlowElement("Callout", [jsxAttribute("type", "tip")], [body])
     );
@@ -643,9 +652,11 @@ describe("directiveToCalloutPlugin", () => {
       name: "warning",
       type: "containerDirective",
     };
+
     const result = captureReplacement((ctx) =>
       directiveToCalloutPlugin().containerDirective(node, ctx)
     );
+
     expect(result).toStrictEqual(
       jsxFlowElement(
         "Callout",
@@ -661,14 +672,17 @@ describe("directiveToCalloutPlugin", () => {
       data: { directiveLabel: true },
       type: "paragraph",
     };
+
     const node = {
       children: [label, body],
       name: "note",
       type: "containerDirective",
     };
+
     const result = captureReplacement((ctx) =>
       directiveToCalloutPlugin().containerDirective(node, ctx)
     );
+
     expect(result).toStrictEqual(
       jsxFlowElement(
         "Callout",
@@ -688,16 +702,19 @@ describe("directiveToCalloutPlugin", () => {
       data: { directiveLabel: true },
       type: "paragraph",
     };
+
     const node = {
       children: [label, body],
       name: "note",
       type: "containerDirective",
     };
+
     // SAFETY: the `note` directive above maps onto a Callout, so the captured
     // replacement is a `jsxFlowElement` result carrying its attributes.
     const result = captureReplacement((ctx) =>
       directiveToCalloutPlugin().containerDirective(node, ctx)
     ) as ReturnType<typeof jsxFlowElement>;
+
     const title = result.attributes.find((a) => a.name === "title");
     // The formatting travels as Markdown, which `<Callout>` renders.
     expect(title?.value).toBe("Read **this** now");
@@ -705,6 +722,7 @@ describe("directiveToCalloutPlugin", () => {
 
   it("writes every kind of [label] phrasing back as Markdown", () => {
     const space = { type: "text", value: " " };
+
     const label = {
       children: [
         { children: [{ type: "text", value: "em" }], type: "emphasis" },
@@ -730,6 +748,7 @@ describe("directiveToCalloutPlugin", () => {
       data: { directiveLabel: true },
       type: "paragraph",
     };
+
     // SAFETY: the `note` directive maps onto a Callout, so the captured
     // replacement is a `jsxFlowElement` result carrying its attributes.
     const result = captureReplacement((ctx) =>
@@ -738,6 +757,7 @@ describe("directiveToCalloutPlugin", () => {
         ctx
       )
     ) as ReturnType<typeof jsxFlowElement>;
+
     expect(result.attributes.find((a) => a.name === "title")?.value).toBe(
       [
         "*em* ~~gone~~ ``a`b`` `` `tick `` `  pad  ` [docs](</a b%3Cc%3E>)",
@@ -752,9 +772,11 @@ describe("directiveToCalloutPlugin", () => {
       name: "figure",
       type: "containerDirective",
     };
+
     const result = captureReplacement((ctx) =>
       directiveToCalloutPlugin().containerDirective(node, ctx)
     );
+
     expect(result).toStrictEqual([
       { children: [{ type: "text", value: ":::figure" }], type: "paragraph" },
       body,
@@ -765,9 +787,11 @@ describe("directiveToCalloutPlugin", () => {
   it("handles an empty directive (`children: null`) without throwing", () => {
     // Satteri parses an empty `:::note\n:::` to a node with `children: null`.
     const node = { children: null, name: "note", type: "containerDirective" };
+
     const result = captureReplacement((ctx) =>
       directiveToCalloutPlugin().containerDirective(node, ctx)
     );
+
     expect(result).toStrictEqual(
       jsxFlowElement("Callout", [jsxAttribute("type", "note")], [])
     );
@@ -777,9 +801,11 @@ describe("directiveToCalloutPlugin", () => {
 describe("packageInstallPlugin", () => {
   it("expands a package-install block into one tab per manager", () => {
     const node = { lang: "package-install", type: "code", value: "react" };
+
     const result = captureReplacement((ctx) =>
       packageInstallPlugin().code(node, ctx)
     );
+
     const commands = toPackageCommands("react");
     expect(result).toStrictEqual(
       jsxFlowElement(
@@ -799,9 +825,11 @@ describe("packageInstallPlugin", () => {
 
   it("ignores code blocks in other languages", () => {
     const node = { lang: "ts", type: "code", value: "const x = 1;" };
+
     const result = captureReplacement((ctx) =>
       packageInstallPlugin().code(node, ctx)
     );
+
     expect(result).toBeUndefined();
   });
 });
@@ -850,6 +878,7 @@ describe("ts2jsPlugin", () => {
       meta: "ts2js",
       value: 'const greeting: string = "hi";',
     });
+
     expect(result).toStrictEqual(
       tabs(
         { lang: "ts", meta: null, value: 'const greeting: string = "hi";' },
@@ -873,6 +902,7 @@ describe("ts2jsPlugin", () => {
       "  return <div data-open={open}>{children}</div>;",
       "}",
     ].join("\n");
+
     const result = ts2js({ lang: "tsx", meta: "ts2js", value });
     expect(result).toStrictEqual(
       tabs(
@@ -901,6 +931,7 @@ describe("ts2jsPlugin", () => {
       meta: "ts2js",
       value: "const pair = [1, 2] as const;",
     });
+
     expect(result).toStrictEqual(
       tabs(
         { lang: "ts", meta: null, value: "const pair = [1, 2] as const;" },
@@ -915,6 +946,7 @@ describe("ts2jsPlugin", () => {
       meta: 'ts2js title="demo.ts" {1-2} lineNumbers',
       value: "const n: number = 1;",
     });
+
     expect(result).toStrictEqual(
       tabs(
         {
@@ -969,6 +1001,7 @@ describe("ts2jsPlugin", () => {
       meta: "ts2js",
       value: "const n: number = 1;",
     });
+
     expect(result).toStrictEqual(
       tabs(
         { lang: "typescript", meta: null, value: "const n: number = 1;" },
@@ -983,6 +1016,7 @@ describe("ts2jsPlugin", () => {
       "",
       "const port: number = 3000;",
     ].join("\n");
+
     const result = ts2js({ lang: "ts", meta: "ts2js", value });
     expect(result).toStrictEqual(
       tabs(
@@ -1006,6 +1040,7 @@ describe("ts2jsPlugin", () => {
       'import type { T } from "y";',
       'import { b } from "z";',
     ].join("\n");
+
     const result = ts2js({ lang: "ts", meta: "ts2js", value });
     expect(result).toStrictEqual(
       tabs(
@@ -1027,6 +1062,7 @@ describe("ts2jsPlugin", () => {
       "type A = string; // [!code highlight]",
       "const b = 2;",
     ].join("\n");
+
     const result = ts2js({ lang: "ts", meta: "ts2js", value });
     expect(result).toStrictEqual(
       tabs(
@@ -1045,6 +1081,7 @@ describe("ts2jsPlugin", () => {
       "}",
       "const b = 2;",
     ].join("\n");
+
     const result = ts2js({ lang: "ts", meta: "ts2js", value });
     expect(result).toStrictEqual(
       tabs(
@@ -1093,6 +1130,7 @@ describe("ts2jsPlugin", () => {
       "WHERE x = 1  ;",
       "`;",
     ].join("\n");
+
     const result = ts2js({ lang: "ts", meta: "ts2js", value });
     expect(result).toStrictEqual(
       tabs(
@@ -1126,6 +1164,7 @@ describe("ts2jsPlugin", () => {
       "",
       "const b = 2;",
     ].join("\r\n");
+
     const result = ts2js({ lang: "ts", meta: "ts2js", value });
     expect(result).toStrictEqual(
       tabs(
@@ -1141,16 +1180,19 @@ describe("ts2jsPlugin", () => {
 
   it("degrades to the authored fence when Sucrase fails to load, once", () => {
     let calls = 0;
+
     const plugin = ts2jsPlugin(() => {
       calls += 1;
       throw new Error("missing sucrase");
     });
+
     const node = {
       lang: "ts",
       meta: "ts2js",
       type: "code",
       value: "const n: number = 1;",
     };
+
     expect(captureReplacement((ctx) => plugin.code(node, ctx))).toBeUndefined();
     expect(captureReplacement((ctx) => plugin.code(node, ctx))).toBeUndefined();
     // The failed load is cached: later fences don't re-pay the require.
@@ -1185,9 +1227,11 @@ describe("mathPlugin", () => {
 
   it("rewrites inline math into an inline <Math> element", () => {
     const node = { type: "inlineMath", value: "x_i" };
+
     const result = captureReplacement((ctx) =>
       mathPlugin().inlineMath(node, ctx)
     );
+
     expect(result).toStrictEqual(
       jsxTextElement("Math", [jsxAttribute("code", "x_i")])
     );
@@ -1196,7 +1240,9 @@ describe("mathPlugin", () => {
 
 /** The hast node and context types the anchor plugin's visitor declares. */
 type AnchorVisit = HeadingAnchorPlugin["element"]["visit"];
+
 type AnchorNode = Parameters<AnchorVisit>[0];
+
 type AnchorContext = Parameters<AnchorVisit>[1];
 
 const isString = (value: AnchorNode | string): value is string =>
@@ -1292,6 +1338,7 @@ describe("headingAnchorPlugin", () => {
       tagName: "a",
       type: "element",
     };
+
     const node = heading("h3", link);
     const result = headingAnchorPlugin().element.visit(node, makeCtx());
     expect(result).toBeUndefined();
@@ -1327,6 +1374,7 @@ describe("headingAnchorPlugin", () => {
       tagName: "code",
       type: "element",
     };
+
     const node = heading("h2", "Run ", code, " now [#run-it]");
     const result = headingAnchorPlugin().element.visit(node, makeCtx());
     expect(result?.properties?.id).toBe("run-it");
@@ -1339,6 +1387,7 @@ describe("headingAnchorPlugin", () => {
       tagName: "em",
       type: "element",
     };
+
     const node = heading("h2", em);
     const result = headingAnchorPlugin().element.visit(node, makeCtx());
     // The bracket text stays prose, and the slug comes from the full text.
@@ -1369,10 +1418,12 @@ describe("headingAnchorPlugin", () => {
   it("reports [!toc] heading slugs through the render's frontmatter", () => {
     const ctx = makeCtx();
     const plugin = headingAnchorPlugin();
+
     const visible = plugin.element.visit(
       heading("h2", "Internals [!toc]"),
       ctx
     );
+
     plugin.element.visit(heading("h2", "Shown"), ctx);
     // The heading itself renders normally — only the TOC list drops it.
     expect(visible?.properties?.id).toBe("internals");
@@ -1395,6 +1446,7 @@ describe("headingAnchorPlugin", () => {
 
   it("resets a stale hidden list when the frontmatter object is reused", () => {
     const frontmatter: TestFrontmatter = {};
+
     const ctxFor = (): AnchorContext => ({
       data: { astro: { frontmatter } },
       setProperty(node, key, value) {
@@ -1402,6 +1454,7 @@ describe("headingAnchorPlugin", () => {
       },
       textContent: textOf,
     });
+
     const plugin = headingAnchorPlugin();
     plugin.element.visit(heading("h2", "Internals [!toc]"), ctxFor());
     expect(frontmatter.__blumeTocHidden).toStrictEqual(["internals"]);
@@ -1427,15 +1480,18 @@ describe("headingAnchorPlugin", () => {
       ...heading("h2", "A [toc]"),
       properties: { className: ["lead"] },
     };
+
     const fromArray = headingAnchorPlugin().element.visit(arrayed, makeCtx());
     expect(fromArray?.properties?.className).toStrictEqual([
       "lead",
       "blume-toc-only",
     ]);
+
     const stringed = {
       ...heading("h2", "B [toc]"),
       properties: { className: "lead" },
     };
+
     const fromString = headingAnchorPlugin().element.visit(stringed, makeCtx());
     expect(fromString?.properties?.className).toStrictEqual([
       "lead",
@@ -1450,10 +1506,12 @@ describe("headingAnchorPlugin", () => {
     expect(first).toBeDefined();
     const again = first && plugin.element.visit(first, ctx);
     expect(again).toBeUndefined();
+
     const asString = {
       ...heading("h3", "String"),
       properties: { className: "blume-toc-only", id: "s" },
     };
+
     expect(plugin.element.visit(asString, ctx)).toBeUndefined();
   });
 
@@ -1480,6 +1538,7 @@ describe("headingAnchorPlugin", () => {
       tagName: "em",
       type: "element",
     };
+
     const node = heading("h2", em, " [toc]");
     const result = headingAnchorPlugin().element.visit(node, makeCtx());
     expect(result?.properties?.id).toBe("emphasis");
@@ -1489,10 +1548,12 @@ describe("headingAnchorPlugin", () => {
 
   it("strips markers and assigns the pinned id even with wrapping off", () => {
     const node = heading("h2", "Guide [#guide-id]");
+
     const result = headingAnchorPlugin({ wrap: false }).element.visit(
       node,
       makeCtx()
     );
+
     expect(result?.tagName).toBe("h2");
     expect(result?.properties?.id).toBe("guide-id");
     expect(result?.children).toStrictEqual([{ type: "text", value: "Guide" }]);
@@ -1502,10 +1563,12 @@ describe("headingAnchorPlugin", () => {
 
   it("only assigns ids when wrapping is off and no markers are present", () => {
     const node = heading("h2", "Plain");
+
     const result = headingAnchorPlugin({ wrap: false }).element.visit(
       node,
       makeCtx()
     );
+
     expect(result).toBeUndefined();
     expect(node.properties.id).toBe("plain");
   });
@@ -1557,6 +1620,7 @@ describe("inlineCodeHighlightPlugin", () => {
       { type: "element" },
       inlineCtx("pre", "const x = 1{:ts}")
     );
+
     expect(result).toBeUndefined();
   });
 
@@ -1565,6 +1629,7 @@ describe("inlineCodeHighlightPlugin", () => {
       { type: "element" },
       inlineCtx(undefined, "useState(){:ts}")
     );
+
     expect(result?.tagName).toBe("code");
     expect(result?.properties?.className).toStrictEqual(["blume-inline-code"]);
     expect(result?.children?.length).toBeGreaterThan(0);
@@ -1585,10 +1650,12 @@ describe("inlineCodeHighlightPlugin", () => {
       },
       light: "github-light",
     });
+
     const result = await custom.element.visit(
       { type: "element" },
       inlineCtx(undefined, "const x = 1{:ts}")
     );
+
     expect(result?.tagName).toBe("code");
     // Shiki normalizes token colors to uppercase hex.
     expect(JSON.stringify(result?.children)).toContain("--shiki-dark:#ABCDEF");
@@ -1599,6 +1666,7 @@ describe("inlineCodeHighlightPlugin", () => {
       { type: "element" },
       inlineCtx(undefined, "useState()")
     );
+
     expect(result).toBeUndefined();
   });
 
@@ -1609,6 +1677,7 @@ describe("inlineCodeHighlightPlugin", () => {
       { tagName: "code", type: "element" },
       inlineCtx(undefined, "x{:notalang}")
     );
+
     expect(result?.tagName).toBe("code");
     expect(result?.children).toStrictEqual([{ type: "text", value: "x" }]);
     expect(result?.properties).toBeUndefined();
@@ -1622,6 +1691,7 @@ const renderTo = async (
 ): Promise<string> => {
   const renderer = await processor.createRenderer({});
   const result = await renderer.render(source);
+
   return result.code;
 };
 
@@ -1631,6 +1701,7 @@ describe("markdown processors", () => {
       blumeMarkdownProcessor({}),
       "## Title\n\n`x{:ts}`"
     );
+
     expect(html).toContain("blume-inline-code");
     expect(html).toContain("blume-heading-anchor");
   });
@@ -1640,6 +1711,7 @@ describe("markdown processors", () => {
       blumeMarkdownProcessor({ headingAnchors: false }),
       "## Title\n\n`x{:ts}`"
     );
+
     // Inline highlighting only fires on the `{:lang}` marker, so it's always on.
     expect(html).toContain("blume-inline-code");
     expect(html).not.toContain("blume-heading-anchor");
@@ -1654,6 +1726,7 @@ describe("markdown processors", () => {
       blumeMdxProcessor({}),
       "Before\n\n$$\na^2\n$$\n\nAfter"
     );
+
     expect(block).toContain("Before");
     expect(block).toContain("After");
     expect(block).not.toContain("$$");
@@ -1668,6 +1741,7 @@ describe("markdown processors", () => {
       blumeMdxProcessor({}),
       "`y{:js}`\n\n## Heading"
     );
+
     expect(html).toContain("blume-inline-code");
     expect(html).toContain("blume-heading-anchor");
   });
@@ -1679,6 +1753,7 @@ describe("markdown processors", () => {
       }),
       "Install {{product}} `v{{ version }}` from [the docs](https://{{product}}.dev).\n"
     );
+
     expect(html).toContain("Install acme");
     expect(html).toContain("<code>v2.1</code>");
     expect(html).toContain('href="https://acme.dev"');
@@ -1687,6 +1762,7 @@ describe("markdown processors", () => {
 
   it("carries heading markers through a full .md render", async () => {
     const renderer = await blumeMarkdownProcessor({}).createRenderer({});
+
     const source = [
       "## Install [#setup]",
       "",
@@ -1694,6 +1770,7 @@ describe("markdown processors", () => {
       "",
       "## Examples [toc]",
     ].join("\n");
+
     const { code, metadata } = await renderer.render(source);
     // The pinned id lands on the heading and its self-link; the marker text
     // never reaches the page.
@@ -1716,9 +1793,11 @@ describe("markdown processors", () => {
 
   it("carries heading markers through a full .mdx render", async () => {
     const renderer = await blumeMdxProcessor({}).createRenderer({});
+
     const { code, metadata } = await renderer.render(
       "## Install [#setup]\n\n## Internals [!toc]"
     );
+
     expect(code).toContain('id="setup"');
     expect(code).not.toContain("[#setup]");
     expect(
@@ -1797,6 +1876,7 @@ describe("highlightCode", () => {
     const html = await highlightCode("const x = 1;", "ts", {
       title: "file.ts",
     });
+
     expect(html).toContain('data-language="ts"');
     expect(html).toContain('data-title="file.ts"');
   });
@@ -1816,6 +1896,7 @@ describe("highlightCode", () => {
     const html = await highlightCode("const x = 1;", "ts", {
       className: "blume-source",
     });
+
     expect(html).toContain("blume-source");
     expect(html).toContain("astro-code");
   });
@@ -1836,6 +1917,7 @@ describe("highlightCode", () => {
     const html = await highlightCode("<a> & </a>", "this-is-not-a-lang", {
       className: "blume-source",
     });
+
     expect(html).toContain('<pre class="astro-code blume-source">');
     // The raw input is HTML-escaped so it renders as text, not markup.
     expect(html).toContain("&lt;a&gt; &amp; &lt;/a&gt;");
@@ -1844,12 +1926,14 @@ describe("highlightCode", () => {
 
   it("honors a custom themes option (differs from the default pair)", async () => {
     const code = "const x = 1;";
+
     const [byDefault, custom] = await Promise.all([
       highlightCode(code, "ts"),
       highlightCode(code, "ts", {
         themes: { dark: "vesper", light: "github-light" },
       }),
     ]);
+
     // Theme names never appear in Shiki's dual-theme output (only the resolved
     // colors do), so a different dark theme must change the emitted markup.
     expect(custom).not.toBe(byDefault);
@@ -1942,6 +2026,7 @@ describe("error and warning notations", () => {
         "done();",
       ].join("\n")
     );
+
     expect(html).toContain('class="line highlighted warning"');
     expect(html).toContain('class="line highlighted error"');
     expect(html).not.toContain("[!code");
@@ -1981,6 +2066,7 @@ describe("blumeTwoslashTransformer", () => {
       themes: { dark: "github-dark", light: "github-light" },
       transformers: [blumeTwoslashTransformer()],
     });
+
     expect(html).toContain("twoslash-hover");
   });
 
@@ -1991,6 +2077,7 @@ describe("blumeTwoslashTransformer", () => {
       themes: { dark: "github-dark", light: "github-light" },
       transformers: [blumeTwoslashTransformer()],
     });
+
     expect(html).not.toContain("twoslash-hover");
   });
 });
@@ -2003,6 +2090,7 @@ describe("headingAnchorPlugin (frontmatter interpolation)", () => {
       tagName: "h2",
       type: "element",
     };
+
     const ctx: AnchorContext = {
       data: { astro: { frontmatter: { title: "Real Title" } } },
       setProperty(target, key, value) {
@@ -2010,6 +2098,7 @@ describe("headingAnchorPlugin (frontmatter interpolation)", () => {
       },
       textContent: textOf,
     };
+
     const result = headingAnchorPlugin().element.visit(node, ctx);
     expect(result?.properties?.id).toBe("real-title");
     expect(result?.children?.[0]?.properties?.href).toBe("#real-title");

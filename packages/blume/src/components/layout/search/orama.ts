@@ -30,6 +30,7 @@ export const createSearch = async (opts: {
       locale: options?.locale,
       version: options?.version,
     });
+
     return buildResult(docs, query, options?.section);
   };
 };

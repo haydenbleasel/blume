@@ -56,12 +56,15 @@ export const databuddy = (options: DatabuddyOptions): DatabuddyAdapter => ({
 export const databuddyHead = (options: DatabuddyOptions): HeadScript[] => {
   const { clientId, ...settings } = options;
   const attributes: HeadScript["attributes"] = {};
+
   for (const [setting, value] of Object.entries(settings)) {
     attributes[`data-${setting}`] = value;
   }
+
   attributes["data-client-id"] = clientId;
   attributes.async = true;
   attributes.crossorigin = "anonymous";
   attributes.src = DATABUDDY_SCRIPT_SRC;
+
   return [{ attributes, content: null }];
 };

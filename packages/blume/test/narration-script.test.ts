@@ -45,6 +45,7 @@ const extract = (html: string, cues: NarrationCues = CUES) =>
 /** The reading order as text: blocks as-is, cues in brackets. */
 const script = (html: string, cues: NarrationCues = CUES): string[] => {
   const result = extract(html, cues);
+
   return result.items.map((item) =>
     item.kind === "cue"
       ? `[${item.text}]`
@@ -167,6 +168,7 @@ describe(segmentNarration, () => {
     const result = extract(
       '<aside data-blume-callout="note"><p>One. Two!</p></aside>'
     );
+
     expect(segmentNarration(result, "en")).toEqual([
       { block: null, end: 0, start: 0, text: "Note." },
       { block: 0, end: 4, start: 0, text: "One." },
@@ -178,6 +180,7 @@ describe(segmentNarration, () => {
     const result = extract(
       "<p>A link ending in <code>?install=windows</code> opens it. Next one.</p>"
     );
+
     expect(segmentNarration(result, "en").map((s) => s.text)).toEqual([
       "A link ending in ?install=windows opens it.",
       "Next one.",
@@ -188,13 +191,16 @@ describe(segmentNarration, () => {
     const clause = extract(
       "<p>The first part runs on for a while, and the second part keeps going too.</p>"
     );
+
     expect(segmentNarration(clause, "en", 40).map((s) => s.text)).toEqual([
       "The first part runs on for a while,",
       "and the second part keeps going too.",
     ]);
+
     const spaces = extract(
       "<p>words without any clause marks keep running along the line here</p>"
     );
+
     expect(segmentNarration(spaces, "en", 30).map((s) => s.text)).toEqual([
       "words without any clause",
       "marks keep running along the",
@@ -222,9 +228,11 @@ describe("narration length", () => {
     const short = extract("<p>Too short.</p>");
     expect(narrationLength(short)).toBe(10);
     expect(isNarratable(short)).toBe(false);
+
     const long = extract(
       `<p>${"word ".repeat(NARRATION_MIN_CHARS / 5 + 1)}</p>`
     );
+
     expect(isNarratable(long)).toBe(true);
   });
 

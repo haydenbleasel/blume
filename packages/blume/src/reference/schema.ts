@@ -75,13 +75,16 @@ export const removedReferenceKeysHint = (
   keys: string[]
 ): string | undefined => {
   const removed = REMOVED_KEYS.filter((key) => keys.includes(key));
+
   if (removed.length === 0) {
     return undefined;
   }
+
   const list = removed.map((key) => `\`${key}\``).join(", ");
   const factories = removed.map((key) => `${key}({ … })`).join(", ");
   const hint = `The top-level ${list} config was replaced by \`reference\`, a list of adapters imported from "blume/reference": \`reference: [${factories}]\`. Each block's options move onto its factory unchanged (\`enabled\` is gone — an adapter in the list is enabled), and a block with \`renderer: "scalar"\` becomes its own \`scalar({ spec, theme, …scalar })\` adapter in the list.`;
   const others = keys.filter((key) => !REMOVED_KEYS.includes(key));
+
   return others.length > 0
     ? `${hint} ${unrecognizedKeysMessage(others)}`
     : hint;

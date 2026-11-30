@@ -28,6 +28,7 @@ describe("clampShift", () => {
 /** A panel with a movable measured box and the inline style the clamp sets. */
 const panelAt = (left: number, right: number) => {
   const box = { left, right };
+
   return {
     box,
     getBoundingClientRect: () => ({ left: box.left, right: box.right }),
@@ -47,6 +48,7 @@ class FakeDetails {
 }
 
 type Handler = (event: { target: unknown }) => void;
+
 const listeners = new Map<string, Handler>();
 let openPanels: FakePanel[] = [];
 let rtl = false;

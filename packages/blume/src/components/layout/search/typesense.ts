@@ -30,11 +30,13 @@ export const createSearch = (opts: TypesenseOptions): SearchFn => {
     protocol,
     ...clientOptions
   } = opts;
+
   const client = new Client({
     ...clientOptions,
     apiKey,
     nodes: [{ host, port: port ?? 443, protocol: protocol ?? "https" }],
   });
+
   return async (query, options) => {
     const response = await client
       .collections<TypesenseRecord>(collection)
@@ -61,6 +63,7 @@ export const createSearch = (opts: TypesenseOptions): SearchFn => {
                 ? []
                 : [`version:=${options.version || "current"}`]),
             ];
+
             return clauses.length > 0
               ? { filter_by: clauses.join(" && ") }
               : {};
@@ -68,8 +71,10 @@ export const createSearch = (opts: TypesenseOptions): SearchFn => {
         },
         {}
       );
+
     const hits = (response.hits ?? []).map((hit) => {
       const doc = hit.document;
+
       return {
         content: doc.content ?? "",
         excerpt: highlight(
@@ -84,6 +89,7 @@ export const createSearch = (opts: TypesenseOptions): SearchFn => {
         version: doc.version === "current" ? "" : doc.version,
       };
     });
+
     return { hits, sections: [] };
   };
 };

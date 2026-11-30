@@ -33,6 +33,7 @@ const plan = async (files: Record<string, string>): Promise<SkillPlan> => {
       await writeFile(target, content, "utf-8");
     })
   );
+
   return planSkill(await scanProject(root, { mode: "build" }));
 };
 
@@ -61,6 +62,7 @@ describe(planSkill, () => {
       "blume.config.ts": `export default { title: "Acme", agents: { skills: "./agent-skills" } };\n`,
       "docs/index.md": "# Home\n",
     });
+
     expect(found).toMatchObject({
       exists: true,
       file: "agent-skills/acme/SKILL.md",
@@ -85,6 +87,7 @@ describe(writeSkillPrompt, () => {
     site: "https://docs.example.com/",
     title: "Acme",
   };
+
   const options = {
     skillDir: "/pkg/skills/blume-write-skill",
     version: "2.1.0",
@@ -109,6 +112,7 @@ The site is served at https://docs.example.com/, so link pages as https://docs.e
       { ...base, exists: true, site: undefined },
       options
     );
+
     expect(prompt).toContain(
       "A skill already exists at skills/acme/SKILL.md. Update it against the current docs"
     );

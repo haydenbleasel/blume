@@ -136,6 +136,7 @@ describe("buildHomeLinkHeader", () => {
       catalog: true,
       mcp: true,
     });
+
     expect(buildHomeLinkHeader(everything, ["/"], "dev")).toBe(
       [
         '</base/openapi.json>; rel="service-desc"; type="application/json"',

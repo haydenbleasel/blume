@@ -43,13 +43,17 @@ const eagerExternals = (entry: string): Set<string> => {
   const seen = new Set<string>();
   const externals = new Set<string>();
   const queue = [entry];
+
   for (let file = queue.pop(); file !== undefined; file = queue.pop()) {
     if (seen.has(file)) {
       continue;
     }
+
     seen.add(file);
+
     for (const match of readFileSync(file, "utf-8").matchAll(STATIC_IMPORT)) {
       const specifier = match.groups?.specifier ?? "";
+
       if (specifier.startsWith(".")) {
         queue.push(resolve(dirname(file), specifier));
       } else {
@@ -57,6 +61,7 @@ const eagerExternals = (entry: string): Set<string> => {
       }
     }
   }
+
   return externals;
 };
 
@@ -79,17 +84,20 @@ const runNode = async (cwd: string, ...args: string[]) => {
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([key]) => !LOGGER_ENV.has(key))
   );
+
   const proc = Bun.spawn(["node", join(outdir, "cli", "index.js"), ...args], {
     cwd,
     env,
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [exitCode, stderr, stdout] = await Promise.all([
     proc.exited,
     new Response(proc.stderr).text(),
     new Response(proc.stdout).text(),
   ]);
+
   return { exitCode, stderr, stdout };
 };
 
@@ -98,6 +106,7 @@ describe("CLI bundle", () => {
     const outputs = [...new Bun.Glob("**/*").scanSync({ cwd: outdir })].map(
       (file) => file.replaceAll("\\", "/")
     );
+
     expect(outputs).toContain("cli/index.js");
     expect(outputs.filter((file) => !file.startsWith("cli/"))).toEqual([]);
     expect(
@@ -105,9 +114,11 @@ describe("CLI bundle", () => {
     ).toBeGreaterThan(1);
 
     const externals = eagerExternals(join(outdir, "cli", "index.js"));
+
     const leaked = [...externals].filter((specifier) =>
       COMMAND_ONLY.some((prefix) => specifier.startsWith(prefix))
     );
+
     expect(leaked).toEqual([]);
     // The logger must evaluate before `.env` is applied (see cli/index.ts).
     expect(externals).toContain("consola");

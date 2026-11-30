@@ -17,13 +17,16 @@ import { debounce } from "perfect-debounce";
 const controllable = () => {
   const resolvers: (() => void)[] = [];
   let starts = 0;
+
   const task = (): Promise<void> => {
     starts += 1;
+
     // oxlint-disable-next-line promise/avoid-new -- deferred settled by the test
     return new Promise<void>((resolve) => {
       resolvers.push(resolve);
     });
   };
+
   return {
     /** Settle the oldest in-flight run. */
     finishNext: () => resolvers.shift()?.(),

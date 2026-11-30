@@ -35,7 +35,9 @@ const LOCAL_FONT = join(
   PACKAGE_ROOT,
   "node_modules/katex/dist/fonts/KaTeX_Main-Regular.woff2"
 );
+
 const localFont = { name: "Probe", variants: [{ src: LOCAL_FONT }] };
+
 const offlineFontsSource = `theme: { fonts: ${JSON.stringify({
   body: localFont,
   display: localFont,
@@ -57,6 +59,7 @@ const writeProject = async (files: Record<string, string>): Promise<string> => {
   // Generated configs resolve bare `blume/*` imports from the fixture root.
   await mkdir(join(root, "node_modules"), { recursive: true });
   await symlink(PACKAGE_ROOT, join(root, "node_modules/blume"), "junction");
+
   return root;
 };
 
@@ -101,6 +104,7 @@ const markerLines = async (root: string): Promise<string[]> => {
       join(root, "integration-markers.log"),
       "utf-8"
     );
+
     return contents.split("\n").filter(Boolean);
   } catch {
     return [];
@@ -120,6 +124,7 @@ const waitUntil = (
   timeout = 30_000
 ): Promise<void> => {
   const expiresAt = Date.now() + timeout;
+
   const poll = async (): Promise<void> => {
     // Race the predicate against the deadline: a probe that never settles
     // would otherwise disable this timeout AND every retry built on it,
@@ -130,15 +135,20 @@ const waitUntil = (
         () => "deadline" as const
       ),
     ]);
+
     if (result === true) {
       return;
     }
+
     if (result === "deadline" || Date.now() >= expiresAt) {
       throw new Error(timeoutMessage);
     }
+
     await Bun.sleep(50);
+
     return poll();
   };
+
   return poll();
 };
 
@@ -170,6 +180,7 @@ const waitForLine = (
   waitUntil(
     async () => {
       const lines = await markerLines(root);
+
       return lines.includes(expected);
     },
     `Timed out waiting for integration marker: ${expected}`,
@@ -178,6 +189,7 @@ const waitForLine = (
 
 const generatedConfigHash = async (root: string): Promise<string | null> => {
   const config = await readFile(join(root, ".blume/astro.config.mjs"), "utf-8");
+
   return (
     config.match(/Blume config source SHA-256: (?<hash>[a-f0-9]{64})/u)?.groups
       ?.hash ?? null
@@ -192,6 +204,7 @@ const waitForConfigHashChange = (
   waitUntil(
     async () => {
       const hash = await generatedConfigHash(root);
+
       return hash !== previous;
     },
     "Timed out waiting for generated config hash to change.",
@@ -206,6 +219,7 @@ const waitForMarkerCount = (
   waitUntil(
     async () => {
       const lines = await markerLines(root);
+
       return lines.length >= minimum;
     },
     `Timed out waiting for ${minimum} integration markers.`,
@@ -223,18 +237,24 @@ const waitForQuiescentMarkers = async (
   timeout = 30_000
 ): Promise<string[]> => {
   const expiresAt = Date.now() + timeout;
+
   const settle = async (previous: number): Promise<string[]> => {
     await Bun.sleep(quietWindow);
     const lines = await markerLines(root);
+
     if (lines.length === previous) {
       return lines;
     }
+
     if (Date.now() >= expiresAt) {
       throw new Error("Timed out waiting for integration markers to settle.");
     }
+
     return settle(lines.length);
   };
+
   const startingLines = await markerLines(root);
+
   return settle(startingLines.length);
 };
 
@@ -251,9 +271,11 @@ const availablePort = async (): Promise<number> => {
   const closed = once(server, "close");
   server.close();
   await closed;
+
   if (port === null) {
     throw new Error("Could not allocate a dev-server port.");
   }
+
   return port;
 };
 
@@ -268,10 +290,12 @@ const collectOutput = async (
 ): Promise<string> => {
   const decoder = new TextDecoder();
   let text = "";
+
   for await (const chunk of stream) {
     text += decoder.decode(chunk, { stream: true });
     onText(text);
   }
+
   return text + decoder.decode();
 };
 
@@ -308,6 +332,7 @@ const waitForDevServer = async (
         await fetch(`http://127.0.0.1:${session.port}/`, {
           signal: AbortSignal.timeout(2000),
         });
+
         return true;
       } catch {
         return false;
@@ -329,11 +354,13 @@ const waitForDevServer = async (
 const childEnv = (extra: Record<string, string> = {}): NodeJS.ProcessEnv => {
   const env: NodeJS.ProcessEnv = { ...process.env, NO_COLOR: "1" };
   delete env.BASE_URL;
+
   return { ...env, ...extra };
 };
 
 const startDev = async (root: string, requestedPort?: number) => {
   const port = requestedPort ?? (await availablePort());
+
   const proc = Bun.spawn(
     ["bun", CLI, "dev", "--host", "127.0.0.1", "--port", String(port)],
     {
@@ -343,9 +370,11 @@ const startDev = async (root: string, requestedPort?: number) => {
       stdout: "pipe",
     }
   );
+
   // Vite's startup banner names the bound address; see `waitForDevServer`.
   let listening = false;
   let stderr = "";
+
   const output = Promise.all([
     collectOutput(proc.stdout, (text) => {
       listening ||= text.includes(`http://127.0.0.1:${port}/`);
@@ -354,6 +383,7 @@ const startDev = async (root: string, requestedPort?: number) => {
       stderr = text;
     }),
   ]);
+
   return {
     isListening: () => listening,
     output,
@@ -367,10 +397,12 @@ const stopDev = async (
   proc: Awaited<ReturnType<typeof startDev>>["proc"]
 ): Promise<void> => {
   proc.kill("SIGTERM");
+
   const exited = await Promise.race([
     proc.exited.then(() => true),
     Bun.sleep(5000).then(() => false),
   ]);
+
   if (!exited) {
     proc.kill("SIGKILL");
     await proc.exited;
@@ -390,19 +422,23 @@ const startDevReady = async (
   attemptsLeft = 2
 ): Promise<Awaited<ReturnType<typeof startDev>>> => {
   const session = await startDev(root);
+
   try {
     await waitForDevServer(session);
+
     return session;
   } catch (error) {
     await stopDev(session.proc);
     // A wedged shutdown can strand the dev lock; clear it for the relaunch.
     await rm(join(root, ".blume/dev.lock"), { force: true });
+
     if (attemptsLeft <= 1) {
       const [stdout, stderr] = await drainOutput(session.output);
       throw new Error(`${String(error)}\n${stdout}\n${stderr}`, {
         cause: error,
       });
     }
+
     return startDevReady(root, attemptsLeft - 1);
   }
 };
@@ -424,30 +460,38 @@ const runCli = async (
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const outputText = Promise.all([
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
   ]);
+
   const exitCode = await Promise.race([
     proc.exited,
     Bun.sleep(timeout).then(() => null),
   ]);
+
   if (exitCode === null) {
     proc.kill("SIGTERM");
+
     const exited = await Promise.race([
       proc.exited.then(() => true),
       Bun.sleep(5000).then(() => false),
     ]);
+
     if (!exited) {
       proc.kill("SIGKILL");
       await proc.exited;
     }
+
     const [stdout, stderr] = await drainOutput(outputText);
     throw new CliTimeoutError(
       `\`blume ${args.join(" ")}\` did not exit within ${timeout}ms\n${stdout}\n${stderr}`
     );
   }
+
   const [stdout, stderr] = await drainOutput(outputText);
+
   return { exitCode, output: `${stdout}\n${stderr}` };
 };
 
@@ -463,14 +507,17 @@ const runIsolatedBuild = async (
   attemptsLeft = 2
 ): Promise<{ exitCode: number; output: string }> => {
   let result: { exitCode: number; output: string };
+
   try {
     result = await runCli(root, ["build", "--isolated"], 90_000, env);
   } catch (error) {
     if (!(error instanceof CliTimeoutError) || attemptsLeft <= 1) {
       throw error;
     }
+
     return runIsolatedBuild(root, env, attemptsLeft - 1);
   }
+
   return result;
 };
 
@@ -490,16 +537,19 @@ it("runs configured integrations in order for build and dev, regenerates once on
   let lines = await markerLines(root);
   expectPair(lines, "config", initial);
   expectPair(lines, "build", initial);
+
   // SAFETY: the generated runtime package.json always declares a
   // `dependencies` map (generate.ts writes one unconditionally).
   const runtimePackage = JSON.parse(
     await readFile(join(root, ".blume-verify/package.json"), "utf-8")
   ) as { dependencies: Record<string, string> };
+
   expect(runtimePackage.dependencies["site-integration"]).toBeUndefined();
 
   await writeFile(join(root, "integration-markers.log"), "", "utf-8");
   const { output, proc } = await startDevReady(root);
   let failure: unknown;
+
   try {
     await waitForLine(root, "server:second");
     lines = await markerLines(root);
@@ -528,7 +578,9 @@ it("runs configured integrations in order for build and dev, regenerates once on
   } finally {
     await stopDev(proc);
   }
+
   const [stdout, stderr] = await drainOutput(output);
+
   if (failure) {
     throw new Error(`${String(failure)}\n${stdout}\n${stderr}`);
   }
@@ -538,6 +590,7 @@ it("runs configured integrations in order for build and dev, regenerates once on
   await writeFile(join(root, "integration-markers.log"), "", "utf-8");
   const restarted = await startDev(root);
   failure = undefined;
+
   try {
     await waitForLine(root, "server:updated-second");
     lines = await markerLines(root);
@@ -548,7 +601,9 @@ it("runs configured integrations in order for build and dev, regenerates once on
   } finally {
     await stopDev(restarted.proc);
   }
+
   const [restartStdout, restartStderr] = await drainOutput(restarted.output);
+
   if (failure) {
     throw new Error(`${String(failure)}\n${restartStdout}\n${restartStderr}`);
   }
@@ -598,6 +653,7 @@ export default {
 
   const built = await runIsolatedBuild(root);
   expect(built.exitCode, built.output).toBe(0);
+
   const page = (route: string): Promise<string> =>
     readFile(
       join(root, ".blume-verify/dist/client", route, "index.html"),
@@ -650,11 +706,14 @@ export default {
   const built = await runIsolatedBuild(root, {
     BASE_URL: "https://api.example.com",
   });
+
   expect(built.exitCode, built.output).toBe(0);
+
   const html = await readFile(
     join(root, ".blume-verify/dist/client/guides/setup/index.html"),
     "utf-8"
   );
+
   expect(html).not.toContain("api.example.com");
   // A sidebar link, the Markdown mirror, and the page's own JSON-LD URL.
   expect(html).toContain('href="/docs/guides"');
@@ -689,16 +748,19 @@ export default {
 
   const built = await runIsolatedBuild(root);
   expect(built.exitCode, built.output).toBe(0);
+
   const html = await readFile(
     join(root, ".blume-verify/dist/client/index.html"),
     "utf-8"
   );
+
   // The menu's rows in order: the server URL, the configured clients, and a
   // rule where the commands to copy give way to the install links.
   const menu = html.slice(
     html.indexOf("data-mcp-copy-url"),
     html.indexOf("</details>", html.indexOf("data-mcp-copy-url"))
   );
+
   expect(
     [...menu.matchAll(/<hr\b|data-mcp-(?:copy-[a-z]+|cursor|vscode)\b/gu)].map(
       ([row]) => row
@@ -730,12 +792,16 @@ it("serves a renamed content folder in dev without restarting the server", async
       "---\ntitle: Setup\n---\n# Setup\n\nrenamed probe\n",
     "docs/index.md": "# Home\n",
   });
+
   const { output, port, proc } = await startDevReady(root);
+
   const page = (path: string, timeout: number) =>
     fetch(`http://127.0.0.1:${port}${path}`, {
       signal: AbortSignal.timeout(timeout),
     });
+
   let failure: unknown;
+
   try {
     const before = await page("/guides/setup", 60_000);
     expect(before.status).toBe(200);
@@ -745,6 +811,7 @@ it("serves a renamed content folder in dev without restarting the server", async
         try {
           const response = await page("/handbook/setup", 5000);
           const body = await response.text();
+
           return response.status === 200 && body.includes("renamed probe");
         } catch {
           return false;
@@ -760,10 +827,13 @@ it("serves a renamed content folder in dev without restarting the server", async
   } finally {
     await stopDev(proc);
   }
+
   const [stdout, stderr] = await drainOutput(output);
+
   if (failure) {
     throw new Error(`${String(failure)}\n${stdout}\n${stderr}`);
   }
+
   // Astro prints its `ready in` banner once per `dev()` call; a second one
   // would mean the loop fell back to a cold restart.
   expect(`${stdout}${stderr}`.match(/ready in/gu) ?? []).toHaveLength(1);
@@ -778,13 +848,16 @@ it("negotiates Markdown for content routes under deployment.base in dev", async 
     "docs/guide.md": "---\ntitle: Guide\n---\n# Guide\n\nprobe body\n",
     "docs/index.md": "# Home\n",
   });
+
   const { output, port, proc } = await startDevReady(root);
   let failure: unknown;
+
   try {
     const response = await fetch(`http://127.0.0.1:${port}/sub/guide`, {
       headers: { accept: "text/markdown" },
       signal: AbortSignal.timeout(60_000),
     });
+
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/markdown");
     expect(response.headers.get("vary")).toContain("Accept");
@@ -794,7 +867,9 @@ it("negotiates Markdown for content routes under deployment.base in dev", async 
   } finally {
     await stopDev(proc);
   }
+
   const [stdout, stderr] = await drainOutput(output);
+
   if (failure) {
     throw new Error(`${String(failure)}\n${stdout}\n${stderr}`);
   }
@@ -810,13 +885,17 @@ it("answers trailing slashes the way a static host does in dev", async () => {
     "docs/index.md": "# Home\n",
     "public/demo/index.html": "<p>demo folder</p>\n",
   });
+
   const { output, port, proc } = await startDevReady(root);
+
   const get = (path: string) =>
     fetch(`http://127.0.0.1:${port}${path}`, {
       redirect: "manual",
       signal: AbortSignal.timeout(60_000),
     });
+
   let failure: unknown;
+
   try {
     const page = await get("/sub/guide/?tab=1");
     expect(page.status).toBe(301);
@@ -835,7 +914,9 @@ it("answers trailing slashes the way a static host does in dev", async () => {
   } finally {
     await stopDev(proc);
   }
+
   const [stdout, stderr] = await drainOutput(output);
+
   if (failure) {
     throw new Error(`${String(failure)}\n${stdout}\n${stderr}`);
   }
@@ -858,35 +939,45 @@ it("serves deferred sidebar fragments on a route outside every header tab in dev
     "docs/index.md": "# Start\n",
     "docs/reference/eins.md": "---\ntitle: Eins\n---\n# Eins\n",
   });
+
   const { output, port, proc } = await startDevReady(root);
   let failure: unknown;
+
   try {
     const page = await fetch(`http://127.0.0.1:${port}/reference/eins`, {
       signal: AbortSignal.timeout(60_000),
     });
+
     expect(page.status).toBe(200);
     const html = await page.text();
+
     // Neither tab section is in the sidebar (the header tabs still link to
     // them); the rebuilt Guides container renders its remaining rows inline.
     const sidebar =
       html.match(/<nav data-blume-nav-tree>[\s\S]*?<\/nav>/u)?.[0] ?? "";
+
     expect(sidebar).not.toContain("/api/files");
     expect(sidebar).not.toContain("/guides/sdk/install");
     expect(sidebar).toContain("/guides/erste");
     const fragments = [...new Set(html.match(/\/blume-nav\/[^"'\s]+/gu))];
     expect(fragments.length).toBeGreaterThan(0);
+
     for (const fragment of fragments) {
       expect(fragment).toMatch(/^\/blume-nav\/current\/default\/g\d+$/u);
     }
+
     const bodies = await Promise.all(
       fragments.map(async (fragment) => {
         const response = await fetch(`http://127.0.0.1:${port}${fragment}`, {
           signal: AbortSignal.timeout(60_000),
         });
+
         expect(response.status).toBe(200);
+
         return response.text();
       })
     );
+
     for (const body of bodies) {
       expect(body).toContain("blume-nav-link");
       expect(body).not.toContain("/guides/sdk/install");
@@ -896,7 +987,9 @@ it("serves deferred sidebar fragments on a route outside every header tab in dev
   } finally {
     await stopDev(proc);
   }
+
   const [stdout, stderr] = await drainOutput(output);
+
   if (failure) {
     throw new Error(`${String(failure)}\n${stdout}\n${stderr}`);
   }
@@ -914,28 +1007,36 @@ it("serves deferred sidebar fragments for an unprefixed default locale in dev", 
     "docs/guides/erste.md": "---\ntitle: Erste\n---\n# Erste\n",
     "docs/index.md": "# Start\n",
   });
+
   const { output, port, proc } = await startDevReady(root);
   let failure: unknown;
+
   try {
     const page = await fetch(`http://127.0.0.1:${port}/guides/erste`, {
       signal: AbortSignal.timeout(60_000),
     });
+
     expect(page.status).toBe(200);
     const html = await page.text();
     const fragments = [...new Set(html.match(/\/blume-nav\/[^"'\s]+/gu))];
     expect(fragments.length).toBeGreaterThan(0);
+
     for (const fragment of fragments) {
       expect(fragment.startsWith("/blume-nav/current/default/")).toBe(true);
     }
+
     const bodies = await Promise.all(
       fragments.map(async (fragment) => {
         const response = await fetch(`http://127.0.0.1:${port}${fragment}`, {
           signal: AbortSignal.timeout(60_000),
         });
+
         expect(response.status).toBe(200);
+
         return response.text();
       })
     );
+
     for (const body of bodies) {
       expect(body).toContain("blume-nav-link");
     }
@@ -944,7 +1045,9 @@ it("serves deferred sidebar fragments for an unprefixed default locale in dev", 
   } finally {
     await stopDev(proc);
   }
+
   const [stdout, stderr] = await drainOutput(output);
+
   if (failure) {
     throw new Error(`${String(failure)}\n${stdout}\n${stderr}`);
   }
@@ -958,21 +1061,26 @@ it("prints startup diagnostics once when dev moves off a taken port, and still r
     "blume.config.ts": `export default { ${offlineFontsSource} };\n`,
     "docs/index.md": "# Home\n\n<include>./missing-first.md</include>\n",
   });
+
   const taken = createServer();
   taken.listen(0, "127.0.0.1");
   await once(taken, "listening");
   const address = taken.address();
+
   if (!isAddressInfo(address)) {
     throw new Error("Could not hold a port for the dev server to skip.");
   }
+
   const { output, proc, stderr } = await startDev(root, address.port);
   let failure: unknown;
+
   try {
     // Dev records the port it bound in its lock once the server listens.
     let boundPort = address.port;
     await waitUntil(
       () => {
         boundPort = readDevLock(join(root, ".blume"))?.port ?? address.port;
+
         return boundPort !== address.port;
       },
       "Timed out waiting for dev to move off the taken port.",
@@ -986,7 +1094,9 @@ it("prints startup diagnostics once when dev moves off a taken port, and still r
           const response = await fetch(`http://127.0.0.1:${boundPort}/`, {
             signal: AbortSignal.timeout(5000),
           });
+
           const body = await response.text();
+
           return body.includes(`localhost:${boundPort}/`);
         } catch {
           return false;
@@ -1010,10 +1120,13 @@ it("prints startup diagnostics once when dev moves off a taken port, and still r
     await stopDev(proc);
     taken.close();
   }
+
   const [stdout] = await drainOutput(output);
+
   if (failure) {
     throw new Error(`${String(failure)}\n${stdout}\n${stderr()}`);
   }
+
   // Startup and the edit each print it; the port-bump rescan between them
   // doesn't.
   expect(

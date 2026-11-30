@@ -25,6 +25,7 @@ const makeProject = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -43,6 +44,7 @@ describe("rewriteSnapshotLinks link forms", () => {
       "   [indented]: </guides/x>",
       "[tight]:/guides/x",
     ].join("\n");
+
     const { text, count } = rewriteSnapshotLinks(source, rewrites);
     expect(text).toBe(
       [
@@ -63,6 +65,7 @@ describe("rewriteSnapshotLinks link forms", () => {
       "    [code]: /guides/x",
       "Text [x]: /guides/x",
     ].join("\n");
+
     expect(rewriteSnapshotLinks(source, rewrites)).toStrictEqual({
       count: 0,
       text: source,
@@ -74,6 +77,7 @@ describe("rewriteSnapshotLinks link forms", () => {
       "<a href='/guides/x#setup'>X</a> <img src='/guides/x' />",
       rewrites
     );
+
     expect(text).toBe(
       "<a href='/v2.0/guides/x#setup'>X</a> <img src='/v2.0/guides/x' />"
     );
@@ -90,6 +94,7 @@ describe("rewriteSnapshotLinks link forms", () => {
       rewrites,
       "/docs"
     );
+
     expect(text).toBe(
       [
         "[X](/docs/v2.0/guides/x) [home](/docs/v2.0) [plain](/v2.0/guides/x)",

@@ -74,13 +74,17 @@ export const oneDollarStatsHead = (
   options: OneDollarStatsOptions
 ): HeadScript[] => {
   const attributes: HeadScript["attributes"] = {};
+
   for (const [setting, value] of Object.entries(options)) {
     if (setting === "hash-routing" && value === "false") {
       continue;
     }
+
     attributes[`data-${setting}`] = value;
   }
+
   attributes.defer = true;
   attributes.src = ONE_DOLLAR_STATS_SCRIPT_SRC;
+
   return [{ attributes, content: null }];
 };

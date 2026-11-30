@@ -29,6 +29,7 @@ const document = (
 });
 
 type PathItem = NonNullable<ApiDocument["paths"]>[string];
+
 type Operation = NonNullable<PathItem["get"]>;
 
 /** An object whose key order is the one under test, as a spec writes it. */
@@ -53,6 +54,7 @@ const makeProject = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -68,14 +70,18 @@ const groupNamed = (
     if (node.kind !== "group") {
       continue;
     }
+
     if (node.label === label) {
       return node;
     }
+
     const nested = groupNamed(node.children, label);
+
     if (nested) {
       return nested;
     }
   }
+
   return undefined;
 };
 
@@ -89,6 +95,7 @@ describe("operation routes", () => {
       }),
       "/api"
     );
+
     expect(extracted.tags[0]?.slug).toBe("inboxes-threads");
     expect(extracted.operations[0]?.route).toBe(
       "/api/inboxes-threads/list-threads"
@@ -109,6 +116,7 @@ describe("operation routes", () => {
       }),
       "/api"
     );
+
     const [pets, stores] = extracted.operations;
     // The key stays unique across the spec: it names the operation in
     // `<Operation id>`. Only the route segment is scoped to the tag.
@@ -131,6 +139,7 @@ describe("operation routes", () => {
       }),
       "/"
     );
+
     expect(extracted.operations.map((op) => op.route)).toStrictEqual([
       "/pets/pets",
       "/pets/pets-post",
@@ -155,6 +164,7 @@ describe("operation routes", () => {
       ),
       "/api"
     );
+
     expect(
       extracted.operations.map((op) => `${op.method} ${op.path}`)
     ).toStrictEqual(["post /b", "get /b", "get /a"]);
@@ -180,6 +190,7 @@ describe("operation routes", () => {
       ),
       "/api"
     );
+
     expect(extracted.tags).toStrictEqual([
       { description: "All pets.", name: "Pets", slug: "pets" },
     ]);
@@ -198,6 +209,7 @@ describe("duplicate operationIds", () => {
       }),
       "/api"
     );
+
     expect(issues).toStrictEqual([
       {
         code: "BLUME_OPENAPI_DUPLICATE_OPERATION_ID",
@@ -221,12 +233,14 @@ describe("sidebar labels", () => {
       document({ "/pets": { get: {}, post: {} } }),
       "/api"
     ).operations;
+
     const spec: Pick<ApiSpecData, "kind" | "label" | "slug" | "title"> = {
       kind: "openapi",
       label: "API",
       slug: "api",
       title: "API",
     };
+
     // SAFETY: `operationMdx` reads only the fields picked above.
     const data = spec as ApiSpecData;
     expect(get && operationMdx(data, get).data.sidebar.label).toBe("GET /pets");
@@ -273,6 +287,7 @@ describe("a reference whose routes moved", () => {
       "docs/index.md": "# Home\n",
       "openapi.json": threadsSpec(["InboxesThreads"]),
     });
+
     const project = await scanProject(root);
     expect(project.config.redirects).toStrictEqual([
       // The configured redirect wins over the one Blume would add.
@@ -295,6 +310,7 @@ describe("a reference whose routes moved", () => {
       project.graph.navigation.sidebar,
       "InboxesThreads"
     );
+
     expect(group?.children.map((node) => node.label)).toStrictEqual([
       "Zap a thread",
       "All threads",
@@ -309,6 +325,7 @@ describe("a reference whose routes moved", () => {
       "docs/index.md": "# Home\n",
       "openapi.json": SPEC,
     });
+
     const project = await scanProject(root);
     const group = groupNamed(project.graph.navigation.sidebar, "Operations");
     expect(group?.children.map((node) => node.label)).toStrictEqual([
@@ -327,6 +344,7 @@ describe("a reference whose routes moved", () => {
       "docs/index.md": "# Home\n",
       "openapi.json": SPEC,
     });
+
     const project = await scanProject(root);
     expect(project.config.redirects).toStrictEqual([
       {

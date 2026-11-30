@@ -187,7 +187,7 @@ const REGEX_SPECIALS = /[$()*+.?[\]^{|}\\]/gu;
  * metacharacter.
  */
 const routePattern = (route: string): string =>
-  encodeURI(route).replace(REGEX_SPECIALS, "\\$&");
+  encodeURI(route).replaceAll(REGEX_SPECIALS, "\\$&");
 
 /**
  * The `src` matching the homepage: `^/$`, or the base itself under one, served
@@ -208,6 +208,7 @@ const homeSource = (base: string): string =>
 const notFoundMarkdownRoutes = (base: string): VercelRoute[] => {
   const dest = mountBasePath(base, NOT_FOUND_MARKDOWN_DEST);
   const prefix = routePattern(base);
+
   return [
     ...conditioned(
       { dest, headers: VARY_ACCEPT, src: `^${prefix}/.*$`, status: 404 },
@@ -227,6 +228,7 @@ const notFoundMarkdownRoutes = (base: string): VercelRoute[] => {
 const notFoundJsonRoutes = (base: string): VercelRoute[] => {
   const dest = mountBasePath(base, NOT_FOUND_JSON_DEST);
   const prefix = routePattern(base);
+
   return [
     ...conditioned(
       { dest, headers: VARY_ACCEPT, src: `^${prefix}/.*$`, status: 404 },
@@ -241,6 +243,7 @@ const chunkPatterns = (patterns: readonly string[]): string[][] => {
   const chunks: string[][] = [];
   let current: string[] = [];
   let length = 0;
+
   for (const pattern of patterns) {
     if (
       current.length > 0 &&
@@ -250,12 +253,15 @@ const chunkPatterns = (patterns: readonly string[]): string[][] => {
       current = [];
       length = 0;
     }
+
     current.push(pattern);
     length += pattern.length + 1;
   }
+
   if (current.length > 0) {
     chunks.push(current);
   }
+
   return chunks;
 };
 
@@ -295,9 +301,13 @@ export const buildNegotiationRoutes = (
   base = ""
 ): NegotiationRoutes => {
   const home = routePaths.includes("/");
+
   const rest = routePaths
+    .values()
     .filter((path) => path !== "/")
-    .map((path) => routePattern(mountBasePath(base, path)));
+    .map((path) => routePattern(mountBasePath(base, path)))
+    .toArray();
+
   const chunks = chunkPatterns(rest);
 
   const rewriteRoutes: VercelRoute[] = home
@@ -313,6 +323,7 @@ export const buildNegotiationRoutes = (
         ACCEPT_MARKDOWN_CONDITIONS
       )
     : [];
+
   for (const chunk of chunks) {
     rewriteRoutes.push(
       ...conditioned(
@@ -329,6 +340,7 @@ export const buildNegotiationRoutes = (
   const headerChunks = chunkPatterns(
     home ? [routePattern(mountBasePath(base, "/")), ...rest] : rest
   );
+
   const headerRoutes: VercelRoute[] = headerChunks.map((chunk) => ({
     continue: true,
     headers: VARY_ACCEPT,
@@ -476,37 +488,46 @@ export const injectNegotiationRoutes = (
   poweredBy = false
 ): string | null => {
   const overrideEntries = Object.entries(contentTypeOverrides ?? {});
+
   let config: {
     overrides?: Record<string, { contentType?: string; path?: string }>;
     routes?: VercelRoute[];
   };
+
   try {
     config = JSON.parse(configText);
   } catch {
     return null;
   }
+
   if (!Array.isArray(config.routes)) {
     return null;
   }
+
   for (const [path, contentType] of overrideEntries) {
     // Keyed assignment, so re-injection replaces rather than duplicates and a
     // user's own override of the same path is simply refreshed.
     config.overrides = { ...config.overrides, [path]: { contentType } };
   }
+
   const routes = config.routes.filter(
     (route) => !isNegotiationRoute(route, base)
   );
+
   const filesystemIndex = routes.findIndex(
     (route) => route.handle === "filesystem"
   );
+
   if (filesystemIndex === -1) {
     return null;
   }
+
   const { headerRoutes, rewriteRoutes } = buildNegotiationRoutes(
     routePaths,
     homeTokens,
     base
   );
+
   if (homeLinkHeader) {
     headerRoutes.push({
       continue: true,
@@ -514,31 +535,41 @@ export const injectNegotiationRoutes = (
       src: homeSource(base),
     });
   }
+
   headerRoutes.push(...corsPaths.map((path) => corsRoute(path, base)));
+
   if (svgAssets) {
     headerRoutes.push(svgAssetRoute(base));
   }
+
   // Headers first: `continue` routes accumulate, so a request the rewrite
   // route then terminates (Markdown negotiation on the homepage) still carries
   // the Link header.
   routes.splice(filesystemIndex, 0, ...headerRoutes, ...rewriteRoutes);
+
   if (poweredBy) {
     routes.unshift(poweredByRoute(base));
   }
+
   const notFoundRoutes = [
     ...(notFound.markdown ? notFoundMarkdownRoutes(base) : []),
     ...(notFound.json ? notFoundJsonRoutes(base) : []),
   ];
+
   if (notFoundRoutes.length > 0) {
     const fallbackDest = mountBasePath(base, NOT_FOUND_HTML_DEST);
+
     const fallbackIndex = routes.findIndex(
       (route) => route.status === 404 && route.dest === fallbackDest
     );
+
     if (fallbackIndex !== -1) {
       routes.splice(fallbackIndex, 0, ...notFoundRoutes);
     }
   }
+
   config.routes = routes;
+
   return `${JSON.stringify(config, null, "\t")}\n`;
 };
 
@@ -555,26 +586,34 @@ export const injectRedirectRoutes = (
   redirectRoutes: readonly VercelRoute[]
 ): string | null => {
   let config: { routes?: VercelRoute[] };
+
   try {
     config = JSON.parse(configText);
   } catch {
     return null;
   }
+
   if (!Array.isArray(config.routes)) {
     return null;
   }
+
   const ours = new Set(redirectRoutes.map((route) => route.src));
+
   const routes = config.routes.filter(
     (route) => !(ours.has(route.src) && isString(route.headers?.Location))
   );
+
   const filesystemIndex = routes.findIndex(
     (route) => route.handle === "filesystem"
   );
+
   if (filesystemIndex === -1) {
     return null;
   }
+
   routes.splice(filesystemIndex, 0, ...redirectRoutes);
   config.routes = routes;
+
   return `${JSON.stringify(config, null, "\t")}\n`;
 };
 
@@ -596,6 +635,7 @@ const ROOT_BODY = /^\/\$?$/u;
  */
 const rebaseSource = (src: string, prefix: string): string => {
   const body = src.startsWith("^") ? src.slice(1) : src;
+
   return `^${prefix}${ROOT_BODY.test(body) ? "$" : body}`;
 };
 
@@ -619,41 +659,53 @@ export const rebaseAdapterRoutes = (
   redirectRoutes: readonly VercelRoute[]
 ): string | null => {
   let config: { routes?: VercelRoute[] };
+
   try {
     config = JSON.parse(configText);
   } catch {
     return null;
   }
+
   if (!Array.isArray(config.routes)) {
     return null;
   }
+
   const filesystemIndex = config.routes.findIndex(
     (route) => route.handle === "filesystem"
   );
+
   if (filesystemIndex === -1) {
     return null;
   }
+
   const prefix = routePattern(base);
+
   const routes = config.routes.flatMap((route, index): VercelRoute[] => {
     // Ahead of the filesystem handler, the adapter writes its redirects and
     // nothing else with a `Location`.
     if (index < filesystemIndex && isString(route.headers?.Location)) {
       return isTrailingSlashRoute(route) ? [route] : [];
     }
+
     const rebased = { ...route };
+
     if (isString(route.src)) {
       rebased.src = rebaseSource(route.src, prefix);
     }
+
     if (route.status === 404 && route.dest === NOT_FOUND_HTML_DEST) {
       rebased.dest = mountBasePath(base, NOT_FOUND_HTML_DEST);
     }
+
     return [rebased];
   });
+
   routes.splice(
     routes.findIndex((route) => route.handle === "filesystem"),
     0,
     ...redirectRoutes
   );
   config.routes = routes;
+
   return `${JSON.stringify(config, null, "\t")}\n`;
 };

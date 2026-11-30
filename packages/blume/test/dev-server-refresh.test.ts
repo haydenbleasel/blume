@@ -15,6 +15,7 @@ const DATA_STORE = "\0astro:data-layer-content";
  */
 const setupServer = (graphs: Record<string, string[]>): string[] => {
   const events: string[] = [];
+
   const environments: Record<
     string,
     {
@@ -24,6 +25,7 @@ const setupServer = (graphs: Record<string, string[]>): string[] => {
       };
     }
   > = {};
+
   for (const [name, ids] of Object.entries(graphs)) {
     environments[name] = {
       moduleGraph: {
@@ -34,11 +36,13 @@ const setupServer = (graphs: Record<string, string[]>): string[] => {
       },
     };
   }
+
   // SAFETY: the hook only touches the middleware stack, the environments'
   // module graphs, the ws channel, and `refreshContent`, all provided here.
   blumeIntegration({ pages: [] }).hooks["astro:server:setup"]?.({
     refreshContent: () => {
       events.push("refresh");
+
       return Promise.resolve();
     },
     server: {
@@ -51,6 +55,7 @@ const setupServer = (graphs: Record<string, string[]>): string[] => {
       },
     },
   } as never);
+
   return events;
 };
 

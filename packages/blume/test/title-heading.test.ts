@@ -21,6 +21,7 @@ const renderMarkdown = async (
 ): Promise<string> => {
   const renderer = await blumeMarkdownProcessor({}).createRenderer({});
   const { code } = await renderer.render(source, { frontmatter });
+
   return code;
 };
 
@@ -45,6 +46,7 @@ const renderParsedHtml = async (source: string): Promise<string> => {
       Parameters<typeof markdownToHtml>[1]
     >["hastPlugins"],
   });
+
   return html;
 };
 
@@ -69,6 +71,7 @@ const mdxHeadings = async (
       Parameters<typeof mdxToJs>[1]
     >["hastPlugins"],
   });
+
   return [
     ...code.matchAll(
       /_components\.h1, \{\s*(?:id: "[^"]*",\s*)?children: "(?<text>[^"]*)"/gu
@@ -109,6 +112,7 @@ describe("titleHeadingPlugin", () => {
       await renderMarkdown('<h1 align="center">Logo</h1>\n\n# Setup\n'),
       await renderMarkdown("# Setup\n", { mode: "custom" }),
     ];
+
     for (const html of kept) {
       expect(html).toContain('<h1 id="setup">');
     }
@@ -153,6 +157,7 @@ describe("titleHeadingPlugin", () => {
 
   it("does nothing outside an Astro render, which carries no front matter", () => {
     let removed = false;
+
     const ctx: Parameters<TitleHeadingPlugin["before"]>[1] = {
       indexOf: () => 0,
       parent: () => {},
@@ -160,6 +165,7 @@ describe("titleHeadingPlugin", () => {
         removed = true;
       },
     };
+
     const plugin = titleHeadingPlugin();
     plugin.before({ type: "root" }, ctx);
     plugin.element.visit({ type: "element" }, ctx);

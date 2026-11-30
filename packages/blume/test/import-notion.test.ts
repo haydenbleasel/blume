@@ -56,6 +56,7 @@ const fetchImpl: typeof fetch = Object.assign(
 
 const ctx = async (): Promise<SourceContext> => {
   const dir = await tempDir("notion-import");
+
   return {
     assetsBaseUrl: "/blume-assets/handbook",
     assetsDir: join(dir, "assets"),
@@ -70,7 +71,9 @@ const bodyOf = async (client: NotionClientLike): Promise<string> => {
     { client, database: "db", fetchImpl, name: "handbook" },
     await ctx()
   );
+
   const { entries } = await source.load();
+
   return entries[0]?.body.text ?? "";
 };
 
@@ -93,6 +96,7 @@ describe("notionSource: block-level guards", () => {
         },
       ])
     );
+
     expect(body).toBe(
       "&#105;mport `lodash`\n\n<Callout>\n&#101;xport it\n</Callout>"
     );
@@ -113,6 +117,7 @@ describe("notionSource: video captions", () => {
         },
       ])
     );
+
     expect(body).toStartWith('<Frame caption={"A <chart> & **x**"}>');
   });
 });
@@ -120,8 +125,10 @@ describe("notionSource: video captions", () => {
 describe("notionSource: rate limits", () => {
   it("waits for the Retry-After the rate-limited response names", async () => {
     let calls = 0;
+
     const query: NotionClientLike["dataSources"]["query"] = () => {
       calls += 1;
+
       return calls === 1
         ? Promise.reject(
             Object.assign(new Error("rate limited"), {
@@ -131,6 +138,7 @@ describe("notionSource: rate limits", () => {
           )
         : list([PAGE]);
     };
+
     const started = performance.now();
     const body = await bodyOf(clientWith([], query));
     // The jittered backoff for a first retry is under a second; only the

@@ -42,6 +42,7 @@ const MODEL = "gpt-image-2.5-sunburst";
 const SIZE = "1536x1024";
 const OUT_DIR = ".guide-images";
 const PUBLIC_DIR = "public/guides";
+
 /** The grid's 48px swatch at 2x. */
 const THUMB_SIZE = 96;
 
@@ -81,6 +82,7 @@ const { positionals, values } = parseArgs({
 });
 
 const { id } = values;
+
 if (id && !guides.some((guide) => guide.id === id)) {
   fail(
     `Unknown guide "${id}". Guides: ${guides.map((guide) => guide.id).join(", ")}.`
@@ -94,13 +96,16 @@ if (values.use) {
   if (!id) {
     fail("--use needs --id <guide-id> to know which guide the cover is for.");
   }
+
   const source = values.use.replace(/^apps\/docs\//u, "");
   const cover = path.join(PUBLIC_DIR, `${id}.webp`);
   const thumb = path.join(PUBLIC_DIR, "thumbs", `${id}.webp`);
   await mkdir(path.dirname(thumb), { recursive: true });
+
   if (path.resolve(source) !== path.resolve(cover)) {
     await copyFile(source, cover);
   }
+
   await sharp(cover)
     .resize(THUMB_SIZE, THUMB_SIZE, { fit: "cover" })
     .webp({ quality: 80 })
@@ -113,22 +118,26 @@ if (values.use) {
 }
 
 const composition = positionals.join(" ").trim();
+
 if (!composition) {
   fail(USAGE);
 }
 
 const count = Number(values.count);
+
 if (!Number.isInteger(count) || count < 1 || count > 10) {
   fail(`--count must be a whole number from 1 to 10, not "${values.count}".`);
 }
 
 const prompt = `${STYLE}\n\nComposition: ${composition}`;
+
 // 2026-09-27T15:30:12.000Z → 20260927-153012, so candidates sort by time.
 const stamp = new Date()
   .toISOString()
   .replaceAll(/[-:]/gu, "")
   .replace("T", "-")
   .slice(0, 15);
+
 const base = `${id ?? "draft"}-${stamp}`;
 
 if (values["dry-run"]) {
@@ -138,11 +147,13 @@ if (values["dry-run"]) {
 }
 
 const key = process.env.OPENAI_API_KEY;
+
 if (!key) {
   fail("Set OPENAI_API_KEY in apps/docs/.env.local or your shell.");
 }
 
 console.log(`Generating ${count} image(s) with ${MODEL} at ${SIZE}…`);
+
 const response = await fetch("https://api.openai.com/v1/images/generations", {
   body: JSON.stringify({
     model: MODEL,
@@ -158,8 +169,10 @@ const response = await fetch("https://api.openai.com/v1/images/generations", {
   },
   method: "POST",
 });
+
 // SAFETY: the Images API answers with JSON: `data` on success, `error` on failure.
 const body = (await response.json()) as ImagesResponse;
+
 if (!response.ok) {
   fail(
     `OpenAI ${response.status}: ${body.error?.message ?? response.statusText}`
@@ -167,6 +180,7 @@ if (!response.ok) {
 }
 
 await mkdir(OUT_DIR, { recursive: true });
+
 const images = (body.data ?? []).flatMap((image, index) =>
   image.b64_json
     ? [
@@ -177,13 +191,17 @@ const images = (body.data ?? []).flatMap((image, index) =>
       ]
     : []
 );
+
 await Promise.all(images.map((image) => writeFile(image.file, image.data)));
+
 const written = images.map((image) => image.file);
 
 if (written.length === 0) {
   fail("The API returned no images.");
 }
+
 console.log(written.map((file) => `  apps/docs/${file}`).join("\n"));
+
 if (id) {
   console.log(
     `\nTo use one: bun run generate-guide-image --id ${id} --use ${written[0]}`

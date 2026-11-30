@@ -144,6 +144,7 @@ describe("discoverExamples", () => {
       reg,
       "registry/files-sdk/**/examples/*"
     );
+
     const map = byPath(discovery);
     // The glob's static prefix is the directory the examples are keyed under.
     expect(discovery.dir).toBe(join(reg, "registry/files-sdk"));

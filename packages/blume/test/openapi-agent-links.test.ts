@@ -61,6 +61,7 @@ const scanFixture = async (base: string) => {
     "---\ntitle: '[Beta] Webhooks'\n---\n\nBeta.\n"
   );
   await writeFile(join(root, "openapi.json"), JSON.stringify(SPEC));
+
   return await scanProject(root);
 };
 
@@ -68,9 +69,11 @@ describe("operation links on the agent surfaces", () => {
   it("carry deployment.base in the Markdown mirror and llms-full.txt", async () => {
     const project = await scanFixture("/sub");
     const raw = await buildRawMarkdown(project);
+
     const overview = Object.entries(raw).find(([, entry]) =>
       (entry.md ?? "").includes("`GET /pets`")
     );
+
     expect(overview?.[1].md).toContain("- [`GET /pets`](/sub/reference/pets/");
     const { full, index } = await buildLlmsFiles(project);
     expect(full).toContain("- [`GET /pets`](/sub/reference/pets/");
@@ -82,9 +85,11 @@ describe("operation links on the agent surfaces", () => {
   it("are routes in the assistant's snapshot, which the panel mounts", async () => {
     const project = await scanFixture("/sub");
     const { documents } = await buildAskData(project);
+
     const overview = documents.find((doc) =>
       doc.content.includes("`GET /pets`")
     );
+
     expect(overview?.content).toContain("- [`GET /pets`](/reference/pets/");
     expect(overview?.content).not.toContain("/sub/");
   }, 30_000);
@@ -118,6 +123,7 @@ describe("operation links on the agent surfaces", () => {
       title: "Pets",
       version: "1",
     };
+
     const source = '<ApiTagOperations source="api" tag="pets" />\n';
     const data = { api: spec };
     expect(downlevelComponents(source, openapiComponentSerializers(data))).toBe(

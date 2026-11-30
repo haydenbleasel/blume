@@ -33,6 +33,7 @@ const fixture = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -66,6 +67,7 @@ process.stdin.on("end", () => {
   );
 });`
   );
+
   return bin;
 };
 
@@ -84,7 +86,9 @@ describe("blume eval through a pipe", () => {
     routes: /guides/install
 `,
     });
+
     const bin = await fakeClaude(root);
+
     const proc = Bun.spawn(
       [process.execPath, CLI, "eval", "--agent", "claude", "--verbose"],
       {
@@ -94,6 +98,7 @@ describe("blume eval through a pipe", () => {
         stdout: "pipe",
       }
     );
+
     const [exitCode, stderr] = await Promise.all([
       proc.exited,
       new Response(proc.stderr).text(),

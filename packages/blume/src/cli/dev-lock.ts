@@ -59,6 +59,7 @@ let tempSequence = 0;
 /** A private sibling of `path` to stage a write in. */
 const tempPath = (path: string): string => {
   tempSequence += 1;
+
   return `${path}.${process.pid}.${tempSequence}.tmp`;
 };
 
@@ -72,14 +73,17 @@ const tempPath = (path: string): string => {
 const createExclusive = (path: string, payload: string): boolean => {
   const temp = tempPath(path);
   writeFileSync(temp, payload);
+
   try {
     linkSync(temp, path);
+
     return true;
   } catch (error) {
     // SAFETY: `linkSync` failures are errno exceptions.
     if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
       throw error;
     }
+
     return false;
   } finally {
     rmSync(temp, { force: true });
@@ -99,12 +103,14 @@ const readIfExists = (
 ): { raw: string; mtimeMs: number } | null => {
   try {
     const raw = readFileSync(path, "utf-8");
+
     return { mtimeMs: statSync(path).mtimeMs, raw };
   } catch (error) {
     // SAFETY: `readFileSync`/`statSync` failures are errno exceptions.
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
       throw error;
     }
+
     return null;
   }
 };
@@ -135,20 +141,25 @@ const isLockRecord = (
  */
 const parseLock = (raw: string): DevLockInfo | null => {
   let data: LockFileValue;
+
   try {
     data = JSON.parse(raw.trim());
   } catch {
     return null;
   }
+
   if (isValidPid(data)) {
     return { pid: data };
   }
+
   if (isLockRecord(data)) {
     const { pid, port } = data;
+
     if (isValidPid(pid)) {
       return isPortNumber(port) ? { pid, port } : { pid };
     }
   }
+
   return null;
 };
 
@@ -156,6 +167,7 @@ const isProcessAlive = (pid: number): boolean => {
   try {
     // Signal 0 probes liveness without actually signaling the process.
     process.kill(pid, 0);
+
     return true;
   } catch (error) {
     // EPERM means the process exists but belongs to another user — still
@@ -176,15 +188,19 @@ type LockState =
 
 const inspectLock = (outDir: string): LockState => {
   const file = readIfExists(lockPath(outDir));
+
   if (!file) {
     return { kind: "absent" };
   }
+
   const lock = parseLock(file.raw);
+
   if (!lock) {
     return Date.now() - file.mtimeMs < PARTIAL_LOCK_GRACE_MS
       ? { kind: "busy" }
       : { kind: "stale" };
   }
+
   return isProcessAlive(lock.pid) ? { kind: "live", lock } : { kind: "stale" };
 };
 
@@ -202,6 +218,7 @@ const isClaimable = (state: LockState): boolean =>
  */
 export const readDevLock = (outDir: string): DevLockInfo | null => {
   const state = inspectLock(outDir);
+
   return state.kind === "live" ? state.lock : null;
 };
 
@@ -211,9 +228,11 @@ export const isDevLocked = (outDir: string): boolean =>
 
 const lockPayload = (port?: number): string => {
   const info: DevLockInfo = { pid: process.pid };
+
   if (port !== undefined) {
     info.port = port;
   }
+
   return JSON.stringify(info);
 };
 
@@ -230,9 +249,11 @@ export class DevLockHeldError extends Error {
 
 const ownsLock = (outDir: string): boolean => {
   const path = lockPath(outDir);
+
   if (!existsSync(path)) {
     return false;
   }
+
   try {
     return parseLock(readFileSync(path, "utf-8"))?.pid === process.pid;
   } catch {
@@ -251,16 +272,20 @@ const ownsLock = (outDir: string): boolean => {
  */
 const reapStaleLock = (outDir: string): void => {
   const mutex = reapPath(outDir);
+
   if (!createExclusive(mutex, lockPayload())) {
     const holder = readIfExists(mutex);
     const pid = holder ? parseLock(holder.raw)?.pid : undefined;
+
     if (pid !== undefined && pid !== process.pid && isProcessAlive(pid)) {
       pause(RETRY_DELAY_MS);
     } else if (holder) {
       rmSync(mutex, { force: true });
     }
+
     return;
   }
+
   try {
     if (isClaimable(inspectLock(outDir))) {
       rmSync(lockPath(outDir), { force: true });
@@ -283,8 +308,10 @@ const reapStaleLock = (outDir: string): void => {
 export const acquireDevLock = (outDir: string, port?: number): (() => void) => {
   mkdirSync(outDir, { recursive: true });
   const payload = lockPayload(port);
+
   while (!createExclusive(lockPath(outDir), payload)) {
     const state = inspectLock(outDir);
+
     if (isClaimable(state)) {
       reapStaleLock(outDir);
     } else if (state.kind === "live") {
@@ -294,12 +321,16 @@ export const acquireDevLock = (outDir: string, port?: number): (() => void) => {
     }
     // "absent": the holder released it just now — race for the claim again.
   }
+
   let released = false;
+
   return () => {
     if (released) {
       return;
     }
+
     released = true;
+
     try {
       if (ownsLock(outDir)) {
         rmSync(lockPath(outDir), { force: true });
@@ -341,10 +372,12 @@ export const refuseIfDevRunning = (
   options: { runtimeDir?: string; isolatedHint?: boolean } = {}
 ): void => {
   const lock = readDevLock(resolveRuntimeDir(root, options.runtimeDir));
+
   if (lock) {
     const remedies = options.isolatedHint
       ? "Reuse that server, stop it first, or re-run with --isolated to build/verify against .blume-verify without touching it."
       : "Reuse that server or stop it first.";
+
     logger.error(
       `A \`blume dev\` server is running${describeDevLock(lock)}; ${action} would corrupt its .blume runtime. ${remedies}`
     );

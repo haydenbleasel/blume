@@ -27,6 +27,7 @@ beforeAll(() => {
   restoreDom = installFakeDom({
     fetch: (url) => {
       fetchCalls.push(url);
+
       return Promise.resolve(new Response("{}"));
     },
   });
@@ -56,9 +57,11 @@ const model = (method: string): PlaygroundModel =>
 
 const sample = (id: string, method: string): string => {
   const [language] = sampleLanguages([id]);
+
   if (!language) {
     throw new Error(`no ${id} sample language`);
   }
+
   return language.build(
     buildRequest(model(method), {
       auth: {},
@@ -73,6 +76,7 @@ const send = async (method: string): Promise<string> => {
   const root = el("blume-playground", {
     "data-storage-key": `blume-playground:pets:${method}`,
   });
+
   root.append(
     el(
       "script",
@@ -90,6 +94,7 @@ const send = async (method: string): Promise<string> => {
   root.append(sendButton, response);
   initPlayground(asElement(root));
   await Promise.all(fire(sendButton, "click", sendButton));
+
   return response.textContent;
 };
 

@@ -75,6 +75,7 @@ describe("the Markdown downlevel", () => {
       "  The object ID.",
       "</ResponseField>",
     ].join("\n");
+
     expect(await downlevelComponents(source)).toBe(
       [
         "- **`userId`** · path · `string` · required",

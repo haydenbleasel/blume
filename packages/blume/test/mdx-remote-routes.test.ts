@@ -40,6 +40,7 @@ const BASE = "https://example.com/docs";
 
 const serveFiles = (input: string | URL): Promise<Response> => {
   const file = FILES.get(input.toString().slice(BASE.length + 1));
+
   return Promise.resolve(
     file ? new Response(file) : new Response("", { status: 404 })
   );
@@ -52,6 +53,7 @@ const fetchFiles = serveFiles as typeof fetch;
 /** The pages a scan would normalize from the source, the way project-graph does. */
 const pagesOf = async (source: ContentSource): Promise<PageRecord[]> => {
   const { entries } = await source.load();
+
   return entries.flatMap(
     (entry) =>
       normalizeEntry(entry, {
@@ -70,6 +72,7 @@ describe("mdxRemoteSource ordering prefixes", () => {
   it("drops the prefixes of remote file and folder names from routes", async () => {
     const cacheDir = await mkdtemp(join(tmpdir(), "blume-mdx-remote-routes-"));
     dirs.push(cacheDir);
+
     const source = mdxRemoteSource(
       {
         fetchImpl: fetchFiles,
@@ -105,6 +108,7 @@ describe("mdxRemoteSource ordering prefixes", () => {
       pages,
       routes: new Map(pages.map((page) => [page.route, page.id])),
     } as ContentGraph;
+
     expect(await validateLinks(graph, { publicDir: null })).toStrictEqual([]);
   });
 });

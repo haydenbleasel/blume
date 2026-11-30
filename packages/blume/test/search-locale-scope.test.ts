@@ -36,6 +36,7 @@ describe("search dialog language toggle", () => {
       new URL("../src/components/layout/Search.astro", import.meta.url),
       { encoding: "utf-8" }
     );
+
     expect(source).toMatch(
       /const locale = scopesLocales\(data\.config\.search\.provider\)\s+\? viewedLocale\s+: undefined;/u
     );

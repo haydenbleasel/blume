@@ -38,7 +38,7 @@ const SOFT_HYPHEN = /\u00AD/gu;
 
 /** `text` without its soft hyphens. */
 export const stripSoftHyphens = (text: string): string =>
-  text.replace(SOFT_HYPHEN, "");
+  text.replaceAll(SOFT_HYPHEN, "");
 
 /**
  * Fold lowercased text's Latin letters to the plain letters an unaccented
@@ -51,12 +51,12 @@ export const stripSoftHyphens = (text: string): string =>
 export const foldLatin = (lowered: string): string =>
   stripSoftHyphens(lowered)
     .normalize("NFD")
-    .replace(
+    .replaceAll(
       NON_ASCII_LATIN,
       (letter) =>
         LATIN_FOLDS.get(letter) ?? letter.normalize("NFKD").toLowerCase()
     )
-    .replace(LATIN_ACCENTS, "$<letter>");
+    .replaceAll(LATIN_ACCENTS, "$<letter>");
 
 /**
  * A run of Latin letters and the marks on them (lowercase İ is i plus a
@@ -72,7 +72,7 @@ const LATIN_RUN = /\p{Script=Latin}[\p{Script=Latin}\p{M}]*/gu;
  * a Hangul syllable into its jamo.
  */
 export const foldLatinTerm = (term: string): string =>
-  term.replace(LATIN_RUN, (run) => foldLatin(run));
+  term.replaceAll(LATIN_RUN, (run) => foldLatin(run));
 
 /**
  * The Unicode blocks holding Latin letters outside ASCII: Latin-1 through
@@ -104,16 +104,20 @@ const latinSpellings = (): Map<string, string> => {
   if (spellings) {
     return spellings;
   }
+
   spellings = new Map();
+
   for (const [first, last] of LATIN_BLOCKS) {
     for (let code = first; code <= last; code += 1) {
       const char = String.fromCodePoint(code);
       const plain = foldLatin(char.toLowerCase());
+
       if (LATIN.test(char) && PLAIN.test(plain)) {
         spellings.set(plain, `${spellings.get(plain) ?? ""}${char}`);
       }
     }
   }
+
   return spellings;
 };
 
@@ -141,17 +145,22 @@ const longestSpelling = (folds: Map<string, string>): number =>
 export const accentInsensitive = (term: string): string => {
   const folds = latinSpellings();
   const longest = longestSpelling(folds);
+
   const letter = (plain: string): string =>
     `[${plain}${folds.get(plain) ?? ""}]${LETTER_TAIL}`;
+
   const chars = [
-    ...stripSoftHyphens(term.toLowerCase()).replace(QUERY_LETTER, (latin) =>
+    ...stripSoftHyphens(term.toLowerCase()).replaceAll(QUERY_LETTER, (latin) =>
       foldLatin(latin)
     ),
   ];
+
   let source = "";
   let index = 0;
+
   while (index < chars.length) {
     let length = Math.min(longest, chars.length - index);
+
     // The longest run here that a single character spells out — `ss` for ß.
     while (
       length > 1 &&
@@ -159,8 +168,10 @@ export const accentInsensitive = (term: string): string => {
     ) {
       length -= 1;
     }
+
     const run = chars.slice(index, index + length);
     const plain = run.join("");
+
     if (length > 1) {
       const letters = run.map((char) => letter(char)).join("");
       source += `(?:${letters}|[${folds.get(plain) ?? ""}]${LETTER_TAIL})`;
@@ -169,7 +180,9 @@ export const accentInsensitive = (term: string): string => {
     } else {
       source += plain.replaceAll(REGEXP_SPECIAL, String.raw`\$&`);
     }
+
     index += length;
   }
+
   return source;
 };

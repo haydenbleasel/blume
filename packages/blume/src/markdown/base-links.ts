@@ -60,8 +60,10 @@ const rebase = (
   based: (url: string) => string
 ): void => {
   const { url } = node;
+
   if (isUrl(url) && isInternalPath(url)) {
     const next = based(url);
+
     if (next !== url) {
       ctx.setProperty(node, "url", next);
     }
@@ -103,9 +105,11 @@ export const baseLinksPlugin = (
   /** Every route the site serves (base-prefixed), from the route snapshot. */
   const servedRoutes = (): ReadonlySet<string> => {
     const text = readSnapshot();
+
     if (text === undefined) {
       return new Set();
     }
+
     if (cached?.text !== text) {
       const data: { routes: { path: string }[] } = JSON.parse(text);
       cached = {
@@ -113,6 +117,7 @@ export const baseLinksPlugin = (
         text,
       };
     }
+
     return cached.routes;
   };
 
@@ -124,6 +129,7 @@ export const baseLinksPlugin = (
     rebase(node, ctx, (url) =>
       withAuthoredBasePath(deployBase, basePath, url, servesPage)
     );
+
   // An image is always a file, never a page: `public/` (or a generated asset
   // endpoint), served under the deployment base but not `basePath`.
   const rebaseImage = (node: UrlNode, ctx: MdastUrlContext): void =>
@@ -132,6 +138,7 @@ export const baseLinksPlugin = (
   /** A raw element's root-relative URL under the deployment base, if it moves. */
   const based = (url: string): string | null => {
     const next = withBasePath(deployBase, url);
+
     return next === url ? null : next;
   };
 
@@ -143,6 +150,7 @@ export const baseLinksPlugin = (
       ({ value }) => based(value),
       null
     );
+
     if (next !== node.value) {
       ctx.setProperty(node, "value", next);
     }
@@ -152,21 +160,28 @@ export const baseLinksPlugin = (
     if (!(node.name && HTML_ELEMENT.test(node.name))) {
       return;
     }
+
     let changed = false;
+
     const attributes = (node.attributes ?? []).map((attribute) => {
       const { name, value } = attribute;
+
       const next =
         attribute.type === "mdxJsxAttribute" &&
         (name === "href" || name === "src") &&
         isStringValue(value)
           ? based(value)
           : null;
+
       if (next === null) {
         return attribute;
       }
+
       changed = true;
+
       return { name, type: attribute.type, value: next };
     });
+
     if (changed) {
       // Sätteri can't set a JSX element's attributes in place, so the element
       // is swapped for a copy; its children carry over and are still visited.

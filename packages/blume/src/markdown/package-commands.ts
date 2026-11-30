@@ -73,27 +73,33 @@ const normalizeVerb = (verb: string): Operation | null => {
     case "install": {
       return "add";
     }
+
     case "ci": {
       return "ci";
     }
+
     case "create":
     case "init": {
       return "create";
     }
+
     case "dlx":
     case "exec":
     case "x": {
       return "exec";
     }
+
     case "remove":
     case "rm":
     case "un":
     case "uninstall": {
       return "remove";
     }
+
     case "run": {
       return "run";
     }
+
     default: {
       return null;
     }
@@ -106,14 +112,17 @@ const normalizeFlags = (args: string[]): string[] =>
     if (arg === "--save-dev") {
       return ["-D"];
     }
+
     // Yarn Berry rejects npm's `--save-exact`, and pnpm rejects (npm silently
     // ignores) yarn's and bun's `--exact`; every manager accepts `-E`.
     if (arg === "--save-exact" || arg === "--exact") {
       return ["-E"];
     }
+
     if (arg === "--save" || arg === "-S") {
       return [];
     }
+
     return [arg];
   });
 
@@ -124,6 +133,7 @@ const normalizeFlags = (args: string[]): string[] =>
  */
 const dropSeparator = (args: string[]): string[] => {
   const index = args.indexOf("--");
+
   return index === -1 ? args : args.toSpliced(index, 1);
 };
 
@@ -134,9 +144,11 @@ const dropSeparator = (args: string[]): string[] => {
  */
 const npmCreateArgs = (args: string[]): string[] => {
   const initializer = args.findIndex((arg) => !arg.startsWith("-"));
+
   const flag = args.findIndex(
     (arg, index) => index > initializer && arg.startsWith("-")
   );
+
   return initializer === -1 || flag === -1
     ? args
     : [...args.slice(0, flag), "--", ...args.slice(flag)];
@@ -150,26 +162,32 @@ const npmCreateArgs = (args: string[]): string[] => {
 const parseIntent = (input: string): Intent => {
   const tokens = input.trim().split(WHITESPACE).filter(Boolean);
   const [first, ...rest] = tokens;
+
   if (first === undefined) {
     return { args: [], operation: "install" };
   }
+
   if (!MANAGER_PREFIXES.has(first)) {
     return { args: normalizeFlags(tokens), operation: "add" };
   }
+
   if (EXEC_BINARIES.has(first)) {
     return { args: rest, operation: "exec" };
   }
 
   const [verb, ...verbArgs] = rest;
+
   if (!verb) {
     return { args: [], operation: "install" };
   }
+
   // Yarn Classic spells global installs `yarn global <add|remove> …`; map it
   // onto the flag-style intent so every manager renders its own global form
   // instead of falling into the run-as-script branch.
   if (first === "yarn" && verb === "global") {
     const [globalVerb, ...globalArgs] = verbArgs;
     const globalOp = globalVerb ? normalizeVerb(globalVerb) : null;
+
     if (globalOp === "add" || globalOp === "remove") {
       return {
         args: [...normalizeFlags(globalArgs), "-g"],
@@ -177,19 +195,24 @@ const parseIntent = (input: string): Intent => {
       };
     }
   }
+
   const operation = normalizeVerb(verb);
+
   if (operation === null) {
     // Unknown subcommand (e.g. `npm test`); run it as a script.
     return { args: dropSeparator(rest), operation: "run" };
   }
+
   if (operation === "add" && verbArgs.length === 0) {
     return { args: [], operation: "install" };
   }
+
   // Initializer and script arguments belong to the program they're passed
   // to, so they skip the install-flag rewrites.
   if (operation === "create" || operation === "run") {
     return { args: dropSeparator(verbArgs), operation };
   }
+
   return { args: normalizeFlags(verbArgs), operation };
 };
 
@@ -213,19 +236,24 @@ const buildCommand = (manager: PackageManager, intent: Intent): string => {
   // `run` already inserts npm's `--` itself.)
   if (intent.operation === "create") {
     const args = manager === "npm" ? npmCreateArgs(intent.args) : intent.args;
+
     return `${manager} create ${args.join(" ")}`;
   }
+
   // A `-g`/`--global` flag selects the dedicated global command (the tables
   // place the flag themselves, per manager).
   const global =
     (intent.operation === "add" || intent.operation === "remove") &&
     intent.args.some((arg) => GLOBAL_FLAGS.has(arg));
+
   const args = global
     ? intent.args.filter((arg) => !GLOBAL_FLAGS.has(arg))
     : intent.args;
+
   const command: Command = global
     ? (intent.operation === "add" && "global") || "global_uninstall"
     : COMMAND_FOR[intent.operation];
+
   // SAFETY: never null. Every operation above maps to a command each
   // supported agent's table defines (null is only possible for gaps like npm's
   // upgrade-interactive, which no Operation reaches), and the tests render
@@ -235,14 +263,18 @@ const buildCommand = (manager: PackageManager, intent: Intent): string => {
     command,
     args
   ) as ResolvedCommand;
+
   const words = [resolved.command, ...resolved.args];
+
   // Docs favor the explicit spellings over the tables' terse aliases.
   if (words[1] === "i") {
     words[1] = "install";
   }
+
   if (words[0] === "bun" && words[1] === "x") {
     words.splice(0, 2, "bunx");
   }
+
   return words.join(" ");
 };
 
@@ -256,6 +288,7 @@ const normalizeCommand = (command: string): string =>
  */
 export const toPackageCommands = (input: string) => {
   const intent = parseIntent(input);
+
   return {
     aube: normalizeCommand(buildCommand("aube", intent)),
     bun: normalizeCommand(buildCommand("bun", intent)),

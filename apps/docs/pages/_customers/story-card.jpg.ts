@@ -17,6 +17,7 @@ export const getStaticPaths = () =>
 
 export const GET: APIRoute<{ story: CustomerStory }> = async ({ props }) => {
   const card = await renderStoryCard(props.story, fileURLToPath(publicDir));
+
   return new Response(new Uint8Array(card), {
     headers: { "Content-Type": "image/jpeg" },
   });

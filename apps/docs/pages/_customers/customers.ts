@@ -373,8 +373,10 @@ export const headlineParts = (
 /** A story by its id; throws at build time on a typo in a route file. */
 export const storyById = (id: string): CustomerStory => {
   const story = stories.find((entry) => entry.id === id);
+
   if (!story) {
     throw new Error(`Unknown customer story: ${id}`);
   }
+
   return story;
 };

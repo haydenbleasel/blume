@@ -43,6 +43,7 @@ const fixture = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -59,10 +60,12 @@ const skill = async (
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [exitCode, stderr] = await Promise.all([
     proc.exited,
     new Response(proc.stderr).text(),
   ]);
+
   return { exitCode, stderr };
 };
 
@@ -85,6 +88,7 @@ const prompt = pointer ? fs.readFileSync(pointer, "utf8") : handoff;
 fs.writeFileSync(path.join(__dirname, "prompt.txt"), prompt);
 process.exit(${exitCode});`
   );
+
   return dir;
 };
 
@@ -92,11 +96,13 @@ describe("blume skill", () => {
   it("hands the skill to Claude Code with the plan", async () => {
     const root = await fixture(SITE);
     const bin = await fakeAgent(root, "claude");
+
     const { exitCode, stderr } = await skill(
       root,
       { PATH: pathWithBin(bin) },
       "--claude"
     );
+
     expect(exitCode).toBe(0);
     expect(stderr).toContain(
       'Writing the "acme" skill at skills/acme/SKILL.md.'
@@ -112,12 +118,15 @@ describe("blume skill", () => {
       ...SITE,
       "skills/acme/SKILL.md": "---\nname: acme\n---\n",
     });
+
     const bin = await fakeAgent(root, "codex", 3);
+
     const { exitCode, stderr } = await skill(
       root,
       { PATH: pathWithBin(bin) },
       "--codex"
     );
+
     expect(exitCode).toBe(3);
     expect(stderr).toContain('Updating the "acme" skill');
   });
@@ -142,11 +151,13 @@ describe("blume skill", () => {
 
   it("explains how to install a missing agent CLI", async () => {
     const root = await fixture(SITE);
+
     const { exitCode, stderr } = await skill(
       root,
       { PATH: await pathWithoutAgents() },
       "--codex"
     );
+
     expect(exitCode).toBe(1);
     expect(stderr).toContain("was not found on PATH");
   });
@@ -156,6 +167,7 @@ describe("blume skill", () => {
       "blume.config.ts": "export default { title: 3 };\n",
       "docs/index.md": "# Home\n",
     });
+
     const { exitCode, stderr } = await skill(root, {});
     expect(exitCode).toBe(1);
     expect(stderr).toContain("BLUME_CONFIG_INVALID");

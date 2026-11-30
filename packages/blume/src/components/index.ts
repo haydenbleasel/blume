@@ -10,7 +10,9 @@ export type {
   ComponentOverrides,
   IslandDescriptor,
 } from "../core/define-components.ts";
+
 export type { HydrationMode } from "../core/schema.ts";
+
 export type {
   AccordionItemProps,
   AccordionProps,

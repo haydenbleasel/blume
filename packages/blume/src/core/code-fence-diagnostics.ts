@@ -109,10 +109,12 @@ const foreignOption = (
 ): { option: ForeignOption; value: string } | null => {
   for (const option of FOREIGN_OPTIONS) {
     const match = option.pattern.exec(token);
+
     if (match && (option.languages?.has(lang) ?? true)) {
       return { option, value: match.groups?.value ?? "" };
     }
   }
+
   return null;
 };
 
@@ -129,14 +131,17 @@ const fenceParts = (
     lang: lang ?? "",
     meta: meta ?? null,
   };
+
   return { lang: fence.lang, meta: fence.meta, tokens: metaTokens(fence.meta) };
 };
 
 const unknownLanguage = (node: Code, line: number): Finding[] => {
   const { lang } = fenceParts(node.lang, node.meta);
+
   if (!lang || rendersLanguage(lang)) {
     return [];
   }
+
   return [
     {
       code: "BLUME_UNKNOWN_CODE_LANGUAGE",
@@ -150,13 +155,16 @@ const unknownLanguage = (node: Code, line: number): Finding[] => {
 
 const foreignOptions = (node: Code, line: number): Finding[] => {
   const { lang, tokens } = fenceParts(node.lang, node.meta);
+
   // A fence with options and no language reads its first option as the
   // language, so that token counts too.
   return [node.lang ?? "", ...tokens].flatMap((token) => {
     const found = foreignOption(token, lang);
+
     if (!found) {
       return [];
     }
+
     return [
       {
         code: "BLUME_CODE_FENCE_OPTION",
@@ -177,10 +185,13 @@ const FENCE_INFO = /(?:`{3,}|~{3,})[\t ]*(?<info>[^`\n]*)/gu;
 /** Whether a fence's info string holds anything these checks report. */
 const suspectInfo = (info: string): boolean => {
   const [lang, ...rest] = info.trim().split(/\s+/u);
+
   if (!lang) {
     return false;
   }
+
   const parts = fenceParts(lang, rest.join(" ") || null);
+
   return (
     !rendersLanguage(parts.lang) ||
     [lang, ...parts.tokens].some(
@@ -210,23 +221,30 @@ const fenceFindings = (text: string, format: "md" | "mdx"): Finding[] => {
   const suspect = [...text.matchAll(FENCE_INFO)].some((match) =>
     suspectInfo(match.groups?.info ?? "")
   );
+
   const tree = suspect ? parse(text, format) : null;
+
   if (!tree) {
     return [];
   }
+
   const found: Finding[] = [];
+
   const walk = (node: Nodes): void => {
     if (node.type === "code") {
       const line = node.position?.start.line ?? 1;
       found.push(...unknownLanguage(node, line), ...foreignOptions(node, line));
     }
+
     if ("children" in node) {
       for (const child of node.children) {
         walk(child);
       }
     }
   };
+
   walk(tree);
+
   return found;
 };
 
@@ -250,13 +268,16 @@ export const codeFenceDiagnostics = (
   sourceName: string
 ): Diagnostic[] => {
   const page = entry.sourcePath ?? `${sourceName}:${entry.ref}`;
+
   const offset =
     entry.bodyLineOffset ?? strippedLineOffset(entry.raw, entry.body.text);
+
   return fenceFindings(
     entry.expanded?.text ?? entry.body.text,
     entry.body.format
   ).map(({ line, ...finding }) => {
     const origin = entry.expanded?.origins[line - 1];
+
     return {
       ...finding,
       file: origin?.file ?? page,

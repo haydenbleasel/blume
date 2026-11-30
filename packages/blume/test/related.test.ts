@@ -65,6 +65,7 @@ describe(relatedLinks, () => {
       hideDefaultLocalePrefix: true,
       locales: [{ code: "en" }, { code: "fr" }],
     };
+
     const [french] = relatedLinks(["/deploy"], { ...site, i18n, locale: "fr" });
     expect(french).toMatchObject({
       href: "/docs/fr/deploy",

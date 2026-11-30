@@ -196,6 +196,7 @@ const tempSpec = async (
   const dir = await mkdtemp(join(tmpdir(), "blume-openapi-"));
   const file = join(dir, "spec.json");
   await writeFile(file, JSON.stringify(contents));
+
   return dir;
 };
 
@@ -225,14 +226,17 @@ const respondWith = (response: Response): typeof fetch =>
 const queued = (responses: Response[]) => {
   let count = 0;
   let lastInit: RequestInit | undefined;
+
   const stub = asFetch((_url, init) => {
     lastInit = init;
     const response = responses[Math.min(count, responses.length - 1)];
     count += 1;
+
     return response
       ? Promise.resolve(response)
       : Promise.reject(new Error("queued() needs at least one response"));
   });
+
   return {
     get calls() {
       return count;
@@ -253,6 +257,7 @@ describe("references", () => {
     const config = blumeConfigSchema.parse({
       reference: [openapi({ spec: "spec.json" })],
     });
+
     const refs = resolveReferences(config);
     expect(refs).toHaveLength(1);
     expect(refs[0]?.kind).toBe("openapi");
@@ -285,6 +290,7 @@ describe("references", () => {
         scalar({ route: "/embed", spec: "./openapi.yaml" }),
       ],
     });
+
     expect(referenceSpecFiles(config, "/project")).toStrictEqual([
       "/project/openapi.yaml",
       "/project/overlays/public.yaml",
@@ -297,6 +303,7 @@ describe("references", () => {
     const config = blumeConfigSchema.parse({
       reference: [asyncapi({ spec: "async.yaml" })],
     });
+
     const refs = resolveReferences(config);
     expect(refs).toHaveLength(1);
     expect(refs[0]?.kind).toBe("asyncapi");
@@ -321,6 +328,7 @@ describe("references", () => {
         }),
       ],
     });
+
     expect(hasScalarReferences(config)).toBe(true);
     // The embed never becomes staged pages, so nothing is Blume-rendered.
     expect(blumeReferences(config)).toStrictEqual([]);
@@ -359,6 +367,7 @@ describe("references", () => {
         }),
       ],
     });
+
     expect(resolveReferences(config)[0]?.scalar).toStrictEqual({
       agent: { disabled: true },
       hideTestRequestButton: true,
@@ -383,6 +392,7 @@ describe("references", () => {
         }),
       ],
     });
+
     expect(resolveReferences(config)[0]).toMatchObject({
       includeInLlms: false,
       includeInSearch: false,
@@ -402,11 +412,13 @@ describe("references", () => {
         }),
       ],
     });
+
     const { files } = await buildReferenceFiles({
       config,
       contentRoutes: new Set(),
       root: "/tmp",
     });
+
     expect(files).toHaveLength(1);
     const { content } = files[0] ?? { content: "" };
     expect(content).toContain('"locale": "es"');
@@ -427,6 +439,7 @@ describe("references", () => {
         }),
       ],
     });
+
     const refs = blumeReferences(config);
     expect(refs).toHaveLength(1);
     expect(refs[0]?.spec).toBe("a.json");
@@ -450,6 +463,7 @@ describe("references", () => {
         }),
       ],
     });
+
     const refs = blumeReferences(config);
     expect(refs.map((ref) => ref.slug)).toStrictEqual(["api-v1", "api-v1-2"]);
   });
@@ -459,6 +473,7 @@ describe("references", () => {
       basePath: "/docs",
       reference: [openapi({ spec: "spec.json" })],
     });
+
     const [ref] = resolveReferences(config);
     expect(ref?.basePath).toBe("/docs");
     // The route itself stays base-less: the content pipeline mounts the staged
@@ -470,6 +485,7 @@ describe("references", () => {
     const config = blumeConfigSchema.parse({
       reference: [openapi({ spec: "spec.json" })],
     });
+
     // SAFETY: resolveSources only reads `root`, `contentRoot`, and `outDir`
     // from the context; the other ProjectContext paths are never touched.
     const context = {
@@ -503,9 +519,11 @@ describe("model.extractOperations", () => {
 
   it("mounts a root reference without a double slash", () => {
     const { operations } = extractOperations(SPEC_3_1, "/");
+
     for (const operation of operations) {
       expect(operation.route.startsWith("//")).toBe(false);
     }
+
     const addPet = operations.find((op) => op.key === "add-pet");
     expect(addPet?.route).toBe("/pet/add-pet");
   });
@@ -522,6 +540,7 @@ describe("model.extractOperations", () => {
       }),
       "/api"
     );
+
     // The empty item is skipped silently; only the $ref one is reported.
     expect(operations.map((op) => op.key)).toStrictEqual(["x"]);
     expect(warnings).toHaveLength(1);
@@ -572,6 +591,7 @@ describe("model.extractOperations", () => {
       }),
       "/api"
     );
+
     const keys = operations.map((op) => op.key);
     expect(new Set(keys).size).toBe(keys.length);
     expect(keys).toContain("dup");
@@ -586,6 +606,7 @@ describe("model.extractOperations", () => {
       }),
       "/api"
     );
+
     expect(tags).toStrictEqual([
       { description: "Pet ops", name: "pet", slug: "pet" },
     ]);
@@ -603,6 +624,7 @@ describe("model.extractOperations", () => {
       }),
       "/api"
     );
+
     const byKey = new Map(operations.map((op) => [op.key, op]));
     expect(byKey.get("list-orders")?.tagSlug).toBe("注文");
     expect(byKey.get("list-pets")?.tagSlug).toBe("ペット");
@@ -619,6 +641,7 @@ describe("model.extractOperations", () => {
 
   it("keeps diacritics in tag slugs so nav labels stay one word", () => {
     const nfdNinos = "Nin\u0303os";
+
     const { operations, tags } = extractOperations(
       asDocument({
         openapi: "3.1.0",
@@ -645,6 +668,7 @@ describe("model.extractOperations", () => {
       }),
       "/api"
     );
+
     const byKey = new Map(operations.map((op) => [op.key, op]));
     expect(byKey.get("list-children")?.tagSlug).toBe("niños");
     // The NFD spelling normalizes onto the same slug as the NFC tag; the two
@@ -677,6 +701,7 @@ describe("model.extractOperations", () => {
       }),
       "/api"
     );
+
     expect(operations[0]?.tagSlug).toBe("نرمافزار");
     expect(tags[0]?.slug).toBe("نرمافزار");
   });
@@ -694,6 +719,7 @@ describe("model.extractOperations", () => {
       }),
       "/api"
     );
+
     expect(operations[0]?.tagSlug).toBe("operations");
     expect(tags[0]?.slug).toBe("operations");
   });
@@ -709,6 +735,7 @@ describe("model.extractOperations", () => {
       }),
       "/api"
     );
+
     const byKey = new Map(operations.map((op) => [op.key, op]));
     expect(byKey.get("a")?.tagSlug).toBe("operations");
     expect(byKey.get("b")?.tagSlug).toBe("operations-2");
@@ -726,9 +753,11 @@ describe("model.extractOperations", () => {
     // ApiSpecData fields never matter to this lookup.
     const spec = { document: SPEC_3_1 } as ApiSpecData;
     const addPet = operations.find((op) => op.key === "add-pet");
+
     if (!addPet) {
       throw new Error("add-pet operation missing");
     }
+
     expect(operationObject(spec, addPet)?.summary).toBe("Add a pet");
     expect(
       operationObject(spec, { ...addPet, path: "/missing" })
@@ -743,6 +772,7 @@ describe("parse.parseSpec", () => {
       paths: {},
       swagger: "2.0",
     });
+
     const { document } = await parseSpec("spec.json", dir);
     expect(document.openapi?.startsWith("3.1")).toBe(true);
     expect(document.info?.title).toBe("Legacy");
@@ -760,6 +790,7 @@ describe("parse.parseSpec", () => {
     await writeFile(join(dir, "empty.yaml"), "");
     await writeFile(join(dir, "scalar.yaml"), "just some prose\n");
     await writeFile(join(dir, "list.yaml"), "- a\n- b\n");
+
     for (const file of ["empty.yaml", "scalar.yaml", "list.yaml"]) {
       // oxlint-disable-next-line no-await-in-loop -- sequential assertions
       await expect(parseSpec(file, dir)).rejects.toThrow(InvalidSpecError);
@@ -768,6 +799,7 @@ describe("parse.parseSpec", () => {
         /is not a valid OpenAPI document/u
       );
     }
+
     await rm(dir, { force: true, recursive: true });
   });
 
@@ -780,11 +812,13 @@ describe("parse.parseSpec", () => {
         paths: {},
       })
     );
+
     try {
       const { document } = await parseSpec(
         "https://api.test/openapi.json",
         "/"
       );
+
       expect(document.info?.title).toBe("Remote");
       globalThis.fetch = respondWith(new Response("nope", { status: 404 }));
       await expect(
@@ -805,16 +839,20 @@ describe("parse.parseSpec remote hardening", () => {
 
   it("retries a transient 5xx, sends a User-Agent, and succeeds", async () => {
     const original = globalThis.fetch;
+
     const stub = queued([
       new Response("busy", { status: 503 }),
       Response.json(remoteSpec),
     ]);
+
     globalThis.fetch = stub.fetch;
+
     try {
       const { document } = await parseSpec(
         "https://api.test/openapi.json",
         "/"
       );
+
       expect(document.info?.title).toBe("Remote");
       expect(stub.calls).toBe(2);
       expect(new Headers(stub.lastInit?.headers).get("user-agent")).toContain(
@@ -827,6 +865,7 @@ describe("parse.parseSpec remote hardening", () => {
 
   it("honors a sane Retry-After on a rate-limited response", async () => {
     const original = globalThis.fetch;
+
     const stub = queued([
       new Response("slow down", {
         headers: { "retry-after": "1" },
@@ -834,13 +873,16 @@ describe("parse.parseSpec remote hardening", () => {
       }),
       Response.json(remoteSpec),
     ]);
+
     globalThis.fetch = stub.fetch;
     const started = performance.now();
+
     try {
       const { document } = await parseSpec(
         "https://api.test/openapi.json",
         "/"
       );
+
       expect(document.info?.title).toBe("Remote");
       expect(stub.calls).toBe(2);
       // The server's 1s wait replaces the 500ms base backoff (it does not
@@ -855,6 +897,7 @@ describe("parse.parseSpec remote hardening", () => {
 
   it("honors the HTTP-date form of Retry-After", async () => {
     const original = globalThis.fetch;
+
     const stub = queued([
       new Response("slow down", {
         // RFC 9110's other spelling: an absolute date instead of seconds.
@@ -863,13 +906,16 @@ describe("parse.parseSpec remote hardening", () => {
       }),
       Response.json(remoteSpec),
     ]);
+
     globalThis.fetch = stub.fetch;
     const started = performance.now();
+
     try {
       const { document } = await parseSpec(
         "https://api.test/openapi.json",
         "/"
       );
+
       expect(document.info?.title).toBe("Remote");
       expect(stub.calls).toBe(2);
       // toUTCString truncates to whole seconds, so allow up to a second of
@@ -884,6 +930,7 @@ describe("parse.parseSpec remote hardening", () => {
 
   it("ignores an unparseable Retry-After and backs off normally", async () => {
     const original = globalThis.fetch;
+
     const stub = queued([
       new Response("slow down", {
         headers: { "retry-after": "soonish" },
@@ -891,13 +938,16 @@ describe("parse.parseSpec remote hardening", () => {
       }),
       Response.json(remoteSpec),
     ]);
+
     globalThis.fetch = stub.fetch;
     const started = performance.now();
+
     try {
       const { document } = await parseSpec(
         "https://api.test/openapi.json",
         "/"
       );
+
       expect(document.info?.title).toBe("Remote");
       expect(stub.calls).toBe(2);
       // No usable header: only p-retry's 500ms base backoff applies.
@@ -913,6 +963,7 @@ describe("parse.parseSpec remote hardening", () => {
     const original = globalThis.fetch;
     const stub = queued([new Response("down", { status: 502 })]);
     globalThis.fetch = stub.fetch;
+
     try {
       await expect(
         parseSpec("https://api.test/openapi.json", "/")
@@ -928,8 +979,10 @@ describe("parse.parseSpec remote hardening", () => {
     let calls = 0;
     globalThis.fetch = asFetch(() => {
       calls += 1;
+
       return Promise.reject(new Error("ECONNRESET"));
     });
+
     try {
       await expect(
         parseSpec("https://api.test/openapi.json", "/")
@@ -945,12 +998,14 @@ describe("parse.parseSpec remote hardening", () => {
     const cacheDir = await mkdtemp(join(tmpdir(), "blume-openapi-cache-"));
     const stub = queued([Response.json(remoteSpec)]);
     globalThis.fetch = stub.fetch;
+
     try {
       const { document } = await parseSpec(
         "https://api.test/openapi.json",
         "/",
         { cacheDir, refresh: false }
       );
+
       expect(document.info?.title).toBe("Remote");
       expect(stub.calls).toBe(1);
     } finally {
@@ -977,17 +1032,20 @@ describe("parse.parseSpec remote hardening", () => {
     };
     process.env.HTTPS_PROXY = "http://127.0.0.1:9";
     globalThis.fetch = queued([Response.json(remoteSpec)]).fetch;
+
     try {
       const { document } = await parseSpec(
         "https://api.test/openapi.json",
         "/"
       );
+
       expect(document.info?.title).toBe("Remote");
       // The failed install left the global dispatcher as it was.
       expect(undici.getGlobalDispatcher()).toBe(previous);
     } finally {
       undici.EnvHttpProxyAgent = EnvHttpProxyAgent;
       globalThis.fetch = original;
+
       if (hadProxy === undefined) {
         delete process.env.HTTPS_PROXY;
       } else {
@@ -1003,15 +1061,18 @@ describe("parse.parseSpec remote hardening", () => {
     const previous = getGlobalDispatcher();
     process.env.HTTPS_PROXY = "http://127.0.0.1:9";
     globalThis.fetch = queued([Response.json(remoteSpec)]).fetch;
+
     try {
       const { document } = await parseSpec(
         "https://api.test/openapi.json",
         "/"
       );
+
       expect(document.info?.title).toBe("Remote");
     } finally {
       globalThis.fetch = original;
       setGlobalDispatcher(previous);
+
       if (hadProxy === undefined) {
         delete process.env.HTTPS_PROXY;
       } else {
@@ -1023,20 +1084,25 @@ describe("parse.parseSpec remote hardening", () => {
   it("caches a good fetch and serves it when a later fetch fails", async () => {
     const original = globalThis.fetch;
     const cacheDir = await mkdtemp(join(tmpdir(), "blume-openapi-cache-"));
+
     try {
       globalThis.fetch = queued([Response.json(remoteSpec)]).fetch;
+
       const first = await parseSpec("https://api.test/openapi.json", "/", {
         cacheDir,
         refresh: true,
       });
+
       expect(first.warnings).toStrictEqual([]);
 
       // A 404 is non-retryable, so this fails fast and falls back to the cache.
       globalThis.fetch = queued([new Response("gone", { status: 404 })]).fetch;
+
       const second = await parseSpec("https://api.test/openapi.json", "/", {
         cacheDir,
         refresh: true,
       });
+
       expect(second.document.info?.title).toBe("Remote");
       expect(second.warnings[0]).toContain("last cached copy");
     } finally {
@@ -1052,12 +1118,14 @@ describe("parse.parseSpec remote hardening", () => {
     const blocker = join(root, "blocker");
     await writeFile(blocker, "");
     globalThis.fetch = queued([Response.json(remoteSpec)]).fetch;
+
     try {
       const { document, warnings } = await parseSpec(
         "https://api.test/openapi.json",
         "/",
         { cacheDir: join(blocker, "cache"), refresh: true }
       );
+
       expect(document.info?.title).toBe("Remote");
       expect(warnings).toStrictEqual([]);
     } finally {
@@ -1070,6 +1138,7 @@ describe("parse.parseSpec remote hardening", () => {
     const original = globalThis.fetch;
     const cacheDir = await mkdtemp(join(tmpdir(), "blume-openapi-cache-"));
     globalThis.fetch = queued([new Response("gone", { status: 404 })]).fetch;
+
     try {
       await expect(
         parseSpec("https://api.test/openapi.json", "/", {
@@ -1086,6 +1155,7 @@ describe("parse.parseSpec remote hardening", () => {
   it("is cache-first in dev: a cached spec skips the network", async () => {
     const original = globalThis.fetch;
     const cacheDir = await mkdtemp(join(tmpdir(), "blume-openapi-cache-"));
+
     try {
       // Prime the cache with a build-style refresh.
       globalThis.fetch = queued([Response.json(remoteSpec)]).fetch;
@@ -1097,11 +1167,13 @@ describe("parse.parseSpec remote hardening", () => {
       // Dev (refresh: false) must not touch the network, even if it would fail.
       const offline = queued([new Response("nope", { status: 500 })]);
       globalThis.fetch = offline.fetch;
+
       const { document } = await parseSpec(
         "https://api.test/openapi.json",
         "/",
         { cacheDir, refresh: false }
       );
+
       expect(document.info?.title).toBe("Remote");
       expect(offline.calls).toBe(0);
     } finally {
@@ -1160,9 +1232,11 @@ describe("render-mdx", () => {
   it("renders an operation page with searchable frontmatter and a component body", () => {
     const { operations } = extractOperations(SPEC_3_1, "/api");
     const addPet = operations.find((op) => op.key === "add-pet");
+
     if (!addPet) {
       throw new Error("add-pet operation missing");
     }
+
     const page = operationMdx(specData(), addPet);
     expect(page.data.title).toBe("Add a pet");
     expect(page.data.sidebar).toStrictEqual({
@@ -1179,17 +1253,21 @@ describe("render-mdx", () => {
   it("applies a reference source's indexing controls to every generated page", () => {
     const { operations } = extractOperations(SPEC_3_1, "/api");
     const addPet = operations.find((op) => op.key === "add-pet");
+
     if (!addPet) {
       throw new Error("add-pet operation missing");
     }
+
     const reference = {
       includeInLlms: false,
       includeInSearch: false,
       noindex: true,
       seoDescriptionSuffix: true,
     };
+
     const operation = operationMdx(specData(), addPet, reference);
     const overview = overviewMdx(specData(), reference);
+
     for (const page of [operation, overview]) {
       expect(page.data.ai).toStrictEqual({ exclude: true });
       expect(page.data.search).toMatchObject({ exclude: true });
@@ -1210,6 +1288,7 @@ describe("render-mdx", () => {
       tag: "x",
       tagSlug: "x",
     };
+
     const page = operationMdx(specData(), op);
     expect(page.body).toContain("[docs](https://x.dev)");
     // MDX-special characters are neutralized so the body still compiles. `>`
@@ -1236,6 +1315,7 @@ describe("render-mdx", () => {
       tag: "x",
       tagSlug: "x",
     };
+
     const page = operationMdx(specData(), op);
     // Lines starting with import/export would be parsed as ESM by acorn and
     // crash MDX compilation; the keyword's first letter is entity-escaped.
@@ -1266,6 +1346,7 @@ describe("render-mdx", () => {
       tag: "x",
       tagSlug: "x",
     };
+
     const page = operationMdx(specData(), op);
     // Code spans and fences are literal in MDX and entities are not decoded
     // inside them — they must pass through untouched.
@@ -1295,6 +1376,7 @@ describe("render-mdx", () => {
       tag: "x",
       tagSlug: "x",
     };
+
     const page = operationMdx(specData(), op);
     // A lone backtick has no equal-length closer, so it must not pair with the
     // first backtick of the fence run — the prose braces stay escaped and the
@@ -1327,6 +1409,7 @@ describe("render-mdx", () => {
       tag: "x",
       tagSlug: "x",
     };
+
     const page = operationMdx(specData(), op);
     // Tilde fences are code in MDX like backtick fences; the body must pass
     // through untouched (a longer closing run still closes per CommonMark).
@@ -1351,6 +1434,7 @@ describe("render-mdx", () => {
       tag: "x",
       tagSlug: "x",
     });
+
     expect(page.body).toContain('&#123;"indented": true&#125;');
     expect(page.body).toContain("After &#123;prose&#125;.");
   });
@@ -1368,6 +1452,7 @@ describe("render-mdx", () => {
       tag: "x",
       tagSlug: "x",
     });
+
     expect(page.body).toContain("Before &#123;braces&#125;.");
     expect(page.body).toContain('~~~\n{"open": true}');
     expect(page.body).not.toContain('&#123;"open"');
@@ -1386,6 +1471,7 @@ describe("render-mdx", () => {
       tag: "x",
       tagSlug: "x",
     });
+
     // A single-backtick span may contain a longer backtick run — it closes on
     // the next equal-length (single) run and passes through untouched.
     expect(balanced.body).toContain("`a``b`");
@@ -1403,6 +1489,7 @@ describe("render-mdx", () => {
       tag: "x",
       tagSlug: "x",
     });
+
     // Double backticks with only a single-backtick "closer" form no span, so
     // the whole line is prose and its braces are escaped.
     expect(unbalanced.body).toContain("``x`");
@@ -1422,6 +1509,7 @@ describe("render-mdx", () => {
       tag: "x",
       tagSlug: "x",
     };
+
     const page = operationMdx(specData(), op);
     // `>` isn't MDX-special on its own; escaping it would turn the blockquote
     // into literal "&gt; **Note:**" text.
@@ -1444,6 +1532,7 @@ describe("render-mdx", () => {
       tag: "pet",
       tagSlug: "pet",
     };
+
     const page = operationMdx(specData({ title: "Petstore" }), op);
     // Without this the page sets no description and inherits the site-wide one,
     // so every operation in the spec ships the same meta description. It lives
@@ -1468,12 +1557,14 @@ describe("render-mdx", () => {
       tag: "pet",
       tagSlug: "pet",
     };
+
     const reference = {
       includeInLlms: true,
       includeInSearch: true,
       noindex: false,
       seoDescriptionSuffix: false,
     };
+
     // A non-English site opts out so its metadata isn't half German, half
     // generated English; the prose still flattens to plain text.
     expect(
@@ -1500,11 +1591,13 @@ describe("render-mdx", () => {
       tag: "pet",
       tagSlug: "pet",
     };
+
     // SAFETY: operationMdx always writes `seo.description` for an operation
     // with a summary, which the fixture above declares.
     const { description } = operationMdx(specData(), op).data.seo as {
       description: string;
     };
+
     expect(description.length).toBeLessThanOrEqual(160);
     // Markdown formatting is stripped — a meta description is plain text.
     expect(description).toContain("Fetch every pet from the store");
@@ -1532,11 +1625,13 @@ describe("render-mdx", () => {
       tag: "pet",
       tagSlug: "pet",
     };
+
     // SAFETY: operationMdx always writes `seo.description` for an operation
     // with a summary, which the fixture above declares.
     const { description } = operationMdx(specData(), op).data.seo as {
       description: string;
     };
+
     expect(stringWidth(description)).toBeLessThanOrEqual(160);
     expect(description).toContain("…");
     expect(description).toEndWith("API.");
@@ -1558,11 +1653,13 @@ describe("render-mdx", () => {
       tag: "pet",
       tagSlug: "pet",
     };
+
     // SAFETY: operationMdx always writes `seo.description` for an operation
     // with a summary, which the fixture above declares.
     const { description } = operationMdx(specData(), op).data.seo as {
       description: string;
     };
+
     expect(description).toContain("user_id");
     expect(description).toContain("C# client");
     expect(description).toContain("snake_case keys");
@@ -1581,11 +1678,13 @@ describe("render-mdx", () => {
       tag: "x",
       tagSlug: "x",
     };
+
     // SAFETY: operationMdx always writes `seo.description` for an operation
     // with a summary, which the fixture above declares.
     const { description } = operationMdx(specData(), op).data.seo as {
       description: string;
     };
+
     // The endpoint sentence alone overruns the cap, so the prose budget is zero
     // and the description is the clipped sentence — never an empty string. The
     // path is one long token, so it is hard-cut rather than dropped whole.
@@ -1600,6 +1699,7 @@ describe("render-mdx", () => {
     const described = overviewMdx(
       specData({ description: "The **Petstore** API.", title: "Petstore" })
     );
+
     expect(described.data.seo).toStrictEqual({
       description: "The Petstore API.",
     });
@@ -1711,6 +1811,7 @@ describe("render-mdx", () => {
       tag: "pet",
       tagSlug: "pet",
     });
+
     expect(operation.data.seo).toStrictEqual({
       description:
         "List pets. Reference for the GET /pets endpoint in the Example API.",
@@ -1723,6 +1824,7 @@ describe("render-mdx", () => {
       over: Partial<ApiSpecData>
     ): ReturnType<typeof overviewMdx>["data"]["seo"] =>
       overviewMdx(specData(over)).data.seo;
+
     expect(overviewOf({ title: "Example API v2" })).toStrictEqual({
       description: "Example API v2 reference.",
     });
@@ -1750,13 +1852,16 @@ describe("render-mdx", () => {
         { description: "", name: "store" },
       ],
     });
+
     const { operations, tags } = extractOperations(document, "/api");
+
     const page = overviewMdx(
       specData({
         operations: Object.fromEntries(operations.map((op) => [op.key, op])),
         tags,
       })
     );
+
     // `Store` and `store` share the slug `store`; a section per NAME would
     // list every store operation twice.
     const sections = page.body.match(/tag="store"/gu) ?? [];
@@ -1776,6 +1881,7 @@ describe("render-mdx", () => {
       tag: "x",
       tagSlug: "x",
     };
+
     const page = operationMdx(specData(), op);
     expect(page.body).toBe('<Operation source="api" id="op" />');
   });
@@ -1784,6 +1890,7 @@ describe("render-mdx", () => {
     const page = overviewMdx(
       specData({ description: "See [docs](https://x.dev).", title: "Petstore" })
     );
+
     expect(page.data.title).toBe("Petstore");
     expect(page.data).not.toHaveProperty("description");
     expect(page.body).toContain("[docs](https://x.dev)");
@@ -1794,6 +1901,7 @@ describe("render-mdx", () => {
 
   it("emits tag sections as markdown headings above the operation lists", () => {
     const { operations, tags } = extractOperations(SPEC_3_1, "/api");
+
     const page = overviewMdx(
       specData({
         operations: Object.fromEntries(
@@ -1802,13 +1910,16 @@ describe("render-mdx", () => {
         tags,
       })
     );
+
     // A markdown `##` heading (not component markup) so it flows into the TOC.
     expect(page.body).toContain("## pet");
     expect(page.body).toContain('<ApiTagOperations source="api" tag="pet" />');
+
     // A declared tag no operation uses gets no section.
     const empty = overviewMdx(
       specData({ tags: [{ description: "", name: "unused", slug: "unused" }] })
     );
+
     expect(empty.body).not.toContain("## unused");
   });
 
@@ -1827,6 +1938,7 @@ describe("render-mdx", () => {
       tag: "Webhooks",
       tagSlug: "webhooks",
     };
+
     const page = overviewMdx(specData({ operations: { ping: op } }));
     // The undeclared tag still gets a markdown heading + its operation list.
     expect(page.body).toContain("## Webhooks");
@@ -1846,6 +1958,7 @@ describe("source.openApiSource", () => {
 
   it("emits one entry per operation plus an overview, and exposes parsed data", async () => {
     const dir = await tempSpec(SPEC_3_1);
+
     const reference = {
       ...indexedReference,
       basePath: "",
@@ -1860,6 +1973,7 @@ describe("source.openApiSource", () => {
       slug: "api",
       spec: "spec.json",
     };
+
     const source = openApiSource([reference], ctx(dir));
     expect(isOpenApiSource(source)).toBe(true);
 
@@ -1888,6 +2002,7 @@ describe("source.openApiSource", () => {
 
   it("serializes operation routes under basePath while entries stay base-less", async () => {
     const dir = await tempSpec(SPEC_3_1);
+
     const reference = {
       ...indexedReference,
       basePath: "/docs",
@@ -1902,6 +2017,7 @@ describe("source.openApiSource", () => {
       slug: "api",
       spec: "spec.json",
     };
+
     const source = openApiSource([reference], ctx(dir));
     const { entries } = await source.load();
     // The content pipeline mounts staged entries under `basePath` itself, so
@@ -1920,6 +2036,7 @@ describe("source.openApiSource", () => {
       openapi: "3.1.0",
       paths: { "/pets": { $ref: "#/components/pathItems/pets" } },
     });
+
     const reference = {
       ...indexedReference,
       basePath: "",
@@ -1934,6 +2051,7 @@ describe("source.openApiSource", () => {
       slug: "api",
       spec: "spec.json",
     };
+
     const { diagnostics } = await openApiSource([reference], ctx(dir)).load();
     expect(diagnostics[0]?.code).toBe("BLUME_OPENAPI_REF_PATH_ITEM");
     expect(diagnostics[0]?.severity).toBe("warning");
@@ -1950,6 +2068,7 @@ describe("source.openApiSource", () => {
       openapi: "3.1.0",
       paths: {},
     });
+
     const reference = {
       ...indexedReference,
       basePath: "",
@@ -1964,10 +2083,12 @@ describe("source.openApiSource", () => {
       slug: "api",
       spec: "spec.json",
     };
+
     const { diagnostics, entries } = await openApiSource(
       [reference],
       ctx(dir)
     ).load();
+
     // The overview page still renders; only the operations are missing.
     expect(entries.map((entry) => entry.ref)).toStrictEqual(["api/index.mdx"]);
     expect(diagnostics[0]?.code).toBe("BLUME_OPENAPI_EMPTY");
@@ -1980,6 +2101,7 @@ describe("source.openApiSource", () => {
   it("suggests fixing the document (not reachability) for an invalid spec file", async () => {
     const dir = await mkdtemp(join(tmpdir(), "blume-openapi-src-"));
     await writeFile(join(dir, "README.md"), "# Not a spec\n");
+
     const reference = {
       ...indexedReference,
       basePath: "",
@@ -1994,6 +2116,7 @@ describe("source.openApiSource", () => {
       slug: "api",
       spec: "README.md",
     };
+
     const { diagnostics } = await openApiSource([reference], ctx(dir)).load();
     expect(diagnostics[0]?.code).toBe("BLUME_OPENAPI_UNAVAILABLE");
     expect(diagnostics[0]?.message).toContain(
@@ -2006,6 +2129,7 @@ describe("source.openApiSource", () => {
 
   it("surfaces recorded route collisions as warning diagnostics", async () => {
     const dir = await tempSpec(SPEC_3_1);
+
     const reference = {
       ...indexedReference,
       basePath: "",
@@ -2023,6 +2147,7 @@ describe("source.openApiSource", () => {
       slug: "api",
       spec: "spec.json",
     };
+
     const { diagnostics } = await openApiSource([reference], ctx(dir)).load();
     expect(diagnostics[0]?.code).toBe("BLUME_OPENAPI_ROUTE_COLLISION");
     expect(diagnostics[0]?.severity).toBe("warning");
@@ -2062,6 +2187,7 @@ describe("source.openApiSource", () => {
       mode: "dev",
       projectRoot: "/no/such/root",
     });
+
     const { diagnostics } = await source.load();
     expect(diagnostics[0]?.code).toBe("BLUME_OPENAPI_UNAVAILABLE");
     expect(diagnostics[0]?.severity).toBe("warning");
@@ -2070,6 +2196,7 @@ describe("source.openApiSource", () => {
   it("warns (BLUME_OPENAPI_STALE) when a remote spec is served from cache", async () => {
     const original = globalThis.fetch;
     const cacheDir = await mkdtemp(join(tmpdir(), "blume-openapi-src-"));
+
     const reference = {
       ...indexedReference,
       basePath: "",
@@ -2084,12 +2211,14 @@ describe("source.openApiSource", () => {
       slug: "api",
       spec: "https://api.test/openapi.json",
     };
+
     const sctx = {
       cacheDir,
       mode: "build" as const,
       projectRoot: "/",
       refresh: true,
     };
+
     try {
       // Prime the cache with a good fetch, then fail so the load falls back.
       globalThis.fetch = queued([
@@ -2103,10 +2232,12 @@ describe("source.openApiSource", () => {
       expect(primed.diagnostics).toStrictEqual([]);
 
       globalThis.fetch = queued([new Response("gone", { status: 404 })]).fetch;
+
       const { diagnostics, entries } = await openApiSource(
         [reference],
         sctx
       ).load();
+
       expect(entries.length).toBeGreaterThan(0);
       expect(diagnostics[0]?.code).toBe("BLUME_OPENAPI_STALE");
       expect(diagnostics[0]?.severity).toBe("warning");
@@ -2118,6 +2249,7 @@ describe("source.openApiSource", () => {
 
   it("labels tag sidebar groups with the spec's own tag name", async () => {
     const root = await mkdtemp(join(tmpdir(), "blume-openapi-nav-"));
+
     try {
       await mkdir(join(root, "docs"), { recursive: true });
       await writeFile(
@@ -2143,6 +2275,7 @@ describe("source.openApiSource", () => {
       );
       const project = await scanProject(root);
       const labels: string[] = [];
+
       const walk = (nodes: NavNode[]): void => {
         for (const node of nodes) {
           if (node.kind === "group") {
@@ -2151,6 +2284,7 @@ describe("source.openApiSource", () => {
           }
         }
       };
+
       walk(project.graph.navigation.sidebar);
       // The group label is the tag name the spec authored, not a re-humanized
       // slug ("Oauth2").
@@ -2163,6 +2297,7 @@ describe("source.openApiSource", () => {
 
   it("names each source's group by its label and orders tags as the spec does", async () => {
     const root = await mkdtemp(join(tmpdir(), "blume-openapi-nav-"));
+
     try {
       await mkdir(join(root, "docs"), { recursive: true });
       await writeFile(
@@ -2170,6 +2305,7 @@ describe("source.openApiSource", () => {
         'export default {\n  reference: [{ kind: "openapi", options: { sources: [{ label: "GitHub OAuth (v2)", spec: "./a.json" }, { route: "/reference/partner-apis", spec: "./b.json" }] }, requiredSecrets: [], runtimeDeps: [] }],\n};\n'
       );
       await writeFile(join(root, "docs/index.md"), "# Home\n");
+
       const spec = JSON.stringify({
         info: { title: "API", version: "1" },
         openapi: "3.1.0",
@@ -2180,20 +2316,25 @@ describe("source.openApiSource", () => {
         },
         tags: [{ name: "Zebras" }, { name: "Mangos" }, { name: "Apples" }],
       });
+
       await writeFile(join(root, "a.json"), spec);
       await writeFile(join(root, "b.json"), spec);
       const project = await scanProject(root);
+
       const reference = groups(project.graph.navigation.sidebar).find(
         (node) => node.label === "Reference"
       );
+
       const sources =
         reference?.kind === "group" ? groups(reference.children) : [];
+
       // A labeled source's group carries its label as written; an unlabeled
       // one keeps the name its route gives it.
       expect(sources.map((node) => node.label)).toStrictEqual([
         "GitHub OAuth (v2)",
         "Partner APIs",
       ]);
+
       // Both list their tags in the spec's declared order, as the overview
       // does, not alphabetically.
       for (const source of sources) {
@@ -2210,6 +2351,7 @@ describe("source.openApiSource", () => {
 
   it("leaves a root-mounted source's label off the root group", async () => {
     const dir = await tempSpec(SPEC_3_1);
+
     const { folderMeta } = await openApiSource(
       [
         {
@@ -2230,6 +2372,7 @@ describe("source.openApiSource", () => {
       ],
       ctx(dir)
     ).load();
+
     expect(Object.keys(folderMeta ?? {}).toSorted()).toStrictEqual([
       "operations",
       "pet",
@@ -2290,6 +2433,7 @@ describe("helpers", () => {
       },
       schemas
     );
+
     expect(merged.properties.map(([name]) => name).toSorted()).toStrictEqual([
       "a",
       "b",
@@ -2302,6 +2446,7 @@ describe("helpers", () => {
       items: { $ref: "#/components/schemas/Node" },
       type: "array",
     };
+
     const cyclic = {
       Chicken: { allOf: [{ $ref: "#/components/schemas/Egg" }] },
       Egg: {
@@ -2310,14 +2455,17 @@ describe("helpers", () => {
       },
       Node: node,
     } satisfies Record<string, SchemaLike>;
+
     // Array-of-self labels by ref name instead of recursing forever.
     expect(typeLabel(node)).toBe("Node[]");
     expect(typeLabel({ $ref: "#/components/schemas/Node" })).toBe("Node");
+
     // Mutually-recursive allOf chains terminate and still merge fields.
     const merged = objectProperties(
       { $ref: "#/components/schemas/Chicken" },
       cyclic
     );
+
     expect(merged.properties.map(([name]) => name)).toStrictEqual(["id"]);
     expect(
       exampleValue({ $ref: "#/components/schemas/Chicken" }, cyclic)
@@ -2368,6 +2516,7 @@ describe("helpers.resolveComponentRef", () => {
     $ref?: string;
     description?: string;
   }
+
   const components = {
     requestBodies: { PetBody: { description: "A pet body" } },
     responses: { NotFound: { description: "Not found" } },
@@ -2395,10 +2544,12 @@ describe("helpers.resolveComponentRef", () => {
     expect(resolveComponentRef(inline, components, "responses")).toBe(inline);
     const unknown: BodyLike = { $ref: "#/components/responses/Nope" };
     expect(resolveComponentRef(unknown, components, "responses")).toBe(unknown);
+
     // A ref into another section must not resolve against this one.
     const wrongSection: BodyLike = {
       $ref: "#/components/requestBodies/PetBody",
     };
+
     expect(resolveComponentRef(wrongSection, components, "responses")).toBe(
       wrongSection
     );
@@ -2428,6 +2579,7 @@ describe("helpers.mergeParameters", () => {
         { in: "header", name: "limit" },
       ]
     );
+
     expect(
       merged.map((param) => [param.in, param.name, param.required ?? false])
     ).toStrictEqual([
@@ -2443,11 +2595,13 @@ describe("helpers.mergeParameters", () => {
         Limit: { description: "resolved", in: "query", name: "limit" },
       },
     };
+
     const merged = mergeParameters(
       [{ in: "query", name: "limit" }],
       [{ $ref: "#/components/parameters/Limit" }],
       components
     );
+
     expect(merged).toHaveLength(1);
     expect(merged[0]?.description).toBe("resolved");
   });
@@ -2492,6 +2646,7 @@ describe("snippets", () => {
       servers: [{ url: "https://api.test/v1/" }],
       strings: EN_UI.reference,
     });
+
     const sample = buildRequest(model, defaultValues(model));
     expect(sample.method).toBe("POST");
     expect(sample.url).toBe("https://api.test/v1/pet/7?verbose=true");
@@ -2501,6 +2656,7 @@ describe("snippets", () => {
     const [curl, js, python] = sampleLanguages(["curl", "js", "python"]).map(
       (language) => language.build(sample)
     );
+
     expect(curl).toContain("curl -X POST 'https://api.test/v1/pet/7");
     expect(js).toContain("await fetch(");
     expect(python).toContain("import requests");
@@ -2515,11 +2671,13 @@ describe("snippets", () => {
       method: "POST",
       url: "https://api.test/graphql",
     };
+
     const panels = await languageSamplePanels(
       sampleLanguages(["curl", "js"]),
       sample,
       { dark: "github-dark", light: "github-light" }
     );
+
     expect(panels.map((panel) => panel.key)).toStrictEqual(["curl", "js"]);
     expect(panels[0]?.label).toBe("cURL");
     expect(panels[0]?.lang).toBe("curl");
@@ -2534,9 +2692,11 @@ describe("snippets", () => {
       method: "POST",
       url: "https://api.test/v1/pet",
     };
+
     const [curl, python] = sampleLanguages(["curl", "python"]).map((language) =>
       language.build(sample)
     );
+
     // The apostrophe must not terminate the shell's single-quoted -d value.
     expect(curl).toContain(String.raw`it'\''s true`);
     // The Python sample carries the raw text as a string, apostrophe and JSON
@@ -2553,6 +2713,7 @@ describe("snippets", () => {
     // sends, so the raw text goes out as a string literal regardless of the
     // `bodyValue` mirror.
     const body = '{"__proto__": {"x": 1}, "id": 12345678901234567890}';
+
     const sample = {
       body,
       bodyValue: JSON.parse(body),
@@ -2560,9 +2721,11 @@ describe("snippets", () => {
       method: "POST",
       url: "https://api.test/v1/pet",
     };
+
     const [js, python] = sampleLanguages(["js", "python"]).map((language) =>
       language.build(sample)
     );
+
     expect(js).toContain(`body: ${JSON.stringify(body)}`);
     expect(js).not.toContain("JSON.stringify(");
     expect(python).toContain(`data=${JSON.stringify(body)}`);
@@ -2579,9 +2742,11 @@ describe("snippets", () => {
       method: "POST",
       url: "https://api.test/v1/pet",
     };
+
     const [js, python] = sampleLanguages(["js", "python"]).map((language) =>
       language.build(sample)
     );
+
     expect(js).toContain(String.raw`body: "{\"count\": 2"`);
     expect(js).not.toContain("JSON.stringify(");
     expect(python).toContain(String.raw`data="{\"count\": 2"`);
@@ -2592,6 +2757,7 @@ describe("snippets", () => {
     const ids = sampleLanguages(["shell", "javascript", "c#", "nope"]).map(
       (language) => language.id
     );
+
     expect(ids).toStrictEqual(["curl", "js", "csharp"]);
     // `false` generates none, and so does an empty list: it names no language.
     expect(sampleLanguages(false)).toStrictEqual([]);
@@ -2654,6 +2820,7 @@ describe("security", () => {
       [{ bearerAuth: [] }, { apiHeader: [], apiQuery: [] }],
       SCHEMES
     );
+
     expect(optional).toBe(false);
     // Two OR alternatives; the second requires both schemes together.
     expect(alternatives).toHaveLength(2);
@@ -2678,6 +2845,7 @@ describe("security", () => {
       [{}, { bearerAuth: [] }],
       SCHEMES
     );
+
     expect(optional).toBe(true);
     expect(alternatives).toHaveLength(1);
   });
@@ -2687,16 +2855,19 @@ describe("security", () => {
       [{ oauth: ["read:pets", "write:pets"] }],
       SCHEMES
     );
+
     expect(alternatives[0]?.[0]?.scopes).toStrictEqual([
       "read:pets",
       "write:pets",
     ]);
+
     // SAFETY: the scopes are deliberately a bare string — spec-invalid input
     // the resolver must ignore instead of crashing on.
     const malformed = resolveSecurity(
       [{ oauth: "read" as string | string[] }] as SecurityRequirementLike[],
       SCHEMES
     );
+
     expect(malformed.alternatives[0]?.[0]?.scopes).toStrictEqual([]);
   });
 
@@ -2755,6 +2926,7 @@ describe("security", () => {
 
   it("threads auth placeholders into the request sample and snippets", () => {
     const security = resolveSecurity([{ bearerAuth: [] }], SCHEMES);
+
     const model = operationModel({
       method: "post",
       parameters: [],
@@ -2764,16 +2936,20 @@ describe("security", () => {
       servers: [{ url: "https://api.test/v1" }],
       strings: EN_UI.reference,
     });
+
     const sample = buildRequest(model, defaultValues(model));
     expect(sample.headers.Authorization).toBe("Bearer YOUR_TOKEN");
+
     const [curl] = sampleLanguages(["curl"]).map((language) =>
       language.build(sample)
     );
+
     expect(curl).toContain("-H 'Authorization: Bearer YOUR_TOKEN'");
   });
 
   it("appends a query API key to the sample URL", () => {
     const security = resolveSecurity([{ apiQuery: [] }], SCHEMES);
+
     const model = operationModel({
       method: "get",
       parameters: [
@@ -2790,6 +2966,7 @@ describe("security", () => {
       servers: [{ url: "https://api.test/v1" }],
       strings: EN_UI.reference,
     });
+
     const sample = buildRequest(model, defaultValues(model));
     expect(sample.url).toBe(
       "https://api.test/v1/pet?verbose=true&api_key=YOUR_API_KEY"
@@ -2798,6 +2975,7 @@ describe("security", () => {
 
   it("lets an explicit query parameter override the auth placeholder", () => {
     const security = resolveSecurity([{ apiQuery: [] }], SCHEMES);
+
     const model = operationModel({
       method: "get",
       parameters: [
@@ -2814,12 +2992,14 @@ describe("security", () => {
       servers: [{ url: "https://api.test/v1" }],
       strings: EN_UI.reference,
     });
+
     const sample = buildRequest(model, defaultValues(model));
     expect(sample.url).toBe("https://api.test/v1/pet?api_key=from-the-spec");
   });
 
   it("lets an explicit header parameter override the auth placeholder", () => {
     const security = resolveSecurity([{ bearerAuth: [] }], SCHEMES);
+
     const model = operationModel({
       method: "get",
       parameters: [
@@ -2836,6 +3016,7 @@ describe("security", () => {
       servers: [{ url: "https://api.test/v1" }],
       strings: EN_UI.reference,
     });
+
     const sample = buildRequest(model, defaultValues(model));
     expect(sample.headers.Authorization).toBe("Bearer from-the-spec");
   });

@@ -113,21 +113,26 @@ const FLAGS = new Set(["--help", "--json", "--only-linked", "--write", "-h"]);
 
 const parseArgs = (argv) => {
   const options = {};
+
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
+
     if (FLAGS.has(arg)) {
       options[arg.replace(/^-+/u, "")] = true;
     } else if (arg.startsWith("--")) {
       const value = argv[i + 1];
+
       if (value === undefined || value.startsWith("--")) {
         throw new Error(`${arg} needs a value`);
       }
+
       options[arg.slice(2)] = value;
       i += 1;
     } else {
       throw new Error(`unexpected argument: ${arg}`);
     }
   }
+
   return options;
 };
 
@@ -180,14 +185,17 @@ const ENTITY = /&(?<entity>#x[0-9a-f]+|#\d+|[a-z]+);/giu;
  * a literal `&` is always `&amp;`, it can only be a character, never letters.
  */
 const decodeEntities = (text, unknown = (match) => match) =>
-  text.replace(ENTITY, (match, entity) => {
+  text.replaceAll(ENTITY, (match, entity) => {
     if (!entity.startsWith("#")) {
       return NAMED_ENTITIES[entity.toLowerCase()] ?? unknown(match);
     }
+
     const hex = entity[1] === "x" || entity[1] === "X";
+
     const code = hex
       ? Number.parseInt(entity.slice(2), 16)
       : Number(entity.slice(1));
+
     return Number.isInteger(code) ? String.fromCodePoint(code) : match;
   });
 
@@ -198,6 +206,7 @@ const escapeRegExp = (text) => text.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 const scope = (html, tag) => {
   const open = new RegExp(`<${escapeRegExp(tag)}[\\s>]`, "iu").exec(html);
   const close = html.toLowerCase().lastIndexOf(`</${tag.toLowerCase()}>`);
+
   return open && close > open.index ? html.slice(open.index, close) : html;
 };
 
@@ -207,20 +216,25 @@ const HIDDEN_MARKUP = /<(?<tag>script|style|svg)\b[\s\S]*?<\/\k<tag>>/giu;
 const withoutHiddenMarkup = (html) => {
   let out = html;
   let previous;
+
   do {
     previous = out;
     out = out.replaceAll(HIDDEN_MARKUP, "");
   } while (out !== previous);
+
   return out;
 };
 
 const ANCHOR = /<a\b(?<attributes>[^>]*)>(?<content>[\s\S]*?)<\/a\s*>/giu;
+
 // Permalinks that sit beside a heading's text, never around it: MkDocs and
 // Sphinx (`headerlink`), Docusaurus (`hash-link`), and Starlight.
 const PERMALINK_CLASS =
   /\sclass\s*=\s*["'](?:[^"']*\s)?(?:headerlink|hash-link|sl-anchor-link)(?:\s[^"']*)?["']/iu;
+
 const HEADING =
   /<h(?<level>[1-6])(?<attributes>\s[^>]*)?>(?<inner>[\s\S]*?)<\/h\k<level>\s*>/giu;
+
 const ID_ATTRIBUTE =
   /\sid\s*=\s*(?:"(?<double>[^"]*)"|'(?<single>[^']*)'|(?<bare>[^\s"'>]+))/iu;
 
@@ -246,17 +260,21 @@ const withoutPermalinks = (inner) =>
 /** Every heading with an id, in document order: `{ id, level, text }`. */
 const htmlHeadings = (html) => {
   const out = [];
+
   for (const match of withoutHiddenMarkup(html).matchAll(HEADING)) {
     const { attributes = "", inner, level } = match.groups;
     const id = ID_ATTRIBUTE.exec(attributes)?.groups;
     const value = decodeEntities(id?.double ?? id?.single ?? id?.bare ?? "");
+
     if (value) {
       const text = visibleText(withoutPermalinks(inner))
         .replaceAll(/\s+/gu, " ")
         .trim();
+
       out.push({ id: value, level: Number(level), text });
     }
   }
+
   return out;
 };
 
@@ -292,12 +310,15 @@ const stripOrder = (name) =>
 /** A route without a trailing slash (`/` stays `/`), decoded. */
 const toRoute = (value) => {
   let route = value.replace(/[?#].*$/u, "");
+
   try {
     route = decodeURI(route);
   } catch {
     // Keep a malformed escape as written.
   }
+
   route = route.startsWith("/") ? route : `/${route}`;
+
   return route.length > 1 ? route.replace(/\/+$/u, "") : route;
 };
 
@@ -306,6 +327,7 @@ const SLUG = /^slug:\s*["']?(?<slug>[^"'\n]+?)["']?\s*$/mu;
 
 const frontmatterSlug = (text) => {
   const yaml = FRONTMATTER.exec(text)?.groups?.yaml ?? "";
+
   return SLUG.exec(yaml)?.groups?.slug.trim();
 };
 
@@ -313,29 +335,36 @@ const walkContent = (dir, files = []) => {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     const skipped = entry.name.startsWith(".") || entry.name === "node_modules";
+
     if (!skipped && entry.isDirectory()) {
       walkContent(full, files);
     } else if (!skipped && /\.mdx?$/u.test(entry.name)) {
       files.push(full);
     }
   }
+
   return files;
 };
 
 /** The route Blume gives a content file, for projects without a manifest. */
 const deriveRoute = (contentRoot, file) => {
   const slug = frontmatterSlug(readFileSync(file, "utf-8"));
+
   if (slug) {
     return toRoute(slug);
   }
+
   const segments = [];
   const relative = path.relative(contentRoot, file).replace(/\.mdx?$/u, "");
+
   for (const part of relative.split(path.sep)) {
     const name = stripOrder(part);
+
     if (!(GROUP.test(part) || GROUP.test(name) || name === "index")) {
       segments.push(name.replaceAll(/[:#?%]/gu, ""));
     }
   }
+
   return segments.length === 0 ? "/" : `/${segments.join("/")}`;
 };
 
@@ -348,43 +377,54 @@ const isPublished = (contentRoot, file) =>
 const pagesFromManifest = (manifestPath, options, cwd) => {
   const manifest = JSON.parse(readFileSync(manifestPath, "utf-8"));
   const pages = [];
+
   for (const entry of manifest.routes ?? []) {
     const route = String(entry.path ?? "");
     const file = String(entry.sourcePath ?? "");
+
     if (route && file && existsSync(file)) {
       pages.push({ file: real(file), route });
     }
   }
+
   const contentRoot = real(
     options.docs
       ? path.resolve(cwd, options.docs)
       : String(manifest.contentRoot ?? path.resolve(cwd, "docs"))
   );
+
   return { contentRoot, pages };
 };
 
 /** `{ contentRoot, pages: [{ route, file }] }` from the manifest or the files. */
 const loadPages = (options, cwd) => {
   const runtime = process.env.BLUME_RUNTIME_DIR ?? ".blume";
+
   const manifestPath = path.resolve(
     cwd,
     options.manifest ?? path.join(runtime, "blume.manifest.json")
   );
+
   if (existsSync(manifestPath)) {
     return pagesFromManifest(manifestPath, options, cwd);
   }
+
   if (options.manifest) {
     throw new Error(`no manifest at ${manifestPath}`);
   }
+
   const contentRoot = real(path.resolve(cwd, options.docs ?? "docs"));
+
   if (!existsSync(contentRoot)) {
     throw new Error(
       `no Blume manifest (run \`blume build\` first) and no content root at ${contentRoot}`
     );
   }
+
   const pages = walkContent(contentRoot)
     .filter((file) => isPublished(contentRoot, file))
     .map((file) => ({ file, route: deriveRoute(contentRoot, file) }));
+
   return { contentRoot, pages };
 };
 
@@ -395,24 +435,31 @@ const loadMap = (file) => {
       `no redirect map at ${file}: a build writes dist/blume-redirects.json only when no host adapter is set, so save the config's \`redirects\` as JSON instead`
     );
   }
+
   const data = JSON.parse(readFileSync(file, "utf-8"));
+
   const entries = Array.isArray(data)
     ? data.map((entry) => [entry.from, entry.to])
     : Object.entries(data);
+
   const oldFor = new Map();
+
   for (const [rawFrom, rawTo] of entries) {
     const from = String(rawFrom ?? "");
     const to = String(rawTo ?? "");
+
     const skip =
       !(from && to) ||
       /[:*]/u.test(from) ||
       /\.mdx?$/u.test(from) ||
       /^[a-z]+:\/\//iu.test(to);
+
     if (!skip) {
       const route = toRoute(to);
       oldFor.set(route, [...(oldFor.get(route) ?? []), toRoute(from)]);
     }
   }
+
   return oldFor;
 };
 
@@ -420,16 +467,19 @@ const loadMap = (file) => {
 
 const readOldFile = (dir, route) => {
   const base = path.join(dir, ...route.split("/").filter(Boolean));
+
   const candidates =
     route === "/"
       ? [path.join(dir, "index.html")]
       : [path.join(base, "index.html"), `${base}.html`, base];
+
   const file = candidates.find(
     (candidate) =>
       candidate.endsWith(".html") &&
       existsSync(candidate) &&
       statSync(candidate).isFile()
   );
+
   return file ? readFileSync(file, "utf-8") : null;
 };
 
@@ -439,6 +489,7 @@ const fetchPage = async (url) => {
       headers: { "user-agent": "blume-pin-heading-ids" },
       signal: AbortSignal.timeout(30_000),
     });
+
     return response.ok ? await response.text() : null;
   } catch {
     return null;
@@ -448,33 +499,44 @@ const fetchPage = async (url) => {
 const createOldSite = (options, cwd) => {
   if (!/^https?:\/\//iu.test(options.old)) {
     const dir = path.resolve(cwd, options.old);
+
     if (!existsSync(dir)) {
       throw new Error(`no old site at ${dir}`);
     }
+
     return { read: (route) => Promise.resolve(readOldFile(dir, route)) };
   }
+
   const base = options.old.replace(/\/+$/u, "");
   const cache = path.resolve(cwd, options.cache ?? ".pin-heading-ids-cache");
   const delay = Number(options.delay ?? 500);
   let lastFetch = 0;
+
   const read = async (route) => {
     mkdirSync(cache, { recursive: true });
     const key = path.join(cache, `${encodeURIComponent(route)}.html`);
+
     if (existsSync(key)) {
       return readFileSync(key, "utf-8");
     }
+
     // Be gentle with the old host: one request at a time, spaced out.
     const wait = lastFetch + delay - Date.now();
+
     if (wait > 0) {
       await sleep(wait);
     }
+
     lastFetch = Date.now();
     const html = await fetchPage(`${base}${encodeURI(route)}`);
+
     if (html !== null) {
       writeFileSync(key, html);
     }
+
     return html;
   };
+
   return { read };
 };
 
@@ -482,21 +544,27 @@ const createOldSite = (options, cwd) => {
 
 // Trailing heading markers Blume reads: `[#id]`, `{#id}`, `\{#id\}`, `[toc]`, `[!toc]`.
 const MARKER = /\s*(?:\\?\{#[^\s}\\]+\\?\}|\[#[^\s\]]+\]|\[!?toc\])\s*$/u;
+
 const ID_MARKER =
   /^\s*(?:\\?\{#(?<curly>[^\s}\\]+)\\?\}|\[#(?<bracket>[^\s\]]+)\])\s*$/u;
+
 const VARIABLE = /\{\{\s*[\w-]+\s*\}\}/gu;
+
 const INCLUDE =
   /^\s*<include\b(?<attributes>[^>]*)>\s*(?<target>[^<]+?)\s*<\/include>/u;
+
 const FENCE = /^\s*(?<fence>`{3,}|~{3,})/u;
 
 /** Split a heading line into its body and its trailing markers. */
 const splitMarkers = (line) => {
   let body = line;
   const markers = [];
+
   for (let match = MARKER.exec(body); match; match = MARKER.exec(body)) {
     markers.unshift(match[0].trim());
     body = body.slice(0, match.index);
   }
+
   return { body, markers };
 };
 
@@ -505,10 +573,12 @@ const pinnedId = (markers) => {
   const groups = markers
     .map((marker) => ID_MARKER.exec(marker)?.groups)
     .find(Boolean);
+
   return groups?.curly ?? groups?.bracket;
 };
 
 const ESCAPED_PUNCTUATION = /\\[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]/gu;
+
 // Not opened by an escaped backtick; closed by any run of the same length, as
 // escapes don't work inside.
 const CODE_SPAN = /(?<!\\)(?<ticks>`+)(?<code>[\s\S]*?)\k<ticks>/gu;
@@ -517,17 +587,20 @@ const HELD_CODE = /\uE000(?<index>\d+)\uE000/gu;
 /** A heading's visible text, with `{{variables}}` kept as placeholders. */
 const plainText = (body) => {
   const spans = [];
+
   const prose = body
     .replace(/^\s*#{1,6}\s+/u, "")
     .replace(/\s+#+\s*$/u, "")
     // Code spans are literal: no escapes, tags, links, or entities inside.
     .replaceAll(CODE_SPAN, (_match, _ticks, code) => {
       spans.push(code);
+
       return `\uE000${spans.length - 1}\uE000`;
     })
     // So is an escaped character, and only letters and digits are compared,
     // so it reads as a space: `Promise\<App>` keeps its `App`.
     .replaceAll(ESCAPED_PUNCTUATION, " ");
+
   return decodeEntities(
     prose
       .replaceAll(/!\[[^\]]*\]\([^)]*\)/gu, "")
@@ -541,6 +614,7 @@ const textMatcher = (text) => {
   const parts = text
     .split(VARIABLE)
     .map((part) => normalize(part).replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&"));
+
   return new RegExp(`^${parts.join(".*")}$`, "u");
 };
 
@@ -549,6 +623,7 @@ const bodyStart = (lines) => {
   if (lines[0]?.trim() !== "---") {
     return 0;
   }
+
   return (
     lines.findIndex((line, index) => index > 0 && line.trim() === "---") + 1
   );
@@ -557,19 +632,25 @@ const bodyStart = (lines) => {
 /** An `<include>` statement at `i`, joined when a formatter wrapped it. */
 const includeAt = (lines, i) => {
   const line = lines[i];
+
   if (!/^\s*<include\b/u.test(line)) {
     return null;
   }
+
   if (line.includes("</include>")) {
     return { end: i, groups: INCLUDE.exec(line)?.groups };
   }
+
   const end = lines.findIndex(
     (next, index) => index > i && next.includes("</include>")
   );
+
   if (end === -1 || end - i > 5) {
     return null;
   }
+
   const statement = lines.slice(i, end + 1).join(" ");
+
   return { end, groups: INCLUDE.exec(statement)?.groups };
 };
 
@@ -583,18 +664,23 @@ const sourceHeadings = (file, context, seen = new Set()) => {
   if (seen.has(file)) {
     return [];
   }
+
   const included = seen.size > 0;
   const nextSeen = new Set([...seen, file]);
   const lines = readFileSync(file, "utf-8").split("\n");
+
   const heading = file.endsWith(".mdx")
     ? /^\s*#{1,6}\s+\S/u
     : /^ {0,3}#{1,6}\s+\S/u;
+
   const out = [];
   let fence = null;
+
   for (let i = bodyStart(lines); i < lines.length; i += 1) {
     const line = lines[i];
     const opener = FENCE.exec(line)?.groups?.fence;
     const include = fence || opener ? null : includeAt(lines, i);
+
     if (opener && !fence) {
       fence = opener;
     } else if (fence) {
@@ -603,6 +689,7 @@ const sourceHeadings = (file, context, seen = new Set()) => {
       i = include.end;
       const { target } = include.groups;
       const resolved = resolveInclude(file, target, context);
+
       if (existsSync(resolved)) {
         out.push(...sourceHeadings(resolved, context, nextSeen));
       } else {
@@ -621,6 +708,7 @@ const sourceHeadings = (file, context, seen = new Set()) => {
       });
     }
   }
+
   return out;
 };
 
@@ -629,6 +717,7 @@ const markerFor = (entry, id) => {
   if (entry.included) {
     return `\\{#${id}\\}`;
   }
+
   return entry.file.endsWith(".mdx") ? `[#${id}]` : `{#${id}}`;
 };
 
@@ -637,6 +726,7 @@ const applyMarker = (line, marker) => {
   const { body, markers } = splitMarkers(line);
   const kept = markers.filter((existing) => !ID_MARKER.test(existing));
   const text = body.trimEnd().replace(/\s+#+$/u, "");
+
   return [text, ...kept, marker].join(" ");
 };
 
@@ -644,10 +734,13 @@ const applyMarker = (line, marker) => {
 
 const fragmentOf = (target) => {
   const hash = target.lastIndexOf("#");
+
   if (hash === -1) {
     return;
   }
+
   const fragment = target.slice(hash + 1).trim();
+
   try {
     return decodeURIComponent(fragment);
   } catch {
@@ -660,17 +753,22 @@ const HREF_TARGET = /\bhref=\{?["'](?<target>[^"']*#[^"']+)["']/gu;
 
 const linkedIds = (options, contentRoot, cwd) => {
   const ids = new Set();
+
   if (options.links) {
     const listed = readFileSync(path.resolve(cwd, options.links), "utf-8");
+
     for (const line of listed.split("\n")) {
       const value = line.trim();
+
       if (value) {
         ids.add(fragmentOf(value) ?? value);
       }
     }
   }
+
   for (const file of walkContent(contentRoot)) {
     const text = readFileSync(file, "utf-8");
+
     for (const match of [
       ...text.matchAll(LINK_TARGET),
       ...text.matchAll(HREF_TARGET),
@@ -678,8 +776,10 @@ const linkedIds = (options, contentRoot, cwd) => {
       ids.add(fragmentOf(match.groups.target));
     }
   }
+
   ids.delete();
   ids.delete("");
+
   return ids;
 };
 
@@ -694,35 +794,44 @@ const isDirectory = (dir) => existsSync(dir) && statSync(dir).isDirectory();
  */
 const pagesRoot = (dist) => {
   const client = path.join(dist, "client");
+
   if (isDirectory(client) && !existsSync(path.join(dist, "index.html"))) {
     process.stderr.write(
       `pin-heading-ids: reading ${client}, a server build's pages.\n`
     );
+
     return client;
   }
+
   return dist;
 };
 
 const distPage = (dist, route) => {
   const base = path.join(dist, ...route.split("/").filter(Boolean));
+
   const candidates =
     route === "/"
       ? [path.join(dist, "index.html")]
       : [path.join(base, "index.html"), `${base}.html`];
+
   return candidates.find((candidate) => existsSync(candidate));
 };
 
 /** The next unused source line, from the cursor on, whose text matches `key`. */
 const takeSource = (lines, state, key) => {
   let s = state.sourceCursor;
+
   while (s < lines.length && (lines[s].used || !lines[s].match.test(key))) {
     s += 1;
   }
+
   const entry = lines[s];
+
   if (entry) {
     entry.used = true;
     state.sourceCursor = s + 1;
   }
+
   return entry;
 };
 
@@ -735,10 +844,13 @@ const TITLE = /<h1(?<attributes>\s[^>]*)?>(?<inner>[\s\S]*?)<\/h1\s*>/iu;
  */
 const oldTitleIndex = (before, builtHtml) => {
   const title = TITLE.exec(withoutHiddenMarkup(builtHtml))?.groups;
+
   if (!title || ID_ATTRIBUTE.test(title.attributes ?? "")) {
     return -1;
   }
+
   const key = normalize(visibleText(title.inner));
+
   return before.findIndex(
     (heading) => heading.level === 1 && normalize(heading.text) === key
   );
@@ -756,46 +868,59 @@ const takeOld = (before, state, heading, title) => {
   const key = normalize(heading.text);
   const skip = heading.level > 1 ? title : -1;
   let k = state.oldCursor;
+
   while (
     k < before.length &&
     (k === skip || normalize(before[k].text) !== key)
   ) {
     k += 1;
   }
+
   if (k === before.length) {
     return -1;
   }
+
   state.oldCursor = k + 1;
+
   return k;
 };
 
 /** Record a pin for one paired heading whose ids differ, or note why not. */
 const pinHeading = (result, page, heading, oldId, entry) => {
   const { claims, cwd, edits, notes, pins } = result;
+
   if (!entry) {
     notes.push(
       `${page.route}: no source line for "${heading.text}" (#${heading.id})`
     );
+
     return;
   }
+
   if (/[\s\]}\\]/u.test(oldId)) {
     notes.push(
       `${page.route}: #${oldId} can't be written as a pin; link to #${heading.id} instead`
     );
+
     return;
   }
+
   // One source line can render on several pages (an included partial), and
   // it can pin only one id: the first page to claim it wins.
   const claim = `${entry.file}\n${entry.index}`;
   const claimed = claims.get(claim);
+
   if (claimed && claimed !== oldId) {
     notes.push(
       `${shown(cwd, entry.file)}:${entry.index + 1}: renders with two old ids (#${claimed}, #${oldId}), and a line pins one; kept #${claimed}`
     );
+
     return;
   }
+
   claims.set(claim, oldId);
   const fileEdits = edits.get(entry.file) ?? new Map();
+
   if (entry.pinned === oldId) {
     result.awaitingBuild += 1;
   } else if (!fileEdits.has(entry.index)) {
@@ -820,6 +945,7 @@ const reportLost = (result, page, before, pairedOld) => {
       !pairedOld.has(k) &&
       heading.level > 1 &&
       (!result.linked || result.linked.has(heading.id));
+
     if (reportable) {
       result.notes.push(
         `${page.route}: old heading #${heading.id} ("${heading.text}") has no counterpart; its anchor is lost`
@@ -840,40 +966,48 @@ const pairPage = (result, page, oldHtml, builtHtml) => {
   const state = { oldCursor: 0, sourceCursor: 0 };
   result.compared += 1;
   result.oldSections += before.filter((heading) => heading.level > 1).length;
+
   for (const heading of after) {
     const key = normalize(heading.text);
     // Source lines and rendered headings share an order, so both scan forward.
     const entry = takeSource(lines, state, key);
     const k = takeOld(before, state, heading, title);
     const oldId = k === -1 ? heading.id : before[k].id;
+
     if (k !== -1) {
       pairedOld.add(k);
       result.paired += 1;
     }
+
     if (oldId !== heading.id && linked && !linked.has(oldId)) {
       result.unlinked += 1;
     } else if (oldId !== heading.id) {
       pinHeading(result, page, heading, oldId, entry);
     }
   }
+
   reportLost(result, page, before, pairedOld);
 };
 
 /** The first old URL for a page that the old site has, as HTML. */
 const findOldPage = async (oldSite, candidates) => {
   const [first, ...rest] = candidates;
+
   if (first === undefined) {
     return null;
   }
+
   return (await oldSite.read(first)) ?? findOldPage(oldSite, rest);
 };
 
 const writeEdits = (edits) => {
   for (const [file, fileEdits] of edits) {
     const lines = readFileSync(file, "utf-8").split("\n");
+
     for (const [index, marker] of fileEdits) {
       lines[index] = applyMarker(lines[index], marker);
     }
+
     writeFileSync(file, lines.join("\n"));
   }
 };
@@ -881,9 +1015,11 @@ const writeEdits = (edits) => {
 /** Visit each page in route order, one at a time, so the old host never sees parallel requests. */
 const visitPages = async (pages, visit) => {
   const [first, ...rest] = pages;
+
   if (first === undefined) {
     return;
   }
+
   await visit(first);
   await visitPages(rest, visit);
 };
@@ -892,15 +1028,20 @@ const run = async (options) => {
   const cwd = real(process.cwd());
   const { contentRoot, pages } = loadPages(options, cwd);
   const given = path.resolve(cwd, options.dist ?? "dist");
+
   if (!existsSync(given)) {
     throw new Error(`no build at ${given}: run \`blume build\` first`);
   }
+
   const dist = pagesRoot(given);
+
   const oldFor = options.map
     ? loadMap(path.resolve(cwd, options.map))
     : new Map();
+
   const oldSite = createOldSite(options, cwd);
   const onlyLinked = Boolean(options["only-linked"] || options.links);
+
   const result = {
     awaitingBuild: 0,
     claims: new Map(),
@@ -917,24 +1058,31 @@ const run = async (options) => {
     pins: [],
     unlinked: 0,
   };
+
   const ordered = pages.toSorted((a, b) => a.route.localeCompare(b.route));
   await visitPages(ordered, async (page) => {
     const built = distPage(dist, page.route);
+
     if (!built) {
       result.notes.push(`${page.route}: not in the build`);
+
       return;
     }
+
     const candidates = [...(oldFor.get(page.route) ?? []), page.route];
     const oldHtml = await findOldPage(oldSite, candidates);
+
     if (oldHtml) {
       pairPage(result, page, oldHtml, readFileSync(built, "utf-8"));
     } else {
       result.notes.push(`${page.route}: not on the old site`);
     }
   });
+
   if (options.write) {
     writeEdits(result.edits);
   }
+
   return result;
 };
 
@@ -943,31 +1091,39 @@ const run = async (options) => {
 const summary = (result, write) => {
   const { awaitingBuild, notes, paired, pins, unlinked } = result;
   const files = new Set(pins.map((pin) => pin.file)).size;
+
   const parts = [
     `${paired} heading(s) paired`,
     `${pins.length} heading line(s) ${write ? "pinned" : "need a pin"} in ${files} file(s)`,
   ];
+
   if (awaitingBuild > 0) {
     parts.push(`${awaitingBuild} already pinned, waiting for a rebuild`);
   }
+
   if (unlinked > 0) {
     parts.push(
       `${unlinked} changed id(s) left alone because nothing links to them`
     );
   }
+
   parts.push(`${notes.length} note(s)`);
+
   return parts.join(" · ");
 };
 
 const report = (result, write) => {
   const out = result.pins.map((pin) => {
     const replaced = pin.replaces ? ` replaces #${pin.replaces}` : "";
+
     return `${pin.route}  "${pin.text}"  #${pin.from} → #${pin.to}  (${pin.file}:${pin.line})${replaced}`;
   });
+
   out.push(
     ...result.notes.map((note) => `NOTE ${note}`),
     summary(result, write)
   );
+
   if (result.pins.length > 0 && write) {
     out.push(
       "Rebuild and run again until it reports 0: a pin can change the -1 suffix of a later heading with the same text."
@@ -975,6 +1131,7 @@ const report = (result, write) => {
   } else if (result.pins.length > 0) {
     out.push("Dry run: pass --write to apply.");
   }
+
   return out.join("\n");
 };
 
@@ -987,12 +1144,15 @@ const noPairsWarning = (result) => {
   if (result.paired > 0 || (result.compared > 0 && result.oldSections === 0)) {
     return;
   }
+
   const built = shown(result.cwd, result.dist) || ".";
   const where = `the build in ${built} and the old site at ${result.options.old}`;
+
   const what =
     result.compared === 0
       ? `no page was found in both ${where}`
       : `the old pages have ${result.oldSections} section heading(s), but none matched a heading in ${where}`;
+
   return [
     `WARNING: 0 headings paired: ${what}.`,
     "A server build keeps its pages in dist/client (read when dist has no index.html of its own); pass another folder with --dist. Check that --old points at the old site's pages, too.",
@@ -1015,28 +1175,36 @@ const jsonReport = (result, write) =>
 
 const main = async () => {
   let options = {};
+
   try {
     options = parseArgs(process.argv.slice(2));
   } catch (error) {
     process.stderr.write(`${error.message}\n\n${USAGE}\n`);
     process.exit(2);
   }
+
   if (options.help || options.h || process.argv.length <= 2) {
     process.stdout.write(`${USAGE}\n`);
+
     return;
   }
+
   if (!options.old) {
     process.stderr.write(`--old is required\n\n${USAGE}\n`);
     process.exit(2);
   }
+
   try {
     const result = await run(options);
     const write = Boolean(options.write);
+
     const output = options.json
       ? jsonReport(result, write)
       : report(result, write);
+
     process.stdout.write(`${output}\n`);
     const warning = noPairsWarning(result);
+
     if (warning) {
       process.stderr.write(`${warning}\n`);
     }

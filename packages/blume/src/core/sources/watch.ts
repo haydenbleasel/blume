@@ -59,9 +59,11 @@ export const BLUME_WATCH_IGNORE_DIRS = BLUME_IGNORE_DIRS;
  */
 export const excludeDirSegments = (patterns: readonly string[]): string[] =>
   patterns
+    .values()
     .map((pattern) => /^(?<dir>[^*/]+)\/\*\*$/u.exec(pattern)?.groups?.dir)
     .filter((dir): dir is string => dir !== undefined)
-    .map((dir) => `/${dir}`);
+    .map((dir) => `/${dir}`)
+    .toArray();
 
 /**
  * Build a recursive-watch listener that fires `onChange` for content changes but
@@ -79,6 +81,7 @@ export const ignoringWatchListener = (
   ignoreSegment: (segment: string) => boolean = () => false
 ): WatchListener<string> => {
   const ignore = new Set(ignoreDirs);
+
   return (_event, filename) => {
     if (
       filename !== null &&
@@ -93,6 +96,7 @@ export const ignoringWatchListener = (
     ) {
       return;
     }
+
     onChange();
   };
 };

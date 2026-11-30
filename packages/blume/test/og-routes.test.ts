@@ -34,6 +34,7 @@ describe("customOgRoutes", () => {
       ],
       "Acme"
     );
+
     expect(routes.map((route) => route.slug)).toEqual(["index"]);
   });
 

@@ -55,13 +55,16 @@ const stamp = (at: number): string => new Date(at).toLocaleTimeString();
  */
 export const initComposer = (root: HTMLElement): void => {
   const modelScript = root.querySelector("script[data-composer-model]");
+
   if (!modelScript) {
     return;
   }
+
   // SAFETY: this script tag is written only by MessageComposer.astro, which
   // serializes a typed MessageModel into it at build time — the JSON here can
   // hold nothing else.
   const model = JSON.parse(modelScript.textContent ?? "") as MessageModel;
+
   // SAFETY: rendered beside the model by MessageComposer.astro, from the
   // page's resolved dictionary, so every `ComposerStrings` key is present.
   const strings = JSON.parse(
@@ -72,6 +75,7 @@ export const initComposer = (root: HTMLElement): void => {
   // shared operation-panel wrapper rather than this element.
   const scope = root.closest("[data-operation-panel]") ?? document;
   const panes = [...scope.querySelectorAll<HTMLElement>("[data-sample-lang]")];
+
   const languages = new Map(
     asyncSampleLanguages(
       panes.map((pane) => pane.dataset.sampleLang ?? ""),
@@ -80,19 +84,26 @@ export const initComposer = (root: HTMLElement): void => {
   );
 
   const serverSelect = root.querySelector<HTMLSelectElement>("[data-server]");
+
   const serverCustom = root.querySelector<HTMLInputElement>(
     "[data-server-custom]"
   );
+
   const paramInputs = [
     ...root.querySelectorAll<HTMLInputElement>("[data-param]"),
   ];
+
   const payloadArea = root.querySelector<HTMLTextAreaElement>("[data-payload]");
+
   const payloadErrors = root.querySelector<HTMLElement>(
     "[data-payload-errors]"
   );
+
   const connectButton = root.querySelector<HTMLButtonElement>("[data-connect]");
+
   const disconnectButton =
     root.querySelector<HTMLButtonElement>("[data-disconnect]");
+
   const sendButton = root.querySelector<HTMLButtonElement>("[data-send]");
   const status = root.querySelector<HTMLElement>("[data-status]");
   const log = root.querySelector<HTMLElement>("[data-log]");
@@ -100,9 +111,11 @@ export const initComposer = (root: HTMLElement): void => {
   /** The current form state as the shared MessageValues shape. */
   const collect = (): MessageValues => {
     const params: Record<string, string> = {};
+
     for (const input of paramInputs) {
       params[input.dataset.param ?? ""] = input.value;
     }
+
     return {
       customUrl: serverCustom?.value ?? "",
       params,
@@ -114,11 +127,14 @@ export const initComposer = (root: HTMLElement): void => {
   /** Re-render every sample pane from the live form. */
   const syncSamples = (): void => {
     const sample = buildMessage(model, collect());
+
     for (const pane of panes) {
       const language = languages.get(pane.dataset.sampleLang ?? "");
+
       if (!language) {
         continue;
       }
+
       const target = pane.querySelector("code") ?? pane;
       target.textContent = language.build(sample);
     }
@@ -129,6 +145,7 @@ export const initComposer = (root: HTMLElement): void => {
     if (!(payloadArea && payloadErrors)) {
       return [];
     }
+
     // An empty editor means "no payload" — `buildMessage` derives none and the
     // frame degrades to `{}` — not invalid JSON. Reporting a syntax error there
     // would permanently block Connect on an operation with no message example.
@@ -141,13 +158,16 @@ export const initComposer = (root: HTMLElement): void => {
             model.payload.schema,
             "payload"
           );
+
     payloadErrors.textContent = "";
+
     for (const error of errors) {
       const item = document.createElement("span");
       item.className = ERROR_TEXT;
       item.textContent = error;
       payloadErrors.append(item);
     }
+
     return errors;
   };
 
@@ -166,6 +186,7 @@ export const initComposer = (root: HTMLElement): void => {
     if (!status) {
       return;
     }
+
     status.textContent = text;
     status.className = className;
   };
@@ -173,29 +194,38 @@ export const initComposer = (root: HTMLElement): void => {
   /** Reflect the connection state onto the status line and the buttons. */
   const renderState = (state: WsState, detail?: string): void => {
     const live = state === "connecting" || state === "open";
+
     if (!live) {
       connectedUrl = "";
     }
+
     if (connectButton) {
       connectButton.disabled = live;
     }
+
     if (disconnectButton) {
       disconnectButton.disabled = !live;
     }
+
     if (sendButton) {
       sendButton.disabled = state !== "open";
     }
+
     if (state === "connecting") {
       setStatus(strings.connecting, MUTED_TEXT);
+
       return;
     }
+
     if (state === "open") {
       setStatus(
         strings.connected.replaceAll("{url}", () => connectedUrl),
         MUTED_TEXT
       );
+
       return;
     }
+
     if (state === "error") {
       // A detail is the browser refusing the URL before dialing; a failed
       // handshake carries none.
@@ -205,8 +235,10 @@ export const initComposer = (root: HTMLElement): void => {
           : strings.connectionFailed,
         ERROR_TEXT
       );
+
       return;
     }
+
     setStatus(
       detail
         ? strings.disconnected.replaceAll("{detail}", () => detail)
@@ -220,6 +252,7 @@ export const initComposer = (root: HTMLElement): void => {
     if (!log) {
       return;
     }
+
     const row = document.createElement("div");
     row.className = "flex gap-2 font-mono text-xs";
     const meta = document.createElement("span");
@@ -246,18 +279,22 @@ export const initComposer = (root: HTMLElement): void => {
     if (validatePayload().length > 0) {
       return;
     }
+
     // A blank channel parameter leaves its `{name}` template in the address, so
     // connecting would dial a URL no broker has a channel for.
-    const missing = paramInputs
-      .filter((input) => input.value === "")
-      .map((input) => input.dataset.param ?? "");
+    const missing = paramInputs.flatMap((input) =>
+      input.value === "" ? [input.dataset.param ?? ""] : []
+    );
+
     if (missing.length > 0) {
       setStatus(
         strings.fillParameters.replaceAll("{names}", () => missing.join(", ")),
         ERROR_TEXT
       );
+
       return;
     }
+
     connectedUrl = formUrl();
     client.connect(connectedUrl);
   });
@@ -266,6 +303,7 @@ export const initComposer = (root: HTMLElement): void => {
     if (validatePayload().length > 0) {
       return;
     }
+
     client.send(messageFrame(buildMessage(model, collect())));
   });
 
@@ -277,9 +315,11 @@ export const initComposer = (root: HTMLElement): void => {
       client.disconnect();
       setStatus(strings.endpointChanged, MUTED_TEXT);
     }
+
     validatePayload();
     syncSamples();
   };
+
   root.addEventListener("input", onEdit);
   root.addEventListener("change", onEdit);
 };

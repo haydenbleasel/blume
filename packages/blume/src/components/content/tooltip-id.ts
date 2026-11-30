@@ -27,10 +27,12 @@ export const stableId = (
     .update(JSON.stringify(content))
     .digest("hex")
     .slice(0, 12);
+
   const base = `${prefix}-${digest}`;
   locals.blumeStableIds ??= new Map();
   const count = (locals.blumeStableIds.get(base) ?? 0) + 1;
   locals.blumeStableIds.set(base, count);
+
   return count === 1 ? base : `${base}-${count}`;
 };
 

@@ -34,6 +34,7 @@ afterAll(async () => {
 const scratch = async (): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), "blume-translate-ledger-"));
   dirs.push(dir);
+
   return dir;
 };
 
@@ -93,6 +94,7 @@ describe("writeLedger", () => {
     stampLedger(unordered, "docs/b.mdx", "fr", "2222222222222222");
     stampLedger(unordered, "docs/a.mdx", "fr", "1111111111111111");
     stampLedger(unordered, "docs/a.mdx", "de", "3333333333333333");
+
     const ordered: TranslationLedger = {
       files: {
         "docs/a.mdx": { de: "3333333333333333", fr: "1111111111111111" },
@@ -100,6 +102,7 @@ describe("writeLedger", () => {
       },
       version: 1,
     };
+
     expect(serializeLedger(unordered)).toBe(serializeLedger(ordered));
 
     await writeLedger(root, unordered);
@@ -157,6 +160,7 @@ describe("pruneLedger", () => {
       new Set(["docs/kept.mdx", "docs/only-de.mdx"]),
       new Set(["fr"])
     );
+
     expect(pruned).toStrictEqual({
       files: { "docs/kept.mdx": { fr: "1111111111111111" } },
       version: 1,

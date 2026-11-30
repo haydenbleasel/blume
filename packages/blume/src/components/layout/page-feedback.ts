@@ -27,6 +27,7 @@ const answersReachAnalytics = (): boolean => {
   // SAFETY: the consent init script (`consent/init.ts`) is the only writer of
   // `window.blumeConsent`; without a consent layer it's absent.
   const { blumeConsent } = window as Window & { blumeConsent?: BlumeConsent };
+
   return blumeConsent === undefined || blumeConsent.analytics === true;
 };
 
@@ -39,6 +40,7 @@ export const syncFeedbackVisibility = (): void => {
   const root = document.querySelector<HTMLElement>(
     "[data-blume-page-feedback]"
   );
+
   if (root) {
     root.hidden = !answersReachAnalytics();
   }
@@ -47,14 +49,17 @@ export const syncFeedbackVisibility = (): void => {
 /** Wire the page's rating, when it has one. */
 export const initFeedback = (): void => {
   const root = document.querySelector("[data-blume-page-feedback]");
+
   if (!root) {
     return;
   }
+
   syncFeedbackVisibility();
   const actions = root.querySelector("[data-feedback-actions]");
   const thanks = root.querySelector<HTMLElement>("[data-feedback-thanks]");
   const form = root.querySelector<HTMLFormElement>("[data-feedback-form]");
   let helpful = "";
+
   const rate = (value: string) => {
     helpful = value;
     track("feedback", {
@@ -64,14 +69,17 @@ export const initFeedback = (): void => {
     });
     actions?.classList.add("hidden");
     thanks?.classList.remove("hidden");
+
     if (form) {
       form.hidden = false;
     }
+
     // The clicked button just disappeared under focus; hand focus to the
     // (live) thanks line so the reader isn't dropped at the top of the page.
     // The comment box is the next stop from there.
     thanks?.focus();
   };
+
   for (const button of root.querySelectorAll<HTMLElement>(
     "[data-feedback-value]"
   )) {
@@ -79,9 +87,11 @@ export const initFeedback = (): void => {
       rate(button.dataset.feedbackValue ?? "")
     );
   }
+
   form?.addEventListener("submit", (event) => {
     event.preventDefault();
     const comment = form.querySelector("textarea")?.value.trim() ?? "";
+
     if (comment) {
       track("feedback_comment", {
         comment: comment.slice(0, COMMENT_MAX_LENGTH),
@@ -90,6 +100,7 @@ export const initFeedback = (): void => {
         title: document.title,
       });
     }
+
     form.hidden = true;
     thanks?.focus();
   });

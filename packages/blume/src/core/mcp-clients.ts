@@ -68,6 +68,7 @@ export const mcpMenuRows = (
 ): { client: McpMenuEntry; rule: boolean }[] =>
   entries.map((client, index) => {
     const previous = entries[index - 1];
+
     return {
       client,
       rule:

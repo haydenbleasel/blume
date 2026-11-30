@@ -68,12 +68,14 @@ const hasWorkspacesField = (pkgPath: string): boolean => {
   if (!existsSync(pkgPath)) {
     return false;
   }
+
   try {
     // SAFETY: parsed from the user's own package.json; only the presence of a
     // `workspaces` field is read, so this loose shape is all the cast claims.
     const pkg = JSON.parse(readFileSync(pkgPath, "utf-8")) as {
       workspaces?: unknown;
     };
+
     return pkg.workspaces !== undefined;
   } catch {
     return false;
@@ -93,14 +95,18 @@ const hasWorkspaceMarker = (dir: string): boolean =>
  */
 const findWorkspaceRoot = (start: string): string => {
   let dir = start;
+
   for (;;) {
     if (hasWorkspaceMarker(dir)) {
       return dir;
     }
+
     const parent = dirname(dir);
+
     if (parent === dir) {
       return start;
     }
+
     dir = parent;
   }
 };
@@ -128,22 +134,28 @@ const renderAstroAdapter = (
   ejected: boolean
 ): AstroAdapterRender => {
   const platform = deployPlatform(deployment);
+
   if (deployment.options.output !== "server" || !platform.astro) {
     return { configEntries: "", importLine: "", option: "" };
   }
+
   const { astro } = platform;
+
   const args = {
     ...astro.options(context),
     ...deployPassthrough(deployment.options, astro.configOptions),
   };
+
   const argsLiteral = Object.keys(args).length > 0 ? JSON.stringify(args) : "";
   const construct = `adapter(${argsLiteral})`;
+
   // An ejected app's Astro root is the project root already, so its adapter
   // needs no redirect (and the config no machine-specific path).
   const expression =
     platform.hiddenRuntime.showProjectRoot && !ejected
       ? `withAdapterRoot(${construct}, ${JSON.stringify(adapterRoot(context))})`
       : construct;
+
   return {
     configEntries: Object.entries(astro.config(deployment.options))
       .map(([key, value]) => `\n  ${key}: ${JSON.stringify(value)},`)
@@ -168,9 +180,11 @@ const astroFontWeights = (weights: (number | string)[]): string =>
 /** The named imports the generated config pulls from `astro/config`. */
 const astroConfigImportLine = (options: { hasFonts: boolean }): string => {
   const names = ["defineConfig"];
+
   if (options.hasFonts) {
     names.push("fontProviders");
   }
+
   return `import { ${names.join(", ")} } from "astro/config";`;
 };
 
@@ -189,15 +203,19 @@ export const runtimeDependencies = (options: {
 }): string[] => {
   const { config, needsReact, needsSvelte, needsVue } = options;
   const deps = ["@astrojs/mdx"];
+
   if (needsReact) {
     deps.push("@astrojs/react");
   }
+
   if (needsVue) {
     deps.push("@astrojs/vue");
   }
+
   if (needsSvelte) {
     deps.push("@astrojs/svelte");
   }
+
   // Each reference adapter declares what it needs: Blume's own renderer
   // parses at generate time and needs nothing, while `scalar()` declares
   // `@scalar/astro` so the framework crawl bundles the embed (two Scalar
@@ -212,6 +230,7 @@ export const runtimeDependencies = (options: {
     ...config.analytics.flatMap((adapter) => adapter.runtimeDeps),
     ...(config.consent?.runtimeDeps ?? [])
   );
+
   // Each content source adapter declares the SDK its fetch imports (Notion,
   // Sanity); the descriptor is the one place that knows.
   for (const source of config.content.sources) {
@@ -221,14 +240,17 @@ export const runtimeDependencies = (options: {
       }
     }
   }
+
   // The assistant's provider SDK, as its adapter declares it (the gateway needs
   // nothing beyond core `ai`, so it declares none).
   if (config.ai.assistant?.enabled && !config.ai.assistant.endpoint) {
     deps.push(...config.ai.assistant.provider.runtimeDeps);
   }
+
   // The deployment adapter's `@astrojs/*` package, for a server build; the
   // descriptor declares it (and nothing for a static build).
   deps.push(...config.deployment.runtimeDeps);
+
   return deps;
 };
 
@@ -323,6 +345,7 @@ const runtimeCacheOptions = (
   if (generatedModulesDir !== undefined) {
     return { astro: "", vite: "" };
   }
+
   return {
     astro: `
   cacheDir: ${JSON.stringify(`${context.outDir}/.cache/astro`)},`,
@@ -360,6 +383,7 @@ const renderIntegrationBridge = (
       userIntegrationSpread: "",
     };
   }
+
   return {
     configSourceMarker: bridge.sourceHash
       ? `// Blume config source SHA-256: ${bridge.sourceHash}\n`
@@ -441,6 +465,7 @@ const resolveOptimizeDeps = (options: {
 }): OptimizeDepsConfig => {
   const { context, features } = options;
   const searchDep = SEARCH_CLIENT_DEPS[options.searchKind];
+
   const optimizeDepsEntries = [
     ...(context.pagesRoot ? [`${context.pagesRoot}/**/*.astro`] : []),
     `${context.root}/islands/**/*.{jsx,svelte,tsx,vue}`,
@@ -448,6 +473,7 @@ const resolveOptimizeDeps = (options: {
       .toSorted()
       .map((dir) => `${dir}/**/*.{astro,jsx,svelte,tsx,vue}`),
   ];
+
   const optimizeDepsInclude = [
     // Only the libraries the site's features actually import: pre-bundling
     // Pele costs the dev server time at startup for nothing otherwise.
@@ -464,6 +490,7 @@ const resolveOptimizeDeps = (options: {
       ? ["react/compiler-runtime"]
       : []),
   ];
+
   return { optimizeDepsEntries, optimizeDepsInclude };
 };
 
@@ -545,12 +572,14 @@ const renderRuntimeModuleWiring = (
       pluginEntry: "runtimeModulesPlugin(), ",
     };
   }
+
   const aliasLines = [...RUNTIME_MODULE_FILES]
     .map(
       ([id, file]) =>
         `\n        ${JSON.stringify(id)}: ${configPath(`${generatedModulesDir}/${file}`, true)},`
     )
     .join("");
+
   return { aliasLines, imports: [], pluginEntry: "" };
 };
 
@@ -575,9 +604,11 @@ const blumeIntegrationOptions = (options: {
     pages: options.pages,
     poweredBy: options.config.poweredBy,
   };
+
   if (options.redirects.length > 0) {
     shared.redirects = options.redirects;
   }
+
   return options.ejected
     ? {
         ...shared,
@@ -639,6 +670,7 @@ export const astroConfigTemplate = (options: {
     context,
     options.generatedModulesDir
   );
+
   const {
     askPath,
     consentClientPath,
@@ -652,12 +684,15 @@ export const astroConfigTemplate = (options: {
     needsVue,
     searchClientPath,
   } = options;
+
   const ejected = generatedModulesDir !== undefined;
+
   const {
     aliasLines: runtimeModuleAliasLines,
     imports: runtimeModuleImports,
     pluginEntry: runtimeModulesPluginEntry,
   } = renderRuntimeModuleWiring(generatedModulesDir);
+
   const { deployment } = config;
   const userAliasLines = renderUserAliases(options.aliases);
 
@@ -683,9 +718,11 @@ export const astroConfigTemplate = (options: {
   const siteOption = deployment.options.site
     ? `\n  site: ${JSON.stringify(deployment.options.site)},`
     : "";
+
   const baseOption = deployment.options.base
     ? `\n  base: ${JSON.stringify(deployment.options.base)},`
     : "";
+
   const imageOption = renderImageOption(config);
 
   // Astro's native i18n resolves `Astro.currentLocale` from the URL, which the
@@ -708,6 +745,7 @@ export const astroConfigTemplate = (options: {
   // `from` when matching, but never onto `to` — see applyBaseToAstroRedirects.
   // A moved page's Markdown copies move with it (see withMirrorRedirects).
   const redirectPages = new Set(contentRoutes);
+
   const basedRedirects = withMirrorRedirects(
     applyBaseToAstroRedirects(
       config.redirects,
@@ -718,6 +756,7 @@ export const astroConfigTemplate = (options: {
     redirectPages,
     { from: "", to: normalizeBasePath(deployment.options.base) }
   );
+
   // Only exact redirects: Astro can't prerender a pattern's redirect pages
   // (it would need every path the pattern covers), so a pattern reaches the
   // dev server through the integration and each host through its own rules.
@@ -725,6 +764,7 @@ export const astroConfigTemplate = (options: {
   // would write its redirect page inside the page's file (see
   // `isPageIndexFile`); the host files and the dev server still carry it.
   const staticOutput = deployment.options.output === "static";
+
   const exactRedirects = basedRedirects.filter(
     (redirect) =>
       !(
@@ -732,6 +772,7 @@ export const astroConfigTemplate = (options: {
         (staticOutput && isPageIndexFile(redirect.from, redirectPages))
       )
   );
+
   const redirectsOption =
     exactRedirects.length > 0
       ? `\n  redirects: ${JSON.stringify(
@@ -754,6 +795,7 @@ export const astroConfigTemplate = (options: {
     config.theme.fonts,
     fontLocaleCodes(config.i18n)
   );
+
   const fontsOption = fontEntries.length
     ? `\n  fonts: [${fontEntries
         .map((font) =>
@@ -767,12 +809,15 @@ export const astroConfigTemplate = (options: {
               )}, options: { variants: ${JSON.stringify(
                 font.variants.map((variant) => {
                   const face: Pick<typeof variant, "style" | "weight"> = {};
+
                   if (variant.weight !== undefined) {
                     face.weight = variant.weight;
                   }
+
                   if (variant.style !== undefined) {
                     face.style = variant.style;
                   }
+
                   return {
                     ...face,
                     src: [
@@ -793,6 +838,7 @@ export const astroConfigTemplate = (options: {
         )
         .join(", ")}],`
     : "";
+
   const defineConfigImport = astroConfigImportLine({
     hasFonts: fontEntries.length > 0,
   });
@@ -801,15 +847,19 @@ export const astroConfigTemplate = (options: {
   // needs them. The core theme is Astro-first and ships no client JS.
   const reactImport = needsReact ? `import react from "@astrojs/react";\n` : "";
   const vueImport = needsVue ? `import vue from "@astrojs/vue";\n` : "";
+
   const svelteImport = needsSvelte
     ? `import svelte from "@astrojs/svelte";\n`
     : "";
+
   // Content variables in `.mdx` are replaced before the MDX compiler parses
   // the source, which reads `{{name}}` as a JavaScript expression.
   const substitutesVariables = hasVariables(config.variables);
+
   const variablesPluginEntry = substitutesVariables
     ? `variablesVitePlugin(${JSON.stringify(config.variables)}), `
     : "";
+
   const blumeImports = [
     "blumeIntegration",
     "includeHmrPlugin",
@@ -819,6 +869,7 @@ export const astroConfigTemplate = (options: {
     ...(adapterOption.includes("withAdapterRoot") ? ["withAdapterRoot"] : []),
     ...(substitutesVariables ? ["variablesVitePlugin"] : []),
   ];
+
   const blumeImport = `import { ${blumeImports.join(", ")} } from "blume/astro";\n`;
 
   // Twoslash runs first, before the always-on transformers, but only on fences
@@ -836,6 +887,7 @@ export const astroConfigTemplate = (options: {
   // `withComposedBasePath`). The link checker validates the base-less authored
   // path against `basePath` routes separately.
   const deployBase = normalizeBasePath(deployment.options.base);
+
   // Both processors take the same options. An ejected app has no CLI to
   // publish the `blume:data` snapshot that relative page links resolve
   // through, so its processors read the snapshot file instead, resolved
@@ -849,6 +901,7 @@ export const astroConfigTemplate = (options: {
     headingAnchors: config.markdown.headingAnchors,
     variables: config.variables,
   });
+
   const processorOptions =
     options.generatedModulesDir === undefined
       ? processorLiteral
@@ -857,15 +910,19 @@ export const astroConfigTemplate = (options: {
   const integrations = [
     `mdx({ processor: blumeMdxProcessor(${processorOptions}) })`,
   ];
+
   if (needsReact) {
     integrations.push(reactIntegration(options.reactCompiler));
   }
+
   if (needsVue) {
     integrations.push("vue()");
   }
+
   if (needsSvelte) {
     integrations.push("svelte()");
   }
+
   // Always mounted: injects user pages (a no-op when there are none) and wires
   // up dev-server `Accept: text/markdown` negotiation over the content routes,
   // plus the homepage agent-discovery `Link` header.
@@ -1029,6 +1086,7 @@ export const stagedContentDir = (outDir: string): string =>
  */
 const runtimeDirWithin = (base: string, outDir: string): string | null => {
   const rel = relative(base, outDir);
+
   return rel && !rel.startsWith("..") && !isAbsolute(rel) ? rel : null;
 };
 
@@ -1080,8 +1138,10 @@ export const contentConfigTemplate = (options: {
 }): string => {
   const { context, config } = options;
   const stagedBase = options.stagedBase ?? stagedContentDir(context.outDir);
+
   const collection =
     options.collection ?? resolveDocsCollection(config, context.root);
+
   const collectionBase = collection.base;
   const includeGlobs = collection.include;
   const excludeGlobs = collection.exclude;
@@ -1099,6 +1159,7 @@ export const contentConfigTemplate = (options: {
   // The collection is still declared below so `getCollection("docs")` /
   // `getEntry` resolve (to empty).
   const filesystem = options.filesystem ?? true;
+
   const docsPattern = filesystem
     ? [
         ...includeGlobs,
@@ -1115,6 +1176,7 @@ export const contentConfigTemplate = (options: {
         ...outDirIgnore,
         ...(options.unparsable ?? []).flatMap((file) => {
           const rel = relative(collectionBase, file);
+
           return rel.startsWith("..") || isAbsolute(rel)
             ? []
             : [`!${escapeGlob(rel)}`];
@@ -1255,10 +1317,13 @@ export const rateLimitTemplate = (
   if (!adapter) {
     return { check: "", imports: [], setup: "" };
   }
+
   const imports = [
     'import { createLimiter, rateLimited } from "blume/ratelimit/runtime.ts";',
   ];
+
   let runtime = "";
+
   if (adapter.requiredSecrets.length > 0) {
     imports.push('import { getSecret } from "astro:env/server";');
     runtime = ", { secret: getSecret }";
@@ -1269,6 +1334,7 @@ export const rateLimitTemplate = (
     );
     runtime = `, { binding: Reflect.get(env, ${JSON.stringify(RATE_LIMIT_BINDING)}) }`;
   }
+
   return {
     check: `  const limited = await rateLimited(limiter, context, ${JSON.stringify(scope)});
   if (limited) {
@@ -1290,7 +1356,9 @@ const askCaptchaTemplate = (adapter?: CaptchaAdapter): RateLimitTemplate => {
   if (!adapter) {
     return { check: "", imports: [], setup: "" };
   }
+
   const [secret = ""] = adapter.requiredSecrets;
+
   return {
     check: `  const captchaSecret = getSecret(${JSON.stringify(secret)});
   if (!captchaSecret) {
@@ -1346,9 +1414,11 @@ export const askEndpointTemplate = (
   const { grounded } = backend;
   // The tools read the grounding snapshot, so an ungrounded backend has none.
   const tools = grounded && Boolean(options?.tools);
+
   const fallbackPrompt = instructions
     ? `${ASK_FALLBACK_PROMPT}\n\n${instructions}`
     : ASK_FALLBACK_PROMPT;
+
   // Secrets go through Astro's `getSecret` rather than `process.env`, so each
   // adapter supplies them its own way (Cloudflare from the Worker's bindings,
   // Node and Vercel from the environment).
@@ -1358,7 +1428,9 @@ export const askEndpointTemplate = (
     'import { readCappedText } from "blume/core/request-body.ts";',
     ...backend.template.imports,
   ];
+
   let { setup } = backend.template;
+
   // Ground the answer in retrieved docs, except for RAG-native backends (Inkeep),
   // which run their own retrieval and would conflict with injected context.
   if (grounded) {
@@ -1367,18 +1439,24 @@ export const askEndpointTemplate = (
       'import askData from "blume:ask-data";'
     );
     const groundFields: string[] = [];
+
     if (instructions) {
       groundFields.push(`instructions: ${JSON.stringify(instructions)}`);
     }
+
     if (retrieval) {
       groundFields.push(`retrieval: ${JSON.stringify(retrieval)}`);
     }
+
     if (tools) {
       groundFields.push("tools: true");
     }
+
     const groundOptions =
       groundFields.length > 0 ? `, { ${groundFields.join(", ")} }` : "";
+
     setup += `\nconst ground = createAskContext(askData${groundOptions});\n`;
+
     if (tools) {
       imports.push(
         'import { stepCountIs } from "ai";',
@@ -1387,18 +1465,22 @@ export const askEndpointTemplate = (
       setup += "const askTools = createAskTools(askData);\n";
     }
   }
+
   const cors = askCorsTemplate(options?.cors);
   imports.push(...cors.imports);
   const limit = rateLimitTemplate(options?.rateLimit, "ask");
+
   for (const line of limit.imports) {
     if (!imports.includes(line)) {
       imports.push(line);
     }
   }
+
   setup += limit.setup;
   const captcha = askCaptchaTemplate(options?.captcha);
   imports.push(...captcha.imports);
   setup += captcha.setup;
+
   // Validate the client-supplied body and cap its size. The endpoint is
   // unauthenticated, so bounding message count/length limits how much a caller
   // can spend against the model per request, and restricting roles to
@@ -1444,6 +1526,7 @@ ${limit.check}  const text = await readCappedText(request, ${ASK_BODY_LIMIT_BYTE
     content: m.content,
     role: m.role,
   }));`;
+
   // `streamText` returns synchronously and defers provider/auth/network errors
   // to stream consumption, so the handler's try/catch never sees them: without
   // these the client gets a 200 whose stream aborts mid-flight and nothing is
@@ -1451,11 +1534,13 @@ ${limit.check}  const text = await readCappedText(request, ${ASK_BODY_LIMIT_BYTE
   // (the adapter's `keyCheck`); everything else is at least logged via
   // `onError`.
   const { keyCheck } = backend.template;
+
   // Provider errors surface mid-stream, after the 200 is committed; this is
   // the only place they can be observed server-side.
   const onError = `      onError({ error }) {
         console.error("Assistant provider error:", error);
       },`;
+
   // The `streamText` argument list, built once so the grounded and plain
   // paths can't drift: they differ only in where the instructions come from.
   // The adapter appends its own call-level fields (its reasoning mapping when
@@ -1473,6 +1558,7 @@ ${limit.check}  const text = await readCappedText(request, ${ASK_BODY_LIMIT_BYTE
       : []),
     ...backend.template.fields,
   ];
+
   // The request's signal aborts when the reader closes the panel mid-answer
   // (the client drops the connection): passing it on stops the model call,
   // which otherwise kept generating, and billing, to completion into a closed
@@ -1483,12 +1569,14 @@ ${limit.check}  const text = await readCappedText(request, ${ASK_BODY_LIMIT_BYTE
 ${onError}
       abortSignal: request.signal,
     });`;
+
   const stream = grounded
     ? `    const instructions =
       (await ground(messages, body.page)) ??
       ${JSON.stringify(fallbackPrompt)};
 ${call}`
     : call;
+
   const handler = `export const POST: APIRoute = ${cors.open}
 ${validate}
 ${keyCheck}
@@ -1501,6 +1589,7 @@ ${stream}
     return new Response("Failed to generate a response.", { status: 500 });
   }
 ${cors.close}`;
+
   return `// Generated by Blume. Do not edit.
 ${imports.join("\n")}
 
@@ -1654,12 +1743,14 @@ export const consentClientTemplate = (
   consent: ResolvedConfig["consent"]
 ): string => {
   const module = consent ? CONSENT_CLIENT_MODULES.get(consent.kind) : undefined;
+
   if (!(consent && module)) {
     return `// Generated by Blume. Do not edit.
 // The consent adapter has no browser module, or consent is off.
 export const startConsentClient = (): void => {};
 `;
   }
+
   return `// Generated by Blume. Do not edit.
 // The \`${consent.kind}\` consent adapter's browser module, with its options.
 import { start } from ${JSON.stringify(module)};
@@ -1688,11 +1779,14 @@ export const searchClientTemplate = (config: ResolvedConfig): string => {
       // equivalent hook, so its client keeps the bare index URL.
       const locale =
         provider.kind === "orama" ? config.i18n?.defaultLocale : undefined;
+
       return staticSearchClient(provider.kind, locale);
     }
+
     case "hosted": {
       return hostedSearchClient(provider);
     }
+
     case "server": {
       // The dialog passes `typing`, which paces its queries (see endpoint.ts).
       return `${SEARCH_CLIENT_HEADER}${searchClientImport("endpoint")}${SEARCH_BASE_IMPORT}import type { SearchClientOptions } from "blume/components/layout/search/types.ts";
@@ -1702,6 +1796,7 @@ export const createSearch = (options: SearchClientOptions = {}) =>
   create({ ...options, api });
 `;
     }
+
     case "pagefind": {
       return `${SEARCH_CLIENT_HEADER}${searchClientImport("pagefind")}${SEARCH_BASE_IMPORT}
 const url = joinBase(deployBase(), "pagefind/pagefind.js");
@@ -1709,6 +1804,7 @@ const url = joinBase(deployBase(), "pagefind/pagefind.js");
 export const createSearch = () => create({ url });
 `;
     }
+
     default: {
       // Search disabled: a no-op client so the alias always resolves.
       return `${SEARCH_CLIENT_HEADER}export const createSearch = () => () =>
@@ -1733,6 +1829,7 @@ export const mixedbreadSearchEndpointTemplate = (
 ): string => {
   const { search_options: tuning, storeId, ...searchOptions } = options;
   const limit = rateLimitTemplate(rateLimit, "search");
+
   const imports = [
     'import type { APIRoute } from "astro";',
     'import { getSecret } from "astro:env/server";',
@@ -1740,6 +1837,7 @@ export const mixedbreadSearchEndpointTemplate = (
     'import { readCappedText } from "blume/core/request-body.ts";',
     ...limit.imports.filter((line) => !line.includes('"astro:env/server"')),
   ];
+
   return `// Generated by Blume. Do not edit.
 ${imports.join("\n")}
 
@@ -2048,11 +2146,13 @@ export const playgroundProxyTemplate = (
   rateLimit?: RateLimitAdapter | null
 ): string => {
   const limit = rateLimitTemplate(rateLimit, "api-proxy");
+
   const route = limit.check
     ? `export const ALL: APIRoute = async (context) => {
 ${limit.check}  return handler(context.request);
 };`
     : "export const ALL: APIRoute = ({ request }) => handler(request);";
+
   return `// Generated by Blume. Do not edit.
 ${['import type { APIRoute } from "astro";', 'import { createPlaygroundProxyHandler } from "blume/openapi/proxy.ts";', ...limit.imports].join("\n")}
 
@@ -2382,7 +2482,9 @@ const contentComponentsSource = (mathEnabled: boolean) => {
   const mathImport = mathEnabled
     ? 'import Math from "blume/components/content/Math.astro";\n'
     : "";
+
   const mathEntry = mathEnabled ? "Math,\n  " : "";
+
   return {
     imports: `import Accordion from "blume/components/content/Accordion.astro";
 import AccordionItem from "blume/components/content/AccordionItem.astro";
@@ -2499,6 +2601,7 @@ export const catchAllPageTemplate = (options: {
 }): string => {
   const { imports: componentImports, map: componentMap } =
     contentComponentsSource(options.mathEnabled);
+
   // The island-hooks snapshot (config + navigation + page) for `blume/hooks`.
   const clientData = options.needsReact
     ? "\n  clientData={{ config: data.config, navigation, page: { route, title: seo.title ?? title } }}"
@@ -3458,6 +3561,7 @@ const exampleDirective = (spec: ExampleSpec): string => {
   if (spec.framework === "astro" || !spec.client) {
     return "";
   }
+
   return spec.client === "only"
     ? `client:only="${spec.framework}" `
     : `client:${spec.client} `;
@@ -3516,18 +3620,21 @@ export const exampleMapTemplate = (
   const base = `export const examplesBase = ${JSON.stringify(
     examplesRouteBase(basePath)
   )};`;
+
   if (specs.length === 0) {
     return `// Generated by Blume. Do not edit.
 ${base}
 export const examples = {};
 `;
   }
+
   const imports = specs
     .map(
       (spec, index) =>
         `import E${index} from "./examples/${exampleSlug(spec.path)}.astro";`
     )
     .join("\n");
+
   const entries = specs
     .map(
       (spec, index) =>
@@ -3536,6 +3643,7 @@ export const examples = {};
         )}, lang: ${JSON.stringify(spec.lang)} },`
     )
     .join("\n");
+
   return `// Generated by Blume. Do not edit.
 ${imports}
 ${base}

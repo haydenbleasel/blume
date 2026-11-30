@@ -136,12 +136,14 @@ const isElementLike = (target: EventTarget | null): target is Element => {
   // SAFETY: the cast only names the probed surface; `closest` is verified to
   // exist before the caller uses it.
   const candidate = target as Partial<Element> | null;
+
   return typeof candidate?.closest === "function";
 };
 
 // Ghost icon button, matching the header's theme toggle and repo link.
 const TRIGGER_CLASS =
   "inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
+
 const ICON_BUTTON_CLASS =
   "inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-blume text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
 
@@ -166,9 +168,11 @@ interface OpenAssistantDetail {
 /** A reader's message, with any code they asked about shown as a block. */
 const UserMessage = ({ content }: { content: string }) => {
   const { code, text } = splitCode(content);
+
   if (!code) {
     return <div className={USER_MESSAGE_CLASS}>{text}</div>;
   }
+
   return (
     <div className={USER_MESSAGE_CLASS}>
       {text}
@@ -201,6 +205,7 @@ const Assistant = ({
   const [input, setInput] = useState("");
   // A code block the reader is asking about, sent with the next question.
   const [code, setCode] = useState<CodeAttachment | null>(null);
+
   // The streaming client — request shaping, optimistic assistant bubble,
   // stale-stream/abort guards, error-body handling — is the public useAssistant
   // hook, so the built-in panel and custom UIs share one implementation.
@@ -217,6 +222,7 @@ const Assistant = ({
     rateLimitMessage: t.rateLimited,
     verifyMessage: t.verifyFailed,
   });
+
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -242,6 +248,7 @@ const Assistant = ({
     setPortalTarget(document.body);
     const onSwap = () => setPortalTarget(document.body);
     document.addEventListener("astro:after-swap", onSwap);
+
     return () => document.removeEventListener("astro:after-swap", onSwap);
   }, []);
 
@@ -252,15 +259,20 @@ const Assistant = ({
       // SAFETY: `blume:open-assistant` is only ever dispatched as a CustomEvent
       // whose optional detail carries the search query or a code block.
       const { detail } = event as CustomEvent<OpenAssistantDetail | null>;
+
       if (detail?.query) {
         setInput(detail.query);
       }
+
       if (detail?.code) {
         setCode(detail.code);
       }
+
       setOpen(true);
     };
+
     window.addEventListener("blume:open-assistant", handler);
+
     return () => window.removeEventListener("blume:open-assistant", handler);
   }, []);
 
@@ -285,10 +297,13 @@ const Assistant = ({
         if (isElementLike(event.target) && event.target.closest("dialog")) {
           return;
         }
+
         setOpen(false);
       }
     };
+
     window.addEventListener("keydown", onKey);
+
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
@@ -303,6 +318,7 @@ const Assistant = ({
       inputRef.current?.focus();
     } else {
       delete document.body.dataset.blumeAssistant;
+
       // Return focus to the element that opened the panel (or the trigger when
       // it's gone), so closing doesn't strand keyboard focus in an inert tree.
       // `returnFocusRef` is only set on open, so initial mount is a no-op.
@@ -310,10 +326,12 @@ const Assistant = ({
         const target = returnFocusRef.current.isConnected
           ? returnFocusRef.current
           : triggerRef.current;
+
         returnFocusRef.current = null;
         target?.focus();
       }
     }
+
     return () => {
       delete document.body.dataset.blumeAssistant;
     };
@@ -327,10 +345,13 @@ const Assistant = ({
     if (!open) {
       return;
     }
+
     const onBeforeSwap = (event: DocumentEventMap["astro:before-swap"]) => {
       event.newDocument.body.dataset.blumeAssistant = "open";
     };
+
     document.addEventListener("astro:before-swap", onBeforeSwap);
+
     return () =>
       document.removeEventListener("astro:before-swap", onBeforeSwap);
   }, [open]);
@@ -358,27 +379,36 @@ const Assistant = ({
     if (!open) {
       return;
     }
+
     const media = window.matchMedia("(min-width: 1024px)");
     let inerted: Element[] = [];
+
     const release = () => {
       for (const el of inerted) {
         el.removeAttribute("inert");
       }
+
       inerted = [];
     };
+
     const apply = () => {
       release();
+
       if (media.matches) {
         return;
       }
+
       inerted = [...document.body.children].filter(
         (el) => el !== panelRef.current && !el.hasAttribute("inert")
       );
+
       for (const el of inerted) {
         el.setAttribute("inert", "");
       }
     };
+
     apply();
+
     // The sweep snapshots body's children at open time, but overlays keep
     // arriving afterwards — medium-zoom's backdrop, a mermaid render, another
     // island's portal all append to <body> — and an unswept latecomer is a
@@ -388,6 +418,7 @@ const Assistant = ({
       if (media.matches) {
         return;
       }
+
       for (const record of records) {
         for (const node of record.addedNodes) {
           if (
@@ -401,8 +432,10 @@ const Assistant = ({
         }
       }
     });
+
     observer.observe(document.body, { childList: true });
     media.addEventListener("change", apply);
+
     return () => {
       observer.disconnect();
       media.removeEventListener("change", apply);
@@ -424,9 +457,11 @@ const Assistant = ({
   const runQuestion = (raw: string) => {
     // A question about attached code may leave the words to us.
     const question = raw.trim() || (code ? t.explainCode : "");
+
     if (!question || busy) {
       return;
     }
+
     void ask(code ? withCode(question, code) : question);
     setInput("");
     setCode(null);
@@ -458,6 +493,7 @@ const Assistant = ({
     const text = messages
       .map((m) => `${m.role === "user" ? t.you : t.ai}: ${m.content}`)
       .join("\n\n");
+
     void copyText(text);
   };
 

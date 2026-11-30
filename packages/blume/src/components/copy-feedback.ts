@@ -25,8 +25,10 @@ const REGISTER_MS = 100;
 
 /** The shared visually-hidden live region, created on first announcement. */
 let region: HTMLElement | null = null;
+
 /** Pending while a fresh region registers; its first message waits for it. */
 let registering: ReturnType<typeof setTimeout> | undefined;
+
 /** The newest message asked for while the region was registering. */
 let queued = "";
 
@@ -55,6 +57,7 @@ export const announceCopied = (message: string): void => {
       write(fresh, queued);
     }, REGISTER_MS);
   }
+
   if (registering === undefined) {
     write(region, message);
   } else {
@@ -80,6 +83,7 @@ const copyViaCommand = (text: string): boolean => {
   textarea.style.top = "0";
   textarea.style.left = "-9999px";
   textarea.style.opacity = "0";
+
   // Beside the focused control, not on `<body>`: `select()` moves focus to the
   // textarea, and a copy button inside a light-dismissed `<details>` menu (the
   // MCP actions) would otherwise see focus leave the panel — closing the menu
@@ -88,23 +92,28 @@ const copyViaCommand = (text: string): boolean => {
     previous instanceof HTMLElement && previous.parentElement
       ? previous.parentElement
       : document.body;
+
   host.append(textarea);
   textarea.select();
   // iOS WebKit has been known to ignore `select()` on a readonly textarea;
   // an explicit range covers it (the same belt-and-braces clipboard.js uses).
   textarea.setSelectionRange(0, text.length);
   let copied = false;
+
   try {
     copied = document.execCommand("copy");
   } catch {
     // Some engines throw instead of returning false; either way it failed.
   }
+
   textarea.remove();
+
   // `select()` moved focus to the textarea; put it back on the button so a
   // keyboard user isn't dropped at the top of the document.
   if (previous instanceof HTMLElement) {
     previous.focus();
   }
+
   return copied;
 };
 
@@ -118,6 +127,7 @@ const copyViaCommand = (text: string): boolean => {
 export const copyText = async (text: string): Promise<boolean> => {
   try {
     await navigator.clipboard.writeText(text);
+
     return true;
   } catch {
     return copyViaCommand(text);
@@ -141,6 +151,7 @@ export const copyDeferredText = async (
   load: () => Promise<string>
 ): Promise<boolean> => {
   const text = load();
+
   if ("ClipboardItem" in globalThis) {
     try {
       await navigator.clipboard.write([
@@ -150,12 +161,14 @@ export const copyDeferredText = async (
           ),
         }),
       ]);
+
       return true;
     } catch {
       // Fall through to the awaited write; if the load itself failed, the
       // `await` below rethrows that error for the caller.
     }
   }
+
   return copyText(await text);
 };
 
@@ -170,12 +183,15 @@ export const createCopyFlash = (
   holdMs: number = HOLD_MS
 ): (() => void) => {
   let timer: ReturnType<typeof setTimeout> | undefined;
+
   return () => {
     clearTimeout(timer);
     apply(true);
+
     if (announce) {
       announceCopied(announce);
     }
+
     timer = setTimeout(() => apply(false), holdMs);
   };
 };

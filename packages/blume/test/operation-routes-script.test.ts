@@ -54,18 +54,22 @@ interface Output {
 /** One reference from the output, failing the test when it's missing. */
 const referenceAt = (output: Output, route: string): Reference => {
   const reference = output.references[route];
+
   if (!reference) {
     throw new Error(`no reference at ${route} in ${JSON.stringify(output)}`);
   }
+
   return reference;
 };
 
 /** The route an endpoint maps to, failing the test when it's missing. */
 const routeFor = (reference: Reference, endpoint: string): string => {
   const route = reference.endpoints[endpoint];
+
   if (route === undefined) {
     throw new Error(`no route for ${endpoint}`);
   }
+
   return route;
 };
 
@@ -75,6 +79,7 @@ const run = (...args: string[]) =>
 const runJson = (...args: string[]): Output => {
   const result = run(...args);
   expect(result.status, result.stderr).toBe(0);
+
   // SAFETY: the script prints one JSON document on success.
   return JSON.parse(result.stdout) as Output;
 };
@@ -184,6 +189,7 @@ const LOCAL_FONT = join(
   PACKAGE_ROOT,
   "node_modules/katex/dist/fonts/KaTeX_Main-Regular.woff2"
 );
+
 const localFont = { name: "Probe", variants: [{ src: LOCAL_FONT }] };
 
 const CONFIG = `import { defineConfig } from "blume";
@@ -211,27 +217,35 @@ const build = async (root: string, attemptsLeft = 2): Promise<string> => {
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const output = Promise.all([
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
   ]);
+
   const exitCode = await Promise.race([
     proc.exited,
     Bun.sleep(120_000).then(() => null),
   ]);
+
   if (exitCode === null) {
     proc.kill("SIGKILL");
     await proc.exited;
+
     if (attemptsLeft <= 1) {
       throw new Error("`blume build` never exited");
     }
+
     return build(root, attemptsLeft - 1);
   }
+
   const [stdout, stderr] = await Promise.race([
     output,
     Bun.sleep(5000).then((): [string, string] => ["", ""]),
   ]);
+
   expect(exitCode, `${stdout}\n${stderr}`).toBe(0);
+
   return join(root, "dist");
 };
 
@@ -243,6 +257,7 @@ describe("operation-routes on a real build", () => {
     const root = await mkdtemp(
       join(PACKAGE_ROOT, "blume-integrations-operation-routes-")
     );
+
     roots.push(root);
     await writeFiles(root, {
       "acme.json": JSON.stringify(ACME_SPEC),
@@ -307,9 +322,11 @@ describe("operation-routes on a real build", () => {
           route,
         }))
     );
+
     const mirrors = await Promise.all(
       pages.map(({ route }) => readFile(join(dist, `${route}.md`), "utf-8"))
     );
+
     for (const [index, { base, endpoint, route }] of pages.entries()) {
       expect(route.startsWith(`${base}/`)).toBe(true);
       expect(existsSync(join(dist, route, "index.html"))).toBe(true);
@@ -486,6 +503,7 @@ describe("operation-routes edge cases", () => {
       "--spec",
       `/other=${join(root, "spec.json")}`
     );
+
     expect(noReference.status).toBe(1);
     expect(noReference.stderr).toContain(
       "no reference overview at /other. References: /api"

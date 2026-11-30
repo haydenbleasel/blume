@@ -45,32 +45,41 @@ export const ogImageChecks: CheckModule = {
     // image (the site-wide default) share a single read.
     const measure = (path: string): Promise<ImageSize | null> => {
       const cached = sizes.get(path);
+
       if (cached) {
         return cached;
       }
+
       const pending = read(path);
       sizes.set(path, pending);
+
       return pending;
     };
 
     const origin = siteOrigin(context.project.config.deployment.options.site);
+
     const deployBase = normalizeBasePath(
       context.project.config.deployment.options.base
     );
+
     const candidates: { page: PageSnapshot; path: string }[] = [];
 
     for (const page of context.pages) {
       const src = page.og["og:image"];
+
       if (!src) {
         continue;
       }
+
       // An og:image on another origin (a CDN, an external host) is outside the
       // build — its existence can't be proven without the network, so it's the
       // network tier's business, not this check's.
       const resolved = resolveHref(page.url, src, origin, deployBase);
+
       if (resolved.kind === "external" || resolved.kind === "ignored") {
         continue;
       }
+
       if (resolved.kind === "outside-base") {
         found.push(
           finding(
@@ -83,6 +92,7 @@ export const ogImageChecks: CheckModule = {
       }
 
       const { path } = resolved;
+
       if (
         !(context.files.has(path) || context.files.has(`${path}/index.html`))
       ) {
@@ -105,6 +115,7 @@ export const ogImageChecks: CheckModule = {
         size: await measure(candidate.path),
       }))
     );
+
     for (const { page, path, size } of measured) {
       if (size && (size.width < MIN_WIDTH || size.height < MIN_HEIGHT)) {
         found.push(

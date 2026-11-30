@@ -28,6 +28,7 @@ export interface UnsafeLinkSpan {
  */
 export const unsafeLinkSpans = (tree: Root): UnsafeLinkSpan[] => {
   const spans: UnsafeLinkSpan[] = [];
+
   const visit = (node: Nodes): void => {
     if (
       (node.type === "link" || node.type === "definition") &&
@@ -41,15 +42,19 @@ export const unsafeLinkSpans = (tree: Root): UnsafeLinkSpan[] => {
         start,
         text: node.type === "link" ? escapeMarkdownText(toString(node)) : "",
       });
+
       return;
     }
+
     if ("children" in node) {
       for (const child of node.children) {
         visit(child);
       }
     }
   };
+
   visit(tree);
+
   return spans;
 };
 
@@ -67,11 +72,14 @@ export const neutralizeUnsafeLinks = (markdown: string): string => {
       mdastExtensions: [gfmFromMarkdown()],
     })
   );
+
   let out = "";
   let cursor = 0;
+
   for (const span of spans) {
     out += markdown.slice(cursor, span.start) + span.text;
     cursor = span.end;
   }
+
   return out + markdown.slice(cursor);
 };

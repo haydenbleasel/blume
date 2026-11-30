@@ -156,6 +156,7 @@ const renderMd = async (
 ): Promise<string> => {
   const renderer = await processor.createRenderer({});
   const result = await renderer.render(source);
+
   return result.code;
 };
 
@@ -172,6 +173,7 @@ describe("markdown base-links plugin", () => {
         "![Logo](/logo.svg)",
       ].join("\n\n")
     );
+
     expect(html).toContain('href="/docs/guides/intro"');
     // The root link maps to the base itself.
     expect(html).toContain('href="/docs">Docs home');
@@ -191,6 +193,7 @@ describe("markdown base-links plugin", () => {
         "[Composed](/base/docs/guide)",
       ].join("\n\n")
     );
+
     // All three authored forms resolve to the same served URL.
     expect(html).toContain('href="/base/docs/guide">Guide');
     expect(html).toContain('href="/base/docs/guide">Hand-written');
@@ -203,6 +206,7 @@ describe("markdown base-links plugin", () => {
       blumeMarkdownProcessor({ deployBase: "/base" }),
       "[Guide](/guide)"
     );
+
     expect(html).toContain('href="/base/guide"');
   });
 
@@ -211,12 +215,14 @@ describe("markdown base-links plugin", () => {
       blumeMarkdownProcessor({}),
       "[Guide](/guides/intro)"
     );
+
     expect(plain).toContain('href="/guides/intro"');
 
     const mdx = await renderMd(
       blumeMdxProcessor({ basePath: "/docs" }),
       "[Guide](/guides/intro)"
     );
+
     expect(mdx).toContain('href="/docs/guides/intro"');
   });
 });
@@ -237,6 +243,7 @@ const makeProject = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -348,29 +355,35 @@ describe("validateLinks under basePath", () => {
       makePage("/manual/start", [link("/guides/intro")], "start"),
       makePage("/manual/guides/intro", [], "guides/intro"),
     ];
+
     const diagnostics = await validateLinks(makeGraph(pages), {
       basePath: "/manual",
       publicDir: null,
     });
+
     expect(diagnostics.filter((d) => d.severity === "error")).toStrictEqual([]);
   });
 
   it("still flags a genuinely missing page under a base", async () => {
     const pages = [makePage("/manual/start", [link("/nope")], "start")];
+
     const diagnostics = await validateLinks(makeGraph(pages), {
       basePath: "/manual",
       publicDir: null,
     });
+
     expect(diagnostics.some((d) => d.code === "BLUME_BROKEN_LINK")).toBe(true);
   });
 
   it("treats a configured redirect.from as a valid based target", async () => {
     const pages = [makePage("/manual/start", [link("/old")], "start")];
+
     const diagnostics = await validateLinks(makeGraph(pages), {
       basePath: "/manual",
       publicDir: null,
       redirects: [{ from: "/old", to: "/start" }],
     });
+
     expect(diagnostics.filter((d) => d.severity === "error")).toStrictEqual([]);
   });
 });

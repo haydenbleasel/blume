@@ -40,6 +40,7 @@ const directoryUrl = (value: string): URL => {
   // URL paths always use `/`, even when the input came from a Windows path.
   // Keep the root itself intact while collapsing any extra directory slash.
   url.pathname = `${url.pathname.replace(/\/+$/u, "")}/`;
+
   return url;
 };
 

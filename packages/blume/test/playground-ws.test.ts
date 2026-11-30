@@ -34,9 +34,11 @@ interface FakeSocket {
 
 const deliver = (wiring: Wiring, type: string, event: SocketEvent): void => {
   const wired = wiring[type];
+
   if (!wired) {
     throw new Error(`no listener for "${type}"`);
   }
+
   for (const listener of wired) {
     listener(event);
   }
@@ -44,6 +46,7 @@ const deliver = (wiring: Wiring, type: string, event: SocketEvent): void => {
 
 const createFakeSocket = (): FakeSocket => {
   const wiring: Wiring = {};
+
   const fake: FakeSocket = {
     addEventListener: (type, listener) => {
       wiring[type] = [...(wiring[type] ?? []), listener];
@@ -58,15 +61,18 @@ const createFakeSocket = (): FakeSocket => {
     },
     sent: [],
   };
+
   return fake;
 };
 
 /** The last recorded item; an empty log means the client never acted. */
 const last = <T>(items: T[]): T => {
   const item = items.at(-1);
+
   if (item === undefined) {
     throw new Error("expected a recorded item");
   }
+
   return item;
 };
 
@@ -112,20 +118,24 @@ const setup = () => {
   const states: [WsState, string | undefined][] = [];
   const urls: string[] = [];
   let tick = 1000;
+
   const client = createWsClient({
     create: (url) => {
       urls.push(url);
       const socket = createFakeSocket();
       sockets.push(socket);
+
       return socket;
     },
     now: () => {
       tick += 1;
+
       return tick;
     },
     onFrame: (frame) => frames.push(frame),
     onState: (state, detail) => states.push([state, detail]),
   });
+
   return { client, frames, sockets, states, urls };
 };
 
@@ -314,13 +324,16 @@ describe("createWsClient", () => {
     StubWebSocket.created = [];
     const original = globalThis.WebSocket;
     Reflect.set(globalThis, "WebSocket", StubWebSocket);
+
     try {
       const frames: WsFrame[] = [];
       const states: [WsState, string | undefined][] = [];
+
       const client = createWsClient({
         onFrame: (frame) => frames.push(frame),
         onState: (state, detail) => states.push([state, detail]),
       });
+
       const before = Date.now();
       client.connect("wss://default.test/socket");
       const socket = last(StubWebSocket.created);
@@ -339,10 +352,12 @@ describe("createWsClient", () => {
         "received",
         "sent",
       ]);
+
       // The default clock is the wall clock, not one of this suite's fakes.
       for (const frame of frames) {
         expect(frame.at).toBeGreaterThanOrEqual(before);
       }
+
       expect(states.map(([state]) => state)).toEqual([
         "connecting",
         "open",

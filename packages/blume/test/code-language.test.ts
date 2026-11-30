@@ -9,6 +9,7 @@ const component = async (path: string): Promise<string> => {
     new URL(`../src/components/${path}`, import.meta.url),
     { encoding: "utf-8" }
   );
+
   return source.replaceAll("\r\n", "\n");
 };
 

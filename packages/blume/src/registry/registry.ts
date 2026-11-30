@@ -37,6 +37,7 @@ const layoutComponent = (config: {
   slot: string;
 }): RegistryItem => {
   const target = `components/blume/${config.file}`;
+
   return {
     description: config.description,
     files: [
@@ -73,6 +74,7 @@ const contentComponent = (config: {
   tag: string;
 }): RegistryItem => {
   const target = `components/blume/${config.file}`;
+
   return {
     description: config.description,
     files: [

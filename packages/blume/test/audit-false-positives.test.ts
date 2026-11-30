@@ -65,6 +65,7 @@ describe("orphan pages", () => {
         }),
       ],
     });
+
     expect(run(linkChecks, ctx)).not.toContain("ORPHAN_PAGE");
   });
 
@@ -78,6 +79,7 @@ describe("orphan pages", () => {
         }),
       ],
     });
+
     expect(run(linkChecks, ctx)).toContain("ORPHAN_PAGE");
   });
 });

@@ -31,8 +31,10 @@ import { publicFolder } from "../src/core/static-host.ts";
  */
 
 const PAGE = "<!doctype html><title>Model</title><p>The real page.</p>";
+
 const REDIRECT_PAGE =
   '<!doctype html><meta http-equiv="refresh" content="0;url=/docs/model">';
+
 const DEMO = '<!doctype html><link rel="stylesheet" href="style.css">';
 
 let root: string;
@@ -42,6 +44,7 @@ let routing: PreviewRouting;
 beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), "blume-preview-pages-"));
   dist = join(root, "dist");
+
   const files = {
     "dist/demo/index.html": DEMO,
     "dist/docs/model.html/index.html": REDIRECT_PAGE,
@@ -54,6 +57,7 @@ beforeAll(async () => {
     // The build copied it from here; `public/` is what makes it a folder.
     "public/demo/index.html": DEMO,
   };
+
   await Promise.all(
     Object.entries(files).map(async ([path, html]) => {
       const file = join(root, path);
@@ -121,12 +125,14 @@ describe("previewRedirects", () => {
       join(runtimeDir, "blume.manifest.json"),
       JSON.stringify({ routes: [{ path: "/new" }] })
     );
+
     const config = blumeConfigSchema.parse({
       redirects: [
         { from: "/old", to: "/new" },
         { from: "/beta/*", status: 302, to: "/new" },
       ],
     });
+
     // A moved page's Markdown copies move with it, as the manifest says.
     expect(previewRedirects(config, runtimeDir)).toStrictEqual([
       ["^/old/?$", "/new", 301],
@@ -191,6 +197,7 @@ const fetchPage = async (
     redirect: "manual",
     signal: AbortSignal.timeout(10_000),
   });
+
   return {
     body: await response.text(),
     location: response.headers.get("location"),
@@ -204,8 +211,10 @@ describe("servePreview", () => {
       response.writeHead(200, { "content-type": "text/plain" });
       response.end(request.url);
     });
+
     server.listen(0, "127.0.0.1");
     await once(server, "listening");
+
     try {
       const handle: PreviewServer & { server: typeof server } = {
         closed: async () => {},
@@ -213,6 +222,7 @@ describe("servePreview", () => {
         server,
         stop: async () => {},
       };
+
       servePreview(handle, routing);
       // SAFETY: a server listening on a TCP port reports an AddressInfo.
       const { port } = server.address() as AddressInfo;
@@ -243,12 +253,14 @@ describe("servePreview", () => {
       port: 0,
       stop: async () => {},
     };
+
     expect(() => servePreview(handle, routing)).not.toThrow();
   });
 
   it("answers like a static host from Astro's static preview", async () => {
     const telemetry = process.env.ASTRO_TELEMETRY_DISABLED;
     process.env.ASTRO_TELEMETRY_DISABLED = "1";
+
     const server = await preview({
       configFile: false,
       logLevel: "silent",
@@ -256,6 +268,7 @@ describe("servePreview", () => {
       server: { host: "127.0.0.1", port: 0 },
       trailingSlash: "never",
     });
+
     try {
       const origin = `http://127.0.0.1:${server.port}`;
       // On its own, Vite's HTML fallback takes the `model.html` directory for
@@ -304,6 +317,7 @@ describe("servePreview", () => {
       });
     } finally {
       await server.stop();
+
       if (telemetry === undefined) {
         delete process.env.ASTRO_TELEMETRY_DISABLED;
       } else {

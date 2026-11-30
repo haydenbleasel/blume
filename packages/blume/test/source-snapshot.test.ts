@@ -42,6 +42,7 @@ const PREVIEW_HOST = "https://preview.contentful.com";
 /** A project context rooted in a fresh temp dir. */
 const contextAt = async (): Promise<ProjectContext> => {
   const root = await tempDir("snapshot-project");
+
   return {
     ...projectContext,
     contentRoot: join(root, "docs"),
@@ -53,9 +54,11 @@ const contextAt = async (): Promise<ProjectContext> => {
 /** The resolved adapter of a config holding exactly one. */
 const onlyAdapter = (config: BlumeConfigInput) => {
   const [adapter] = blumeConfigSchema.parse(config).content.sources;
+
   if (!adapter) {
     throw new Error("expected an adapter");
   }
+
   return adapter;
 };
 
@@ -70,9 +73,11 @@ const onlySource = (
     context,
     runtime
   );
+
   if (!source) {
     throw new Error("expected a source");
   }
+
   return source;
 };
 
@@ -123,11 +128,14 @@ describe("source names", () => {
         projectContext,
         { mode: "build" }
       );
+
       expect(source.name).toBe("guides");
+
       const { pages } = normalizeEntry(cachedEntry("Pricing"), {
         defaultType: "doc",
         source: { name: source.name, prefix: source.prefix, staged: true },
       });
+
       // The staged collection id and the route agree, so getEntry finds it.
       expect(pages[0]?.entryId).toBe("guides/pricing.md");
       expect(pages[0]?.route).toBe("/guides/pricing");
@@ -146,6 +154,7 @@ describe("source names", () => {
       projectContext,
       { mode: "build" }
     );
+
     expect(source.name).toBe("sanity");
   });
 });
@@ -187,6 +196,7 @@ describe("snapshotKey", () => {
         ],
       },
     });
+
     expect(snapshotKey(parsed, { mode: "build" })).toBe("published");
     expect(snapshotKey(parsed, { mode: "dev", preview: true })).toBe("preview");
   });
@@ -196,16 +206,20 @@ describe("preview and published snapshots", () => {
   it("never serves a preview snapshot to a published load", async () => {
     const context = await contextAt();
     let down = false;
+
     const { calls, fetchImpl } = recordingFetch((call) => {
       if (down) {
         return new Response("", { status: 503, statusText: "Unavailable" });
       }
+
       const draft = call.url.origin === PREVIEW_HOST;
+
       return {
         items: [guide("g1", draft ? "Draft" : "Published")],
         total: 1,
       };
     });
+
     const config = {
       content: {
         sources: [
@@ -222,8 +236,10 @@ describe("preview and published snapshots", () => {
         ],
       },
     };
+
     const titles = async (runtime: SourceRuntime): Promise<string[]> => {
       const { entries } = await onlySource(config, context, runtime).load();
+
       return entries.map((item) => String(item.data.title));
     };
 
@@ -260,11 +276,13 @@ describe("preview and published snapshots", () => {
 
   it("misses the cache when a source's options change", async () => {
     const context = await contextAt();
+
     const cacheDir = join(
       context.outDir,
       "cache/sdk",
       snapshotKey(onlyAdapter(remoteMdxConfig(["intro.mdx"])), { mode: "dev" })
     );
+
     await mkdir(cacheDir, { recursive: true });
     await writeFile(
       join(cacheDir, "entries.json"),
@@ -274,6 +292,7 @@ describe("preview and published snapshots", () => {
     const loaded = await onlySource(remoteMdxConfig(["intro.mdx"]), context, {
       mode: "dev",
     }).load();
+
     expect(loaded.entries.map((item) => item.ref)).toStrictEqual(["intro.md"]);
 
     // Other options are another result: dev fetches instead of serving the
@@ -293,15 +312,18 @@ describe("contentful --preview without a preview token", () => {
       join(cacheDir, "entries.json"),
       JSON.stringify([cachedEntry("Stale")])
     );
+
     const { calls, fetchImpl } = recordingFetch(() => ({
       items: [],
       total: 0,
     }));
+
     const sourceFor = (refresh: boolean) =>
       contentfulSource(
         { contentType: "doc", fetchImpl, name: "g", space: "s" },
         ctxFor(cacheDir, { preview: true, refresh })
       );
+
     await withEnv("CONTENTFUL_PREVIEW_TOKEN", undefined, async () => {
       // Cache-first dev and a refreshing build alike.
       await expect(sourceFor(false).load()).rejects.toBeInstanceOf(BlumeError);
@@ -321,6 +343,7 @@ describe("contentful --preview without a preview token", () => {
       await contextAt(),
       { mode: "dev", preview: true }
     );
+
     await withEnv("CONTENTFUL_PREVIEW_TOKEN", undefined, async () => {
       await expect(source.load()).rejects.toThrow("needs a Preview API token");
     });
@@ -334,14 +357,18 @@ describe("custom() sources on the scan's context", () => {
     if (call.url.pathname.endsWith("/releases")) {
       return [];
     }
+
     if (call.url.pathname.startsWith("/api/guides")) {
       return { data: [], docs: [], hasNextPage: false };
     }
+
     if (call.url.pathname.endsWith(".md")) {
       return new Response("# A\n");
     }
+
     return { items: [], total: 0 };
   });
+
   const builders = {
     contentful: () =>
       contentfulSource({
@@ -408,9 +435,11 @@ describe("custom() sources on the scan's context", () => {
     it(`rebuilds a ${factory} source on the context it is handed`, async () => {
       const detached = ctxFor(await tempDir(`custom-${factory}-detached`));
       const cacheDir = await tempDir(`custom-${factory}`);
+
       const bound = build(detached).withContext?.(
         ctxFor(cacheDir, { refresh: true })
       );
+
       await bound?.load();
       expect(existsSync(join(cacheDir, "entries.json"))).toBe(true);
       expect(existsSync(join(detached.cacheDir, "entries.json"))).toBe(false);

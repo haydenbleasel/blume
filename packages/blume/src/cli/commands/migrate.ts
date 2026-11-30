@@ -47,16 +47,20 @@ export const migrateCommand = defineCommand({
   meta: commandMeta.migrate,
   async run({ args }) {
     const root = process.cwd();
+
     // SAFETY: AGENTS is a closed record keyed by AgentKind, so its keys are
     // exactly the agent kinds.
     const agents = (Object.keys(AGENTS) as AgentKind[]).filter(
       (kind) => args[kind]
     );
+
     if (agents.length > 1) {
       logger.error("Pass at most one of --codex or --claude.");
       process.exit(1);
     }
+
     const [agent] = agents;
+
     if (args.source && !isMigrateSource(args.source)) {
       logger.error(
         `Unknown source "${args.source}" (use ${MIGRATE_SOURCES.join(" | ")}). Leave it out to detect the framework, or to migrate from one not listed.`
@@ -66,14 +70,17 @@ export const migrateCommand = defineCommand({
 
     try {
       const detected = await detectMigrateSource(root);
+
       const named: MigrateSourceId | null =
         args.source && isMigrateSource(args.source) ? args.source : null;
+
       const source = named ?? detected?.source ?? null;
       process.stderr.write(
         source
           ? `  Migrating from ${MIGRATE_SOURCE_NAMES[source]}${named ? "" : ` (detected from ${detected?.evidence})`}.\n`
           : "  Couldn't detect the docs framework; the agent will inventory the repo first.\n"
       );
+
       // A named source wins, but a repo that looks like another framework is
       // worth a second look before an agent rewrites it on the wrong mappings.
       if (named && detected && detected.source !== named) {
@@ -81,6 +88,7 @@ export const migrateCommand = defineCommand({
           `  Warning: this looks like a ${MIGRATE_SOURCE_NAMES[detected.source]} project (${detected.evidence}); migrating from ${MIGRATE_SOURCE_NAMES[named]} as named.\n`
         );
       }
+
       const skillDir = join(packageRoot(), MIGRATE_SKILL_DIR);
 
       // Without an agent flag the command is the pointer for any other agent:
@@ -90,11 +98,13 @@ export const migrateCommand = defineCommand({
         process.stderr.write(
           `  blume migrate runs the migration with a coding agent: rerun with --codex or --claude.\n  Using another agent? Point it at ${join(skillDir, "SKILL.md")},\n  or install the skill where your agent looks for skills: npx skills add haydenbleasel/blume --skill blume-migrate\n`
         );
+
         return;
       }
 
       const cli = AGENTS[agent];
       process.stderr.write(`  Handing the migration to ${cli.name}…\n\n`);
+
       const code = await launchInstalledAgent(
         cli.bin,
         migratePrompt({
@@ -104,12 +114,14 @@ export const migrateCommand = defineCommand({
           version: getBlumeVersion(),
         })
       );
+
       if (code === null) {
         logger.error(
           `${cli.name} (\`${cli.bin}\`) was not found on PATH. Install it with \`${cli.install}\`.`
         );
         process.exit(1);
       }
+
       if (code !== 0) {
         process.exit(code);
       }

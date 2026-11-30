@@ -17,6 +17,7 @@ const base: StructuredDataInput = {
 const graphOf = (input: StructuredDataInput): Record<string, JsonLdNode> => {
   // SAFETY: buildStructuredData always returns a `@graph` array of nodes.
   const graph = buildStructuredData(input)["@graph"] as JsonLdNode[];
+
   return Object.fromEntries(graph.map((node) => [String(node["@type"]), node]));
 };
 
@@ -69,6 +70,7 @@ describe("buildStructuredData — organization identity", () => {
         },
       },
     });
+
     expect(graph.Organization).toStrictEqual({
       "@id": "https://acme.dev#organization",
       "@type": "Organization",
@@ -91,6 +93,7 @@ describe("buildStructuredData — organization identity", () => {
         organization: { address: {}, contactType: "support", sameAs: [] },
       },
     });
+
     expect(graph.Organization).toStrictEqual({
       "@id": "https://acme.dev#organization",
       "@type": "Organization",
@@ -107,6 +110,7 @@ describe("buildStructuredData — organization identity", () => {
         organization: { contactType: "support", logo: "/logo.svg", sameAs: [] },
       },
     });
+
     expect(graph.Organization?.logo).toBe("https://acme.dev/docs/logo.svg");
     expect(graph.Organization?.url).toBe("https://acme.dev/docs");
   });
@@ -116,6 +120,7 @@ describe("buildStructuredData — organization identity", () => {
       ...base,
       identity: { organization: { contactType: "support", sameAs: [] } },
     });
+
     expect(graph.WebPage?.publisher).toStrictEqual({
       "@id": "https://acme.dev#organization",
     });
@@ -128,6 +133,7 @@ describe("buildStructuredData — organization identity", () => {
       route: "/guide",
       title: "Guide",
     });
+
     expect(graph.TechArticle?.publisher).toStrictEqual({
       "@id": "https://acme.dev#organization",
     });
@@ -140,14 +146,17 @@ describe("buildStructuredData — organization identity", () => {
       identity: { organization: { contactType: "support", sameAs: [] } },
       siteUrl: null,
     });
+
     expect(Object.keys(home)).toStrictEqual(["WebPage"]);
     expect(home.WebPage?.publisher).toBeUndefined();
+
     const graph = graphOf({
       ...base,
       identity: { organization: { contactType: "support", sameAs: [] } },
       route: "/guide",
       siteUrl: null,
     });
+
     expect(graph.Organization).toBeUndefined();
     expect(graph.TechArticle?.publisher).toBeUndefined();
   });
@@ -171,6 +180,7 @@ describe("buildStructuredData — software identity", () => {
         software,
       },
     });
+
     expect(graph.SoftwareApplication).toStrictEqual({
       "@id": "https://acme.dev#software",
       "@type": "SoftwareApplication",
@@ -200,6 +210,7 @@ describe("buildStructuredData — software identity", () => {
         },
       },
     });
+
     expect(graph.SoftwareApplication).toStrictEqual({
       "@id": "https://acme.dev#software",
       "@type": "SoftwareApplication",
@@ -222,6 +233,7 @@ describe("buildStructuredData — software identity", () => {
         },
       },
     });
+
     expect(graph.SoftwareApplication?.description).toBeUndefined();
   });
 
@@ -232,6 +244,7 @@ describe("buildStructuredData — software identity", () => {
       route: "/guide",
       title: "Guide",
     });
+
     expect(graph.SoftwareApplication).toBeUndefined();
     expect(graph.TechArticle).toBeDefined();
   });
@@ -253,6 +266,7 @@ describe("seo.organization / seo.software schema", () => {
         },
       },
     });
+
     expect(seo.organization).toStrictEqual({
       contactType: "customer support",
       email: "hello@acme.dev",

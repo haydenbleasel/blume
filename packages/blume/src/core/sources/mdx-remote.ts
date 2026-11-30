@@ -52,11 +52,15 @@ const includeMatcher = (include: string[]): ((ref: string) => boolean) => {
   const included = picomatch(
     include.filter((pattern) => !pattern.startsWith("!"))
   );
+
   const excluded = picomatch(
     include
+      .values()
       .filter((pattern) => pattern.startsWith("!"))
       .map((pattern) => pattern.slice(1))
+      .toArray()
   );
+
   return (ref) => included(ref) && !excluded(ref);
 };
 
@@ -77,6 +81,7 @@ const isGithubUrl = (url: string): boolean =>
 
 const githubHeaders = (url: string): Record<string, string> => {
   const token = process.env.GITHUB_TOKEN;
+
   return token && isGithubUrl(url) ? { authorization: `Bearer ${token}` } : {};
 };
 
@@ -112,9 +117,11 @@ const fetchText = async (
       headers: githubHeaders(url),
       signal: AbortSignal.timeout(REMOTE_TIMEOUT_MS),
     });
+
     if (!res.ok) {
       throw new Error(statusReason(url, res.status));
     }
+
     return await res.text();
   } catch (error) {
     if (error instanceof DOMException && error.name === "TimeoutError") {
@@ -123,6 +130,7 @@ const fetchText = async (
         { cause: error }
       );
     }
+
     throw error;
   }
 };
@@ -153,22 +161,28 @@ const enumerateGithub = async (
   const base = github.path.replaceAll(/^\/|\/$/gu, "");
   const treeUrl = `https://api.github.com/repos/${owner}/${repo}/git/trees/${ref}?recursive=1`;
   const text = await fetchText(treeUrl, doFetch);
+
   // SAFETY: GitHub's git/trees endpoint returns this envelope; a missing or
   // differently-typed field falls through the `?? []` and blob filters below.
   const body = JSON.parse(text) as {
     tree?: GithubTreeEntry[];
     truncated?: boolean;
   };
+
   const prefix = base ? `${base}/` : "";
   const included = includeMatcher(include);
+
   const refs = (body.tree ?? []).flatMap((node) => {
     if (!(node.type === "blob" && node.path.startsWith(prefix))) {
       return [];
     }
+
     const rel = node.path.slice(prefix.length);
+
     if (!included(rel)) {
       return [];
     }
+
     return [
       {
         editUrl: `https://github.com/${owner}/${repo}/edit/${ref}/${prefix}${rel}`,
@@ -177,15 +191,18 @@ const enumerateGithub = async (
       },
     ];
   });
+
   // GitHub caps the recursive tree response (~100k entries / 7MB) and flags it
   // with `truncated`; ignoring it would silently import only part of the repo.
   const truncated = body.truncated === true;
+
   // Git has no empty folders, so a complete listing with nothing under
   // `path` means the path is wrong at this ref (a moved docs folder, a typo).
   const found =
     prefix === "" ||
     truncated ||
     (body.tree ?? []).some((node) => node.path.startsWith(prefix));
+
   return {
     missing: found ? undefined : `"${base}" in ${owner}/${repo} at ${ref}`,
     refs,
@@ -219,10 +236,12 @@ const withoutTitleHeading = (page: RemotePage): RemotePage => {
   const lines = page.body.split("\n");
   const start = lines.findIndex((line) => line.trim() !== "");
   const span = ATX_HEADING.test(lines[start] ?? "") ? 1 : 2;
+
   const [heading] =
     start === -1
       ? []
       : extractHeadings(lines.slice(start, start + span).join("\n"));
+
   if (
     heading?.depth !== 1 ||
     heading.text === "" ||
@@ -230,7 +249,9 @@ const withoutTitleHeading = (page: RemotePage): RemotePage => {
   ) {
     return page;
   }
+
   lines.fill("", start, start + span);
+
   return {
     body: lines.join("\n"),
     data: { ...page.data, title: heading.text },
@@ -258,6 +279,7 @@ export const mdxRemoteSource = (
     if (options.github || (options.files && options.url)) {
       return;
     }
+
     throw new BlumeError({
       code: "BLUME_SOURCE_MISCONFIGURED",
       message: `Source "${options.name}" needs either { github } or { url, files }.`,
@@ -269,13 +291,16 @@ export const mdxRemoteSource = (
     if (options.github) {
       return await enumerateGithub(options.github, options.include, doFetch);
     }
+
     const base = (options.url ?? "").replace(/\/$/u, "");
     const included = includeMatcher(options.include);
+
     const refs = (options.files ?? []).flatMap((ref) =>
       included(ref)
         ? [{ editUrl: `${base}/${ref}`, fetchUrl: `${base}/${ref}`, ref }]
         : []
     );
+
     return { refs, truncated: false };
   };
 
@@ -283,10 +308,12 @@ export const mdxRemoteSource = (
     const text = await fetchText(item.fetchUrl, doFetch);
     const parsed = matter(text);
     const format = item.ref.toLowerCase().endsWith(".mdx") ? "mdx" : "md";
+
     const page = withoutTitleHeading({
       body: parsed.content,
       data: parsed.data,
     });
+
     return {
       body: { format, text: page.body },
       data: page.data,
@@ -305,11 +332,13 @@ export const mdxRemoteSource = (
   ): Promise<SourceLoadResult> => {
     assertConfigured();
     const skipped: Diagnostic[] = [];
+
     const result = await loadWithCache(
       options.name,
       cache,
       async () => {
         const { missing, refs, truncated } = await enumerate();
+
         if (missing) {
           skipped.push({
             code: "BLUME_SOURCE_PATH_MISSING",
@@ -319,6 +348,7 @@ export const mdxRemoteSource = (
               "Check github.path and github.ref against the repository.",
           });
         }
+
         if (truncated) {
           // The listing covers the whole repository at the ref, whatever
           // `path` is, so narrowing it doesn't help.
@@ -330,7 +360,9 @@ export const mdxRemoteSource = (
               "List the files to read with { url, files } instead, or split the repository.",
           });
         }
+
         const reasons: string[] = [];
+
         const settled = await Promise.all(
           refs.map(async (ref) => {
             try {
@@ -345,13 +377,16 @@ export const mdxRemoteSource = (
                 message: `Source "${options.name}" skipped "${ref.ref}" (${reason}); the rest were imported.`,
                 severity: "warning",
               });
+
               return null;
             }
           })
         );
+
         const entries = settled.filter(
           (entry): entry is SourceEntry => entry !== null
         );
+
         // Only a total wipeout is a hard failure — let loadWithCache fall back
         // to cache or fail loudly rather than silently importing nothing. A
         // partial failure keeps the healthy pages and warns about the rest.
@@ -363,11 +398,14 @@ export const mdxRemoteSource = (
             `all ${refs.length} remote file(s) failed to fetch (${reasons[0]})`
           );
         }
+
         return entries;
       },
       refresh
     );
+
     snapshot = new Map(result.entries.map((entry) => [entry.ref, entry]));
+
     return {
       ...result,
       diagnostics: [...result.diagnostics, ...skipped],
@@ -376,11 +414,14 @@ export const mdxRemoteSource = (
 
   const read = async (ref: string): Promise<string> => {
     const cached = snapshot.get(ref);
+
     if (cached) {
       return cached.raw ?? cached.body.text;
     }
+
     const all = await cache.read();
     const entry = all.find((e) => e.ref === ref);
+
     return entry?.raw ?? entry?.body.text ?? "";
   };
 

@@ -70,6 +70,7 @@ const describeValue = (value: JsonValue): string => {
   if (value === null) {
     return "null";
   }
+
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- typeof's result string is itself the human-readable label here, not a narrowing check
   return Array.isArray(value) ? "array" : typeof value;
 };
@@ -80,24 +81,31 @@ const matchesType = (value: JsonValue, type: string): boolean => {
     case "object": {
       return isJsonObject(value);
     }
+
     case "array": {
       return Array.isArray(value);
     }
+
     case "string": {
       return isString(value);
     }
+
     case "number": {
       return isNumber(value);
     }
+
     case "integer": {
       return isNumber(value) && Number.isInteger(value);
     }
+
     case "boolean": {
       return isBoolean(value);
     }
+
     case "null": {
       return value === null;
     }
+
     default: {
       // A keyword the pruned subset doesn't model: no opinion.
       return true;
@@ -146,13 +154,16 @@ const disallowed = (
   if (schema.enum === undefined && schema.const === undefined) {
     return undefined;
   }
+
   const text = canonicalJson(value);
+
   if (
     schema.enum !== undefined &&
     !schema.enum.some((member) => JSON.stringify(member, sortedKeys) === text)
   ) {
     return schema.enum.map((member) => JSON.stringify(member)).join(", ");
   }
+
   return schema.const === undefined ||
     JSON.stringify(schema.const, sortedKeys) === text
     ? undefined
@@ -170,6 +181,7 @@ const mismatched = (
 ): boolean => {
   const matching = (variants: ValidationSchema[]): number =>
     variants.filter(passes).length;
+
   return (
     (schema.oneOf !== undefined && matching(schema.oneOf) !== 1) ||
     (schema.anyOf !== undefined && matching(schema.anyOf) === 0) ||
@@ -240,6 +252,7 @@ const brokenBounds = (
     const bound = schema[key];
     const [measure, breaks] = BOUNDS[key];
     const size = measure(value);
+
     return bound !== undefined && size !== undefined && breaks(size, bound)
       ? [strings[label].replaceAll("{n}", () => String(bound))]
       : [];
@@ -271,6 +284,7 @@ const members = (
       `${path}.${name}`,
     ]);
   }
+
   return Array.isArray(value)
     ? value.map((item, index) => [item, schema.items, `${path}[${index}]`])
     : [];
@@ -286,6 +300,7 @@ const walk = (
   if (!schema || (value === null && schema.nullable === true)) {
     return;
   }
+
   if (schema.type !== undefined && !matchesType(value, schema.type)) {
     // Deeper checks against a wrong-shaped value would only produce noise.
     const expected = schema.type;
@@ -295,9 +310,12 @@ const walk = (
         .replaceAll("{expected}", () => expected)
         .replaceAll("{actual}", () => describeValue(value))
     );
+
     return;
   }
+
   const values = disallowed(value, schema);
+
   if (values !== undefined) {
     errors.push(
       strings.notAllowed
@@ -305,18 +323,24 @@ const walk = (
         .replaceAll("{values}", () => values)
     );
   }
+
   for (const member of schema.allOf ?? []) {
     walk(value, member, path, errors, strings);
   }
+
   const passes = (variant: ValidationSchema): boolean => {
     const found: string[] = [];
     walk(value, variant, path, found, SILENT);
+
     return found.length === 0;
   };
+
   if (mismatched(schema, passes)) {
     errors.push(strings.schemaMismatch.replaceAll("{path}", () => path));
   }
+
   const bounds = brokenBounds(value, schema, strings);
+
   if (bounds.length > 0) {
     errors.push(
       strings.outOfRange
@@ -324,6 +348,7 @@ const walk = (
         .replaceAll("{limits}", () => bounds.join(" · "))
     );
   }
+
   if (isJsonObject(value)) {
     for (const name of schema.required ?? []) {
       if (!(name in value)) {
@@ -333,6 +358,7 @@ const walk = (
       }
     }
   }
+
   for (const [member, memberSchema, memberPath] of members(
     value,
     schema,
@@ -349,6 +375,7 @@ export const matchesSchema = (
 ): boolean => {
   const errors: string[] = [];
   walk(value, schema, "", errors, SILENT);
+
   return errors.length === 0;
 };
 
@@ -366,13 +393,17 @@ export const validateJson = (
 ): string[] => {
   // `JSON.parse` returns `any`; `JsonValue` is exactly its possible outputs.
   let value: JsonValue;
+
   try {
     value = JSON.parse(text);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
+
     return [strings.invalidJson.replaceAll("{error}", () => detail)];
   }
+
   const errors: string[] = [];
   walk(value, schema, root, errors, strings);
+
   return errors;
 };

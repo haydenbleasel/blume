@@ -74,10 +74,12 @@ export interface ParamFieldName {
 export const paramField = (props: ParamFieldProps): ParamFieldName => {
   for (const location of PARAM_LOCATIONS) {
     const name = props[location];
+
     if (name !== undefined) {
       return { location, name };
     }
   }
+
   return { name: props.name };
 };
 
@@ -89,6 +91,7 @@ export const defaultLabel = (value?: FieldValue): string | null => {
   if (value === undefined || value === null || value === "") {
     return null;
   }
+
   return isText(value) ? value : JSON.stringify(value);
 };
 
@@ -97,6 +100,7 @@ export const fieldLabels = (value?: string | string[]): string[] => {
   if (value === undefined) {
     return [];
   }
+
   return (Array.isArray(value) ? value : [value]).filter(
     (label) => label !== ""
   );

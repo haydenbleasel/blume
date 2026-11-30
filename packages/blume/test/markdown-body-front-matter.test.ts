@@ -12,6 +12,7 @@ const render = async (
 ): Promise<string> => {
   const renderer = await processor.createRenderer({});
   const { code } = await renderer.render(source);
+
   return code.trim();
 };
 
@@ -25,6 +26,7 @@ describe("a page body that opens with a `---` rule", () => {
       render(blumeMarkdownProcessor({}), body),
       render(blumeMdxProcessor({}), body),
     ]);
+
     for (const html of pages) {
       expect(html).toBe("<hr>\n<p>text</p>\n<hr>\n<p>more</p>");
     }

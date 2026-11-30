@@ -19,10 +19,12 @@ describe("Node types for generated pages", () => {
     expect(contentAssetsEndpointTemplate("/tmp/staged")).toContain(
       'from "node:fs"'
     );
+
     const manifest: {
       dependencies: Record<string, string>;
       devDependencies: Record<string, string>;
     } = JSON.parse(readFileSync(join(packageRoot(), "package.json"), "utf-8"));
+
     expect(manifest.dependencies["@types/node"]).toBeDefined();
     expect(manifest.devDependencies["@types/node"]).toBeUndefined();
   });

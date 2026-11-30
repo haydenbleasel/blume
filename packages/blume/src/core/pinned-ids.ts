@@ -47,6 +47,7 @@ const hasPunctuatedPin = (source: string): boolean => {
       return true;
     }
   }
+
   return false;
 };
 
@@ -67,23 +68,29 @@ const pinEdit = (heading: Heading, source: string): Edit | undefined => {
   const last = heading.children.at(-1);
   const start = last?.position?.start.offset;
   const end = last?.position?.end.offset;
+
   if (last?.type !== "text" || start === undefined || end === undefined) {
     return undefined;
   }
+
   const parsed = parseHeadingMarkers(last.value);
+
   if (
     parsed.id === undefined ||
     (parsed.text === "" && heading.children.length === 1)
   ) {
     return undefined;
   }
+
   // The same markers, read where the author wrote them.
   const written = parseHeadingMarkers(source.slice(start, end));
   const from = start + written.text.length;
   const markers = source.slice(from, end);
+
   if (written.id === undefined || !SMART_INPUT.test(markers)) {
     return undefined;
   }
+
   return { end, from, text: escapePunctuation(markers) };
 };
 
@@ -91,11 +98,14 @@ const pinEdit = (heading: Heading, source: string): Edit | undefined => {
 const collectEdits = (node: Nodes, source: string, edits: Edit[]): void => {
   if (node.type === "heading") {
     const edit = pinEdit(node, source);
+
     if (edit) {
       edits.push(edit);
     }
+
     return;
   }
+
   if ("children" in node) {
     for (const child of node.children) {
       collectEdits(child, source, edits);
@@ -126,16 +136,20 @@ export const escapePinnedIds = (
   format: SourceFormat
 ): string => {
   const tree = hasPunctuatedPin(source) ? parse(source, format) : undefined;
+
   if (!tree) {
     return source;
   }
+
   const edits: Edit[] = [];
   collectEdits(tree, source, edits);
   let escaped = "";
   let at = 0;
+
   for (const edit of edits) {
     escaped += source.slice(at, edit.from) + edit.text;
     at = edit.end;
   }
+
   return escaped + source.slice(at);
 };

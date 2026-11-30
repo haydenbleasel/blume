@@ -19,6 +19,7 @@ const serverUrl = (input: McpDiscoveryInput): string => {
   // The endpoint is a generated Astro page, so it's served under
   // `deployment.base` like every other route (the sitemap/llms.txt convention).
   const path = mountBasePath(input.base, input.route);
+
   // Concatenate rather than `new URL(path, site)` — a root-absolute path
   // would drop the base path of a subpath deployment (`acme.com/docs`).
   return input.site ? absoluteUrl(input.site, path) : path;
@@ -60,9 +61,9 @@ export const asciiSlugify = (text: string): string =>
   trimChar(
     text
       .normalize("NFKD")
-      .replace(COMBINING_MARKS, "")
+      .replaceAll(COMBINING_MARKS, "")
       .toLowerCase()
-      .replace(NON_ASCII_SLUG, "-"),
+      .replaceAll(NON_ASCII_SLUG, "-"),
     "-"
   );
 
@@ -74,6 +75,7 @@ export const asciiSlugify = (text: string): string =>
  */
 const reverseDnsName = (input: McpDiscoveryInput): string => {
   let namespace = "localhost";
+
   if (input.site) {
     try {
       namespace = new URL(input.site).hostname
@@ -84,6 +86,7 @@ const reverseDnsName = (input: McpDiscoveryInput): string => {
       // Not a parsable URL; the local namespace is honest enough.
     }
   }
+
   return `${namespace}/${asciiSlugify(input.name) || "docs"}`;
 };
 
@@ -123,6 +126,7 @@ export interface McpServerCard {
 
 export const buildMcpServerCard = (input: McpDiscoveryInput): McpServerCard => {
   const url = serverUrl(input);
+
   const card: McpServerCard = {
     $schema: SERVER_CARD_SCHEMA,
     // Resources mirror the page list (one `text/markdown` resource per page);
@@ -148,11 +152,14 @@ export const buildMcpServerCard = (input: McpDiscoveryInput): McpServerCard => {
     url,
     version: input.version,
   };
+
   if (HTTP_URL.test(url)) {
     card.remotes = [{ type: "streamable-http", url }];
   }
+
   if (input.site) {
     card.websiteUrl = siteRoot(input.site);
   }
+
   return card;
 };

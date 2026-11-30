@@ -53,15 +53,19 @@ const toAlias = (
 ): { find: string; replacement: string } | null => {
   // tsconfig allows a fallback array; Vite aliases are 1:1, so take the first.
   const [first] = value;
+
   if (!isPathTarget(first)) {
     return null;
   }
+
   const find = key.endsWith("/*") ? key.slice(0, -2) : key;
   const target = first.endsWith("/*") ? first.slice(0, -2) : first;
+
   // A bare `*`/`/*` catch-all would alias every import — never wire that.
   if (find === "" || find === "*") {
     return null;
   }
+
   return { find, replacement: resolve(baseDir, target) };
 };
 
@@ -76,15 +80,20 @@ export const resolveTsconfigAliases = (
   const entry = ["tsconfig.json", "jsconfig.json"]
     .map((name) => join(root, name))
     .find((file) => existsSync(file));
+
   if (!entry) {
     return {};
   }
+
   const { config, error } = ts.readConfigFile(entry, ts.sys.readFile);
+
   if (error) {
     // Unreadable or malformed JSONC: no aliases, as before.
     return {};
   }
+
   const configDir = dirname(entry);
+
   // Diagnostics (an unresolvable `extends`, no input files) are tsc's to
   // report; like tsc, keep whatever options still resolved.
   const { options } = ts.parseJsonConfigFileContent(
@@ -94,21 +103,27 @@ export const resolveTsconfigAliases = (
     undefined,
     entry
   );
+
   const { paths } = options;
+
   if (!paths) {
     return {};
   }
+
   // SAFETY: the assertion only exposes `pathsBasePath`, which tsc populates on
   // the resolved options but omits from `CompilerOptions`.
   const { pathsBasePath } = options as PathsBaseOptions;
   // tsc already made `baseUrl` absolute and expanded `${configDir}`.
   const baseDir = options.baseUrl ?? pathsBasePath ?? configDir;
   const entries: [string, string][] = [];
+
   for (const [key, value] of Object.entries(paths)) {
     const alias = toAlias(key, value, baseDir);
+
     if (alias) {
       entries.push([alias.find, alias.replacement]);
     }
   }
+
   return Object.fromEntries(entries);
 };

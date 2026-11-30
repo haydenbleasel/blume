@@ -45,6 +45,7 @@ export class CutError extends Error {
 // matching so replacements can splice into the real line by index (the mask
 // preserves length). Mirrors the content-assets rewriter.
 const INLINE_CODE = /`[^`]*`/gu;
+
 // A root-absolute markdown link/image target, reference-style link definition
 // (`[setup]: /guides/setup`, up to three spaces in, never a `[^note]:`
 // footnote), or HTML href/src attribute in either quote style. Named groups
@@ -76,6 +77,7 @@ const buildRouteRewrites = (
   // unprefixed snapshot route, which rendering localizes the same way. Page
   // routes win where the two forms coincide.
   const logical = new Map<string, string>();
+
   for (const page of project.graph.pages) {
     // `sourcePath` marks a page backed by a local file, which excludes
     // generated and remote pages; the content-root check below excludes local
@@ -84,6 +86,7 @@ const buildRouteRewrites = (
     // tree, so it keeps publishing as current even when its file sits under
     // the content root.
     const { sourcePath } = page;
+
     if (
       page.version !== "" ||
       page.collection === "staged" ||
@@ -92,20 +95,24 @@ const buildRouteRewrites = (
     ) {
       continue;
     }
+
     const snapshot = versionizeRoute(page.versionKey, id);
     rewrites.set(
       stripBasePath(basePath, page.route),
       i18n ? localizeRoute(snapshot, page.locale, i18n) : snapshot
     );
+
     if (i18n) {
       logical.set(page.versionKey, snapshot);
     }
   }
+
   for (const [route, snapshot] of logical) {
     if (!rewrites.has(route)) {
       rewrites.set(route, snapshot);
     }
   }
+
   return rewrites;
 };
 
@@ -123,10 +130,13 @@ const snapshotTarget = (
 ): string | undefined => {
   const based =
     basePath !== "" && (path === basePath || path.startsWith(`${basePath}/`));
+
   if (!based) {
     return rewrites.get(path);
   }
+
   const replacement = rewrites.get(stripBasePath(basePath, path));
+
   return replacement === undefined
     ? undefined
     : mountBasePath(basePath, replacement);
@@ -141,9 +151,11 @@ const rewriteLine = (
   const masked = line.replaceAll(INLINE_CODE, (span) =>
     " ".repeat(span.length)
   );
+
   let out = "";
   let cursor = 0;
   let count = 0;
+
   for (const match of masked.matchAll(ROOT_LINK)) {
     const target = match.groups?.target ?? "";
     // An anchor or query stays attached to the rewritten path.
@@ -152,14 +164,17 @@ const rewriteLine = (
     const suffix = hash === -1 ? "" : target.slice(hash);
     const bare = path !== "/" && path.endsWith("/") ? path.slice(0, -1) : path;
     const replacement = snapshotTarget(bare, rewrites, basePath);
+
     if (replacement === undefined) {
       continue;
     }
+
     const offset = (match.index ?? 0) + (match.groups?.prefix?.length ?? 0);
     out += line.slice(cursor, offset) + replacement + suffix;
     cursor = offset + target.length;
     count += 1;
   }
+
   return count === 0 ? line : out + line.slice(cursor);
 };
 
@@ -182,19 +197,25 @@ export const rewriteSnapshotLinks = (
 ): SnapshotRewrite => {
   let fence: FenceState = null;
   let count = 0;
+
   const lines = source.split("\n").map((line) => {
     const next = nextFenceState(line, fence);
     const inFence = fence !== null || next !== null;
     fence = next;
+
     if (inFence) {
       return line;
     }
+
     const rewrittenLine = rewriteLine(line, rewrites, basePath);
+
     if (rewrittenLine !== line) {
       count += 1;
     }
+
     return rewrittenLine;
   });
+
   return { count, text: lines.join("\n") };
 };
 
@@ -222,15 +243,19 @@ export const insertArchivedVersion = async (
   id: string
 ): Promise<boolean> => {
   let text: string;
+
   try {
     text = await readFile(configPath, "utf-8");
   } catch {
     return false;
   }
+
   const match = text.match(/(?<lead>archived:\s*\[)/u);
+
   if (!match || match.index === undefined) {
     return false;
   }
+
   const insertAt = match.index + (match.groups?.lead?.length ?? 0);
   // Indentation: one level deeper than the line holding `archived:`.
   const lineStart = text.lastIndexOf("\n", match.index) + 1;
@@ -241,6 +266,7 @@ export const insertArchivedVersion = async (
   // file's own line ending, so a CRLF config doesn't gain a lone LF.
   const eol = /^\r?\n/u.exec(rest)?.[0];
   let entry: string;
+
   if (rest.trimStart().startsWith("]")) {
     entry = `{ id: "${id}" }`;
   } else if (eol) {
@@ -248,7 +274,9 @@ export const insertArchivedVersion = async (
   } else {
     entry = `{ id: "${id}" }, `;
   }
+
   await writeTextAtomic(configPath, text.slice(0, insertAt) + entry + rest);
+
   return true;
 };
 
@@ -268,25 +296,31 @@ export const insertVersionsBlock = async (
   id: string
 ): Promise<boolean> => {
   let text: string;
+
   try {
     text = await readFile(configPath, "utf-8");
   } catch {
     return false;
   }
+
   const matches = [...text.matchAll(CONFIG_OBJECT)];
   const [match] = matches;
+
   if (matches.length !== 1 || !match || /\bversions\s*:/u.test(text)) {
     return false;
   }
+
   const insertAt = match.index + match[0].length;
   const rest = text.slice(insertAt);
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
   const lineStart = text.lastIndexOf("\n", match.index) + 1;
   const outer = /^[ \t]*/u.exec(text.slice(lineStart))?.[0] ?? "";
+
   // Match the indentation of the property on the next line, when there is one.
   const indent =
     /^[ \t]*\r?\n(?<indent>[ \t]*)\S/u.exec(rest)?.groups?.indent ??
     `${outer}  `;
+
   const block = [
     "versions: {",
     `  archived: [{ id: "${id}" }],`,
@@ -295,8 +329,10 @@ export const insertVersionsBlock = async (
   ]
     .map((line) => `${indent}${line}`)
     .join(eol);
+
   const body = rest.trimStart();
   let tail: string;
+
   if (body.startsWith("}")) {
     // An empty object: close it on its own line.
     tail = `${eol}${outer}${body}`;
@@ -306,10 +342,12 @@ export const insertVersionsBlock = async (
     // An inline object: move its first property onto the next line.
     tail = `${eol}${indent}${body}`;
   }
+
   await writeTextAtomic(
     configPath,
     `${text.slice(0, insertAt)}${eol}${block}${tail}`
   );
+
   return true;
 };
 
@@ -328,16 +366,20 @@ export const unregisteredSnapshotDiagnostics = (
   if (project.config.versions) {
     return [];
   }
+
   const { contentRoot } = project.context;
   const folders = new Set<string>();
+
   for (const page of project.graph.pages) {
     const [first, ...rest] = page.sourcePath
       ? relative(contentRoot, page.sourcePath).split("/")
       : [];
+
     if (first && rest.length > 0 && VERSION_LIKE.test(first)) {
       folders.add(first);
     }
   }
+
   return [...folders].toSorted().map((folder) => ({
     code: "BLUME_VERSIONS_UNCONFIGURED_VERSION",
     file: join(contentRoot, folder),
@@ -365,17 +407,21 @@ export const cutVersion = async (
   }
 
   const project = await scanProject(root);
+
   const errors = project.diagnostics.filter(
     (diagnostic) => diagnostic.severity === "error"
   );
+
   if (errors.length > 0) {
     throw new CutError(
       `The project has ${errors.length} error diagnostic(s) — fix them before cutting a version (run \`blume validate\`).`
     );
   }
+
   // A missing content root already fails inside `scanProject` (the filesystem
   // source's own validation), so only the version-level checks remain here.
   const { contentRoot } = project.context;
+
   if (project.config.versions?.archived.some((version) => version.id === id)) {
     throw new CutError(
       `Version "${id}" is already registered in versions.archived.`
@@ -383,12 +429,14 @@ export const cutVersion = async (
   }
 
   const dir = join(contentRoot, id);
+
   if (existsSync(dir)) {
     if (!options.force) {
       throw new CutError(
         `${dir} already exists — pass --force to overwrite the snapshot.`
       );
     }
+
     await rm(dir, { force: true, recursive: true });
   }
 
@@ -402,6 +450,7 @@ export const cutVersion = async (
     "node_modules",
     ...(project.config.versions?.archived.map((version) => version.id) ?? []),
   ]);
+
   // Another local source's tree under the content root — an Obsidian vault the
   // filesystem source excludes — is that source's to publish. Copying it would
   // republish its raw notes (wikilinks and `%%comments%%` intact) as
@@ -412,8 +461,10 @@ export const cutVersion = async (
       source.staged && source.contentRoot ? [source.contentRoot] : []
     )
     .filter((tree) => isWithin(contentRoot, tree));
+
   const isForeign = (path: string): boolean =>
     foreignRoots.some((tree) => isWithin(tree, path));
+
   const entries = await readdir(contentRoot, { withFileTypes: true });
   let copied = 0;
   await Promise.all(
@@ -425,6 +476,7 @@ export const cutVersion = async (
       ) {
         return;
       }
+
       await cp(join(contentRoot, entry.name), join(dir, entry.name), {
         filter: (source) => !isForeign(source),
         recursive: true,
@@ -435,25 +487,33 @@ export const cutVersion = async (
   // Rewrite root-absolute internal links in every copied markdown page.
   const rewrites = buildRouteRewrites(project, id);
   const rewritten: { file: string; count: number }[] = [];
+
   const walk = async (current: string): Promise<void> => {
     const children = await readdir(current, { withFileTypes: true });
     await Promise.all(
       children.map(async (child) => {
         const abs = join(current, child.name);
+
         if (child.isDirectory()) {
           await walk(abs);
+
           return;
         }
+
         copied += 1;
+
         if (!/\.mdx?$/u.test(child.name)) {
           return;
         }
+
         const source = await readFile(abs, "utf-8");
+
         const { text, count } = rewriteSnapshotLinks(
           source,
           rewrites,
           project.config.basePath
         );
+
         if (count > 0) {
           await writeTextAtomic(abs, text);
           rewritten.push({ count, file: relative(dir, abs) });
@@ -461,11 +521,14 @@ export const cutVersion = async (
       })
     );
   };
+
   await walk(dir);
 
   const configPath =
     project.context.configFile ?? join(root, "blume.config.ts");
+
   const firstVersion = project.config.versions === undefined;
+
   const configUpdated = firstVersion
     ? await insertVersionsBlock(configPath, id)
     : await insertArchivedVersion(configPath, id);

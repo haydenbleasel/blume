@@ -41,7 +41,9 @@ const entryUrl = (
   if (assistant) {
     return routeTarget(route);
   }
+
   const { base, site } = project.config.deployment.options;
+
   return pageUrl(route, site, normalizeBasePath(base));
 };
 
@@ -54,8 +56,10 @@ const rowLine = (
     date ? date.toISOString().slice(0, 10) : "",
     page.meta.changelog?.category ?? "",
   ].filter(Boolean);
+
   const title = linkText(page.title);
   const tail = details.length > 0 ? ` — ${details.join(", ")}` : "";
+
   return `- [${title}](${entryUrl(project, page.route, options)})${tail}`;
 };
 
@@ -65,6 +69,7 @@ const rowLine = (
  */
 const changelogIndexRows = (project: BlumeProject): IndexRow[] => {
   const { i18n } = project.config;
+
   return project.graph.pages
     .filter(
       (page) =>
@@ -95,6 +100,7 @@ export const changelogIndexModified = (
   const newest = changelogIndexRows(project).find(
     (row) => row.date !== null && !row.page.meta.seo.noindex
   );
+
   return newest?.date?.toISOString() ?? null;
 };
 
@@ -126,6 +132,7 @@ export const changelogIndexBlocks = (
 
 export const buildChangelogIndexMarkdown = (project: BlumeProject): string => {
   const { i18n } = project.config;
+
   const ui = withChangelogIndexText(
     project.config,
     i18n
@@ -136,10 +143,12 @@ export const buildChangelogIndexMarkdown = (project: BlumeProject): string => {
       : EN_UI,
     i18n?.defaultLocale
   );
+
   const blocks = [
     `# ${ui.changelog.title}`,
     ui.changelog.description,
     ...changelogIndexBlocks(project),
   ];
+
   return `${blocks.join("\n\n")}\n`;
 };

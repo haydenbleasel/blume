@@ -59,16 +59,21 @@ const server = Bun.serve({
   fetch(request) {
     const { pathname } = new URL(request.url);
     const moved = MOVED.get(pathname);
+
     if (moved) {
       return Response.redirect(new URL(moved, request.url), 301);
     }
+
     const route = ROUTES.get(pathname);
+
     if (!route) {
       return new Response("not found", { status: 404 });
     }
+
     if (pathname === "/redirects") {
       return Response.redirect(new URL("/", request.url), 302);
     }
+
     return new Response(route.body ?? "ok", {
       headers: route.headers ?? {},
       status: route.status ?? 200,
@@ -112,6 +117,7 @@ describe("probe", () => {
       `${ORIGIN}/`,
       `${ORIGIN}/gone`,
     ]);
+
     expect(results.size).toBe(2);
   });
 });
@@ -165,6 +171,7 @@ describe("network checks", () => {
       networkChecks,
       withOrigin([snapshot({ url: "/gone" })])
     );
+
     expect(found).toContain("HTTP_4XX");
   });
 
@@ -173,6 +180,7 @@ describe("network checks", () => {
       networkChecks,
       withOrigin([snapshot({ url: "/oops" })])
     );
+
     expect(found).toContain("HTTP_5XX");
   });
 
@@ -181,6 +189,7 @@ describe("network checks", () => {
       networkChecks,
       withOrigin([snapshot({ url: "/plain" })])
     );
+
     expect(found).toContain("NOT_COMPRESSED");
   });
 
@@ -189,6 +198,7 @@ describe("network checks", () => {
       networkChecks,
       withOrigin([snapshot({ url: "/" })])
     );
+
     expect(found).not.toContain("NOT_COMPRESSED");
   });
 
@@ -199,6 +209,7 @@ describe("network checks", () => {
       networkChecks,
       withOrigin([snapshot({ url: "/insecure" })])
     );
+
     expect(found).toContain("ROBOTS_HEADER_CONFLICT");
   });
 
@@ -210,6 +221,7 @@ describe("network checks", () => {
       ...context({ base: "/docs", pages: [snapshot({ url: "/based" })] }),
       origin: ORIGIN,
     };
+
     const found = await run(networkChecks, ctx);
     expect(found).not.toContain("HTTP_4XX");
     expect(found).not.toContain("NOT_COMPRESSED");
@@ -221,6 +233,7 @@ describe("network checks", () => {
       origin: ORIGIN,
       sitemap: { bytes: 10, file: "/dist/sitemap.xml", urls: [] },
     };
+
     expect(await run(networkChecks, ctx)).toContain("SITEMAP_NOT_ACCESSIBLE");
   });
 
@@ -229,6 +242,7 @@ describe("network checks", () => {
       networkChecks,
       withOrigin([snapshot({ url: "/" })])
     );
+
     expect(found).toContain("ROBOTS_NOT_ACCESSIBLE");
   });
 });
@@ -253,7 +267,9 @@ const liveFindings = async (
     }),
     origin: ORIGIN,
   };
+
   const found = await networkChecks.run(ctx);
+
   return found
     .filter((d) => d.code === "BLUME_AUDIT_REDIRECT_NOT_SERVED")
     .map((d) => [d.url, d.severity, d.message]);
@@ -324,11 +340,14 @@ describe("live redirects", () => {
   it("reports an old URL that never answered", () => {
     const ctx = context({ redirects: [redirect("/old", "/")] });
     const [resolved] = ctx.redirects;
+
     if (!resolved) {
       throw new Error("expected the redirect");
     }
+
     const message = (result: Parameters<typeof liveRedirectCheck>[2]) =>
       liveRedirectCheck(ctx, resolved, result, "")?.message;
+
     expect(message({ ok: false, timedOut: true })).toBe(
       "/old should redirect to /, but the live site did not respond in time."
     );
@@ -344,8 +363,10 @@ describe("response grading", () => {
   // and standing up a fake network to produce them would only test the fake.
   const ctx = context();
   const page = snapshot({ url: "/x" });
+
   const grade = (result: Parameters<typeof badResponse>[2]) =>
     codes([badResponse(ctx, page, result)].filter((d) => d !== null));
+
   const served = (
     result: Parameters<typeof servedPageChecks>[2],
     origin: string
@@ -374,6 +395,7 @@ describe("response grading", () => {
       },
       "https://x.dev"
     );
+
     expect(found).toContain("REDIRECT_TO_HTTP");
   });
 
@@ -388,6 +410,7 @@ describe("response grading", () => {
       },
       "http://x.dev"
     );
+
     expect(found).not.toContain("REDIRECT_TO_HTTP");
   });
 
@@ -415,6 +438,7 @@ describe("external checks", () => {
       pages: [snapshot({ links: [link(`${ORIGIN}/gone`)], url: "/" })],
       site: "https://x.dev",
     });
+
     const found = await run(externalChecks, ctx);
     expect(found).toContain("EXTERNAL_LINK_BROKEN");
   });
@@ -424,6 +448,7 @@ describe("external checks", () => {
       pages: [snapshot({ links: [link(`${ORIGIN}/`)], url: "/" })],
       site: "https://x.dev",
     });
+
     expect(await run(externalChecks, ctx)).toEqual([]);
   });
 
@@ -432,6 +457,7 @@ describe("external checks", () => {
       pages: [snapshot({ links: [link(`${ORIGIN}/redirects`)], url: "/" })],
       site: "https://x.dev",
     });
+
     expect(await run(externalChecks, ctx)).toContain("EXTERNAL_LINK_REDIRECT");
   });
 
@@ -446,6 +472,7 @@ describe("external checks", () => {
       ],
       site: "https://x.dev",
     });
+
     expect(await run(externalChecks, ctx)).toEqual(["EXTERNAL_LINK_REDIRECT"]);
   });
 
@@ -457,6 +484,7 @@ describe("external checks", () => {
       ],
       site: "https://x.dev",
     });
+
     const found = await run(externalChecks, ctx);
     expect(found).toEqual(["EXTERNAL_LINK_BROKEN"]);
   });

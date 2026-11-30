@@ -97,11 +97,13 @@ export const headerRules = (
   homeLinkHeader?: string | null
 ): HeaderRule[] => {
   const deployBase = normalizeBasePath(config.deployment.options.base);
+
   const rules: HeaderRule[] = HEADER_RULES.map((rule) => ({
     name: "Content-Type",
     path: `${deployBase}/*.${rule.ext}`,
     value: rule.contentType,
   }));
+
   // A page's Markdown copy says what its HTML says, so in a search index it
   // would only compete with the page. Agents fetch the copies by URL and
   // ignore the directive. Every host's header rules match a glob but can't
@@ -114,6 +116,7 @@ export const headerRules = (
       value: "noindex",
     });
   }
+
   // One rule for the whole site: `/*` matches the homepage too, and a host
   // that joins the values of overlapping rules would send a second one twice.
   if (config.poweredBy) {
@@ -121,9 +124,11 @@ export const headerRules = (
       rules.push({ name, path: `${deployBase}/*`, value });
     }
   }
+
   if (homeLinkHeader) {
     rules.push({ name: "Link", path: `${deployBase}/`, value: homeLinkHeader });
   }
+
   // The well-known discovery files are extensionless, so without an explicit
   // rule a static host serves their registered media types as octet-stream or
   // text/plain.
@@ -134,6 +139,7 @@ export const headerRules = (
       value: API_CATALOG_TYPE,
     });
   }
+
   if (config.agents.webBotAuth.keys.length > 0) {
     rules.push({
       name: "Content-Type",
@@ -141,6 +147,7 @@ export const headerRules = (
       value: SIGNATURES_DIRECTORY_TYPE,
     });
   }
+
   // Agent registries fetch the discovery documents cross-origin; a static
   // host sends no CORS header unless told to.
   for (const path of crossOriginDiscoveryPaths(config)) {
@@ -150,6 +157,7 @@ export const headerRules = (
       value: "*",
     });
   }
+
   // Published skills live at the deployment base, and the RFC wants their
   // archives served as application/gzip explicitly.
   if (servesSkillsIndex(config)) {
@@ -166,6 +174,7 @@ export const headerRules = (
       }
     );
   }
+
   // Images a content source downloads (a CMS upload, a remote page's figure)
   // are served from the docs origin, and an SVG opened directly is a document
   // that can run script. A sandbox policy keeps it inert; an `<img>` that
@@ -173,6 +182,7 @@ export const headerRules = (
   for (const [name, value] of Object.entries(SVG_ASSET_HEADERS)) {
     rules.push({ name, path: svgAssetPath(config), value });
   }
+
   return rules;
 };
 
@@ -206,12 +216,14 @@ export const buildNetlifyConfigHeaders = (
   homeLinkHeader?: string | null
 ): NetlifyConfigHeaders[] => {
   const byPath = new Map<string, Record<string, string>>();
+
   for (const rule of headerRules(config, homeLinkHeader)) {
     byPath.set(rule.path, {
       ...byPath.get(rule.path),
       [rule.name]: rule.value,
     });
   }
+
   return [...byPath].map(([path, values]) => ({ for: path, values }));
 };
 
@@ -244,8 +256,10 @@ const vercelSource = (path: string): string => {
   if (path.endsWith("/*")) {
     return `${escapeVercelSource(path.slice(0, -2))}/:path(.*)?`;
   }
+
   const trimmed =
     path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
+
   return trimmed.split("*").map(escapeVercelSource).join("(.*)");
 };
 

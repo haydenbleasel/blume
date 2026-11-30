@@ -92,12 +92,15 @@ const advanceCommentState = (
 ): boolean => {
   let inside = inComment;
   let cursor = 0;
+
   for (;;) {
     const marker = inside ? delimiters.close : delimiters.open;
     const index = line.indexOf(marker, cursor);
+
     if (index === -1) {
       return inside;
     }
+
     inside = !inside;
     cursor = index + marker.length;
   }
@@ -132,23 +135,30 @@ export const parseIncludeStatement = (
   line: string
 ): IncludeStatement | null => {
   const match = INCLUDE_STATEMENT.exec(line);
+
   if (!match?.groups) {
     return null;
   }
+
   const attributes: IncludeAttributes = {};
+
   for (const attr of (match.groups.attrs ?? "").matchAll(INCLUDE_ATTRIBUTE)) {
     const name = attr.groups?.name;
     const value = attr.groups?.double ?? attr.groups?.single;
+
     if (name === "lang" && value) {
       attributes.lang = value;
     }
+
     if (name === "meta" && value) {
       attributes.meta = value;
     }
+
     if (name && name !== "lang" && name !== "meta" && value !== undefined) {
       attributes.props = { ...attributes.props, [name]: value };
     }
   }
+
   return { attributes, target: match.groups.target ?? "" };
 };
 
@@ -208,32 +218,44 @@ export const matchIncludeStatement = (
   format: "md" | "mdx"
 ): IncludeMatch => {
   const first = lines[index] ?? "";
+
   if (format === "md" && INDENTED_CODE.test(first)) {
     return { kind: "none" };
   }
+
   const opening = first.trim();
+
   if (!INCLUDE_OPEN.test(opening)) {
     return { kind: "none" };
   }
+
   const single = parseIncludeStatement(opening);
+
   if (single) {
     return { end: index, kind: "statement", statement: single };
   }
+
   const parts = [opening];
   const last = Math.min(lines.length, index + MAX_STATEMENT_LINES) - 1;
+
   for (let end = index + 1; end <= last; end += 1) {
     const part = (lines[end] ?? "").trim();
+
     if (part === "") {
       break;
     }
+
     parts.push(part);
+
     if (INCLUDE_CLOSE.test(part)) {
       const statement = parseIncludeStatement(parts.join(" "));
+
       return statement
         ? { end, kind: "statement", statement }
         : { kind: "malformed" };
     }
   }
+
   return { kind: "malformed" };
 };
 
@@ -311,6 +333,7 @@ const includeError = (
  */
 const escapesRoot = (root: string, path: string): boolean => {
   const rel = relative(root, path);
+
   return rel === ".." || rel.startsWith("../");
 };
 
@@ -341,7 +364,9 @@ const resolveIncludePath = (
         ),
       };
     }
+
     const path = join(ctx.contentRoot, target);
+
     if (escapesRoot(ctx.contentRoot, path)) {
       return {
         error: includeError(
@@ -353,9 +378,12 @@ const resolveIncludePath = (
         ),
       };
     }
+
     return { path };
   }
+
   const path = resolve(dirname(filePath), target);
+
   if (ctx.contentRoot && escapesRoot(ctx.contentRoot, path)) {
     return {
       error: includeError(
@@ -367,12 +395,14 @@ const resolveIncludePath = (
       ),
     };
   }
+
   return { path };
 };
 
 /** A relative path written in `fromDir`, as written from `toDir`. */
 const movePath = (path: string, fromDir: string, toDir: string): string => {
   const moved = relative(toDir, resolve(fromDir, path));
+
   return moved.startsWith(".") ? moved : `./${moved}`;
 };
 
@@ -404,10 +434,13 @@ const rebaseFileTarget = (
   toDir: string
 ): string | null => {
   const file = resolveRelativeFile(fromDir, target);
+
   if (file === null) {
     return null;
   }
+
   const path = target.slice(0, target.length - file.suffix.length);
+
   return `${movePath(path, fromDir, toDir)}${file.suffix}`;
 };
 
@@ -431,10 +464,13 @@ const rebaseImages = (
   if (fromDir === toDir) {
     return lines;
   }
+
   const toImage = (target: string): string | null =>
     rebaseImageTarget(target, fromDir, toDir);
+
   const toFile = (target: string): string | null =>
     rebaseFileTarget(target, fromDir, toDir);
+
   // A `<Card img>` is an image embed too, and its tag may wrap onto later
   // lines, so it's rebased over the whole text, as are links and elements.
   return rewriteElementUrls(
@@ -464,42 +500,52 @@ const rebaseImages = (
 const htmlCommentsAsMdx = (lines: readonly string[]): string[] => {
   let fence: FenceState = null;
   let inComment = false;
+
   return lines.map((line) => {
     if (!inComment) {
       const next = nextFenceState(line, fence);
       const inFence = fence !== null || next !== null;
       fence = next;
+
       if (inFence) {
         return line;
       }
     }
+
     const masked = line.replaceAll(INLINE_CODE, (span) =>
       " ".repeat(span.length)
     );
+
     let out = "";
     let at = 0;
+
     while (at < line.length) {
       if (inComment) {
         const close = line.indexOf("-->", at);
         const end = close === -1 ? line.length : close;
         out += line.slice(at, end).replaceAll("*/", "* /");
+
         if (close === -1) {
           break;
         }
+
         out += "*/}";
         at = close + "-->".length;
         inComment = false;
       } else {
         const open = masked.indexOf("<!--", at);
+
         if (open === -1) {
           out += line.slice(at);
           break;
         }
+
         out += `${line.slice(at, open)}{/*`;
         at = open + "<!--".length;
         inComment = true;
       }
     }
+
     return out;
   });
 };
@@ -513,13 +559,16 @@ const codeBlockLines = (
 ): string[] => {
   const body = content.replace(/\n$/u, "");
   let longestRun = 0;
+
   for (const run of body.match(/`+/gu) ?? []) {
     longestRun = Math.max(longestRun, run.length);
   }
+
   const fence = "`".repeat(Math.max(3, longestRun + 1));
   const ext = extname(path);
   const lang = attributes.lang ?? (ext ? ext.slice(1) : "text");
   const meta = attributes.meta ? ` ${attributes.meta}` : "";
+
   return [`${fence}${lang}${meta}`, ...body.split("\n"), fence];
 };
 
@@ -542,10 +591,13 @@ const expandStatement = async (
   stack: readonly string[]
 ): Promise<ExpandedLines | { error: Diagnostic }> => {
   const resolved = resolveIncludePath(statement.target, filePath, ctx, line);
+
   if ("error" in resolved) {
     return resolved;
   }
+
   const { path } = resolved;
+
   if (stack.includes(path)) {
     return {
       error: includeError(
@@ -559,7 +611,9 @@ const expandStatement = async (
       ),
     };
   }
+
   let content: string;
+
   try {
     content = await readFile(path, "utf-8");
   } catch (error) {
@@ -575,13 +629,16 @@ const expandStatement = async (
       ),
     };
   }
+
   ctx.includes.add(path);
 
   const asContent =
     !statement.attributes.lang &&
     CONTENT_EXTENSIONS.has(extname(path).toLowerCase());
+
   if (!asContent) {
     const lines = codeBlockLines(content, path, statement.attributes);
+
     // Fence delimiters are synthetic; anchor them (and the verbatim body,
     // which link extraction skips as fenced code anyway) to the target file.
     return {
@@ -592,10 +649,12 @@ const expandStatement = async (
 
   const parsed = matter(content);
   const body = parsed.content;
+
   const strippedOffset = Math.max(
     0,
     content.split("\n").length - body.split("\n").length
   );
+
   // The stack is copied per branch (never mutated) so sibling statements can
   // expand concurrently without seeing each other's frames as cycles.
   // oxlint-disable-next-line no-use-before-define -- mutual recursion: a partial expands its own includes
@@ -603,28 +662,35 @@ const expandStatement = async (
     ...stack,
     path,
   ]);
+
   // Blank edge lines (the file's trailing newline, cosmetic leading gaps)
   // carry no markdown meaning; trimming them keeps splices tight and the
   // padding in `expandLines` the only blank-line authority.
   const lines = [...expanded.lines];
   const origins = [...expanded.origins];
+
   while (lines.at(-1)?.trim() === "") {
     lines.pop();
     origins.pop();
   }
+
   while (lines[0]?.trim() === "") {
     lines.shift();
     origins.shift();
   }
+
   // Props replace their `{{name}}` references line by line, so every line
   // keeps its origin; they reach the file's own nested includes too.
   const { props } = statement.attributes;
+
   const substituted = props
     ? lines.map((text) => substituteVariables(text, props))
     : lines;
+
   // The partial reads in the page's format, so a `.md` one's comments become
   // the `.mdx` page's before its files are rebased around them.
   const format = extname(filePath).toLowerCase() === ".mdx" ? "mdx" : "md";
+
   return {
     lines: rebaseImages(
       extname(path).toLowerCase() === ".md" && format === "mdx"
@@ -655,23 +721,31 @@ const scanStatements = (
   const matches: (IncludeMatch | null)[] = sourceLines.map(() => null);
   let fence: FenceState = null;
   let inComment = false;
+
   for (let index = 0; index < sourceLines.length; index += 1) {
     const line = sourceLines[index] ?? "";
+
     if (inComment) {
       inComment = advanceCommentState(line, delimiters, true);
       continue;
     }
+
     const next = nextFenceState(line, fence);
     const inFence = fence !== null || next !== null;
     fence = next;
+
     if (inFence) {
       continue;
     }
+
     inComment = advanceCommentState(line, delimiters, false);
+
     if (inComment || !hasIncludeStatements(line)) {
       continue;
     }
+
     const match = matchIncludeStatement(sourceLines, index, format);
+
     // A setext underline directly below folds the statement into a heading —
     // the renderer shows a heading, not a splice, so skip it.
     if (
@@ -681,12 +755,15 @@ const scanStatements = (
     ) {
       continue;
     }
+
     matches[index] = match;
+
     if (match.kind === "statement") {
       // A wrapped statement's remaining lines belong to it.
       index = match.end;
     }
   }
+
   return matches;
 };
 
@@ -728,39 +805,49 @@ const expandLines = async (
   // accumulated output, and error order should follow document order.
   const lines: string[] = [];
   const origins: LineOrigin[] = [];
+
   for (let index = 0; index < sourceLines.length; index += 1) {
     const line = sourceLines[index] ?? "";
     const rawLine = lineOffset + index + 1;
     const match = matches[index];
     const expanded = expansions[index];
+
     if (match?.kind === "malformed") {
       ctx.errors.push(malformedIncludeDiagnostic(filePath, rawLine));
     }
+
     if (!expanded || "error" in expanded) {
       if (expanded) {
         ctx.errors.push(expanded.error);
       }
+
       lines.push(line);
       origins.push({ file: filePath, line: rawLine });
       continue;
     }
+
     const pad = (): void => {
       lines.push("");
       origins.push({ file: filePath, line: rawLine });
     };
+
     if (lines.at(-1)?.trim()) {
       pad();
     }
+
     lines.push(...expanded.lines);
     origins.push(...expanded.origins);
+
     // A wrapped statement's remaining lines were spliced with it.
     if (match?.kind === "statement") {
       index = match.end;
     }
+
     if (sourceLines[index + 1]?.trim()) {
       pad();
     }
   }
+
   return { lines, origins };
 };
 
@@ -787,6 +874,7 @@ export const expandIncludes = async (
     errors: [],
     includes: new Set(),
   };
+
   const { lines, origins } = await expandLines(
     body,
     options.sourcePath,
@@ -794,6 +882,7 @@ export const expandIncludes = async (
     ctx,
     [options.sourcePath]
   );
+
   return {
     errors: ctx.errors,
     includes: [...ctx.includes],
@@ -816,11 +905,14 @@ export const withDefinitions = (
   const own = new Set(
     linkDefinitions(text).map((definition) => definition.key)
   );
+
   const missing = definitions.filter((definition) => !own.has(definition.key));
   let fence: FenceState = null;
+
   for (const line of text.split("\n")) {
     fence = nextFenceState(line, fence);
   }
+
   return missing.length === 0 || fence !== null
     ? text
     : `${text}\n\n${missing.map((definition) => definition.text).join("\n")}\n`;
@@ -843,7 +935,9 @@ export const withIncludedDefinitions = async (
   if (!hasIncludeStatements(body)) {
     return body;
   }
+
   const expanded = await expandIncludes(body, options);
+
   return withDefinitions(body, linkDefinitions(expanded.text));
 };
 
@@ -862,6 +956,7 @@ export const expandIncludeTarget = async (
     errors: [],
     includes: new Set(),
   };
+
   const expanded = await expandStatement(
     statement,
     options.sourcePath,
@@ -869,9 +964,11 @@ export const expandIncludeTarget = async (
     ctx,
     [options.sourcePath]
   );
+
   if ("error" in expanded) {
     return { error: expanded.error };
   }
+
   // Nested statements that errored stay verbatim inside the splice (matching
   // the string-level surfaces); they're reported so the render can warn.
   return { errors: ctx.errors, text: expanded.lines.join("\n") };
@@ -888,18 +985,23 @@ export const buildIncludeGraph = (
   pages: { sourcePath?: string; includes?: string[] }[]
 ) => {
   const graph: Record<string, string[]> = {};
+
   for (const page of pages) {
     const { sourcePath } = page;
+
     if (!sourcePath) {
       continue;
     }
+
     for (const partial of page.includes ?? []) {
       const includers = graph[partial] ?? [];
       graph[partial] = includers;
+
       if (!includers.includes(sourcePath)) {
         includers.push(sourcePath);
       }
     }
   }
+
   return graph;
 };

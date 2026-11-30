@@ -113,14 +113,17 @@ const URL_PROTOCOLS = { http: true, https: true, ws: true } satisfies Record<
  */
 const customServer = (url: string): AsyncApiServerObject => {
   let parsed: URL | undefined;
+
   try {
     parsed = new URL(url);
   } catch {
     parsed = undefined;
   }
+
   if (!parsed || parsed.host === "") {
     return { host: url };
   }
+
   return {
     host: parsed.host,
     pathname: parsed.pathname === "/" ? "" : parsed.pathname,
@@ -144,10 +147,13 @@ export const buildMessage = (
 ): MessageSample => {
   const custom = values.customUrl.trim();
   const picked = model.servers[values.server] ?? model.servers[0];
+
   const encode = Object.hasOwn(URL_PROTOCOLS, model.protocol ?? "")
     ? encodeURIComponent
     : (value: string) => value;
+
   let payload: unknown;
+
   try {
     // SAFETY: JSON.parse returns `any`; widening it to `unknown` claims
     // nothing about the shape and forces consumers to narrow.
@@ -155,18 +161,22 @@ export const buildMessage = (
   } catch {
     payload = undefined;
   }
+
   const sample: MessageSample = {
     action: model.action,
     address: model.address.replaceAll(PARAM_TEMPLATE, (template, name) => {
       const value = values.params[String(name)] ?? "";
+
       return value === "" ? template : encode(value);
     }),
     payload,
     server: custom === "" ? picked?.server : customServer(custom),
   };
+
   if (model.key !== undefined) {
     sample.key = model.key;
   }
+
   return sample;
 };
 

@@ -44,6 +44,7 @@ afterAll(async () => {
 const scratch = async (): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), "blume-node-redirects-"));
   dirs.push(dir);
+
   return dir;
 };
 
@@ -145,6 +146,7 @@ const loadWrapper = async (
     }),
     "utf-8"
   );
+
   // SAFETY: the wrapper's exports are the Astro entry contract above.
   return (await import(
     pathToFileURL(join(dir, NODE_ENTRY_FILE)).href
@@ -161,6 +163,7 @@ interface RecordedAnswer {
 /** A response that records how it was answered. */
 const response = () => {
   const answer: RecordedAnswer = { ended: false, headers: {}, status: null };
+
   const res: FakeResponse = {
     end: () => {
       answer.ended = true;
@@ -173,6 +176,7 @@ const response = () => {
       Object.assign(answer.headers, headers);
     },
   };
+
   return { answer, res };
 };
 
@@ -191,6 +195,7 @@ describe("nodeRedirects", () => {
         { from: "/ünï", status: 307, to: "/ü" },
       ],
     });
+
     expect(nodeRedirects(project)).toStrictEqual({
       "/docs/guide/old": ["/docs/guide/new", 302],
       "/docs/guide/ünï": ["/docs/guide/%C3%BC", 307],
@@ -206,6 +211,7 @@ describe("nodeRedirects", () => {
         { from: "/old", status: 308, to: "/guide" },
       ],
     });
+
     // The moved page's Markdown copies follow it, while `/`, still a page,
     // keeps its own.
     expect(nodeRedirects(project)).toStrictEqual({
@@ -223,6 +229,7 @@ describe("nodeRedirects", () => {
 describe("the entry wrapper's redirects", () => {
   it("answer a configured redirect with its exact status before Astro", async () => {
     const wrapper = await loadWrapper(REDIRECTS);
+
     for (const url of ["/docs/old", "/docs/old/", "/docs/old?from=nav"]) {
       const { answer, res } = response();
       expect(wrapper.handler({ url }, res)).toBeUndefined();
@@ -232,6 +239,7 @@ describe("the entry wrapper's redirects", () => {
         status: 302,
       });
     }
+
     const encoded = response();
     wrapper.handler({ url: "/docs/%C3%BCn%C3%AF" }, encoded.res);
     expect(encoded.answer.status).toBe(307);
@@ -255,6 +263,7 @@ describe("the entry wrapper's redirects", () => {
     const rules = [
       { headers: { "Access-Control-Allow-Origin": "*" }, path: "/docs/old" },
     ];
+
     const named = response();
     const wrapper = await loadWrapper(REDIRECTS, [], rules);
     wrapper.handler({ url: "/docs/old" }, named.res);
@@ -295,6 +304,7 @@ describe("the entry wrapper's pattern redirects", () => {
       { "/docs/beta/pinned": ["/docs/pinned", 301] },
       PATTERNS
     );
+
     const answers = [
       "/docs/beta",
       "/docs/beta/a/b/",
@@ -304,8 +314,10 @@ describe("the entry wrapper's pattern redirects", () => {
     ].map((url) => {
       const { answer, res } = response();
       wrapper.handler({ url }, res);
+
       return [answer.status, answer.headers.location];
     });
+
     expect(answers).toStrictEqual([
       [308, "/docs/v2"],
       [308, "/docs/v2/a/b"],
@@ -328,6 +340,7 @@ describe(nodePatternRedirects, () => {
         { from: "/beta/:slug*", status: 302, to: "/v2/:slug*" },
       ],
     });
+
     expect(nodePatternRedirects(project)).toStrictEqual([
       ["^/docs/beta/?$", "/docs/v2", 302],
       ["^/docs/beta/(.+?)/?$", "/docs/v2/$1", 302],

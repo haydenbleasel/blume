@@ -36,6 +36,7 @@ describe("AGENTS", () => {
   it("names the executable and the install command for both agents", () => {
     expect(AGENTS.claude.bin).toBe("claude");
     expect(AGENTS.codex.bin).toBe("codex");
+
     for (const agent of Object.values(AGENTS)) {
       expect(agent.name.length).toBeGreaterThan(0);
       expect(agent.install).toContain("npm install -g");
@@ -59,6 +60,7 @@ describe("writeAgentReport", () => {
       ]),
       "/root"
     );
+
     dirs.push(dirname(path));
 
     expect(path.startsWith(join(tmpdir(), "blume-audit-"))).toBe(true);
@@ -100,6 +102,7 @@ describe("launchAgent", () => {
   it("passes the prompt as the agent's first argument", async () => {
     const dir = await mkdtemp(join(tmpdir(), "blume-audit-agent-"));
     dirs.push(dir);
+
     const bin = await writeExecutable(
       dir,
       "agent",
@@ -152,6 +155,7 @@ describe("launchAgent", () => {
     // cross-platform fixture executes the resulting Windows shim for real.
     const dir = await mkdtemp(join(tmpdir(), "blume-audit-agent-"));
     dirs.push(dir);
+
     const bin = await writeExecutable(
       dir,
       "agent",
@@ -164,11 +168,13 @@ describe("launchAgent", () => {
     expect(pointer).toMatch(
       /^Read .*prompt\.md and follow its instructions exactly\.$/u
     );
+
     // `split` always yields at least one piece, so the default never applies —
     // it only convinces the type system the path is a string.
     const [promptPath = ""] = pointer
       .slice("Read ".length)
       .split(" and follow");
+
     expect(await readFile(promptPath, "utf-8")).toBe(prompt);
     dirs.push(dirname(promptPath));
   });

@@ -39,6 +39,7 @@ describe("authors frontmatter", () => {
     const authors = [
       { name: "Ada Lovelace", twitter: "@ada", url: "https://ada.dev" },
     ];
+
     const meta = pageMetaSchema.parse({ authors });
     expect(meta.authors).toStrictEqual(authors);
   });
@@ -64,6 +65,7 @@ describe("sidebar.display frontmatter", () => {
     const result = pageMetaSchema.safeParse({
       sidebar: { display: "pages" },
     });
+
     expect(result.success).toBeFalsy();
   });
 });
@@ -85,6 +87,7 @@ describe("banner", () => {
     const config = blumeConfigSchema.parse({
       banner: { content: "Beta", dismissible: true, id: "beta" },
     });
+
     expect(config.banner).toStrictEqual({
       content: "Beta",
       dismissible: true,
@@ -124,6 +127,7 @@ describe("navigation.featured", () => {
         ],
       },
     });
+
     expect(config.navigation.featured).toStrictEqual([
       { href: "https://blog.example.com", icon: "newspaper", label: "Blog" },
       { href: "/contact", label: "Contact" },
@@ -159,6 +163,7 @@ describe("seo.og.fonts", () => {
         },
       },
     });
+
     expect(result.success).toBeTrue();
   });
 
@@ -202,6 +207,7 @@ describe("pruned Mintlify-compat config fields", () => {
       search: { prompt: "Ask" },
       theme: { backgroundDecoration: "grid" },
     };
+
     for (const [field, value] of Object.entries(cases)) {
       expect(
         blumeConfigSchema.safeParse({ [field]: value }).success,
@@ -265,6 +271,7 @@ describe("narration config normalization", () => {
     const { narration } = blumeConfigSchema.parse({
       narration: { provider: gateway() },
     });
+
     expect(narration.enabled).toBe(true);
     expect(narration.provider?.options).toStrictEqual({
       apiKeyEnv: "AI_GATEWAY_API_KEY",
@@ -285,6 +292,7 @@ describe("narration config normalization", () => {
         }),
       },
     }).narration;
+
     // No `apiKeyEnv` default: OPENAI_API_KEY is for OpenAI, not this server.
     expect(provider).toStrictEqual({
       kind: "openai",
@@ -297,12 +305,15 @@ describe("narration config normalization", () => {
       // Speech goes through OpenAI's own provider, whatever the endpoint.
       runtimeDeps: ["@ai-sdk/openai"],
     });
+
     const hosted = blumeConfigSchema.parse({
       narration: { provider: openai({ model: "gpt-4o-mini-tts" }) },
     }).narration.provider;
+
     expect(hosted?.options.apiKeyEnv).toBe("OPENAI_API_KEY");
     expect(hosted?.requiredSecrets).toStrictEqual(["OPENAI_API_KEY"]);
     expect(hosted?.runtimeDeps).toStrictEqual(["@ai-sdk/openai"]);
+
     const named = blumeConfigSchema.parse({
       narration: {
         provider: openai({
@@ -312,6 +323,7 @@ describe("narration config normalization", () => {
         }),
       },
     }).narration.provider;
+
     expect(named?.requiredSecrets).toStrictEqual(["LITELLM_API_KEY"]);
   });
 
@@ -337,6 +349,7 @@ describe("narration config normalization", () => {
         }),
       },
     });
+
     expect(result.error?.issues[0]?.message).toBe(
       "Credentials don't go in the baseUrl: name the env var holding the key in apiKeyEnv."
     );
@@ -346,12 +359,14 @@ describe("narration config normalization", () => {
       "options",
       "baseUrl",
     ]);
+
     // A URL that doesn't parse fails as one, not with a thrown TypeError.
     const invalid = blumeConfigSchema.safeParse({
       narration: {
         provider: openai({ baseUrl: "not a url", model: "kokoro" }),
       },
     });
+
     expect(invalid.success).toBe(false);
   });
 
@@ -432,7 +447,9 @@ describe("code block themes", () => {
       const result = blumeConfigSchema.safeParse({
         markdown: { code: { theme: { dark: theme } } },
       });
+
       expect(result.success, JSON.stringify(theme)).toBe(false);
+
       if (!result.success) {
         expect(result.error.issues[0]).toMatchObject({
           message: "Expected a Shiki theme name or custom theme object",
@@ -459,6 +476,7 @@ describe("code block themes", () => {
       const result = blumeConfigSchema.safeParse({
         markdown: { code: { theme: { dark: theme } } },
       });
+
       expect(result.success, JSON.stringify(theme)).toBe(true);
     }
   });
@@ -469,6 +487,7 @@ describe("toc heading-range refinement", () => {
     const result = blumeConfigSchema.safeParse({
       toc: { maxHeadingLevel: 2, minHeadingLevel: 4 },
     });
+
     expect(result.success).toBe(false);
   });
 
@@ -507,6 +526,7 @@ describe("dateFormat config", () => {
     const config = blumeConfigSchema.parse({
       dateFormat: { day: "2-digit", month: "2-digit", year: "numeric" },
     });
+
     expect(config.dateFormat).toStrictEqual({
       day: "2-digit",
       month: "2-digit",
@@ -549,6 +569,7 @@ describe("analytics script refinement", () => {
     const config = blumeConfigSchema.parse({
       analytics: [scriptAdapter({ src: "https://x.test/a.js" })],
     });
+
     expect(config.analytics[0]?.options).toEqual({
       src: "https://x.test/a.js",
     });

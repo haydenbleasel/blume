@@ -13,6 +13,7 @@ class BlumePanelTabs extends HTMLElement {
     const tabs = [
       ...this.querySelectorAll<HTMLButtonElement>("[data-panel-tab]"),
     ];
+
     const panels = [...this.querySelectorAll<HTMLElement>("[data-panel]")];
     const copy = this.querySelector<HTMLButtonElement>("[data-panel-copy]");
 
@@ -24,6 +25,7 @@ class BlumePanelTabs extends HTMLElement {
         // move between the rest.
         tab.tabIndex = selected ? 0 : -1;
       }
+
       for (const panel of panels) {
         panel.classList.toggle("hidden", panel.dataset.panel !== key);
       }
@@ -32,6 +34,7 @@ class BlumePanelTabs extends HTMLElement {
     for (const [index, tab] of tabs.entries()) {
       tab.addEventListener("click", () => {
         const key = tab.dataset.panelTab;
+
         if (key) {
           activate(key);
         }
@@ -43,6 +46,7 @@ class BlumePanelTabs extends HTMLElement {
         // The strip runs right to left under dir="rtl", so the arrows swap.
         const rtl = getComputedStyle(this).direction === "rtl";
         let next: number | undefined;
+
         if (event.key === (rtl ? "ArrowLeft" : "ArrowRight")) {
           next = index === last ? 0 : index + 1;
         } else if (event.key === (rtl ? "ArrowRight" : "ArrowLeft")) {
@@ -52,11 +56,14 @@ class BlumePanelTabs extends HTMLElement {
         } else if (event.key === "End") {
           next = last;
         }
+
         const target = next === undefined ? undefined : tabs[next];
         const key = target?.dataset.panelTab;
+
         if (!(target && key)) {
           return;
         }
+
         event.preventDefault();
         activate(key);
         target.focus();
@@ -71,10 +78,12 @@ class BlumePanelTabs extends HTMLElement {
           delete copy.dataset.copied;
         }
       }, copy.dataset.copiedLabel ?? "Copied");
+
       copy.addEventListener("click", async () => {
         const active = panels.find(
           (panel) => !panel.classList.contains("hidden")
         );
+
         if (await copyText(active?.textContent ?? "")) {
           flash();
         }

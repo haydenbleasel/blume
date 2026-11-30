@@ -262,6 +262,7 @@ describe("remote helpers", () => {
     const denied = recordingFetch(
       () => new Response("", { status: 401, statusText: "Unauthorized" })
     );
+
     await expect(
       fetchJson("https://api.test/x", { fetchImpl: denied.fetchImpl })
     ).rejects.toThrow("https://api.test/x responded 401 Unauthorized");
@@ -280,6 +281,7 @@ describe("remote helpers", () => {
       "id-1",
       lower
     );
+
     expect(full.ref).toBe("guides/getting-started.md");
     expect(full.data).toStrictEqual({ description: "D", title: "T" });
     expect(full.body.text).toBe("lowered\n");
@@ -304,6 +306,7 @@ describe("remote helpers", () => {
       () => "",
       true
     );
+
     expect(entry.body.text).toBe("# Hi\n");
     expect(entry.data).toStrictEqual({ draft: true });
     expect(entry.raw).toContain("draft: true");
@@ -315,6 +318,7 @@ describe("remote helpers", () => {
   it("caches, reads back, and falls back offline", async () => {
     const cacheDir = await tempDir("remote");
     let fail = false;
+
     const source = remoteSource(
       {
         fetchEntries: () =>
@@ -333,6 +337,7 @@ describe("remote helpers", () => {
       },
       ctxFor(cacheDir)
     );
+
     expect(source.staged).toBe(true);
     expect(source.prefix).toBe("r");
     expect(source.watch).toBeUndefined();
@@ -351,6 +356,7 @@ describe("remote helpers", () => {
 
   it("read() serves a cached entry that was never loaded this session", async () => {
     const cacheDir = await tempDir("remote-read");
+
     const seed: SourceEntry[] = [
       {
         body: { format: "md", text: "# Cached" },
@@ -359,12 +365,15 @@ describe("remote helpers", () => {
         ref: "cached.md",
       },
     ];
+
     await mkdir(cacheDir, { recursive: true });
     await writeFile(join(cacheDir, "entries.json"), JSON.stringify(seed));
+
     const source = remoteSource(
       { fetchEntries: () => Promise.resolve([]), name: "remote" },
       ctxFor(cacheDir)
     );
+
     expect(await source.read?.("cached.md")).toBe("---\n---\n# Cached");
   });
 });

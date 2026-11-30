@@ -17,12 +17,15 @@ const loadEndpoint = async (
   assets: Record<string, string> = {}
 ): Promise<EndpointModule> => {
   const root = await mkdtemp(join(tmpdir(), "blume-assets-endpoint-"));
+
   const source = contentAssetsEndpointTemplate(stagedDir).replace(
     'import assets from "blume:content-assets";',
     `const assets = ${JSON.stringify(assets)};`
   );
+
   const file = join(root, "endpoint.ts");
   await writeFile(file, source);
+
   return import(file);
 };
 
@@ -56,6 +59,7 @@ describe("contentAssetsEndpointTemplate with content files", () => {
     const dir = await mkdtemp(join(tmpdir(), "blume-assets-files-"));
     await writeFile(join(dir, "spec.pdf"), "pdf-bytes");
     await writeFile(join(dir, "notes.xyz"), "xyz-bytes");
+
     const endpoint = await loadEndpoint(null, {
       "docs/notes.xyz": join(dir, "notes.xyz"),
       "docs/spec.pdf": join(dir, "spec.pdf"),
@@ -64,11 +68,14 @@ describe("contentAssetsEndpointTemplate with content files", () => {
     const pdf = await endpoint.GET({
       params: { asset: "content/docs/spec.pdf" },
     });
+
     expect(pdf.headers.get("Content-Type")).toBe("application/pdf");
     expect(await pdf.text()).toBe("pdf-bytes");
+
     const other = await endpoint.GET({
       params: { asset: "content/docs/notes.xyz" },
     });
+
     expect(other.headers.get("Content-Type")).toBe("application/octet-stream");
   });
 });

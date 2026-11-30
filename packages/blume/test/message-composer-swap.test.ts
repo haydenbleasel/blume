@@ -71,6 +71,7 @@ beforeAll(() => {
 
 afterAll(() => {
   restoreDom();
+
   if (savedSocket) {
     Object.defineProperty(globalThis, "WebSocket", savedSocket);
   } else {

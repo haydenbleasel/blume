@@ -109,12 +109,14 @@ describe("currentTabForRoute", () => {
     expect(
       currentTabForRoute(tabs, "/v1.0/examples/hello", "/v1.0")
     ).toBeNull();
+
     // Same under a basePath: the rebased root tab (`/docs`) is an ancestor of
     // the versionized root (`/docs/v1.0`), not the root itself.
     const based = [
       { label: "Docs", path: "/docs" },
       { label: "API", path: "/docs/api" },
     ];
+
     expect(
       currentTabForRoute(based, "/docs/v1.0/api/files", "/docs/v1.0")
     ).toBeNull();
@@ -141,6 +143,7 @@ describe("sidebarForRoute", () => {
         group("API", "/docs/api", [page("Files", "/docs/api/files")]),
       ]),
     ];
+
     const tabs: NavTab[] = [{ label: "Adapters", path: "/docs/adapters" }];
     expect(
       labels(sidebarForRoute(wrapped, tabs, "/docs/adapters/s3"))
@@ -155,6 +158,7 @@ describe("sidebarForRoute", () => {
         ]),
       ]),
     ];
+
     const tabs: NavTab[] = [{ label: "Guides", path: "/docs/guides" }];
     expect(
       labels(sidebarForRoute(tree, tabs, "/docs/guides/start/intro"))
@@ -167,10 +171,12 @@ describe("sidebarForRoute", () => {
         group("API", "/docs/api", [page("Endpoints", "/docs/api/endpoints")]),
       ]),
     ];
+
     const tabs: NavTab[] = [
       { label: "Docs", path: "/docs" },
       { label: "API", path: "/docs/api" },
     ];
+
     expect(
       labels(sidebarForRoute(tree, tabs, "/docs/api/endpoints"))
     ).toStrictEqual(["Endpoints"]);
@@ -193,6 +199,7 @@ describe("sidebarForRoute", () => {
       group("Help", "/help", [page("FAQ", "/help/faq")]),
       ...TREE,
     ];
+
     expect(labels(sidebarForRoute(tree, TABS, "/changelog"))).toStrictEqual([
       "Overview",
       "Changelog",
@@ -220,6 +227,7 @@ describe("sidebarForRoute", () => {
         route: "/api",
       },
     ];
+
     const tabs: NavTab[] = [{ label: "API", path: "/api" }];
     expect(labels(sidebarForRoute(tree, tabs, "/"))).toStrictEqual(["Home"]);
   });
@@ -237,10 +245,12 @@ describe("sidebarForRoute", () => {
         group("API", "/reference/api", [page("Files", "/reference/api/files")]),
       ]),
     ];
+
     const tabs: NavTab[] = [
       { label: "Adapters", path: "/reference/adapters" },
       { label: "API", path: "/reference/api" },
     ];
+
     expect(labels(sidebarForRoute(tree, tabs, "/"))).toStrictEqual(["Home"]);
   });
 
@@ -269,6 +279,7 @@ describe("sidebarForRoute", () => {
       ...TABS,
       { label: "Changelog", path: "/changelog" },
     ];
+
     expect(labels(sidebarForRoute(TREE, tabs, "/changelog"))).toStrictEqual([]);
   });
 
@@ -282,10 +293,12 @@ describe("sidebarForRoute", () => {
       group("CLI", "/en/cli", [page("Quickstart", "/en/cli/quickstart")]),
       group("Cookbook", "/en/cookbook", [page("Index", "/en/cookbook")]),
     ];
+
     const tabs: NavTab[] = [
       { label: "Docs", path: "/en" },
       { label: "Cookbook", path: "/en/cookbook" },
     ];
+
     // Root tab active: full tree minus the tab-owned Cookbook section.
     expect(
       labels(sidebarForRoute(tree, tabs, "/en/introduction", "/en"))
@@ -303,10 +316,12 @@ describe("sidebarForRoute", () => {
       page("Home", "/docs"),
       group("API", "/docs/api", [page("Files", "/docs/api/files")]),
     ];
+
     const tabs: NavTab[] = [
       { label: "Docs", path: "/docs" },
       { label: "API", path: "/docs/api" },
     ];
+
     expect(labels(sidebarForRoute(tree, tabs, "/docs", "/docs"))).toStrictEqual(
       ["Home"]
     );
@@ -321,20 +336,24 @@ describe("sidebarForRoute", () => {
       page("Introduction", "/v1.0"),
       page("Installation", "/v1.0/installation"),
     ];
+
     const tabs: NavTab[] = [
       { label: "Docs", path: "/" },
       { label: "API", path: "/api" },
     ];
+
     expect(
       labels(sidebarForRoute(tree, tabs, "/v1.0/installation", "/v1.0"))
     ).toStrictEqual(["Introduction", "Installation"]);
     // Same under a basePath: rebased tabs (`/docs`) are still ancestors of
     // the versionized root (`/docs/v1.0`).
     const based: NavNode[] = [page("Home", "/docs/v1.0")];
+
     const basedTabs: NavTab[] = [
       { label: "Docs", path: "/docs" },
       { label: "API", path: "/docs/api" },
     ];
+
     expect(
       labels(sidebarForRoute(based, basedTabs, "/docs/v1.0", "/docs/v1.0"))
     ).toStrictEqual(["Home"]);
@@ -349,10 +368,12 @@ describe("sidebarForRoute", () => {
       group("Guides", "/docs", [page("Setup", "/docs/v1.0/setup")]),
       page("Home", "/docs/v1.0"),
     ];
+
     const tabs: NavTab[] = [
       { label: "Docs", path: "/docs" },
       { label: "API", path: "/docs/api" },
     ];
+
     expect(
       labels(sidebarForRoute(tree, tabs, "/docs/v1.0/setup", "/docs/v1.0"))
     ).toStrictEqual(["Guides", "Home"]);
@@ -363,6 +384,7 @@ describe("sidebarForRoute", () => {
       group("Adapters", "/adapters", [page("S3", "/adapters/s3")]),
       group("AdaptersX", "/adapters-x", [page("Extra", "/adapters-x/extra")]),
     ];
+
     const tabs: NavTab[] = [{ label: "A", path: "/adapters" }];
     expect(labels(sidebarForRoute(tree, tabs, "/adapters/s3"))).toStrictEqual([
       "S3",
@@ -393,10 +415,12 @@ describe("sidebarForRoute", () => {
     const guides = group("Guides", "/docs/guides", [
       page("Intro", "/docs/guides/intro"),
     ]);
+
     const docs = group("Docs", "/docs", [
       guides,
       group("API", "/docs/api", [page("Files", "/docs/api/files")]),
     ]);
+
     const tree: NavNode[] = [page("Overview", "/"), docs];
     const tabs: NavTab[] = [{ label: "API", path: "/docs/api" }];
     const ids = navGroupIds(tree);
@@ -456,6 +480,7 @@ const GUIDES: NavNode[] = [
     ]),
   ]),
 ];
+
 const GUIDES_TAB: NavTab = { label: "Guides", path: "/guides" };
 
 describe("withTabCrumb", () => {
@@ -484,10 +509,12 @@ describe("withTabCrumb", () => {
         page("Schnellstart", "/de/docs/quickstart"),
       ]),
     ];
+
     const tabs: NavTab[] = [
       { label: "Start", path: "/de" },
       { label: "Doku", path: "/de/docs" },
     ];
+
     expect(trail(tree, tabs, "/de/docs/quickstart", "/de")).toStrictEqual([
       { label: "Doku", route: "/de/docs" },
       { label: "Schnellstart", route: "/de/docs/quickstart" },
@@ -504,6 +531,7 @@ describe("withTabCrumb", () => {
         page("Auth", "/api/auth"),
       ]),
     ];
+
     const tabs: NavTab[] = [{ label: "API Reference", path: "/api" }];
     expect(findBreadcrumbs(tree, "/api/quickstart")[0]?.label).toBe(
       "Start here"
@@ -520,6 +548,7 @@ describe("withTabCrumb", () => {
     const tree: NavNode[] = [
       group("Changelog", "/changelog", [page("1.2.0", "/changelog/1-2-0")]),
     ];
+
     expect(
       trail(
         tree,
@@ -530,6 +559,7 @@ describe("withTabCrumb", () => {
       { label: "Changelog", route: "/changelog" },
       { label: "1.2.0", route: "/changelog/1-2-0" },
     ]);
+
     // Under a `basePath` the index keeps its own path, which the tab carries
     // as its `href`.
     const based: NavNode[] = [
@@ -537,9 +567,11 @@ describe("withTabCrumb", () => {
         page("1.2.0", "/docs/changelog/1-2-0"),
       ]),
     ];
+
     const tabs: NavTab[] = [
       { href: "/changelog", label: "Changelog", path: "/docs/changelog" },
     ];
+
     expect(
       trail(based, tabs, "/docs/changelog/1-2-0", "/docs")[0]
     ).toStrictEqual({ label: "Changelog", route: "/changelog" });
@@ -554,9 +586,11 @@ describe("withTabCrumb", () => {
         page("Setup", "/guides/setup"),
       ]),
     ];
+
     const tabs: NavTab[] = [
       { href: "/guides/intro", label: "Guides", path: "/guides" },
     ];
+
     expect(trail(tree, tabs, "/guides/setup")).toStrictEqual([
       { label: "Setup", route: "/guides/setup" },
     ]);
@@ -569,6 +603,7 @@ describe("withTabCrumb", () => {
     const tabs: NavTab[] = [
       { ...GUIDES_TAB, href: "https://guides.example.com" },
     ];
+
     expect(trail(GUIDES, tabs, "/guides/setup")).toStrictEqual([
       { label: "Setup", route: "/guides/setup" },
     ]);
@@ -595,11 +630,13 @@ describe("withTabCrumb", () => {
       { label: "Guides", route: "/guides" },
       { label: "Setup", route: "/guides/setup" },
     ]);
+
     // An archived version tree marks no tab current, and its sidebar is not
     // scoped, so the snapshot's own group already leads the trail.
     const archived: NavNode[] = [
       section("Guides", "/v1.0/guides", [page("Setup", "/v1.0/guides/setup")]),
     ];
+
     expect(trail(archived, tabs, "/v1.0/guides/setup", "/v1.0")).toStrictEqual([
       { label: "Guides", route: "/v1.0/guides" },
       { label: "Setup", route: "/v1.0/guides/setup" },
@@ -655,6 +692,7 @@ describe("isGroupRowCurrent", () => {
       page("blume.config.ts", "/docs/configuration"),
       page("Theming", "/docs/configuration/theming"),
     ]);
+
     expect(isGroupRowCurrent(node, "/docs/configuration")).toBe(false);
   });
 
@@ -664,6 +702,7 @@ describe("isGroupRowCurrent", () => {
         page("blume.config.ts", "/docs/configuration"),
       ]),
     ]);
+
     expect(isGroupRowCurrent(node, "/docs/configuration")).toBe(true);
   });
 
@@ -745,6 +784,7 @@ describe("directory listings", () => {
       label: "Deep",
       route: "/a/deep",
     };
+
     const tree: NavNode[] = [
       {
         children: [nested],
@@ -756,6 +796,7 @@ describe("directory listings", () => {
       },
       group("B", "/b", []),
     ];
+
     expect(directoryGroupForRoute(tree, "/a")).toBeNull();
     expect(directoryGroupForRoute(tree, "/a/deep")).toBe(nested);
     expect(directoryGroupForRoute(tree, "/b")).toBeNull();

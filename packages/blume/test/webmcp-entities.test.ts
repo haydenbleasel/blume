@@ -13,6 +13,7 @@ describe("WebMCP search_docs text", () => {
   it("decodes the entities the highlighter escaped", async () => {
     const title = "Array<T> & Map";
     const excerpt = 'Use "Array<T>" when it\'s a list & a <map>.';
+
     const search: SearchFn = (query) =>
       Promise.resolve({
         hits: [
@@ -24,6 +25,7 @@ describe("WebMCP search_docs text", () => {
         ],
         sections: [],
       });
+
     const [tool] = buildWebMcpTools({
       base: "/",
       llms: false,
@@ -31,6 +33,7 @@ describe("WebMCP search_docs text", () => {
       search: true,
       skills: false,
     });
+
     const result = await tool?.execute({ query: "array" });
     expect(result?.content[0]?.text).toBe(`${title} — /types\n${excerpt}`);
   });

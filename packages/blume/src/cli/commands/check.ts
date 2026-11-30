@@ -40,7 +40,9 @@ export const checkCommand = defineCommand({
     const runtimeDir = args.isolated
       ? ".blume-verify"
       : process.env.BLUME_RUNTIME_DIR;
+
     refuseIfDevRunning(root, "checking", { isolatedHint: true, runtimeDir });
+
     if (args.isolated) {
       await ensureGitignore(root, [".blume-verify/"]);
     }
@@ -66,6 +68,7 @@ export const checkCommand = defineCommand({
       if (!(error instanceof Error)) {
         throw error;
       }
+
       reportDiagnostics(await astroBuildDiagnostics(error, { root }), root);
       process.exit(1);
     }
@@ -76,6 +79,7 @@ export const checkCommand = defineCommand({
     const tsconfig = join(root, "tsconfig.json");
 
     logger.start(`Type-checking ${project.graph.pages.length} page(s)`);
+
     const failed = await check({
       minimumFailingSeverity: "error",
       minimumSeverity: "hint",

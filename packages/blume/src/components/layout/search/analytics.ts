@@ -91,6 +91,7 @@ export const createSearchTracker = (
       timer.cancel(handle);
       handle = undefined;
     }
+
     if (pending && pending.query !== last) {
       report(
         "search",
@@ -99,6 +100,7 @@ export const createSearchTracker = (
       );
       last = pending.query;
     }
+
     pending = undefined;
   };
 
@@ -119,6 +121,7 @@ export const createSearchTracker = (
       if (handle !== undefined) {
         timer.cancel(handle);
       }
+
       pending = { query: query.slice(0, MAX_QUERY_CHARS), results };
       handle = timer.start(flush, SETTLE_MS);
     },

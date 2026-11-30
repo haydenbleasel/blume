@@ -10,6 +10,7 @@ describe("front matter detection matches Astro", () => {
     const parsed = matter(
       "---\n\ntitle: Draft\ndraft: true\nslug: elsewhere\nhidden: true\n---\n\nBody.\n"
     );
+
     expect(parsed.data).toStrictEqual({
       draft: true,
       hidden: true,

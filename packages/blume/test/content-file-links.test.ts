@@ -26,6 +26,7 @@ import {
  */
 
 const dirs: string[] = [];
+
 afterAll(async () => {
   await Promise.all(
     dirs.map((dir) => rm(dir, { force: true, recursive: true }))
@@ -34,12 +35,15 @@ afterAll(async () => {
 
 // Publishing replaces the whole snapshot set; keep whatever another suite left.
 const saved = new Map<RuntimeModuleId, string>();
+
 for (const id of RUNTIME_MODULE_FILES.keys()) {
   const text = readRuntimeModule(id);
+
   if (text !== undefined) {
     saved.set(id, text);
   }
 }
+
 afterEach(() => publishRuntimeModules(saved));
 
 const publishAssets = (assets: Record<string, string>): void => {
@@ -59,6 +63,7 @@ const project = async (files: Record<string, string>): Promise<string> => {
       await writeFile(target, content, "utf-8");
     })
   );
+
   return root;
 };
 
@@ -69,10 +74,12 @@ const renderMd = async (
   options: Parameters<typeof blumeMarkdownProcessor>[0] = {}
 ): Promise<string> => {
   const renderer = await blumeMarkdownProcessor(options).createRenderer({});
+
   const result = await renderer.render(
     source,
     file ? { fileURL: pathToFileURL(file) } : {}
   );
+
   return result.code;
 };
 
@@ -83,11 +90,14 @@ const compileMdx = async (
   options: Parameters<typeof blumeMdxProcessor>[0] = {}
 ): Promise<string> => {
   const processor = blumeMdxProcessor(options);
+
   if (!processor.createMdxRenderer) {
     throw new Error("The satteri processor has no MDX renderer.");
   }
+
   const renderer = await processor.createMdxRenderer({}, { optimize: false });
   const { code } = await renderer.process(source, file, {});
+
   return String(code);
 };
 
@@ -105,6 +115,7 @@ describe("files beside the page in the render", () => {
       "docs/spec.pdf": join(root, "docs/spec.pdf"),
     });
     const page = join(root, "docs/index.md");
+
     const html = await renderMd(
       [
         "[Spec](./spec.pdf#page=2) and [the spec][s].",
@@ -120,6 +131,7 @@ describe("files beside the page in the render", () => {
       page,
       { deployBase: "/base" }
     );
+
     const served = "/base/blume-assets/content/docs";
     expect(html).toContain(`<a href="${served}/spec.pdf#page=2">Spec</a>`);
     expect(html).toContain(`<a href="${served}/spec.pdf">the spec</a>`);
@@ -143,6 +155,7 @@ describe("files beside the page in the render", () => {
       "docs/pic.png": join(root, "docs/pic.png"),
       "docs/spec.pdf": join(root, "docs/spec.pdf"),
     });
+
     const code = await compileMdx(
       [
         "[Spec](./spec.pdf)",
@@ -155,6 +168,7 @@ describe("files beside the page in the render", () => {
       ].join("\n\n"),
       join(root, "docs/index.mdx")
     );
+
     expect(code).toContain('href: "/blume-assets/content/docs/spec.pdf"');
     expect(code).toContain('src: "/blume-assets/content/docs/pic.png"');
     expect(code).toContain('img: "/blume-assets/content/docs/pic.png"');
@@ -186,14 +200,17 @@ describe("files beside the page through the content pipeline", () => {
       "docs/guides/sample.pdf": "pdf",
       "docs/guides/spec.pdf": "pdf",
     });
+
     const scanned = await scanProject(root, { mode: "build" });
     expect(await collectContentAssets(scanned)).toStrictEqual({
       "docs/_parts/shot.png": join(root, "docs/_parts/shot.png"),
       "docs/guides/spec.pdf": join(root, "docs/guides/spec.pdf"),
     });
+
     const diagnostics = await validateLinks(scanned.graph, {
       publicDir: null,
     });
+
     expect(diagnostics.map((d) => [d.code, d.message])).toStrictEqual([
       [
         "BLUME_BROKEN_ASSET",

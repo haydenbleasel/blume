@@ -37,6 +37,7 @@ export interface ProbeResult {
  */
 const failure = (error: Error): Pick<ProbeResult, "code" | "error"> => {
   const reason = error.cause instanceof Error ? error.cause : error;
+
   return "code" in reason
     ? { code: String(reason.code), error: reason.message }
     : { error: reason.message };
@@ -51,12 +52,14 @@ const request = async (
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const started = performance.now();
+
   try {
     const response = await fetch(url, {
       method,
       redirect: "follow",
       signal: controller.signal,
     });
+
     return {
       encoding: response.headers.get("content-encoding"),
       finalUrl: response.url,
@@ -70,8 +73,10 @@ const request = async (
     if (error instanceof Error && error.name === "AbortError") {
       return { ok: false, timedOut: true };
     }
+
     const reason =
       error instanceof Error ? failure(error) : { error: String(error) };
+
     return { ...reason, ok: false };
   } finally {
     clearTimeout(timer);
@@ -91,10 +96,12 @@ export const probe = async (
   const timeoutMs = options.timeoutMs ?? PROBE_TIMEOUT_MS;
   const head = await request(url, "HEAD", timeoutMs);
   const unreachable = !head.ok && head.status === undefined && !head.timedOut;
+
   const retry =
     head.status === STATUS_METHOD_NOT_ALLOWED ||
     head.status === STATUS_NOT_IMPLEMENTED ||
     unreachable;
+
   return retry ? await request(url, "GET", timeoutMs) : head;
 };
 
@@ -105,9 +112,11 @@ export const gradeExternal = (
   if (result.ok) {
     return null;
   }
+
   if (result.timedOut) {
     return { detail: "request timed out", severity: "warning" };
   }
+
   // No response at all. A host name that doesn't resolve is as dead as a 404;
   // a refused, reset, or failed connection is more often someone else's outage
   // or the runner's own network, so it's graded like a timeout.
@@ -117,12 +126,14 @@ export const gradeExternal = (
       severity: result.code === "ENOTFOUND" ? "error" : "warning",
     };
   }
+
   // A 404/410 is definitively dead. Any other status — a 401/403 from a site
   // that turns bots away, a 429, a 5xx — may well be rate limiting or a
   // transient blip, which is not the author's bug to fix.
   if (result.status === STATUS_NOT_FOUND || result.status === STATUS_GONE) {
     return { detail: `HTTP ${result.status}`, severity: "error" };
   }
+
   return { detail: `HTTP ${result.status}`, severity: "warning" };
 };
 
@@ -135,10 +146,12 @@ export const probeAll = async (
   options: { concurrency?: number; timeoutMs?: number } = {}
 ): Promise<Map<string, ProbeResult>> => {
   const unique = [...new Set(urls)];
+
   const entries = await pMap(
     unique,
     async (url) => [url, await probe(url, options)] as const,
     { concurrency: Math.max(1, options.concurrency ?? PROBE_CONCURRENCY) }
   );
+
   return new Map(entries);
 };

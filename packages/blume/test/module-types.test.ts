@@ -19,6 +19,7 @@ describe("runtimeModuleDeclarations", () => {
     for (const id of RUNTIME_MODULE_FILES.keys()) {
       expect(out).toContain(`declare module ${JSON.stringify(id)}`);
     }
+
     // Typed at the boundary so the endpoints need no casts under `blume check`.
     expect(out).toContain('import("blume/ai/mcp/data.ts").McpData');
     expect(out).toContain(

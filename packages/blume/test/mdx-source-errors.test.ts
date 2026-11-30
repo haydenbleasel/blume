@@ -38,6 +38,7 @@ const load = async (code: string) => {
   const file = join(dir, "page.mjs");
   await writeFile(file, code);
   const mod: unknown = await import(pathToFileURL(file).href);
+
   return contentSchema.parse(mod).Content;
 };
 
@@ -54,6 +55,7 @@ const thrown = (render: () => void): z.infer<typeof thrownSchema> | null => {
   } catch (error) {
     return thrownSchema.parse(error);
   }
+
   return null;
 };
 

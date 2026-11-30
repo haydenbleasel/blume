@@ -23,6 +23,7 @@ const evalsFixture = async (content: string): Promise<string> => {
   dirs.push(dir);
   const path = join(dir, "evals.yaml");
   await writeFile(path, content);
+
   return path;
 };
 
@@ -74,6 +75,7 @@ describe("loadEvalsFile", () => {
     - yes it does
 `
     );
+
     const { evals } = await loadEvalsFile(path);
     expect(evals.version).toBe(1);
     expect(evals.questions[0]?.id).toBe("quick");
@@ -99,6 +101,7 @@ describe("loadEvalsFile", () => {
   expected: [b]
 `
     );
+
     await expect(loadEvalsFile(path)).rejects.toThrow(
       'duplicate question id "twice"'
     );
@@ -111,6 +114,7 @@ describe("loadEvalsFile", () => {
   expected: []
 `
     );
+
     await expect(loadEvalsFile(path)).rejects.toThrow("at least one fact");
   });
 
@@ -121,6 +125,7 @@ describe("loadEvalsFile", () => {
   expected: [a]
 `
     );
+
     await expect(loadEvalsFile(path)).rejects.toThrow("kebab-case");
   });
 
@@ -132,6 +137,7 @@ describe("loadEvalsFile", () => {
   answers: [b]
 `
     );
+
     await expect(loadEvalsFile(path)).rejects.toThrow(EvalsFileError);
   });
 });

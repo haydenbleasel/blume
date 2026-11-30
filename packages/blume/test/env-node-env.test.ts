@@ -13,6 +13,7 @@ import { loadEnvFiles } from "../src/cli/env.ts";
  */
 
 const dirs: string[] = [];
+
 // `bun test` exports NODE_ENV=test; restore it whatever a test did.
 const original = process.env.NODE_ENV;
 
@@ -22,6 +23,7 @@ afterEach(async () => {
   } else {
     process.env.NODE_ENV = original;
   }
+
   Reflect.deleteProperty(process.env, "BLUME_ENVTEST_BESIDE_NODE_ENV");
   await Promise.all(
     dirs.splice(0).map((dir) => rm(dir, { force: true, recursive: true }))
@@ -38,6 +40,7 @@ const monorepo = async (): Promise<string> => {
     join(repo, ".env"),
     "NODE_ENV=development\nBLUME_ENVTEST_BESIDE_NODE_ENV=loaded\n"
   );
+
   return join(repo, "apps", "docs");
 };
 

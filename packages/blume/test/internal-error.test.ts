@@ -7,15 +7,19 @@ import {
 
 const capture = (run: () => void): string => {
   let out = "";
+
   const spy = spyOn(process.stderr, "write").mockImplementation((chunk) => {
     out += String(chunk);
+
     return true;
   });
+
   try {
     run();
   } finally {
     spy.mockRestore();
   }
+
   return out;
 };
 
@@ -40,6 +44,7 @@ describe("remapBlumeStack", () => {
   it("relativizes and tags a .blume frame", () => {
     const stack =
       "at render (/Users/me/site/.blume/src/pages/[...slug].astro:12:5)";
+
     const out = remapBlumeStack(stack);
     expect(out).toContain(".blume/src/pages/[...slug].astro:12:5 (generated)");
     expect(out).not.toContain("/Users/me/site/.blume");
@@ -48,6 +53,7 @@ describe("remapBlumeStack", () => {
   it("relativizes and tags a Windows drive-letter .blume frame", () => {
     const stack =
       "at render (C:\\Users\\me\\site\\.blume\\src\\pages\\[...slug].astro:12:5)";
+
     const out = remapBlumeStack(stack);
     expect(out).toContain(
       ".blume\\src\\pages\\[...slug].astro:12:5 (generated)"

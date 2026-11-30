@@ -33,6 +33,7 @@ describe("reference adapter factories", () => {
       }),
       scalar({ spec: "./legacy.yaml", theme: "moon" }),
     ];
+
     // JSON on purpose, not structuredClone: the descriptor is written to the
     // generated data snapshot and read back, so JSON's semantics are the contract.
     // oxlint-disable-next-line unicorn/prefer-structured-clone
@@ -53,6 +54,7 @@ describe("reference adapter factories", () => {
       route: "/api",
       spec: "./openapi.yaml",
     });
+
     expect(adapter.options).toEqual({
       codeSamples: ["curl"],
       expandSchemas: true,
@@ -83,6 +85,7 @@ describe("reference adapter factories", () => {
         }),
       ],
     });
+
     const [ref] = resolveReferences(config);
     expect(ref?.kind).toBe("scalar");
     // `route` and `sources` are Blume's, so they never reach the embed.
@@ -105,6 +108,7 @@ describe("referenceAdapterSchema", () => {
         graphql({ spec: "s.graphql" }),
       ],
     }).reference;
+
     expect(parsed.map((adapter) => adapter.runtimeDeps)).toEqual([[], [], []]);
     expect(parsed[0]).toMatchObject({
       kind: "openapi",
@@ -133,16 +137,19 @@ describe("referenceAdapterSchema", () => {
         graphql({ codeSamples: false, spec: "s.graphql" }),
       ],
     }).reference;
+
     expect(
       parsed.map((adapter) =>
         adapter.kind === "scalar" ? null : adapter.options.codeSamples
       )
     ).toEqual([false, false, false]);
+
     const blume = blumeReferences(
       blumeConfigSchema.parse({
         reference: [openapi({ codeSamples: false, spec: "o.json" })],
       })
     );
+
     expect(blume[0]?.display.codeSamples).toBe(false);
   });
 
@@ -155,6 +162,7 @@ describe("referenceAdapterSchema", () => {
         },
       ],
     }).reference;
+
     expect(adapter?.runtimeDeps).toEqual(["@scalar/astro"]);
     expect(
       runtimeDependencies({
@@ -176,6 +184,7 @@ describe("referenceAdapterSchema", () => {
         }),
       ],
     }).reference;
+
     expect(shorthand?.options).not.toHaveProperty("spec");
     expect(shorthand?.options.sources).toEqual([
       {
@@ -217,12 +226,14 @@ describe("referenceAdapterSchema", () => {
           options: { renderer: { kind: "scalar" }, spec: "o.json" },
         },
       ]);
+
       expect(result.success).toBe(false);
       expect(result.error?.issues[0]?.path).toEqual([0, "options"]);
       expect(result.error?.issues[0]?.message).toContain(
         "scalar({ spec, theme })"
       );
     }
+
     // An unrelated typo beside `renderer` isn't dropped from the diagnostic.
     const both = referenceConfigSchema.safeParse([
       {
@@ -230,12 +241,14 @@ describe("referenceAdapterSchema", () => {
         options: { colour: 1, renderer: "scalar", spec: "o.json" },
       },
     ]);
+
     expect(both.error?.issues[0]?.message).toContain(
       '`openapi({ spec, renderer: "scalar", theme })`'
     );
     expect(both.error?.issues[0]?.message).toEndWith(
       'Unrecognized key: "colour"'
     );
+
     // Any other unknown key keeps Zod's own wording; GraphQL never had the
     // option, so it gets the plain message too.
     for (const bad of [
@@ -263,6 +276,7 @@ describe("referenceAdapterSchema", () => {
         spec: "./one.json",
       }),
     ]);
+
     const options = adapter?.kind === "scalar" ? adapter.options : null;
     expect(options).toEqual({
       hideTestRequestButton: true,
@@ -272,9 +286,11 @@ describe("referenceAdapterSchema", () => {
         { label: "Two", noindex: false, overlays: [], spec: "./two.json" },
       ],
     });
+
     const result = referenceConfigSchema.safeParse([
       { ...scalar({ spec: "o.json" }), options: { theme: "purple" } },
     ]);
+
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.message).toContain("scalar()");
   });
@@ -286,6 +302,7 @@ describe("referenceAdapterSchema", () => {
       ...scalar({ spec: "o.json" }),
       options: { onLoaded: () => 1, spec: "o.json" },
     };
+
     const result = referenceConfigSchema.safeParse([descriptor]);
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.path).toEqual([0, "options", "onLoaded"]);
@@ -323,12 +340,15 @@ describe("referenceAdapterSchema", () => {
     const rejected = blumeConfigSchema.safeParse({
       openapi: { enabled: true, spec: "o.json" },
     });
+
     expect(rejected.success).toBe(false);
     expect(rejected.error?.issues[0]?.message).toContain(
       "replaced by `reference`"
     );
+
     const hint =
       removedReferenceKeysHint(["graphql", "title", "openapi"]) ?? "";
+
     expect(hint).toContain("`graphql`, `openapi`");
     expect(hint).toContain("reference: [graphql({ … }), openapi({ … })]");
     expect(hint).toContain('"blume/reference"');
@@ -348,6 +368,7 @@ describe("route dedupe across adapters", () => {
         graphql({ spec: "s.graphql" }),
       ],
     });
+
     const refs = blumeReferences(config);
     expect(refs.map((ref) => [ref.kind, ref.route])).toEqual([
       ["openapi", "/api"],
@@ -371,11 +392,13 @@ describe("route dedupe across adapters", () => {
         }),
       ],
     });
+
     const { files, warnings } = await buildReferenceFiles({
       config,
       contentRoutes: new Set(),
       root: "/r",
     });
+
     expect(files.map((file) => file.pagePath)).toEqual(["api.astro"]);
     expect(warnings).toEqual([
       "Two API reference sources resolve to /api; keeping the first.",
@@ -394,6 +417,7 @@ describe("required secrets", () => {
     const parsed = blumeConfigSchema.parse({
       reference: [openapi({ spec: "o.json" })],
     });
+
     const config = {
       ...parsed,
       reference: parsed.reference.map((adapter) => ({
@@ -401,6 +425,7 @@ describe("required secrets", () => {
         requiredSecrets: ["REFERENCE_TEST_SECRET"],
       })),
     };
+
     delete process.env.REFERENCE_TEST_SECRET;
     const [diagnostic] = checkRequiredSecrets(config);
     expect(diagnostic?.message).toBe(
@@ -469,6 +494,7 @@ const projectWith = async (
       writeFile(join(root, name), content)
     ),
   ]);
+
   return scanProject(root);
 };
 
@@ -478,6 +504,7 @@ describe("generated pages per kind", () => {
       JSON.stringify(openapi({ route: "/api", spec: "./openapi.json" })),
       { "openapi.json": OPENAPI_SPEC }
     );
+
     const routes = project.graph.pages.map((page) => page.route);
     expect(routes).toContain("/api");
     expect(routes).toContain("/api/pets/list-pets");
@@ -488,6 +515,7 @@ describe("generated pages per kind", () => {
       JSON.stringify(asyncapi({ spec: "./asyncapi.json" })),
       { "asyncapi.json": ASYNCAPI_SPEC }
     );
+
     const routes = project.graph.pages.map((page) => page.route);
     expect(routes).toContain("/events");
     expect(routes.some((route) => route.startsWith("/events/"))).toBe(true);
@@ -506,6 +534,7 @@ describe("generated pages per kind", () => {
           "type Pet { name: String }\ntype Query { pets: [Pet] }",
       }
     );
+
     const routes = project.graph.pages.map((page) => page.route);
     expect(routes).toContain("/graphql");
     expect(routes).toContain("/graphql/queries/pets");
@@ -522,6 +551,7 @@ describe("generated pages per kind", () => {
       ),
       {}
     );
+
     await generateRuntime(project);
     const out = project.context.outDir;
     const page = join(out, "src/pages/reference.astro");

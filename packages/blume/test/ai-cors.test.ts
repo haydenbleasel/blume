@@ -52,6 +52,7 @@ describe("preflightResponse", () => {
       request({ origin: "https://www.example.com" }),
       ALLOWED
     );
+
     expect(response.status).toBe(204);
     expect(response.headers.get("access-control-allow-origin")).toBe(
       "https://www.example.com"
@@ -72,6 +73,7 @@ describe("preflightResponse", () => {
       }),
       ALLOWED
     );
+
     expect(response.headers.get("access-control-allow-headers")).toBe(
       "content-type, x-requested-with"
     );
@@ -82,6 +84,7 @@ describe("preflightResponse", () => {
       request({ origin: "https://evil.example" }),
       ALLOWED
     );
+
     expect(response.status).toBe(204);
     expect(response.headers.has("access-control-allow-origin")).toBe(false);
     expect(response.headers.get("vary")).toBe("origin");
@@ -95,16 +98,20 @@ describe("withCors", () => {
         ? new Response("nope", { status: 400 })
         : new Response("ok")
     );
+
     const ok = await post({
       request: request({ origin: "https://www.example.com" }),
     });
+
     expect(ok.status).toBe(200);
     expect(ok.headers.get("access-control-allow-origin")).toBe(
       "https://www.example.com"
     );
+
     const failed = await post({
       request: request({ origin: "https://www.example.com", "x-fail": "1" }),
     });
+
     expect(failed.status).toBe(400);
     expect(failed.headers.get("access-control-allow-origin")).toBe(
       "https://www.example.com"
@@ -122,9 +129,11 @@ describe("withCors", () => {
           },
         })
     );
+
     const response = await post({
       request: request({ origin: "http://localhost:3000" }),
     });
+
     expect(response.headers.get("vary")).toBe("accept, origin");
     expect(response.headers.get("access-control-allow-origin")).toBe(
       "http://localhost:3000"
@@ -142,6 +151,7 @@ describe("withCors", () => {
       )({
         request: request({ origin: "https://www.example.com" }),
       });
+
       expect(limited.status).toBe(429);
       expect(limited.headers.get("access-control-expose-headers")).toBe(
         "retry-after"
@@ -151,9 +161,11 @@ describe("withCors", () => {
 
   it("leaves an unlisted origin without an allow header", async () => {
     const post = withCors(ALLOWED, () => new Response("ok"));
+
     const response = await post({
       request: request({ origin: "https://evil.example" }),
     });
+
     expect(response.headers.has("access-control-allow-origin")).toBe(false);
     expect(response.headers.has("access-control-expose-headers")).toBe(false);
     expect(response.headers.get("vary")).toBe("origin");

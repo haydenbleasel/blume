@@ -338,6 +338,7 @@ export interface NavSelectorItem {
  */
 /** Context-partition selector kinds (a versioned/localized/multi-product site). */
 type NavSelectorContextKind = "product" | "version";
+
 /** What a header selector switches between. */
 type NavSelectorKind = "dropdown" | "language" | NavSelectorContextKind;
 
@@ -478,7 +479,9 @@ export interface FontsConfig {
 /** Colors, fonts, radius, and color-mode behavior. */
 /** Corner radius scale (`none`/`sm` tighter, `md`/`lg` rounder). */
 type RadiusScaleTight = "none" | "sm";
+
 type RadiusScaleRound = "md" | "lg";
+
 type RadiusScale = RadiusScaleTight | RadiusScaleRound;
 
 export interface ThemeConfig {
@@ -941,7 +944,9 @@ export interface ImageConfig {
 
 /** HTTP redirect status codes: permanent (301/308) and temporary (302/307). */
 type RedirectStatusPermanent = 301 | 308;
+
 type RedirectStatusTemporary = 302 | 307;
+
 type RedirectStatus = RedirectStatusPermanent | RedirectStatusTemporary;
 
 /** A URL redirect rule. */
@@ -1731,14 +1736,17 @@ type AssertExtends<A extends B, B> = A;
 
 // Every value accepted by `defineConfig` is a valid schema input.
 type _ConfigIsValidInput = AssertExtends<BlumeConfig, SchemaInput>;
+
 // Every value the schema accepts is expressible via the documented interface.
 type _InputMatchesConfig = AssertExtends<SchemaInput, BlumeConfig>;
+
 // Top-level key sets are identical (catches added/removed keys, even optional).
 type _NoExtraOrMissingKeys = AssertExtends<
   | Exclude<keyof BlumeConfig, keyof SchemaInput>
   | Exclude<keyof SchemaInput, keyof BlumeConfig>,
   never
 >;
+
 // The retrieval shape lives in three places: this documented config interface,
 // the schema, and the runtime `AskRetrievalOptions` that `createAskContext`
 // reads (all-optional, so plain assignability is a weak-type check that a
@@ -1749,6 +1757,7 @@ type _AskRetrievalMatchesRuntime = AssertExtends<
   Required<AssistantRetrievalConfig>,
   Required<AskRetrievalOptions>
 >;
+
 type _AskRuntimeMatchesRetrieval = AssertExtends<
   Required<AskRetrievalOptions>,
   Required<AssistantRetrievalConfig>

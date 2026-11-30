@@ -18,12 +18,14 @@ const CHOICE = "[data-blume-consent-choice]";
 export const storedChoice = (): boolean | null => {
   try {
     const value = localStorage.getItem(CONSENT_STORAGE_KEY);
+
     if (value === "granted" || value === "denied") {
       return value === "granted";
     }
   } catch {
     // Storage blocked: ask again on every page rather than fail.
   }
+
   return null;
 };
 
@@ -45,10 +47,13 @@ const banner = (): HTMLElement | null =>
  */
 const syncBanner = (consent: BlumeConsent): void => {
   const element = banner();
+
   if (!element) {
     return;
   }
+
   element.hidden = storedChoice() !== null;
+
   for (const button of element.querySelectorAll<HTMLElement>(CHOICE)) {
     button.addEventListener("click", () => {
       const granted = button.dataset.blumeConsentChoice === "accept";
@@ -67,10 +72,12 @@ const syncBanner = (consent: BlumeConsent): void => {
 export const start: ConsentClientStart<NativeOptions> = (consent) => {
   consent.open = () => {
     const element = banner();
+
     if (element) {
       element.hidden = false;
     }
   };
+
   syncBanner(consent);
   consent.set({ analytics: storedChoice() === true });
   document.addEventListener("astro:after-swap", () => {

@@ -33,6 +33,7 @@ const fixture = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -48,6 +49,7 @@ const page = (): string => {
     (_, index) =>
       `<a href="/a-page-that-was-never-built-${index}">Link ${index}</a>`
   ).join("\n");
+
   return `<!doctype html><html lang="en"><head>
 <title>The home page of the site</title>
 <meta name="description" content="A home page description that is comfortably longer than the hundred and ten characters the audit wants.">
@@ -68,12 +70,14 @@ describe("blume audit through a pipe", () => {
       "dist/index.html": page(),
       "docs/index.mdx": "---\ntitle: Home\n---\n\nBody.\n",
     });
+
     const proc = Bun.spawn([process.execPath, CLI, "audit", "--verbose"], {
       cwd: root,
       env: envWith({}),
       stderr: "pipe",
       stdout: "pipe",
     });
+
     const [exitCode, stderr] = await Promise.all([
       proc.exited,
       new Response(proc.stderr).text(),

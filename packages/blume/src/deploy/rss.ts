@@ -37,10 +37,13 @@ const capitalize = (value: string): string =>
 /** Publish date for a page: top-level `date`, else `changelog.date`. */
 const pageDate = (page: PageRecord): Date | undefined => {
   const raw = page.meta.date ?? page.meta.changelog?.date;
+
   if (!raw) {
     return;
   }
+
   const date = new Date(raw);
+
   return Number.isNaN(date.getTime()) ? undefined : date;
 };
 
@@ -53,9 +56,11 @@ export const buildRssFeeds = (project: BlumeProject): RssFeed[] => {
   const { config } = project;
   const { rss } = config.seo;
   const { site } = config.deployment.options;
+
   if (!(rss.enabled && site)) {
     return [];
   }
+
   const base = siteRoot(site);
   // Routes carry `basePath`; a `deployment.base` subdirectory is mounted on top
   // of every one, even a route whose first segment matches it (see sitemap.ts).
@@ -65,12 +70,14 @@ export const buildRssFeeds = (project: BlumeProject): RssFeed[] => {
   const rootLink = `${base}${deployBase}`;
 
   const feeds: RssFeed[] = [];
+
   for (const type of rss.types) {
     const pages = project.graph.pages.filter(
       (page) =>
         page.contentType === type &&
         !(page.meta.draft || page.meta.sidebar.hidden)
     );
+
     if (pages.length === 0) {
       continue;
     }
@@ -98,6 +105,7 @@ export const buildRssFeeds = (project: BlumeProject): RssFeed[] => {
       type,
     });
   }
+
   return feeds;
 };
 
@@ -107,25 +115,31 @@ const renderItem = (item: RssItem): string => {
     `    <link>${escapeXml(item.link)}</link>`,
     `    <guid isPermaLink="true">${escapeXml(item.link)}</guid>`,
   ];
+
   if (item.description) {
     parts.push(`    <description>${escapeXml(item.description)}</description>`);
   }
+
   if (item.date) {
     parts.push(`    <pubDate>${item.date.toUTCString()}</pubDate>`);
   }
+
   return `  <item>\n${parts.join("\n")}\n  </item>`;
 };
 
 /** Serialize a resolved feed into an RSS 2.0 XML document. */
 export const renderRssFeed = (feed: RssFeed): string => {
   const feedSelfHref = `${feed.link}${feed.path}`;
+
   const channel = [
     `  <title>${escapeXml(feed.title)}</title>`,
     `  <link>${escapeXml(feed.link)}</link>`,
     `  <description>${escapeXml(feed.description ?? feed.title)}</description>`,
     `  <atom:link href="${escapeXml(feedSelfHref)}" rel="self" type="application/rss+xml" />`,
   ];
+
   const items = feed.items.map(renderItem).join("\n");
+
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>

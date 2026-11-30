@@ -14,6 +14,7 @@ describe("serverFeatures", () => {
     const config = blumeConfigSchema.parse({
       ai: { assistant: { enabled: true } },
     });
+
     expect(serverFeatures(config)).toStrictEqual(["Assistant"]);
   });
 
@@ -21,6 +22,7 @@ describe("serverFeatures", () => {
     const config = blumeConfigSchema.parse({
       ai: { assistant: { enabled: false } },
     });
+
     expect(serverFeatures(config)).toStrictEqual([]);
   });
 
@@ -33,6 +35,7 @@ describe("serverFeatures", () => {
         },
       },
     });
+
     expect(serverFeatures(config)).toStrictEqual([]);
   });
 });
@@ -42,6 +45,7 @@ describe("ask retrieval config", () => {
     const config = blumeConfigSchema.parse({
       ai: { assistant: { enabled: true } },
     });
+
     expect(config.ai.assistant?.retrieval).toBeUndefined();
   });
 
@@ -49,6 +53,7 @@ describe("ask retrieval config", () => {
     const config = blumeConfigSchema.parse({
       ai: { assistant: { enabled: true, retrieval: { maxResults: 3 } } },
     });
+
     expect(config.ai.assistant?.retrieval).toStrictEqual({ maxResults: 3 });
   });
 });
@@ -59,6 +64,7 @@ describe("defineComponents", () => {
       layout: { Header: "./Header.astro" },
       mdx: { Callout: "./Callout.astro" },
     };
+
     expect(defineComponents(overrides)).toBe(overrides);
   });
 });

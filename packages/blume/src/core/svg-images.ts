@@ -25,14 +25,18 @@ export const isUnmeasurableSvg = async (path: string): Promise<boolean> => {
   if (extname(path).toLowerCase() !== ".svg") {
     return false;
   }
+
   let data: Buffer;
+
   try {
     data = await readFile(path);
   } catch {
     return false;
   }
+
   try {
     await imageMetadata(data, path);
+
     return false;
   } catch {
     return true;
@@ -50,9 +54,11 @@ export const unmeasurableSvgUrl = async (
   projectRoot: string
 ): Promise<string | null> => {
   const abs = resolveRelativeImage(sourceDir, target);
+
   if (!(abs && (await isUnmeasurableSvg(abs)))) {
     return null;
   }
+
   return contentAssetUrl(contentAssetParam(projectRoot, abs));
 };
 
@@ -64,27 +70,35 @@ export const unmeasurableSvgDiagnostics = async (
   pages: readonly PageRecord[]
 ): Promise<Diagnostic[]> => {
   const seen = new Set<string>();
+
   const embeds = pages.flatMap((page) => {
     const { sourcePath } = page;
+
     if (!sourcePath) {
       return [];
     }
+
     return page.links.flatMap((link) => {
       const file = link.file ?? sourcePath;
       const key = `${file}:${link.line}:${link.column}`;
+
       if (!link.image || seen.has(key)) {
         return [];
       }
+
       seen.add(key);
       const abs = resolveRelativeImage(dirname(sourcePath), link.target);
+
       return abs ? [{ abs, file, link }] : [];
     });
   });
+
   const found = await Promise.all(
     embeds.map(async (embed) =>
       (await isUnmeasurableSvg(embed.abs)) ? [embed] : []
     )
   );
+
   return found.flat().map(({ file, link }) => ({
     code: "BLUME_SVG_UNOPTIMIZED",
     column: link.column,

@@ -31,16 +31,20 @@ export const activeTocEntry = <Entry extends { heading: MeasuredHeading }>(
   const rendered = entries.filter(
     ({ heading }) => heading.getClientRects().length > 0
   );
+
   if (scrolledToBottom) {
     return rendered.at(-1) ?? null;
   }
+
   // Headings are in document order, so the last one whose top has reached the
   // trigger line is the section currently being read; default to the first.
   let active = rendered[0] ?? null;
+
   for (const entry of rendered) {
     if (entry.heading.getBoundingClientRect().top < triggerOffset + 1) {
       active = entry;
     }
   }
+
   return active;
 };

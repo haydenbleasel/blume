@@ -22,9 +22,11 @@ const i18nOf = (over: I18nInput = {}): ResolvedI18nConfig => {
       ...over,
     },
   });
+
   if (!i18n) {
     throw new Error("expected i18n");
   }
+
   return i18n;
 };
 

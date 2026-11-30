@@ -35,6 +35,7 @@ const project = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -106,6 +107,7 @@ describe("collectUpgradeFindings on a Blume 1 content block", () => {
 `,
       "content/index.md": "# Home\n",
     });
+
     const findings = await collectUpgradeFindings(root);
     expect(
       findings.map((finding) => [finding.code, finding.line])
@@ -128,9 +130,11 @@ describe("blume upgrade with a catalog range", () => {
       "docs/index.md": "# Home\n",
       "package.json": packageJson("catalog:"),
     });
+
     const env = { ...process.env };
     // `bun test` sets NODE_ENV=test, which lowers consola's log level.
     delete env.NODE_ENV;
+
     const proc = Bun.spawn(
       [
         process.execPath,
@@ -139,11 +143,13 @@ describe("blume upgrade with a catalog range", () => {
       ],
       { cwd: root, env, stderr: "pipe", stdout: "pipe" }
     );
+
     const [exitCode, stdout, stderr] = await Promise.all([
       proc.exited,
       new Response(proc.stdout).text(),
       new Response(proc.stderr).text(),
     ]);
+
     const output = stdout + stderr;
     expect(exitCode).toBe(1);
     expect(output).toContain("takes blume from the pnpm catalog");

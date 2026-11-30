@@ -20,9 +20,11 @@ import { withEnv } from "./cms-fixtures.ts";
 import { renderMdx } from "./mdx-render.ts";
 
 const dirs: string[] = [];
+
 const tempDir = async (): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), "blume-notion-"));
   dirs.push(dir);
+
   return dir;
 };
 
@@ -171,6 +173,7 @@ const databases: NotionClientLike["databases"] = {
 type BlockList = Awaited<
   ReturnType<NotionClientLike["blocks"]["children"]["list"]>
 >["results"];
+
 type PageList = Awaited<
   ReturnType<NotionClientLike["dataSources"]["query"]>
 >["results"];
@@ -212,6 +215,7 @@ const fetchImpl: typeof fetch = Object.assign(
 
 const ctxFor = async (): Promise<SourceContext> => {
   const dir = await tempDir();
+
   return {
     assetsBaseUrl: "/blume-assets/handbook",
     assetsDir: join(dir, "assets"),
@@ -227,6 +231,7 @@ describe("notionSource", () => {
       { client: client(), database: "db1", fetchImpl, name: "handbook" },
       await ctxFor()
     );
+
     const { entries } = await source.load();
     expect(entries).toHaveLength(1);
     const [entry] = entries;
@@ -251,6 +256,7 @@ describe("notionSource", () => {
         },
       },
     };
+
     const lists = new Map<string, BlockList>([
       [
         "esc",
@@ -300,6 +306,7 @@ describe("notionSource", () => {
         ],
       ],
     ]);
+
     const source = notionSource(
       {
         client: clientFor(lists, [page]),
@@ -309,6 +316,7 @@ describe("notionSource", () => {
       },
       await ctxFor()
     );
+
     const { entries } = await source.load();
     const [entry] = entries;
     const body = entry?.body.text ?? "";
@@ -330,6 +338,7 @@ describe("notionSource", () => {
 
   it("reads text blocks as MDX source when mdx is set", async () => {
     const page = { ...PAGE, id: "mdx" };
+
     const lists = new Map<string, BlockList>([
       [
         "mdx",
@@ -383,6 +392,7 @@ describe("notionSource", () => {
         ],
       ],
     ]);
+
     const source = notionSource(
       {
         client: clientFor(lists, [page]),
@@ -393,6 +403,7 @@ describe("notionSource", () => {
       },
       await ctxFor()
     );
+
     const { entries } = await source.load();
     const [entry] = entries;
     const body = entry?.body.text ?? "";
@@ -410,11 +421,13 @@ describe("notionSource", () => {
 
   it("retries a rate-limited query and recovers", async () => {
     let calls = 0;
+
     const flaky = {
       ...client(),
       dataSources: {
         query: () => {
           calls += 1;
+
           if (calls === 1) {
             return Promise.reject(
               Object.assign(new Error("rate limited"), {
@@ -423,6 +436,7 @@ describe("notionSource", () => {
               })
             );
           }
+
           return Promise.resolve({
             has_more: false,
             next_cursor: null,
@@ -437,6 +451,7 @@ describe("notionSource", () => {
       { client: flaky, database: "db1", fetchImpl, name: "handbook" },
       await ctxFor()
     );
+
     const { entries } = await source.load();
     expect(calls).toBeGreaterThanOrEqual(2);
     expect(entries).toHaveLength(1);
@@ -444,11 +459,13 @@ describe("notionSource", () => {
 
   it("rethrows a non-rate-limit error without retrying", async () => {
     let calls = 0;
+
     const broken = {
       ...client(),
       dataSources: {
         query: () => {
           calls += 1;
+
           return Promise.reject(
             Object.assign(new Error("boom"), { status: 500 })
           );
@@ -461,6 +478,7 @@ describe("notionSource", () => {
       { client: broken, database: "db1", fetchImpl, name: "handbook" },
       await ctxFor()
     );
+
     // No cache snapshot exists, so the rethrown error surfaces as a hard
     // fetch failure — and the 500 was never retried.
     await expect(source.load()).rejects.toMatchObject({
@@ -474,6 +492,7 @@ describe("notionSource", () => {
       { client: client(), database: "db1", fetchImpl, name: "handbook" },
       await ctxFor()
     );
+
     const { entries } = await source.load();
     const body = entries[0]?.body.text ?? "";
     expect(body).toContain("## Title");
@@ -498,11 +517,13 @@ describe("notionSource", () => {
 
   it("watch polls fresh past the dev cache and fires on an edited page", async () => {
     let calls = 0;
+
     const dynamic = {
       ...client(),
       dataSources: {
         query: () => {
           calls += 1;
+
           return Promise.resolve({
             has_more: false,
             next_cursor: null,
@@ -520,6 +541,7 @@ describe("notionSource", () => {
       },
       databases,
     } satisfies NotionClientLike;
+
     const source = notionSource(
       {
         client: dynamic,
@@ -530,12 +552,15 @@ describe("notionSource", () => {
       },
       { ...(await ctxFor()), refresh: false }
     );
+
     await source.load();
 
     let changes = 0;
+
     const stop = source.watch?.(() => {
       changes += 1;
     });
+
     await sleep(150);
     stop?.();
     expect(changes).toBeGreaterThanOrEqual(1);
@@ -546,6 +571,7 @@ describe("notionSource", () => {
       { client: client(), database: "db1", fetchImpl, name: "handbook" },
       await ctxFor()
     );
+
     const { entries } = await source.load();
     const body = entries[0]?.body.text ?? "";
     expect(body).toContain("![Pic](/blume-assets/handbook/");
@@ -573,6 +599,7 @@ describe("notionSource", () => {
       },
       databases,
     } satisfies NotionClientLike;
+
     const source = notionSource(
       {
         client: draftClient,
@@ -583,6 +610,7 @@ describe("notionSource", () => {
       },
       await ctxFor()
     );
+
     const { entries } = await source.load();
     expect(entries[0]?.data.draft).toBe(true);
   });
@@ -592,6 +620,7 @@ describe("notionSource", () => {
       { client: client(), database: "db1", fetchImpl, name: "handbook" },
       await ctxFor()
     );
+
     const { entries } = await source.load();
     // Status is "Published" in the fixture, matching the documented default
     // publishedValue of "Published".
@@ -612,6 +641,7 @@ describe("notionSource", () => {
         },
         databases,
       }) satisfies NotionClientLike;
+
     const loadDraft = async (properties: Record<string, PropertyFixture>) => {
       const source = notionSource(
         {
@@ -622,7 +652,9 @@ describe("notionSource", () => {
         },
         await ctxFor()
       );
+
       const { entries } = await source.load();
+
       return entries[0]?.data.draft;
     };
 
@@ -706,6 +738,7 @@ describe("notionSource (block + property edge cases)", () => {
       { client: richClient(), database: "db1", fetchImpl, name: "handbook" },
       await ctxFor()
     );
+
     const { entries } = await source.load();
     const body = entries[0]?.body.text ?? "";
     expect(body).toContain("# H1");
@@ -726,6 +759,7 @@ describe("notionSource (block + property edge cases)", () => {
       { client: richClient(), database: "db1", fetchImpl, name: "handbook" },
       await ctxFor()
     );
+
     const { entries } = await source.load();
     const body = entries[0]?.body.text ?? "";
     expect(body).toContain("<Callout>\njust text\n</Callout>");
@@ -743,6 +777,7 @@ describe("notionSource (block + property edge cases)", () => {
       },
       await ctxFor()
     );
+
     const { entries } = await source.load();
     expect(entries[0]?.data.title).toBe("Rich Page");
     expect(entries[0]?.ref).toBe("rich-page.mdx");
@@ -753,6 +788,7 @@ describe("notionSource (block + property edge cases)", () => {
       { client: richClient(), database: "db1", fetchImpl, name: "handbook" },
       await ctxFor()
     );
+
     await source.load();
     const raw = await source.read?.("rich-page.mdx");
     expect(raw).toContain("title: Rich Page");
@@ -767,6 +803,7 @@ describe("notionSource (block + property edge cases)", () => {
     const dir = await tempDir();
     const cacheDir = join(dir, "cache");
     await mkdir(cacheDir, { recursive: true });
+
     const seed: SourceEntry[] = [
       {
         body: { format: "mdx", text: "# Cached" },
@@ -775,7 +812,9 @@ describe("notionSource (block + property edge cases)", () => {
         ref: "cached.mdx",
       },
     ];
+
     await writeFile(join(cacheDir, "entries.json"), JSON.stringify(seed));
+
     const source = notionSource(
       { database: "db1", name: "handbook" },
       {
@@ -786,6 +825,7 @@ describe("notionSource (block + property edge cases)", () => {
         projectRoot: dir,
       }
     );
+
     const { diagnostics, entries } = await source.load();
     expect(entries).toHaveLength(1);
     expect(diagnostics.map((d) => d.code)).toContain("BLUME_SOURCE_OFFLINE");
@@ -809,6 +849,7 @@ describe("notionSource (block + property edge cases)", () => {
         { database: "db1", fetchImpl, name: "handbook" },
         await ctxFor()
       );
+
       const { entries } = await source.load();
       expect(entries).toHaveLength(1);
     });
@@ -817,6 +858,7 @@ describe("notionSource (block + property edge cases)", () => {
         { database: "db1", fetchImpl, name: "handbook" },
         await ctxFor()
       );
+
       await expect(source.load()).rejects.toMatchObject({
         diagnostic: {
           code: "BLUME_MISSING_SECRET",
@@ -846,8 +888,10 @@ describe("notionSource (video blocks)", () => {
   const SAMPLE_ID = "uy6K0h132-c";
   const SAMPLE_WATCH_URL = `https://www.youtube.com/watch?v=${SAMPLE_ID}`;
   const SAMPLE_SHORT_URL = `https://youtu.be/${SAMPLE_ID}`;
+
   const PLAYLIST_URL =
     "https://www.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG";
+
   const UPLOAD_URL = "https://notion.so/signed/clip.mp4?X-Amz=1";
   const VIMEO_URL = "https://vimeo.com/123";
 
@@ -939,7 +983,9 @@ describe("notionSource (video blocks)", () => {
       },
       await ctxFor()
     );
+
     const { diagnostics, entries } = await source.load();
+
     return { body: entries[0]?.body.text ?? "", diagnostics };
   };
 
@@ -960,14 +1006,19 @@ describe("notionSource (video blocks)", () => {
 
   it("emits a url the player resolves to the sample video's embed", async () => {
     const { body } = await loadVideos();
+
     // Close the loop the MDX text alone can't: feed each emitted `url` prop
     // through the same helpers `<YouTube>` uses, so the assertion covers what
     // the component will actually put in the iframe rather than just the
     // string the source wrote.
-    const urls = [...body.matchAll(/<YouTube[^>]*\surl=\{"(?<url>[^"]+)"\}/gu)]
+    const urls = body
+      .matchAll(/<YouTube[^>]*\surl=\{"(?<url>[^"]+)"\}/gu)
       .map((match) => match.groups?.url ?? "")
-      .filter((url) => url !== PLAYLIST_URL);
+      .filter((url) => url !== PLAYLIST_URL)
+      .toArray();
+
     expect(urls).toHaveLength(3);
+
     for (const url of urls) {
       const id = parseYouTubeId(url);
       expect(id).toBe(SAMPLE_ID);
@@ -1079,6 +1130,7 @@ describe("notionSource (table blocks)", () => {
       ],
       ["plans", rows],
     ]);
+
     const source = notionSource(
       {
         client: clientFor(lists, [tablePage]),
@@ -1089,7 +1141,9 @@ describe("notionSource (table blocks)", () => {
       },
       await ctxFor()
     );
+
     const { entries } = await source.load();
+
     return entries[0]?.body.text ?? "";
   };
 
@@ -1109,6 +1163,7 @@ describe("notionSource (table blocks)", () => {
       ],
       { table: { has_column_header: true } }
     );
+
     expect(body).toBe(
       [
         "Plans",
@@ -1146,6 +1201,7 @@ describe("notionSource (table blocks)", () => {
       ]),
       row("prose", [[rich("a \\| b")], [rich("x")]]),
     ]);
+
     expect(tableLines(body)).toEqual([
       "| Command | Note |",
       "| --- | --- |",
@@ -1173,6 +1229,7 @@ describe("notionSource (table blocks)", () => {
         [rich("x")],
       ]),
     ]);
+
     expect(tableLines(body)).toEqual([
       "| Link | Note |",
       "| --- | --- |",
@@ -1189,6 +1246,7 @@ describe("notionSource (table blocks)", () => {
       ],
       { table: { has_column_header: false } }
     );
+
     expect(tableLines(body)).toEqual([
       "|  |  |",
       "| --- | --- |",
@@ -1202,6 +1260,7 @@ describe("notionSource (table blocks)", () => {
       { id: "bare", table_row: {}, type: "table_row" },
       row("wide", [[rich("a")], [rich("b")]]),
     ]);
+
     expect(tableLines(body)).toEqual(["|  |  |", "| --- | --- |", "| a | b |"]);
   });
 
@@ -1218,6 +1277,7 @@ describe("notionSource (table blocks)", () => {
       ],
       { mdx: true }
     );
+
     expect(tableLines(body)).toEqual([
       "| Field | Value |",
       "| --- | --- |",
@@ -1243,6 +1303,7 @@ const trackingClient = (
   onRequest: (inFlight: number) => void
 ): NotionClientLike => {
   let inFlight = 0;
+
   return {
     blocks: {
       children: {
@@ -1251,6 +1312,7 @@ const trackingClient = (
           onRequest(inFlight);
           await sleep(5);
           inFlight -= 1;
+
           return { has_more: false, next_cursor: null, results: [] };
         },
       },
@@ -1272,6 +1334,7 @@ const trackingClient = (
 describe("notionSource (request pacing)", () => {
   it("bounds concurrent API requests to the default pool of 3", async () => {
     let peak = 0;
+
     const source = notionSource(
       {
         client: trackingClient(10, (n) => {
@@ -1283,6 +1346,7 @@ describe("notionSource (request pacing)", () => {
       },
       await ctxFor()
     );
+
     const { entries } = await source.load();
     // All ten pages import, but never more than three requests at once.
     expect(entries).toHaveLength(10);
@@ -1291,6 +1355,7 @@ describe("notionSource (request pacing)", () => {
 
   it("honors a configured concurrency", async () => {
     let peak = 0;
+
     const source = notionSource(
       {
         client: trackingClient(6, (n) => {
@@ -1303,6 +1368,7 @@ describe("notionSource (request pacing)", () => {
       },
       await ctxFor()
     );
+
     const { entries } = await source.load();
     expect(entries).toHaveLength(6);
     expect(peak).toBe(1);
@@ -1323,6 +1389,7 @@ describe("resolveSources (notion)", () => {
         ],
       },
     });
+
     const context: ProjectContext = {
       componentsFile: null,
       configFile: null,
@@ -1332,6 +1399,7 @@ describe("resolveSources (notion)", () => {
       root: "/p",
       themeFile: null,
     };
+
     const sources = resolveSources(config, context, { mode: "build" });
     expect(sources[0]?.name).toBe("handbook");
     expect(sources[0]?.staged).toBe(true);
@@ -1341,11 +1409,13 @@ describe("resolveSources (notion)", () => {
 describe("notionSource data sources", () => {
   it("reads the database through its first data source", async () => {
     const calls: string[] = [];
+
     const tracking: NotionClientLike = {
       ...client(),
       dataSources: {
         query: ({ data_source_id }) => {
           calls.push(`query:${data_source_id}`);
+
           return Promise.resolve({
             has_more: false,
             next_cursor: null,
@@ -1356,6 +1426,7 @@ describe("notionSource data sources", () => {
       databases: {
         retrieve: ({ database_id }) => {
           calls.push(`retrieve:${database_id}`);
+
           return Promise.resolve({
             data_sources: [
               { id: "ds-first", name: "Handbook" },
@@ -1365,10 +1436,12 @@ describe("notionSource data sources", () => {
         },
       },
     };
+
     const source = notionSource(
       { client: tracking, database: "db1", fetchImpl, name: "handbook" },
       await ctxFor()
     );
+
     const { entries } = await source.load();
     expect(entries).toHaveLength(1);
     expect(calls).toEqual(["retrieve:db1", "query:ds-first"]);
@@ -1376,6 +1449,7 @@ describe("notionSource data sources", () => {
 
   it("follows the query's next_cursor until the last page", async () => {
     const cursors: (string | undefined)[] = [];
+
     const second = {
       ...PAGE,
       id: "page2",
@@ -1384,11 +1458,13 @@ describe("notionSource data sources", () => {
         Name: { title: [rich("Second Page")], type: "title" },
       },
     };
+
     const paged: NotionClientLike = {
       ...client(),
       dataSources: {
         query: ({ start_cursor }) => {
           cursors.push(start_cursor);
+
           return Promise.resolve(
             start_cursor === "cursor-2"
               ? { has_more: false, next_cursor: null, results: [second] }
@@ -1397,10 +1473,12 @@ describe("notionSource data sources", () => {
         },
       },
     };
+
     const source = notionSource(
       { client: paged, database: "db1", fetchImpl, name: "handbook" },
       await ctxFor()
     );
+
     const { entries } = await source.load();
     // Both pages of results land, the second fetched with the first's cursor.
     expect(cursors).toEqual([undefined, "cursor-2"]);
@@ -1415,10 +1493,12 @@ describe("notionSource data sources", () => {
       ...client(),
       databases: { retrieve: () => Promise.resolve({ data_sources: [] }) },
     };
+
     const source = notionSource(
       { client: empty, database: "db1", fetchImpl, name: "handbook" },
       await ctxFor()
     );
+
     // A misconfiguration names itself rather than reading as a fetch failure.
     const failure = source.load();
     await expect(failure).rejects.toMatchObject({

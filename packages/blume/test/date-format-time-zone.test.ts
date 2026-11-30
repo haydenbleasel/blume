@@ -15,6 +15,7 @@ describe("dateFormat.timeZone", () => {
     const result = blumeConfigSchema.safeParse({
       dateFormat: { timeZone: "Asia/Tokio" },
     });
+
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]).toMatchObject({
       message:

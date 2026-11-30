@@ -48,6 +48,7 @@ interface FakeNode {
 
 const fakeNode = (attrs: Record<string, string> = {}): FakeNode => {
   const map = new Map(Object.entries(attrs));
+
   return {
     attrs: map,
     getAttribute: (name) => map.get(name) ?? null,
@@ -68,17 +69,21 @@ const notFoundBases = (
   { basePath, deployBase }: { basePath: string; deployBase: string }
 ) => {
   const lines = template.split("\n");
+
   const line = (start: string): string =>
     lines.find((candidate) => candidate.trimStart().startsWith(start)) ?? "";
+
   const homeExpression = line("homeHref: ")
     .trim()
     .slice("homeHref: ".length, -1);
+
   const scope = {
     basePath,
     l: { code: "ja" },
     mountBasePath,
     withMountedBase: (route: string) => mountBase(deployBase, route),
   };
+
   return {
     dataBase: evaluate(
       `${line("const siteRoot = ")}\n${line("const localeBase = ")}\nreturn localeBase;`,
@@ -98,19 +103,23 @@ const renderNotFoundAt = (
 ) => {
   const template = notFoundPageTemplate();
   const [script = ""] = inlineScripts(template);
+
   const { dataBase, homeHref } = notFoundBases(template, {
     basePath,
     deployBase,
   });
+
   const home = fakeNode();
   const nav = fakeNode();
   const title = fakeNode({ "data-nf": "title" });
+
   const root = {
     ...fakeNode({ "data-base": dataBase }),
     querySelector: (selector: string): FakeNode =>
       selector === "[data-nf-home]" ? home : nav,
     querySelectorAll: (): FakeNode[] => [title],
   };
+
   const locales = fakeNode();
   locales.textContent = JSON.stringify({
     ja: {
@@ -120,13 +129,16 @@ const renderNotFoundAt = (
       title: "見つかりません",
     },
   });
+
   const document = {
     addEventListener: () => {},
     getElementById: () => locales,
     querySelector: () => root,
     title: "Not found",
   };
+
   run(script, { document, location: { pathname } });
+
   return { dataBase, document, home, root, title };
 };
 
@@ -153,6 +165,7 @@ describe("localized 404 page", () => {
       basePath: "/guide",
       deployBase: "/sub",
     });
+
     expect(page.dataBase).toBe("/sub/guide/");
     expect(page.root.getAttribute("lang")).toBe("ja");
     expect(page.home.getAttribute("href")).toBe("/sub/guide/ja");
@@ -187,6 +200,7 @@ interface FrameDataset {
 const frameRoot = (): FrameRoot => {
   const classes = new Set<string>();
   const dataset: FrameDataset = {};
+
   return {
     classList: {
       toggle: (name, on) => {
@@ -210,11 +224,14 @@ interface DirectWindow {
 
 const directFrame = () => {
   const root = frameRoot();
+
   const window: DirectWindow = {
     document: { documentElement: root },
     parent: null,
   };
+
   window.parent = window;
+
   return { document: window.document, root, window };
 };
 

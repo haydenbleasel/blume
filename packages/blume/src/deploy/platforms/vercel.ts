@@ -88,8 +88,10 @@ export const checkVercelFunctionBundles = async (
   // The remedy names the project's own package manager (`pnpm add -D`, …).
   const addDevCommand = await addDevDependencyCommand(root);
   let fatal = false;
+
   for (const audit of audits) {
     const verdict = functionBundleVerdict(audit, root, own, addDevCommand);
+
     if (verdict.fatal) {
       fatal = true;
       log.error(verdict.message);
@@ -97,6 +99,7 @@ export const checkVercelFunctionBundles = async (
       log.warn(verdict.message);
     }
   }
+
   return !fatal;
 };
 
@@ -113,9 +116,11 @@ const withdrawBuildOutput = async (
   log: BuildLog
 ): Promise<void> => {
   const configPath = join(buildOutputDir(context), "config.json");
+
   if (!existsSync(configPath)) {
     return;
   }
+
   await rm(configPath, { force: true });
   log.info(
     "Removed .vercel/output/config.json, so this failed build can't be deployed."
@@ -136,32 +141,40 @@ export const emitVercelNegotiation = async (
 ): Promise<void> => {
   const { config, context } = project;
   const configPath = join(buildOutputDir(context), "config.json");
+
   if (!existsSync(configPath)) {
     return;
   }
+
   const base = deploymentBase(project);
   const builtDir = staticDir(context, base);
+
   // The content routes, plus the custom pages the build wrote a Markdown
   // copy of (see `ai/built-pages.ts`).
   const routePaths = [
     ...markdownRoutePaths(project),
     ...builtMirrorRoutes(project, builtDir),
   ];
+
   // Keyed by the file's path in `static/`, under the base's directory.
   const overrides: Record<string, string> = {};
+
   if (hasApiCatalog(config)) {
     overrides[mountBasePath(base, API_CATALOG_PATH).slice(1)] =
       API_CATALOG_TYPE;
   }
+
   if (config.agents.webBotAuth.keys.length > 0) {
     overrides[mountBasePath(base, SIGNATURES_DIRECTORY_PATH).slice(1)] =
       SIGNATURES_DIRECTORY_TYPE;
   }
+
   // The homepage rewrite serves `/index.md` from the static layer, so its
   // `x-markdown-tokens` estimate has to ride the routing config; the runtime
   // endpoint stamps it on dev/server-rendered responses itself.
   const rawMarkdown = await buildRawMarkdown(project);
   const home = rawMarkdown["/"];
+
   // The Markdown and JSON 404 routes point at the prerendered twins; only
   // wire each when the build actually emitted it (a project that owns `/404`
   // gets none).
@@ -182,12 +195,15 @@ export const emitVercelNegotiation = async (
     base,
     config.poweredBy
   );
+
   if (injected === null) {
     log.warn(
       "Could not wire Accept: text/markdown negotiation into .vercel/output/config.json — raw Markdown stays available at the .md URLs."
     );
+
     return;
   }
+
   await writeFile(configPath, injected, "utf-8");
   log.success(
     "Wired Accept: text/markdown negotiation into the Vercel routing config"
@@ -205,19 +221,24 @@ export const emitVercelPatternRedirects = async (
 ): Promise<void> => {
   const routes = vercelPatternRoutes(platformRedirects(project));
   const configPath = join(buildOutputDir(project.context), "config.json");
+
   if (routes.length === 0 || !existsSync(configPath)) {
     return;
   }
+
   const injected = injectRedirectRoutes(
     await readFile(configPath, "utf-8"),
     routes
   );
+
   if (injected === null) {
     log.warn(
       "Could not route the pattern redirects in .vercel/output/config.json, so paths they cover answer 404."
     );
+
     return;
   }
+
   await writeFile(configPath, injected, "utf-8");
 };
 
@@ -229,13 +250,15 @@ type Redirect = ResolvedConfig["redirects"][number];
  */
 const exactRedirectRoutes = (redirects: Redirect[]): VercelRoute[] =>
   redirects
+    .values()
     .filter((redirect) => !isPatternPath(redirect.from))
     .map(({ from, status, to }) => ({
       headers: { Location: encodeURI(to) },
       src: regexRedirect({ parts: [{ kind: "text", text: from }], status, to })
         .source,
       status,
-    }));
+    }))
+    .toArray();
 
 /**
  * Move a server build's static files under `deployment.base`.
@@ -250,9 +273,11 @@ export const moveStaticUnderBase = async (
   base: string
 ): Promise<void> => {
   const root = staticDir(context, "");
+
   if (!base || !existsSync(root)) {
     return;
   }
+
   // Through a sibling, since the target lies inside the directory it moves.
   const staging = join(buildOutputDir(context), "static-unbased");
   await rename(root, staging);
@@ -273,21 +298,27 @@ export const rebaseVercelRoutes = async (
 ): Promise<boolean> => {
   const base = deploymentBase(project);
   const configPath = join(buildOutputDir(project.context), "config.json");
+
   if (!base || !existsSync(configPath)) {
     return true;
   }
+
   const rebased = rebaseAdapterRoutes(
     await readFile(configPath, "utf-8"),
     base,
     exactRedirectRoutes(platformRedirects(project))
   );
+
   if (rebased === null) {
     log.error(
       `Could not move the routes in .vercel/output/config.json under the deployment base "${base}", so the site would not be served there.`
     );
+
     return false;
   }
+
   await writeFile(configPath, rebased, "utf-8");
+
   return true;
 };
 
@@ -321,29 +352,38 @@ export const vercelPlatform: DeployPlatform = {
   },
   finalizeBuild: async ({ isolated, log, project }) => {
     const { context } = project;
+
     const ok = await checkVercelFunctionBundles(
       buildOutputDir(context),
       context.root,
       log
     );
+
     if (!ok) {
       await withdrawBuildOutput(context, log);
+
       return false;
     }
+
     // A verify build moves its static files too, where the budget gate reads
     // them (`serverStaticDir`).
     await moveStaticUnderBase(context, deploymentBase(project));
+
     // An isolated verify only proves the bundle would ship; the routing
     // config is a deploy artifact and stays untouched.
     if (isolated) {
       return true;
     }
+
     if (!(await rebaseVercelRoutes(project, log))) {
       await withdrawBuildOutput(context, log);
+
       return false;
     }
+
     await emitVercelNegotiation(project, log);
     await emitVercelPatternRedirects(project, log);
+
     return true;
   },
   hiddenRuntime: {

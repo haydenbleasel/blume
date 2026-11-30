@@ -23,6 +23,7 @@ const VIEWBOX = /\sviewBox=(?<quote>['"])(?<value>.+?)\k<quote>/iu;
 
 /** Pixels per CSS unit at 96dpi; an omitted unit means pixels. */
 const INCH_CM = 2.54;
+
 const UNITS = new Map([
   ["cm", 96 / INCH_CM],
   ["em", 16],
@@ -34,18 +35,22 @@ const UNITS = new Map([
   ["pt", 96 / 72],
   ["px", 1],
 ]);
+
 const LENGTH =
   /^(?<number>[0-9.]+(?:e\d+)?)(?<unit>in|cm|em|ex|m|mm|pc|pt|px)?$/u;
 
 /** A CSS length as whole pixels, or undefined when it isn't one. */
 const parseLength = (value: string | undefined): number | undefined => {
   const groups = value === undefined ? undefined : LENGTH.exec(value)?.groups;
+
   if (!groups) {
     return;
   }
+
   const pixels = Math.round(
     Number(groups.number) * (UNITS.get(groups.unit ?? "px") ?? 1)
   );
+
   return pixels > 0 ? pixels : undefined;
 };
 
@@ -56,12 +61,15 @@ const attribute = (root: string, pattern: RegExp): string | undefined =>
 /** The viewBox's own width and height (its third and fourth numbers). */
 const viewBoxSize = (root: string): SvgDimensions | null => {
   const raw = attribute(root, VIEWBOX);
+
   if (raw === undefined) {
     return null;
   }
+
   const bounds = raw.split(" ");
   const width = parseLength(bounds[2]);
   const height = parseLength(bounds[3]);
+
   return width && height ? { height, width } : null;
 };
 
@@ -72,26 +80,37 @@ const viewBoxSize = (root: string): SvgDimensions | null => {
  */
 export const svgDimensions = (svg: string): SvgDimensions | null => {
   const root = ROOT.exec(svg)?.[0];
+
   if (root === undefined) {
     return null;
   }
+
   const width = parseLength(attribute(root, WIDTH));
   const height = parseLength(attribute(root, HEIGHT));
+
   if (width && height) {
     return { height, width };
   }
+
   const box = viewBoxSize(root);
+
   if (!box) {
     return null;
   }
+
   const ratio = box.width / box.height;
+
   if (width) {
     const scaled = Math.floor(width / ratio);
+
     return scaled > 0 ? { height: scaled, width } : null;
   }
+
   if (height) {
     const scaled = Math.floor(height * ratio);
+
     return scaled > 0 ? { height, width: scaled } : null;
   }
+
   return box;
 };

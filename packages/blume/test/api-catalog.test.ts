@@ -24,6 +24,7 @@ describe("buildApiCatalog", () => {
     const config = configWith({
       deployment: { base: "/site", site: "https://docs.example.com" },
     });
+
     const catalog = JSON.parse(buildApiCatalog(config) ?? "");
     expect(catalog.linkset).toEqual([
       {
@@ -53,6 +54,7 @@ describe("buildApiCatalog", () => {
         }),
       ],
     });
+
     const catalog = JSON.parse(buildApiCatalog(config) ?? "");
     expect(catalog.linkset).toEqual([
       {
@@ -70,6 +72,7 @@ describe("buildApiCatalog", () => {
       agents: { api: false },
       reference: [openapi({ spec: "./openapi.json" })],
     });
+
     const [entry] = JSON.parse(buildApiCatalog(config) ?? "").linkset;
     expect(entry["service-desc"]).toBeUndefined();
     expect(entry["service-doc"]).toEqual([
@@ -84,6 +87,7 @@ describe("buildApiCatalog", () => {
       deployment: { base: "/site" },
       reference: [openapi({ spec: "./openapi.json" })],
     });
+
     const [entry] = JSON.parse(buildApiCatalog(config) ?? "").linkset;
     expect(entry.anchor).toBe("/site/docs/reference");
   });
@@ -93,6 +97,7 @@ describe("buildApiCatalog", () => {
       agents: { api: false, mcp: { enabled: true } },
       deployment: { site: "https://docs.example.com" },
     });
+
     const catalog = JSON.parse(buildApiCatalog(config) ?? "");
     expect(catalog.linkset).toEqual([
       {

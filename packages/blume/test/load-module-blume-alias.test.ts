@@ -34,6 +34,7 @@ const makeTree = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -73,6 +74,7 @@ describe("modules loaded from outside the project", () => {
       "docs/meta.ts":
         'import { defineMeta } from "blume";\n\nexport default defineMeta({ title: "Compiled" });\n',
     });
+
     const { prepareStackTrace } = Error;
 
     const loaded = await createModuleLoader()(join(root, "docs/meta.ts"));

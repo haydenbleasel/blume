@@ -45,6 +45,7 @@ afterAll(async () => {
 const tempDir = async (): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), "blume-lastmod-link-"));
   dirs.push(dir);
+
   return dir;
 };
 
@@ -70,6 +71,7 @@ const linkedProject = async (): Promise<{ link: string; repo: string }> => {
   runGit(repo, ["-c", "commit.gpgsign=false", "commit", "-m", "add docs"]);
   const link = join(await tempDir(), "site");
   symlinkSync(repo, link, "junction");
+
   return { link, repo };
 };
 

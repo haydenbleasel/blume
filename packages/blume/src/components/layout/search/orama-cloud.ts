@@ -26,11 +26,13 @@ interface OramaCloudRecord {
  */
 export const createSearch = (opts: OramaCloudOptions): SearchFn => {
   const { apiKey, endpoint, indexId: _syncOnly, ...clientOptions } = opts;
+
   const client = new OramaClient({
     ...clientOptions,
     api_key: apiKey,
     endpoint,
   });
+
   return async (query, options) => {
     // A pool beyond the visible limit, so each page's `search.boost` can
     // lift a hit into view before the list is cut.
@@ -41,12 +43,15 @@ export const createSearch = (opts: OramaCloudOptions): SearchFn => {
       // hosted results to the active language.
       ...(options?.locale && { where: { locale: options.locale } }),
     });
+
     const ranked = byBoost(
       (results?.hits ?? []).map((hit) => {
         const doc: OramaCloudRecord = hit.document;
+
         return { boost: doc.boost, match: doc, score: hit.score };
       })
     );
+
     const hits = ranked.slice(0, SEARCH_LIMIT).map((doc) => ({
       content: doc.content ?? "",
       excerpt: highlight(
@@ -56,6 +61,7 @@ export const createSearch = (opts: OramaCloudOptions): SearchFn => {
       title: highlight(doc.title, query),
       url: doc.url,
     }));
+
     return { hits, sections: [] };
   };
 };

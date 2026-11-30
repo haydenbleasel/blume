@@ -37,6 +37,7 @@ export const routeTarget = (route: string): string =>
  */
 export const pageUrl = (route: string, site?: string, base = ""): string => {
   const path = mountBasePath(base, route);
+
   return hrefTarget(encodeURI(site ? absoluteUrl(site, path) : path));
 };
 

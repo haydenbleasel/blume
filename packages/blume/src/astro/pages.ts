@@ -65,9 +65,11 @@ export const navTargetRoutes = (
     ...userPages.map((page) => page.pattern),
     ...referenceRoutes(project.config),
   ]);
+
   if (hasGeneratedChangelog(project, userPages)) {
     routes.add(CHANGELOG_INDEX_ROUTE);
   }
+
   return routes;
 };
 
@@ -103,19 +105,25 @@ export const customOgRoutes = (
       title,
     ])
   );
+
   const seen = new Set<string>();
   const routes: OgCustomRoute[] = [];
+
   // Extracted so the skip paths become early `return`s (one `continue` budget
   // per loop under the lint rule) instead of `continue` statements.
   const collectRoute = (pattern: string): void => {
     const segments = staticSegments(pattern);
+
     if (segments === null) {
       return;
     }
+
     const slug = segments.length === 0 ? "index" : segments.join("/");
+
     if (seen.has(slug)) {
       return;
     }
+
     seen.add(slug);
     const last = segments.at(-1);
     routes.push({
@@ -125,8 +133,10 @@ export const customOgRoutes = (
         (last ? humanizeSegment(last) : siteTitle),
     });
   };
+
   for (const { pattern } of pages) {
     collectRoute(pattern);
   }
+
   return routes;
 };

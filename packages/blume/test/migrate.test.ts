@@ -29,6 +29,7 @@ const project = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -42,6 +43,7 @@ describe("isMigrateSource", () => {
     for (const source of MIGRATE_SOURCES) {
       expect(isMigrateSource(source)).toBe(true);
     }
+
     expect(isMigrateSource("hugo")).toBe(false);
   });
 });
@@ -132,11 +134,13 @@ describe("detectMigrateSource", () => {
       "zensical.toml",
       "properdocs.yml",
     ];
+
     const detected = await Promise.all(
       files.map(async (file) =>
         detectMigrateSource(await project({ [file]: "" }))
       )
     );
+
     expect(detected).toEqual(
       files.map((file) => ({ evidence: file, source: "mkdocs" }))
     );
@@ -152,11 +156,13 @@ describe("detectMigrateSource", () => {
 
   it("detects mdBook from book.toml at the root or in a book folder", async () => {
     const files = ["book.toml", "docs/book.toml", "book/book.toml"];
+
     const detected = await Promise.all(
       files.map(async (file) =>
         detectMigrateSource(await project({ [file]: "" }))
       )
     );
+
     expect(detected).toEqual(
       files.map((file) => ({ evidence: file, source: "mdbook" }))
     );
@@ -177,11 +183,13 @@ describe("detectMigrateSource", () => {
 
   it("detects GitBook from its Git Sync files or a legacy toolchain", async () => {
     const files = ["gitbook-docs.yaml", ".gitbook.yaml", ".gitbook.yml"];
+
     const detected = await Promise.all(
       files.map(async (file) =>
         detectMigrateSource(await project({ [file]: "" }))
       )
     );
+
     expect(detected).toEqual(
       files.map((file) => ({ evidence: file, source: "gitbook" }))
     );
@@ -297,6 +305,7 @@ describe("detectMigrateSource", () => {
       "docs.json": "{}",
       "package.json": "{ not json",
     });
+
     expect(await detectMigrateSource(root)).toEqual({
       evidence: "docs.json",
       source: "mintlify",
@@ -317,6 +326,7 @@ describe("migratePrompt", () => {
       source: "mintlify",
       version: "2.0.0",
     });
+
     expect(prompt).toContain(
       "Migrate this documentation project to Blume 2.0.0"
     );
@@ -334,6 +344,7 @@ describe("migratePrompt", () => {
       source: "github-wiki",
       version: "2.0.0",
     });
+
     expect(prompt).toContain("can't be redirected");
     expect(prompt).not.toContain("add a redirect for any URL that moves");
     expect(
@@ -353,6 +364,7 @@ describe("migratePrompt", () => {
       source: "docusaurus",
       version: "2.0.0",
     });
+
     expect(prompt).toContain(
       "The source is Docusaurus. Its exact mappings are in /pkg/skills/blume-migrate/references/docusaurus.md."
     );
@@ -366,6 +378,7 @@ describe("migratePrompt", () => {
       source: null,
       version: "2.0.0",
     });
+
     expect(prompt).toContain("wasn't detected");
     expect(prompt).toContain(
       "Mintlify, Fumadocs, Docusaurus, Starlight, Nextra"

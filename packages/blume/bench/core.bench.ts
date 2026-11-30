@@ -33,9 +33,11 @@ const { values } = parseArgs({
     pages: { default: "150", type: "string" },
   },
 });
+
 const pages = Number(values.pages);
 
 const fixture = await createFixture({ packageRoot: packageRoot(), pages });
+
 try {
   const project = await scanProject(fixture.root, { mode: "build" });
   // Page 0 is plain Markdown, page 1 is MDX (see `fixture.ts`).
@@ -43,6 +45,7 @@ try {
   const mdxPage = pageSource(1, pages);
   const markdownOptions = blumeMarkdownProcessor().options;
   const mdxOptions = blumeMdxProcessor().options;
+
   const snippet = [
     `import { defineConfig } from "blume";`,
     "",

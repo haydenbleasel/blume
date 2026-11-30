@@ -46,9 +46,11 @@ const result = (
   diagnostics: Diagnostic[]
 ): EvalResult => {
   const counts = { error: 0, fail: 0, pass: 0, skip: 0 };
+
   for (const status of statuses) {
     counts[status] += 1;
   }
+
   return {
     agent: "codex",
     counts,
@@ -110,9 +112,11 @@ describe("passFraction", () => {
 const judgeHomePageOnly: HeadlessRunner = (_bin, args, options) => {
   const reader = args.includes("--mcp-config");
   const pass = options.prompt.includes("home page");
+
   const text = reader
     ? "An answer."
     : JSON.stringify({ missing: pass ? [] : ["Orama"], pass });
+
   return Promise.resolve({
     code: 0,
     stderr: "",
@@ -125,10 +129,12 @@ describe("a run with a failing warning-severity question", () => {
   it("passes the gate, matching the JSON summary", async () => {
     const root = await mkdtemp(join(tmpdir(), "blume-eval-gate-"));
     dirs.push(root);
+
     const files = {
       "blume.config.ts": 'export default { title: "Test Docs" };',
       "docs/index.md": "---\ntitle: Home\n---\n# Home\n\nWelcome.\n",
     };
+
     await Promise.all(
       Object.entries(files).map(async ([rel, content]) => {
         const abs = join(root, rel);
@@ -136,6 +142,7 @@ describe("a run with a failing warning-severity question", () => {
         await writeFile(abs, content);
       })
     );
+
     const questions: EvalQuestion[] = [
       {
         expected: ["Welcome"],
@@ -154,6 +161,7 @@ describe("a run with a failing warning-severity question", () => {
         skip: false,
       },
     ];
+
     const evaluated = await runEval({
       agent: "claude",
       evals: { questions, version: 1 },

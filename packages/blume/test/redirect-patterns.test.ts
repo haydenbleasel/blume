@@ -71,16 +71,19 @@ const scratch = async (files: Record<string, string> = {}): Promise<string> => {
       await writeFile(target, content, "utf-8");
     })
   );
+
   return root;
 };
 
 const BETA = { from: "/beta/:slug*", status: 301, to: "/v2/:slug*" } as const;
 const ONE = { from: "/old/:id/edit", status: 302, to: "/new/:id" } as const;
+
 const ARTICLE = {
   from: "/old/article-*",
   status: 308,
   to: "/new/article-*",
 } as const;
+
 const SPLAT = {
   from: "/legacy/*",
   status: 301,
@@ -118,6 +121,7 @@ describe("parsing and validation", () => {
     expect(redirectPatternError("/a/:x", "/b/*")?.message).toBe(
       "`to` reads `*`, which `from` doesn't capture."
     );
+
     for (const redirect of [BETA, ONE, ARTICLE, SPLAT]) {
       expect(redirectPatternError(redirect.from, redirect.to)).toBeNull();
     }
@@ -282,6 +286,7 @@ describe("matching", () => {
       { from: "/beta/a.b/", status: 307, to: "/ü" },
       { from: "/", status: 302, to: "/start" },
     ]);
+
     expect(every.slice(0, 2)).toStrictEqual([
       [String.raw`^/beta/a\.b/?$`, "/%C3%BC", 307],
       ["^/$", "/start", 302],
@@ -349,6 +354,7 @@ describe("the host files", () => {
 
 describe(injectRedirectRoutes, () => {
   const ROUTES = vercelPatternRoutes([BETA]);
+
   const CONFIG = JSON.stringify({
     routes: [
       { headers: { Location: "/new" }, src: "^/old$", status: 301 },
@@ -386,6 +392,7 @@ interface FinalizeFixture {
 
 const projectAt = (root: string, input: BlumeConfigInput): FinalizeFixture => {
   const warnings: string[] = [];
+
   return {
     log: {
       error: () => {},
@@ -411,14 +418,18 @@ describe(emitVercelPatternRedirects, () => {
     const root = await scratch({
       [VERCEL_CONFIG]: JSON.stringify({ routes: [{ handle: "filesystem" }] }),
     });
+
     const { log, project } = projectAt(root, {
       deployment: vercel(),
       redirects: [BETA],
     });
+
     await emitVercelPatternRedirects(project, log);
+
     const config = JSON.parse(
       await readFile(join(root, VERCEL_CONFIG), "utf-8")
     );
+
     expect(config.routes.at(0)).toEqual({
       headers: { Location: "/v2" },
       src: "^/beta/?$",
@@ -428,18 +439,22 @@ describe(emitVercelPatternRedirects, () => {
 
   it("warns when the config has nowhere to splice, and skips a site without patterns or a config", async () => {
     const root = await scratch({ [VERCEL_CONFIG]: "{}" });
+
     const { log, project, warnings } = projectAt(root, {
       deployment: vercel(),
       redirects: [BETA],
     });
+
     await emitVercelPatternRedirects(project, log);
     expect(warnings).toHaveLength(1);
     const none = projectAt(root, { deployment: vercel() });
     await emitVercelPatternRedirects(none.project, none.log);
+
     const missing = projectAt(await scratch(), {
       deployment: vercel(),
       redirects: [BETA],
     });
+
     await emitVercelPatternRedirects(missing.project, missing.log);
     expect([...none.warnings, ...missing.warnings]).toEqual([]);
     expect(await readFile(join(root, VERCEL_CONFIG), "utf-8")).toBe("{}");
@@ -454,10 +469,12 @@ describe(emitNetlifyPatternRedirects, () => {
         redirects: [{ from: "/mine", to: "/yours" }],
       }),
     });
+
     const { project } = projectAt(root, {
       deployment: netlify(),
       redirects: [{ from: "/exact", to: "/x" }, ONE],
     });
+
     await emitNetlifyPatternRedirects(project);
     await emitNetlifyPatternRedirects(project);
     expect(
@@ -494,6 +511,7 @@ describe("the generated Astro config", () => {
     root: "/p",
     themeFile: null,
   };
+
   const configFor = (
     input: BlumeConfigInput,
     contentRoutes: string[] = []
@@ -519,6 +537,7 @@ describe("the generated Astro config", () => {
       basePath: "/docs",
       redirects: [BETA, { from: "/old", status: 302, to: "/new" }],
     });
+
     expect(generated).toContain(
       'redirects: {"/docs/old":{"destination":"/docs/new","status":302}}'
     );
@@ -538,6 +557,7 @@ describe("the generated Astro config", () => {
       },
       ["/docs/new"]
     );
+
     expect(generated).toContain(
       'redirects: {"/docs/old":{"destination":"/base/docs/new","status":307},"/docs/old.md":{"destination":"/base/docs/new.md","status":307},"/docs/old.mdx":{"destination":"/base/docs/new.mdx","status":307}}'
     );
@@ -555,6 +575,7 @@ describe("the generated Astro config", () => {
       { from: "/index.html", to: "/" },
       { from: "/gone/index.html", to: "/" },
     ];
+
     const generated = configFor({ redirects }, ["/", "/guide"]);
     expect(generated).toContain(
       'redirects: {"/gone/index.html":{"destination":"/","status":301}},'
@@ -574,6 +595,7 @@ describe("the generated Astro config", () => {
     const generated = configFor({ redirects: [{ from: "/index", to: "/" }] }, [
       "/",
     ]);
+
     expect(generated).toContain(
       'redirects: {"/index":{"destination":"/","status":301}},'
     );
@@ -596,10 +618,13 @@ describe("the scan", () => {
       "docs/index.md": "---\ntitle: Home\n---\n\nSee [beta](/beta/a).\n",
       "docs/intro.md": "---\ntitle: Intro\n---\n\nIntro.\n",
     });
+
     const scanned = await scanProject(root, { mode: "build" });
+
     const conflicts = scanned.diagnostics.filter(
       (diagnostic) => diagnostic.code === "BLUME_REDIRECT_MATCHES_PAGE"
     );
+
     expect(conflicts.map((diagnostic) => diagnostic.message)).toEqual([
       "The redirect from /guides/:slug* also matches the page /guides/a and 1 more, which some hosts would redirect and others would serve.",
       "The redirect from /:page also matches the page /intro, which some hosts would redirect and others would serve.",
@@ -620,6 +645,7 @@ describe("the scan", () => {
       }),
       { mode: "build" }
     );
+
     expect(
       shadowed.diagnostics
         .filter(
@@ -640,6 +666,7 @@ describe("the scan", () => {
       publicDir: null,
       redirects: scanned.config.redirects,
     });
+
     expect(links.map((diagnostic) => diagnostic.message)).toEqual([
       "The redirect from /guides/:slug* sends readers to /tutorials/:slug*, but nothing is served under /tutorials/.",
     ]);
@@ -662,6 +689,7 @@ describe("the scan", () => {
       }),
       { mode: "build" }
     );
+
     expect(
       scanned.diagnostics
         .filter(

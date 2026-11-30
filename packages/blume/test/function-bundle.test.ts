@@ -53,6 +53,7 @@ describe("importedPackages", () => {
       'import { r as runtime } from "./rolldown-runtime.mjs";',
       'import { readFile } from "node:fs/promises";',
     ].join("\n");
+
     expect(await importedPackages(source)).toStrictEqual([
       "@modelcontextprotocol/sdk",
       "@orama/orama",
@@ -91,6 +92,7 @@ describe("importedPackages", () => {
       "export { PrismaClient } from 'prisma';",
       "```",
     ].join("\n");
+
     const chunk = `var data = JSON.parse(${JSON.stringify(JSON.stringify({ documents: [{ content: page }] }))});\nexport { data as t };\n`;
     expect(await importedPackages(chunk)).toStrictEqual([]);
   });
@@ -100,6 +102,7 @@ describe("importedPackages", () => {
     // template literal, not an export statement.
     const source =
       "throw new Error(`One of the exported handlers is \"all\", did you mean to export 'ALL'?`);";
+
     expect(await importedPackages(source)).toStrictEqual([]);
   });
 
@@ -115,6 +118,7 @@ describe("importedPackages", () => {
     // is still audited by the regex scan rather than skipped.
     const source =
       'import { z } from "zod";\nexport * from "ufo";\nconst lazy = () => import("sharp");\nconst broken = "oops\n';
+
     expect(await importedPackages(source)).toStrictEqual([
       "zod",
       "ufo",
@@ -305,6 +309,7 @@ describe("functionBundleVerdict", () => {
       "/site",
       new Set(["@modelcontextprotocol/sdk"])
     );
+
     expect(verdict.fatal).toBe(true);
     expect(verdict.message).toContain(
       ".vercel/output/functions/_render.func is missing packages"
@@ -324,6 +329,7 @@ describe("functionBundleVerdict", () => {
       new Set(),
       "pnpm add -D"
     );
+
     expect(verdict.message).toContain(
       "  pnpm add -D @modelcontextprotocol/sdk left-pad"
     );
@@ -340,6 +346,7 @@ describe("functionBundleVerdict", () => {
       "/elsewhere/_render.func",
       new Set()
     );
+
     expect(verdict.message).toContain(
       "bundle at /elsewhere/_render.func is missing"
     );

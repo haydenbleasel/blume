@@ -102,11 +102,13 @@ const loadWorker = async (workerText: string): Promise<WorkerModule> => {
   await writeFile(join(dir, "index.js"), SERVER_STUB, "utf-8");
   const file = join(dir, NEGOTIATION_WORKER_FILE);
   await writeFile(file, workerText, "utf-8");
+
   // SAFETY: the file written two lines up is the generated wrapper Worker,
   // which default-exports a `{ fetch }` module.
   const loaded = (await import(pathToFileURL(file).href)) as {
     default: WorkerModule;
   };
+
   return loaded.default;
 };
 
@@ -127,6 +129,7 @@ const makeEnv = (
   options: { assetsStatus?: number; serverResponse?: () => Response } = {}
 ): Harness => {
   const assetRequests: Request[] = [];
+
   const calls: HarnessCalls = {
     assetRequests,
     get assets(): string[] {
@@ -134,6 +137,7 @@ const makeEnv = (
     },
     server: [],
   };
+
   return {
     calls,
     env: {
@@ -141,6 +145,7 @@ const makeEnv = (
         fetch: (request: Request): Promise<Response> => {
           assetRequests.push(request);
           const status = options.assetsStatus ?? 200;
+
           return Promise.resolve(
             new Response(status === 200 ? "# markdown" : null, {
               headers: { "content-type": "text/markdown" },
@@ -193,6 +198,7 @@ describe("negotiation worker — parity with the dev middleware helpers", () => 
 
   it("negotiates exactly when prefersMarkdown does", async () => {
     const worker = await loadWorker(workerText());
+
     for (const accept of acceptVectors) {
       const { calls, env } = makeEnv();
       // oxlint-disable-next-line no-await-in-loop -- sequential vectors
@@ -210,6 +216,7 @@ describe("negotiation worker — parity with the dev middleware helpers", () => 
   it("maps request URLs to the same variant as markdownVariantUrl", async () => {
     const worker = await loadWorker(workerText());
     const routes = new Set(ROUTES);
+
     const paths = [
       "/",
       "/docs/quickstart",
@@ -222,6 +229,7 @@ describe("negotiation worker — parity with the dev middleware helpers", () => 
       "/docs/",
       "/mcp",
     ];
+
     for (const path of paths) {
       const { calls, env } = makeEnv();
       // oxlint-disable-next-line no-await-in-loop -- sequential vectors
@@ -233,6 +241,7 @@ describe("negotiation worker — parity with the dev middleware helpers", () => 
         {}
       );
       const expected = markdownVariantUrl(path, routes);
+
       if (expected === null) {
         expect(calls.assets).toStrictEqual([]);
         expect(calls.server.length).toBe(1);
@@ -246,6 +255,7 @@ describe("negotiation worker — parity with the dev middleware helpers", () => 
   it("honors deployment.base like the dev middleware", async () => {
     const worker = await loadWorker(workerText({ base: "/site/" }));
     const routes = new Set(ROUTES);
+
     for (const path of [
       "/site/docs/quickstart/",
       "/site",
@@ -261,6 +271,7 @@ describe("negotiation worker — parity with the dev middleware helpers", () => 
         {}
       );
       const expected = markdownVariantUrl(path, routes, "/site/");
+
       if (expected === null) {
         expect(calls.assets).toStrictEqual([]);
       } else {
@@ -281,7 +292,9 @@ const poweredByAnswers = async (
       ...overrides,
     })
   );
+
   const { env } = makeEnv();
+
   const answers = await Promise.all(
     [
       new Request("https://site.test/docs/old"),
@@ -293,6 +306,7 @@ const poweredByAnswers = async (
       new Request("https://site.test/mcp", { method: "POST" }),
     ].map((request) => worker.fetch(request, env, {}))
   );
+
   return answers.map((answer) => answer.headers.get("x-powered-by"));
 };
 
@@ -309,21 +323,26 @@ describe("negotiation worker — responses", () => {
 
   it("keeps an X-Powered-By the response already carries", async () => {
     const worker = await loadWorker(workerText());
+
     const own = new Response("<html>", {
       headers: { "x-powered-by": "Acme Docs" },
     });
+
     const { env } = makeEnv({ serverResponse: () => own });
+
     const response = await worker.fetch(
       new Request("https://site.test/docs/quickstart"),
       env,
       {}
     );
+
     expect(response.headers.get("x-powered-by")).toBe("Acme Docs");
   });
 
   it("serves known prerendered page JSON before Astro's API catch-all", async () => {
     const worker = await loadWorker(workerText({ base: "/site/" }));
     const { calls, env } = makeEnv();
+
     const response = await worker.fetch(
       new Request(
         "https://site.test/site/api/docs/pages/docs/quickstart.json?view=agent",
@@ -335,6 +354,7 @@ describe("negotiation worker — responses", () => {
       env,
       {}
     );
+
     expect(calls.assets).toStrictEqual([
       "https://site.test/site/api/docs/pages/docs/quickstart.json?view=agent",
     ]);
@@ -348,6 +368,7 @@ describe("negotiation worker — responses", () => {
 
   it("recognizes the home and percent-encoded page JSON assets", async () => {
     const worker = await loadWorker(workerText());
+
     for (const path of [
       "/api/docs/pages/index.json",
       "/api/docs/pages/ja/%E3%81%AF%E3%81%98%E3%82%81%E3%81%AB.json",
@@ -365,6 +386,7 @@ describe("negotiation worker — responses", () => {
     // a 304 from the binding; that is the document's answer, not a miss.
     const worker = await loadWorker(workerText());
     const { calls, env } = makeEnv({ assetsStatus: 304 });
+
     const response = await worker.fetch(
       new Request("https://site.test/api/docs/pages/docs/quickstart.json", {
         headers: { "if-none-match": '"etag"' },
@@ -372,6 +394,7 @@ describe("negotiation worker — responses", () => {
       env,
       {}
     );
+
     expect(response.status).toBe(304);
     expect(calls.server).toStrictEqual([]);
   });
@@ -383,7 +406,9 @@ describe("negotiation worker — responses", () => {
     const worker = await loadWorker(
       workerText({ pageJsonPaths: [pageJsonPath("/docs/quickstart")] })
     );
+
     const { calls, env } = makeEnv();
+
     for (const path of [
       "/api/docs/pages/unknown.json",
       "/api/docs/pages/changelog.json",
@@ -392,6 +417,7 @@ describe("negotiation worker — responses", () => {
       // oxlint-disable-next-line no-await-in-loop -- sequential vectors
       await worker.fetch(new Request(`https://site.test${path}`), env, {});
     }
+
     expect(calls.assets).toStrictEqual([]);
     expect(calls.server).toHaveLength(3);
   });
@@ -411,6 +437,7 @@ describe("negotiation worker — responses", () => {
   it("serves the .md mirror with charset, Vary, and home headers", async () => {
     const worker = await loadWorker(workerText());
     const { env } = makeEnv();
+
     const response = await worker.fetch(
       new Request("https://site.test/", {
         headers: { accept: "text/markdown" },
@@ -418,6 +445,7 @@ describe("negotiation worker — responses", () => {
       env,
       {}
     );
+
     // `_headers` does not apply on worker-first routes, so the wrapper itself
     // re-pins the charset and stamps the discovery headers.
     expect(response.headers.get("content-type")).toBe(
@@ -432,6 +460,7 @@ describe("negotiation worker — responses", () => {
   it("keeps home headers off non-home mirrors", async () => {
     const worker = await loadWorker(workerText());
     const { env } = makeEnv();
+
     const response = await worker.fetch(
       new Request("https://site.test/docs/quickstart/", {
         headers: { accept: "text/markdown" },
@@ -439,6 +468,7 @@ describe("negotiation worker — responses", () => {
       env,
       {}
     );
+
     expect(response.headers.get("link")).toBeNull();
     expect(response.headers.get("x-markdown-tokens")).toBeNull();
   });
@@ -446,11 +476,13 @@ describe("negotiation worker — responses", () => {
   it("stamps Vary and the home Link header on the HTML side", async () => {
     const worker = await loadWorker(workerText());
     const { calls, env } = makeEnv();
+
     const response = await worker.fetch(
       new Request("https://site.test/", { headers: { accept: "text/html" } }),
       env,
       {}
     );
+
     expect(calls.server.length).toBe(1);
     expect(response.headers.get("vary")).toBe("Accept");
     expect(response.headers.get("link")).toBe(HOME_LINK);
@@ -459,15 +491,18 @@ describe("negotiation worker — responses", () => {
 
   it("keeps a Link header the Astro Worker already set", async () => {
     const worker = await loadWorker(workerText());
+
     const { env } = makeEnv({
       serverResponse: () =>
         new Response("<html>", { headers: { link: "<upstream>" } }),
     });
+
     const response = await worker.fetch(
       new Request("https://site.test/"),
       env,
       {}
     );
+
     expect(response.headers.get("link")).toBe("<upstream>");
   });
 
@@ -476,6 +511,7 @@ describe("negotiation worker — responses", () => {
     // Named by Blume's runtime middleware, as every rendered response is.
     const untouched = new Response("ok", { headers: NAMED });
     const { calls, env } = makeEnv({ serverResponse: () => untouched });
+
     const passthrough = await worker.fetch(
       new Request("https://site.test/mcp", {
         headers: { accept: "text/markdown" },
@@ -483,6 +519,7 @@ describe("negotiation worker — responses", () => {
       env,
       {}
     );
+
     // Identity, not a copy: untouched requests skip the header rewrite.
     expect(passthrough).toBe(untouched);
     await worker.fetch(
@@ -500,6 +537,7 @@ describe("negotiation worker — responses", () => {
   it("falls back to the Astro Worker when the mirror asset is missing", async () => {
     const worker = await loadWorker(workerText());
     const { calls, env } = makeEnv({ assetsStatus: 404 });
+
     const response = await worker.fetch(
       new Request("https://site.test/docs/quickstart", {
         headers: { accept: "text/markdown" },
@@ -507,6 +545,7 @@ describe("negotiation worker — responses", () => {
       env,
       {}
     );
+
     expect(calls.assets.length).toBe(1);
     expect(calls.server.length).toBe(1);
     expect(response.headers.get("content-type")).toBe("text/html");
@@ -517,7 +556,9 @@ describe("negotiation worker — responses", () => {
     const worker = await loadWorker(
       workerText({ homeLinkHeader: null, homeTokens: undefined })
     );
+
     const { env } = makeEnv();
+
     const negotiated = await worker.fetch(
       new Request("https://site.test/", {
         headers: { accept: "text/markdown" },
@@ -525,21 +566,25 @@ describe("negotiation worker — responses", () => {
       env,
       {}
     );
+
     expect(negotiated.headers.get("link")).toBeNull();
     expect(negotiated.headers.get("x-markdown-tokens")).toBeNull();
     const untouched = new Response("<html>", { headers: NAMED });
     const html = makeEnv({ serverResponse: () => untouched });
+
     const response = await worker.fetch(
       new Request("https://site.test/not-a-route/"),
       html.env,
       {}
     );
+
     expect(response).toBe(untouched);
   });
 
   it("skips negotiation when the assets binding is absent", async () => {
     const worker = await loadWorker(workerText({ assetsBinding: "FILES" }));
     const { calls, env } = makeEnv();
+
     const response = await worker.fetch(
       new Request("https://site.test/docs/quickstart", {
         headers: { accept: "text/markdown" },
@@ -547,6 +592,7 @@ describe("negotiation worker — responses", () => {
       env,
       {}
     );
+
     expect(calls.server.length).toBe(1);
     expect(response.headers.get("vary")).toBe("Accept");
   });
@@ -556,17 +602,20 @@ describe("negotiation worker — canonical URLs", () => {
   it("redirects a content page's slashed URL to its own, keeping the query", async () => {
     const worker = await loadWorker(workerText({ base: "/site/" }));
     const { calls, env } = makeEnv();
+
     const response = await worker.fetch(
       new Request("https://site.test/site/docs/quickstart/?tab=npm"),
       env,
       {}
     );
+
     expect(response.status).toBe(301);
     expect(response.headers.get("location")).toBe(
       "/site/docs/quickstart?tab=npm"
     );
     expect(response.headers.get("x-powered-by")).toBe("Blume");
     expect(calls.server).toStrictEqual([]);
+
     // The bare base and a path that is no content route are left alone.
     for (const path of ["/site/", "/site/not-a-route/"]) {
       // oxlint-disable-next-line no-await-in-loop -- sequential vectors
@@ -575,6 +624,7 @@ describe("negotiation worker — canonical URLs", () => {
         env,
         {}
       );
+
       expect(passed.status).toBe(200);
     }
   });
@@ -591,6 +641,7 @@ describe("negotiation worker — canonical URLs", () => {
           },
         })
       );
+
     const response = await worker.fetch(
       new Request("https://site.test/docs/quickstart", {
         headers: { accept: "text/markdown" },
@@ -598,6 +649,7 @@ describe("negotiation worker — canonical URLs", () => {
       env,
       {}
     );
+
     expect(await response.text()).toBe("# markdown");
     expect(response.headers.get("x-robots-tag")).toBeNull();
   });
@@ -622,6 +674,7 @@ describe("negotiation worker — missing pages", () => {
   it("swaps the HTML shell for the Markdown twin when the client prefers Markdown", async () => {
     const worker = await loadWorker(workerText({ notFound: NOT_FOUND }));
     const { calls, env } = makeEnv({ serverResponse: htmlNotFound });
+
     const response = await worker.fetch(
       new Request("https://site.test/some-path-that-does-not-exist", {
         headers: { accept: "text/markdown", "if-none-match": '"etag"' },
@@ -629,6 +682,7 @@ describe("negotiation worker — missing pages", () => {
       env,
       {}
     );
+
     expect(calls.server).toHaveLength(1);
     expect(calls.assets).toStrictEqual(["https://site.test/404.md"]);
     // The twin is fetched without the request's conditional headers, so an
@@ -644,8 +698,10 @@ describe("negotiation worker — missing pages", () => {
 
   it("answers a .md URL no page backs with the Markdown twin, without Vary", async () => {
     const worker = await loadWorker(workerText({ notFound: NOT_FOUND }));
+
     for (const path of ["/docs/missing.md", "/docs/missing.mdx"]) {
       const { calls, env } = makeEnv({ serverResponse: htmlNotFound });
+
       // oxlint-disable-next-line no-await-in-loop -- sequential vectors
       const response = await worker.fetch(
         new Request(`https://site.test${path}`, {
@@ -655,6 +711,7 @@ describe("negotiation worker — missing pages", () => {
         env,
         {}
       );
+
       expect(calls.assets).toStrictEqual(["https://site.test/404.md"]);
       expect(calls.assetRequests[0]?.method).toBe("HEAD");
       expect(response.status).toBe(404);
@@ -668,6 +725,7 @@ describe("negotiation worker — missing pages", () => {
   it("serves the JSON problem document for a JSON preference or a .json URL", async () => {
     const worker = await loadWorker(workerText({ notFound: NOT_FOUND }));
     const negotiated = makeEnv({ serverResponse: htmlNotFound });
+
     const json = await worker.fetch(
       new Request("https://site.test/missing", {
         headers: { accept: "application/problem+json" },
@@ -675,6 +733,7 @@ describe("negotiation worker — missing pages", () => {
       negotiated.env,
       {}
     );
+
     expect(negotiated.calls.assets).toStrictEqual([
       "https://site.test/404.json",
     ]);
@@ -684,11 +743,13 @@ describe("negotiation worker — missing pages", () => {
     );
     expect(json.headers.get("vary")).toBe("Accept");
     const raw = makeEnv({ serverResponse: htmlNotFound });
+
     const file = await worker.fetch(
       new Request("https://site.test/data/missing.json"),
       raw.env,
       {}
     );
+
     expect(raw.calls.assets).toStrictEqual(["https://site.test/404.json"]);
     expect(file.status).toBe(404);
     expect(file.headers.get("vary")).toBeNull();
@@ -711,6 +772,7 @@ describe("negotiation worker — missing pages", () => {
     const worker = await loadWorker(
       workerText({ base: "/site/", notFound: NOT_FOUND })
     );
+
     const { calls, env } = makeEnv({ serverResponse: htmlNotFound });
     await worker.fetch(
       new Request("https://site.test/site/missing", {
@@ -726,11 +788,14 @@ describe("negotiation worker — missing pages", () => {
     // An API endpoint's own problem document is the better answer; so is a
     // found page, whatever the client prefers.
     const worker = await loadWorker(workerText({ notFound: NOT_FOUND }));
+
     const problem = new Response("{}", {
       headers: { "content-type": "application/problem+json", ...NAMED },
       status: 404,
     });
+
     const { calls, env } = makeEnv({ serverResponse: () => problem });
+
     const response = await worker.fetch(
       new Request("https://site.test/api/docs/pages/missing.json", {
         headers: { accept: "text/markdown" },
@@ -738,6 +803,7 @@ describe("negotiation worker — missing pages", () => {
       env,
       {}
     );
+
     expect(response).toBe(problem);
     expect(calls.assets).toStrictEqual([]);
     const found = makeEnv();
@@ -754,6 +820,7 @@ describe("negotiation worker — missing pages", () => {
   it("keeps the HTML shell for a client that wants HTML", async () => {
     const worker = await loadWorker(workerText({ notFound: NOT_FOUND }));
     const { calls, env } = makeEnv({ serverResponse: htmlNotFound });
+
     const response = await worker.fetch(
       new Request("https://site.test/missing", {
         headers: { accept: "text/html,*/*;q=0.8" },
@@ -761,6 +828,7 @@ describe("negotiation worker — missing pages", () => {
       env,
       {}
     );
+
     expect(calls.assets).toStrictEqual([]);
     expect(response.status).toBe(404);
     expect(response.headers.get("content-type")).toBe(
@@ -773,6 +841,7 @@ describe("negotiation worker — missing pages", () => {
     // the binding cannot find (or an absent binding) leaves the shell as-is.
     const none = await loadWorker(workerText());
     const unwired = makeEnv({ serverResponse: htmlNotFound });
+
     const shell = await none.fetch(
       new Request("https://site.test/missing", {
         headers: { accept: "text/markdown" },
@@ -780,14 +849,17 @@ describe("negotiation worker — missing pages", () => {
       unwired.env,
       {}
     );
+
     expect(unwired.calls.assets).toStrictEqual([]);
     expect(shell.status).toBe(404);
     expect(shell.headers.get("content-type")).toBe("text/html; charset=utf-8");
     const wired = await loadWorker(workerText({ notFound: NOT_FOUND }));
+
     const missing = makeEnv({
       assetsStatus: 404,
       serverResponse: htmlNotFound,
     });
+
     const fallback = await wired.fetch(
       new Request("https://site.test/missing", {
         headers: { accept: "text/markdown" },
@@ -795,14 +867,18 @@ describe("negotiation worker — missing pages", () => {
       missing.env,
       {}
     );
+
     expect(missing.calls.assets).toStrictEqual(["https://site.test/404.md"]);
     expect(fallback.headers.get("content-type")).toBe(
       "text/html; charset=utf-8"
     );
+
     const unbound = await loadWorker(
       workerText({ assetsBinding: "FILES", notFound: NOT_FOUND })
     );
+
     const noBinding = makeEnv({ serverResponse: htmlNotFound });
+
     const untouched = await unbound.fetch(
       new Request("https://site.test/missing", {
         headers: { accept: "text/markdown" },
@@ -810,6 +886,7 @@ describe("negotiation worker — missing pages", () => {
       noBinding.env,
       {}
     );
+
     expect(noBinding.calls.assets).toStrictEqual([]);
     expect(untouched.status).toBe(404);
   });
@@ -827,6 +904,7 @@ describe("negotiation worker — configured redirects", () => {
   it("answers a configured redirect with its exact status", async () => {
     const worker = await loadWorker(workerText({ redirects: REDIRECTS }));
     const { calls, env } = makeEnv();
+
     const response = await worker.fetch(
       new Request("https://site.test/docs/api", {
         headers: { accept: "text/markdown" },
@@ -834,6 +912,7 @@ describe("negotiation worker — configured redirects", () => {
       env,
       {}
     );
+
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe("/docs/api-reference");
     // Neither the Astro Worker nor the assets binding is consulted.
@@ -843,17 +922,21 @@ describe("negotiation worker — configured redirects", () => {
 
   it("matches the trailing-slash spelling and percent-encoded paths", async () => {
     const worker = await loadWorker(workerText({ redirects: REDIRECTS }));
+
     const slashed = await worker.fetch(
       new Request("https://site.test/docs/api/"),
       makeEnv().env,
       {}
     );
+
     expect(slashed.status).toBe(302);
+
     const encoded = await worker.fetch(
       new Request("https://site.test/ja/%E5%8F%A4%E3%81%84"),
       makeEnv().env,
       {}
     );
+
     expect(encoded.status).toBe(307);
     // The destination is percent-encoded at generation time — a `Location`
     // header cannot carry non-ASCII.
@@ -866,11 +949,13 @@ describe("negotiation worker — configured redirects", () => {
     // `_redirects` preserves the incoming query string, so a site adopting
     // the baked-in table must not strip attribution parameters (#175).
     const worker = await loadWorker(workerText({ redirects: REDIRECTS }));
+
     const response = await worker.fetch(
       new Request("https://site.test/docs/api?utm_source=x&ref=y"),
       makeEnv().env,
       {}
     );
+
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe(
       "/docs/api-reference?utm_source=x&ref=y"
@@ -885,11 +970,13 @@ describe("negotiation worker — configured redirects", () => {
         ],
       })
     );
+
     const response = await worker.fetch(
       new Request("https://site.test/docs/old-search?utm_source=x"),
       makeEnv().env,
       {}
     );
+
     expect(response.headers.get("location")).toBe("/docs/search?tab=all");
   });
 
@@ -907,19 +994,23 @@ describe("negotiation worker — configured redirects", () => {
         ],
       })
     );
+
     const withQuery = await worker.fetch(
       new Request("https://site.test/docs/install?ref=a"),
       makeEnv().env,
       {}
     );
+
     expect(withQuery.headers.get("location")).toBe(
       "/docs/quickstart?ref=a#install"
     );
+
     const bare = await worker.fetch(
       new Request("https://site.test/docs/install"),
       makeEnv().env,
       {}
     );
+
     expect(bare.headers.get("location")).toBe("/docs/quickstart#install");
   });
 
@@ -933,10 +1024,13 @@ describe("negotiation worker — configured redirects", () => {
         ],
       })
     );
+
     const locate = async (url: string) => {
       const answer = await worker.fetch(new Request(url), makeEnv().env, {});
+
       return [answer.status, answer.headers.get("location")];
     };
+
     expect(await locate("https://site.test/docs/beta")).toStrictEqual([
       308,
       "/docs/v2",
@@ -953,11 +1047,13 @@ describe("negotiation worker — configured redirects", () => {
   it("applies redirects to every method, like the static layer", async () => {
     const worker = await loadWorker(workerText({ redirects: REDIRECTS }));
     const { calls, env } = makeEnv();
+
     const response = await worker.fetch(
       new Request("https://site.test/docs/api", { method: "POST" }),
       env,
       {}
     );
+
     expect(response.status).toBe(302);
     expect(calls.server).toStrictEqual([]);
   });
@@ -965,6 +1061,7 @@ describe("negotiation worker — configured redirects", () => {
   it("leaves non-redirect paths on the normal negotiation path", async () => {
     const worker = await loadWorker(workerText({ redirects: REDIRECTS }));
     const { calls, env } = makeEnv();
+
     const response = await worker.fetch(
       new Request("https://site.test/docs/quickstart/", {
         headers: { accept: "text/markdown" },
@@ -972,6 +1069,7 @@ describe("negotiation worker — configured redirects", () => {
       env,
       {}
     );
+
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe(
       "text/markdown; charset=utf-8"
@@ -1086,6 +1184,7 @@ describe("injectWorkerNegotiation", () => {
       homeTokens: 123,
       routePaths: ROUTES,
     });
+
     expect(result).not.toBeNull();
     const config = JSON.parse(result?.wrangler ?? "");
     expect(config.main).toBe(NEGOTIATION_WORKER_FILE);
@@ -1103,12 +1202,15 @@ describe("injectWorkerNegotiation", () => {
       pageJsonPaths: ["/api/docs/pages/index.json"],
       routePaths: ["/"],
     });
+
     expect(baked?.worker).toContain(
       'const PAGE_JSON = new Set(["/api/docs/pages/index.json"]);'
     );
+
     const none = injectWorkerNegotiation(wranglerConfig(), {
       routePaths: ["/"],
     });
+
     expect(none?.worker).toContain("const PAGE_JSON = new Set([]);");
   });
 
@@ -1119,12 +1221,15 @@ describe("injectWorkerNegotiation", () => {
       notFound: { markdown: true },
       routePaths: ["/"],
     });
+
     expect(wired?.worker).toContain(
       'const NOT_FOUND = {"json":false,"markdown":true};'
     );
+
     const none = injectWorkerNegotiation(wranglerConfig(), {
       routePaths: ["/"],
     });
+
     expect(none?.worker).toContain(
       'const NOT_FOUND = {"json":false,"markdown":false};'
     );
@@ -1143,6 +1248,7 @@ describe("injectWorkerNegotiation", () => {
       }),
       { routePaths: ["/", "/docs/a"] }
     );
+
     const config = JSON.parse(result?.wrangler ?? "");
     expect(config.assets.run_worker_first).toStrictEqual([
       "!/private/*",
@@ -1161,6 +1267,7 @@ describe("injectWorkerNegotiation", () => {
       }),
       { routePaths: ["/"] }
     );
+
     const config = JSON.parse(result?.wrangler ?? "");
     expect(config.assets.run_worker_first).toBe(true);
     expect(config.main).toBe(NEGOTIATION_WORKER_FILE);
@@ -1175,6 +1282,7 @@ describe("injectWorkerNegotiation", () => {
       ],
       routePaths: ["/", "/docs/reference"],
     });
+
     const config = JSON.parse(result?.wrangler ?? "");
     // The worker-first rules are untouched — the table costs no rule budget,
     // so redirects can never push the set over Wrangler's limits.
@@ -1190,6 +1298,7 @@ describe("injectWorkerNegotiation", () => {
       redirects: [{ from: "/docs/reference", status: 302, to: "/docs" }],
       routePaths: ["/", "/docs/reference"],
     });
+
     expect(result?.worker).toContain("const REDIRECTS = {};");
   });
 
@@ -1202,6 +1311,7 @@ describe("injectWorkerNegotiation", () => {
       redirects: [{ from: "/", status: 302, to: "/docs/reference" }],
       routePaths: ["/", "/docs/reference"],
     });
+
     expect(result?.worker).toContain('"/":["/docs/reference",302]');
   });
 
@@ -1218,6 +1328,7 @@ describe("injectWorkerNegotiation", () => {
       ],
       routePaths: ["/", "/docs/api/live"],
     });
+
     expect(result?.worker).toContain('"/site/docs/api":["/site/docs",302]');
     expect(result?.worker).not.toContain('"/site/docs/api/live"');
   });
@@ -1276,11 +1387,14 @@ describe("injectWorkerNegotiation", () => {
       wranglerConfig({ main: "entry/worker.js" }),
       { routePaths: ["/"] }
     );
+
     expect(nested?.worker).toContain('import server from "./entry/worker.js"');
+
     const relative = injectWorkerNegotiation(
       wranglerConfig({ main: "../server/index.js" }),
       { routePaths: ["/"] }
     );
+
     expect(relative?.worker).toContain(
       'import server from "../server/index.js"'
     );

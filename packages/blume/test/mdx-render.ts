@@ -26,6 +26,7 @@ export interface Rendered {
 export const renderMd = async (source: string): Promise<Rendered> => {
   const renderer = await blumeMarkdownProcessor({}).createRenderer({});
   const { code, metadata } = await renderer.render(source);
+
   return {
     code: code.trim(),
     frontmatter: metadata.frontmatter,
@@ -35,6 +36,7 @@ export const renderMd = async (source: string): Promise<Rendered> => {
 
 const GET_HEADINGS =
   /export function getHeadings\(\) \{ return (?<json>.*); \}/u;
+
 const FRONTMATTER = /export const frontmatter = (?<json>.*);/u;
 
 /**
@@ -44,14 +46,18 @@ const FRONTMATTER = /export const frontmatter = (?<json>.*);/u;
  */
 export const renderMdx = async (source: string): Promise<Rendered> => {
   const processor = blumeMdxProcessor({});
+
   if (!processor.createMdxRenderer) {
     throw new Error("The satteri processor has no MDX renderer.");
   }
+
   const renderer = await processor.createMdxRenderer(
     { syntaxHighlight: false },
     { optimize: false }
   );
+
   const { code } = await renderer.process(source, "/virtual/page.mdx", {});
+
   return {
     code,
     frontmatter: JSON.parse(FRONTMATTER.exec(code)?.groups?.json ?? "{}"),

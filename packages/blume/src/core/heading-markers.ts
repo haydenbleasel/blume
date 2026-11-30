@@ -49,6 +49,7 @@ const TRAILING_DASHES = /-+$/u;
 export const headingSlug = (slugger: GithubSlugger, text: string): string => {
   const trimmed = text.trim();
   const base = slug(trimmed);
+
   // A slug is stable under re-slugging, so the stripped one registers as is.
   return slugger.slug(
     base.endsWith("-") ? base.replace(TRAILING_DASHES, "") : trimmed
@@ -64,14 +65,17 @@ export const headingSlug = (slugger: GithubSlugger, text: string): string => {
 export const joinHeadingText = (pieces: readonly (string | null)[]): string => {
   let text = "";
   let gap = false;
+
   for (const piece of pieces) {
     if (piece === null) {
       gap = true;
       continue;
     }
+
     text += gap && /\s$/u.test(text) ? piece.replace(/^[\t ]+/u, "") : piece;
     gap = false;
   }
+
   return text;
 };
 
@@ -89,6 +93,7 @@ const RAW_TAG =
 /** A raw inline HTML node's tag, or null when it holds something else. */
 const rawTag = (value: string): RawTag | null => {
   const groups = RAW_TAG.exec(value.trim())?.groups;
+
   return groups?.name === undefined
     ? null
     : {
@@ -119,20 +124,24 @@ const ANCHOR_TARGET =
 /** An anchor's own fragment target: its `id`, else its `name`. */
 const anchorTarget = (attributes: string): string | undefined => {
   const values = new Map<string, string>();
+
   for (const match of attributes.matchAll(ANCHOR_TARGET)) {
     const groups = match.groups ?? {};
     const value = groups.double ?? groups.single ?? groups.bare;
     const key = groups.key?.toLowerCase();
+
     if (key && value && !values.has(key)) {
       values.set(key, value);
     }
   }
+
   return values.get("id") ?? values.get("name");
 };
 
 /** Classify a raw HTML node in a heading — see {@link RawHeadingTag}. */
 export const rawHeadingTag = (value: string): RawHeadingTag => {
   const tag = rawTag(value);
+
   if (tag?.name === "Badge") {
     return {
       closing: tag.closing,
@@ -140,9 +149,11 @@ export const rawHeadingTag = (value: string): RawHeadingTag => {
       selfClosing: isSelfClosing(tag),
     };
   }
+
   if (tag?.name.toLowerCase() !== "a") {
     return { kind: "other" };
   }
+
   return tag.closing
     ? { kind: "anchor-close" }
     : {
@@ -171,8 +182,10 @@ export const jsxAnchorTarget = (
 ): string | undefined => {
   const value = (key: string): string | undefined => {
     const found = attributes.find((attribute) => attribute.name === key)?.value;
+
     return isStringValue(found) && found !== "" ? found : undefined;
   };
+
   return value("id") ?? value("name");
 };
 
@@ -218,6 +231,7 @@ export const parseHeadingMarkers = (text: string): HeadingMarkers => {
   let remaining = text;
   let id: string | undefined;
   let toc: HeadingMarkers["toc"];
+
   for (
     let match = MARKER.exec(remaining);
     match?.groups;
@@ -225,6 +239,7 @@ export const parseHeadingMarkers = (text: string): HeadingMarkers => {
   ) {
     const explicitId = match.groups.curlyId ?? match.groups.id;
     remaining = remaining.slice(0, match.index);
+
     if (explicitId === undefined) {
       // Stripping runs right-to-left, so keeping the first capture of each
       // kind makes the rightmost occurrence win.
@@ -233,5 +248,6 @@ export const parseHeadingMarkers = (text: string): HeadingMarkers => {
       id ??= explicitId;
     }
   }
+
   return { id, text: remaining, toc };
 };

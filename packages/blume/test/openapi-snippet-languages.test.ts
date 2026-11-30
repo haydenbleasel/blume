@@ -32,23 +32,28 @@ const POST: RequestSample = {
   method: "POST",
   url: "https://api.example.com/items",
 };
+
 const GET: RequestSample = {
   headers: {},
   method: "GET",
   url: "https://api.example.com/items",
 };
+
 const HEAD: RequestSample = {
   headers: { Accept: "*/*" },
   method: "HEAD",
   url: "https://api.example.com/items",
 };
+
 const TRACE: RequestSample = { ...GET, method: "TRACE" };
+
 const QUERY: RequestSample = {
   body: "q=1",
   headers: {},
   method: "QUERY",
   url: "https://api.example.com/items",
 };
+
 const FORM: RequestSample = {
   formData: [
     ["note", NASTY],
@@ -61,9 +66,11 @@ const FORM: RequestSample = {
 
 const build = (id: string, sample: RequestSample): string => {
   const [language] = sampleLanguages([id]);
+
   if (!language) {
     throw new Error(`no ${id} sample language`);
   }
+
   return language.build(sample);
 };
 
@@ -420,6 +427,7 @@ describe("syntax, where the toolchain is installed", () => {
     async () => {
       const dir = await mkdtemp(join(tmpdir(), "blume-snippet-ruby-"));
       dirs.push(dir);
+
       for (const [index, sample] of samples.entries()) {
         const file = join(dir, `${index}.rb`);
         // oxlint-disable-next-line no-await-in-loop -- one file per sample
@@ -436,6 +444,7 @@ describe("syntax, where the toolchain is installed", () => {
     async () => {
       const dir = await mkdtemp(join(tmpdir(), "blume-snippet-swift-"));
       dirs.push(dir);
+
       for (const [index, sample] of samples.entries()) {
         const file = join(dir, `s${index}.swift`);
         // oxlint-disable-next-line no-await-in-loop -- one file per sample

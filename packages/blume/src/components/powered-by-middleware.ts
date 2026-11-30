@@ -12,22 +12,28 @@ import { POWERED_BY_HEADERS } from "../core/powered-by.ts";
  */
 export const onRequest: MiddlewareHandler = async (_context, render) => {
   const response = await render();
+
   const missing = Object.entries(POWERED_BY_HEADERS).filter(
     ([name]) => !response.headers.has(name)
   );
+
   if (missing.length === 0) {
     return response;
   }
+
   try {
     for (const [name, value] of missing) {
       response.headers.set(name, value);
     }
+
     return response;
   } catch {
     const copy = new Response(response.body, response);
+
     for (const [name, value] of missing) {
       copy.headers.set(name, value);
     }
+
     return copy;
   }
 };

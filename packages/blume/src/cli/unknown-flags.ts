@@ -40,6 +40,7 @@ const aliasesOf = (alias: string | string[] | undefined): string[] => {
   if (alias === undefined) {
     return [];
   }
+
   return Array.isArray(alias) ? alias : [alias];
 };
 
@@ -50,19 +51,23 @@ const aliasesOf = (alias: string | string[] | undefined): string[] => {
  */
 const knownFlags = (argsDef: ArgsDef): Map<string, KnownFlag> => {
   const flags = new Map<string, KnownFlag>();
+
   for (const [name, def] of Object.entries(argsDef)) {
     if (def.type === "positional") {
       continue;
     }
+
     const kebab = kebabCase(name);
     const boolean = def.type === "boolean";
     const onByDefault = boolean && "default" in def && def.default === true;
+
     const flag = {
       boolean,
       display: onByDefault ? `--no-${kebab}` : `--${kebab}`,
       name: kebab,
       takesValue: def.type === "string" || def.type === "enum",
     };
+
     for (const spelling of [
       name,
       kebabCase(name),
@@ -72,6 +77,7 @@ const knownFlags = (argsDef: ArgsDef): Map<string, KnownFlag> => {
       flags.set(spelling, flag);
     }
   }
+
   return flags;
 };
 
@@ -90,6 +96,7 @@ interface FlagToken {
 const parseToken = (arg: string): FlagToken => {
   const long = arg.startsWith("--");
   const [name = ""] = arg.slice(long ? 2 : 1).split("=");
+
   return {
     hasValue: arg.includes("="),
     long,
@@ -112,15 +119,18 @@ const declaredWidth = (
   const known =
     flags.get(token.name) ??
     (token.negated === undefined ? undefined : flags.get(token.negated));
+
   if (known) {
     return known.takesValue && !token.hasValue && token.negated === undefined
       ? 1
       : 0;
   }
+
   const grouped =
     !token.long &&
     token.name.length > 1 &&
     [...token.name].every((letter) => flags.get(letter)?.takesValue === false);
+
   return grouped ? 0 : undefined;
 };
 
@@ -137,12 +147,15 @@ const describeUnknown = (
   const unknown: UnknownFlag = {
     flag: `${token.long ? "--" : "-"}${token.name}`,
   };
+
   const names = [...new Set([...flags.values()].map((flag) => flag.name))];
   const match = closestMatch(token.negated ?? token.name, names);
+
   if (match) {
     const negate = token.negated !== undefined && flags.get(match)?.boolean;
     unknown.suggestion = negate ? `--no-${match}` : `--${match}`;
   }
+
   return unknown;
 };
 
@@ -165,22 +178,28 @@ export const unknownFlags = (
 ): UnknownFlag[] => {
   const flags = knownFlags(argsDef);
   const unknown: UnknownFlag[] = [];
+
   for (let index = 0; index < rawArgs.length; index += 1) {
     const arg = rawArgs[index] ?? "";
+
     if (arg === "--") {
       break;
     }
+
     if (!arg.startsWith("-") || arg === "-") {
       continue;
     }
+
     const token = parseToken(arg);
     const width = declaredWidth(token, flags);
+
     if (width !== undefined) {
       index += width;
     } else if (!accepted.includes(token.negated ?? token.name)) {
       unknown.push(describeUnknown(token, flags));
     }
   }
+
   return unknown;
 };
 
@@ -209,13 +228,16 @@ export const unknownFlagsDiagnostic = (
       suggestion ? `${flag} (did you mean ${suggestion}?)` : flag
     )
     .join(", ");
+
   const declared = [
     ...new Set([...knownFlags(argsDef).values()].map((flag) => flag.display)),
   ].toSorted();
+
   const takes =
     declared.length > 0
       ? `It takes ${declared.join(", ")}.`
       : "It takes no options.";
+
   return {
     code: "BLUME_UNKNOWN_OPTION",
     message: `blume ${command} doesn't know ${unknown.length === 1 ? "the option" : "the options"} ${listed}.`,

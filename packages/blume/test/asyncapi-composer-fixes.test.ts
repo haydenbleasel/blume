@@ -35,6 +35,7 @@ describe("bindings given as a $ref", () => {
     const operation = {
       bindings: { $ref: "#/components/operationBindings/ws~1op" },
     };
+
     expect(protocolOf(operation, {}, [], COMPONENTS)).toBe("ws");
     expect(
       protocolOf(
@@ -51,6 +52,7 @@ describe("bindings given as a $ref", () => {
 
   it("falls back past a ref that resolves to nothing", () => {
     const servers = [{ protocol: "mqtt" }];
+
     for (const $ref of [
       "#/components/operationBindings/missing",
       "#/components/schemas/Other",
@@ -60,6 +62,7 @@ describe("bindings given as a $ref", () => {
         "mqtt"
       );
     }
+
     expect(resolveBindings({ $ref: "#/x" })).toBeUndefined();
     // An inline map passes through untouched.
     const inline = { ws: {} };
@@ -80,6 +83,7 @@ const messageModel = (protocol: string | undefined): MessageModel => ({
 
 const address = (protocol?: string) => {
   const model = messageModel(protocol);
+
   return buildMessage(model, defaultMessageValues(model)).address;
 };
 
@@ -104,6 +108,7 @@ const RefusingWebSocket = function RefusingWebSocket(url: string): never {
 describe("a URL the browser refuses to dial", () => {
   it("settles the client in error with the reason", () => {
     const states: [WsState, string | undefined][] = [];
+
     const client = createWsClient({
       create: (url) => {
         throw new SyntaxError(`The URL '${url}' is invalid.`);
@@ -111,6 +116,7 @@ describe("a URL the browser refuses to dial", () => {
       onFrame: () => {},
       onState: (state, detail) => states.push([state, detail]),
     });
+
     client.connect("ws://bad host");
     expect(client.state()).toBe("error");
     // Nothing to close: disconnect stays a no-op, and connect can retry.
@@ -139,6 +145,7 @@ describe("a URL the browser refuses to dial", () => {
 
     afterAll(() => {
       restoreDom();
+
       if (savedSocket) {
         Object.defineProperty(globalThis, "WebSocket", savedSocket);
       } else {
@@ -157,6 +164,7 @@ describe("a URL the browser refuses to dial", () => {
           },
         ],
       };
+
       const root = el("blume-message-composer");
       root.append(
         el("script", { "data-composer-model": "" }, JSON.stringify(model)),

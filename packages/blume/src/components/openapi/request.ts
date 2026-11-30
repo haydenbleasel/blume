@@ -173,12 +173,15 @@ const JSON_MEDIA_TYPE = /[+/]json$/u;
 /** The {@link BodyEncoding} a body's media type (parameters ignored) takes. */
 export const bodyEncoding = (contentType: string): BodyEncoding => {
   const type = (contentType.split(";")[0] ?? "").trim().toLowerCase();
+
   if (type === "application/x-www-form-urlencoded") {
     return "form";
   }
+
   if (type === "multipart/form-data") {
     return "multipart";
   }
+
   return JSON_MEDIA_TYPE.test(type) ? "json" : "raw";
 };
 
@@ -215,9 +218,11 @@ const TRAILING_SLASH = /\/+$/u;
  */
 const base64Utf8 = (text: string): string => {
   let binary = "";
+
   for (const byte of new TextEncoder().encode(text)) {
     binary += String.fromCodePoint(byte);
   }
+
   return btoa(binary);
 };
 
@@ -233,11 +238,14 @@ const credentialFor = (
   if (input.kind === "basic") {
     const username = auth?.username ?? "";
     const password = auth?.password ?? "";
+
     return username !== "" || password !== ""
       ? base64Utf8(`${username}:${password}`)
       : input.placeholder;
   }
+
   const value = auth?.value ?? "";
+
   return value === "" ? input.placeholder : value;
 };
 
@@ -255,8 +263,10 @@ const applyAuth = (
   headers: Record<string, string>
 ): void => {
   const cookies: string[] = [];
+
   for (const input of model.auth) {
     const credential = credentialFor(input, values.auth[input.id]);
+
     if (input.carrier.in === "query") {
       if (!seen.has(input.carrier.name)) {
         query.push(
@@ -271,6 +281,7 @@ const applyAuth = (
       headers[input.carrier.name] = `${input.prefix}${credential}`;
     }
   }
+
   if (cookies.length > 0) {
     headers.Cookie = cookies.join("; ");
   }
@@ -288,6 +299,7 @@ const urlencodedBody = (
   Object.entries(value)
     .flatMap(([name, member]) => {
       const style = encoding?.[name]?.style ?? "form";
+
       return queryPairs(
         name,
         styledValue(member),
@@ -319,11 +331,15 @@ const bodyFor = (
   if (text === undefined || text === "") {
     return {};
   }
+
   const encoding = bodyEncoding(body.contentType);
+
   if (encoding === "raw") {
     return { body: text };
   }
+
   let value: JsonValue;
+
   try {
     value = JSON.parse(text);
   } catch {
@@ -331,9 +347,11 @@ const bodyFor = (
     // only a nicety for consumers of `bodyValue`.
     return { body: text };
   }
+
   if (encoding === "json" || !isJsonObject(value)) {
     return { body: text, bodyValue: value };
   }
+
   return encoding === "form"
     ? { body: urlencodedBody(value, body.encoding), bodyValue: value }
     : { bodyValue: value, formData: multipartParts(value) };
@@ -350,6 +368,7 @@ const styledParam = (
   encode: (text: string) => string
 ): string => {
   const style = param.style ?? defaultStyle(param.in);
+
   return templateValue(
     param.name,
     parseStyledValue(value, param.type),
@@ -366,16 +385,19 @@ const styledParam = (
  */
 const resolvePath = (model: PlaygroundModel, values: RequestValues): string => {
   let resolved = model.path;
+
   for (const param of model.params) {
     if (param.in !== "path") {
       continue;
     }
+
     const value = values.params[paramKey(param)] ?? "";
     resolved = resolved.replace(
       `{${param.name}}`,
       value === "" ? param.name : styledParam(param, value, encodeURIComponent)
     );
   }
+
   return resolved;
 };
 
@@ -389,17 +411,21 @@ const queryParams = (
   seen: Set<string>
 ): string[] => {
   const query: string[] = [];
+
   for (const param of model.params) {
     if (param.in !== "query") {
       continue;
     }
+
     const value = values.params[paramKey(param)] ?? "";
+
     // A required param stays visible even when blank (`filter=`) — silently
     // dropping it would make the samples deny the parameter exists. Optional
     // blanks drop out entirely.
     if (value === "" && !param.required) {
       continue;
     }
+
     seen.add(param.name);
     const style = param.style ?? defaultStyle(param.in);
     query.push(
@@ -411,6 +437,7 @@ const queryParams = (
       )
     );
   }
+
   return query;
 };
 
@@ -437,11 +464,14 @@ export const buildRequest = (
   // header parameter overrides it below with its own (better) example.
   const headers: Record<string, string> = {};
   applyAuth(model, values, seen, query, headers);
+
   for (const param of model.params) {
     if (param.in !== "header") {
       continue;
     }
+
     const value = values.params[paramKey(param)] ?? "";
+
     // Required headers emit even when blank, mirroring the query rule above —
     // except a blank one never clobbers a credential auth already placed
     // under the same name.
@@ -451,6 +481,7 @@ export const buildRequest = (
       headers[param.name] = value;
     }
   }
+
   // The JSON the operation answers with, unless a header parameter already
   // names the type it wants.
   if (
@@ -463,6 +494,7 @@ export const buildRequest = (
   const { body, bodyValue, formData } = model.body
     ? bodyFor(model.body, values.body)
     : {};
+
   // Multipart parts carry no Content-Type here: the client (curl, fetch,
   // requests) writes it along with the boundary that separates the parts.
   if (body !== undefined && model.body) {
@@ -470,6 +502,7 @@ export const buildRequest = (
   }
 
   const search = query.length > 0 ? `?${query.join("&")}` : "";
+
   return {
     body,
     bodyValue,

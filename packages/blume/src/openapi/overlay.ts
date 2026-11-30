@@ -57,6 +57,7 @@ const mergeKindOf = (value: JsonValue): MergeKind => {
   if (Array.isArray(value)) {
     return "array";
   }
+
   return isObject(value) ? "object" : "primitive";
 };
 
@@ -100,9 +101,11 @@ export const overlayDocument = <Value>(
   name: string
 ): OverlayDocument => {
   const parsed = overlaySchema.safeParse(value);
+
   if (parsed.success) {
     return parsed.data;
   }
+
   const [issue] = parsed.error.issues;
   const at = issue?.path.length ? `\`${issue.path.join(".")}\` ` : "";
   throw new OverlayError(
@@ -122,11 +125,13 @@ const select = (document: JsonValue, expression: string): Match[] => {
   const matches: Match[] = [];
   exec(document, expression, (value, path) => {
     let parent: JsonValue = document;
+
     for (const key of path.slice(0, -1)) {
       // SAFETY: the path is one the query walked, so every step is a key of
       // the container before it.
       parent = (parent as Record<string | number, JsonValue>)[key] ?? null;
     }
+
     const key = path.at(-1);
     matches.push(
       key === undefined || !isContainer(parent)
@@ -134,6 +139,7 @@ const select = (document: JsonValue, expression: string): Match[] => {
         : { key, parent, value }
     );
   });
+
   return matches;
 };
 
@@ -151,18 +157,23 @@ const merge = (target: JsonValue, patch: JsonValue, at: string): JsonValue => {
         ? merge(target[key] ?? null, value, `${at}.${key}`)
         : structuredClone(value);
     }
+
     return target;
   }
+
   if (Array.isArray(target) && Array.isArray(patch)) {
     target.push(...structuredClone(patch));
+
     return target;
   }
+
   if (
     mergeKindOf(target) === "primitive" &&
     mergeKindOf(patch) === "primitive"
   ) {
     return patch;
   }
+
   throw new OverlayError(
     `can't merge ${MERGE_KIND_PHRASE[mergeKindOf(patch)]} into ${MERGE_KIND_PHRASE[mergeKindOf(target)]} at ${at}`
   );
@@ -188,13 +199,16 @@ const removeAll = (matches: Match[]): void => {
  */
 const mergeAll = (matches: Match[], patch: JsonValue, target: string) => {
   const kinds = new Set(matches.map((match) => mergeKindOf(match.value)));
+
   if (kinds.size > 1) {
     throw new OverlayError(
       `its target selects a mix of ${[...kinds].toSorted().join(", ")} values, and an update needs all one kind`
     );
   }
+
   for (const { key, parent, value } of matches) {
     const merged = merge(value, patch, target);
+
     if (merged !== value && parent !== undefined && key !== undefined) {
       // SAFETY: `key` came from walking `parent`, so it indexes it.
       (parent as Record<string | number, JsonValue>)[key] = merged;
@@ -206,26 +220,33 @@ const mergeAll = (matches: Match[], patch: JsonValue, target: string) => {
 const copied = (document: JsonValue, expression: string): JsonValue => {
   const values = query(document, expression);
   const [value] = values;
+
   if (values.length !== 1 || value === undefined) {
     throw new OverlayError(
       `its copy expression "${expression}" selects ${values.length} nodes, and copy needs exactly one`
     );
   }
+
   return structuredClone(value);
 };
 
 const applyAction = (document: JsonValue, action: OverlayAction): void => {
   const matches = select(document, action.target);
+
   if (matches.length === 0) {
     return;
   }
+
   if (action.remove) {
     removeAll(matches);
+
     return;
   }
+
   const patch =
     action.update ??
     (action.copy === undefined ? undefined : copied(document, action.copy));
+
   if (patch !== undefined) {
     mergeAll(matches, patch, action.target);
   }

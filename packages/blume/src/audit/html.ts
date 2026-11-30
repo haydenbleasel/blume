@@ -24,6 +24,7 @@ export const parseHtml = (html: string): HtmlDocument =>
 /** Trimmed attribute value, or null when absent or empty. */
 export const attr = (element: HTMLElement, name: string): string | null => {
   const value = element.getAttribute(name)?.trim();
+
   return value || null;
 };
 
@@ -47,8 +48,10 @@ export const visibleText = (element: HTMLElement): string => {
     blockTextElements: { noscript: true, pre: true, script: true, style: true },
     comment: false,
   });
+
   for (const node of clone.querySelectorAll("script, style, pre, code")) {
     node.remove();
   }
+
   return clone.structuredText.replaceAll(/\s+/gu, " ").trim();
 };

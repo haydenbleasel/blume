@@ -120,10 +120,12 @@ const makeProject = (
     title: "Docs",
     ...config,
   });
+
   const routes: Partial<RouteManifestEntry>[] = pages.map((page) => ({
     path: page.route,
     sourcePath: page.sourcePath,
   }));
+
   const project: Partial<BlumeProject> = {
     config: parsed,
     // SAFETY: the ai builders under test read only `root` from the context.
@@ -139,6 +141,7 @@ const makeProject = (
     // reference serializers decline.
     sources: [],
   };
+
   // SAFETY: the ai builders touch only config, context, graph, manifest, and
   // sources.
   return project as BlumeProject;
@@ -146,6 +149,7 @@ const makeProject = (
 
 beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), "blume-ai-"));
+
   const files = {
     "a.md": "---\ntitle: Alpha\n---\n# Alpha\n\nBody A.\n",
     "b.md": "---\ntitle: Beta\n---\n# Beta\n\nBody B.\n",
@@ -179,6 +183,7 @@ beforeAll(async () => {
     "w.md": "Wiki page\n=========\n\nBody W.\n\n# Wiki page\n",
     "x.md": "# Overview\n\nBody X.\n",
   };
+
   await Promise.all(
     Object.entries(files).map(async ([rel, content]) => {
       sources.set(rel, content);
@@ -226,6 +231,7 @@ describe("buildLlmsFiles — index", () => {
         },
       })
     );
+
     expect(
       index.startsWith(
         "# Docs\n\n> Desc\n\n## When to use Docs\n\nReach for Docs when you ship.\n\n## Docs\n"
@@ -252,6 +258,7 @@ describe("buildLlmsFiles — index", () => {
         }),
       ])
     );
+
     expect(index).toContain("- [Ref](https://example.com/ref): From seo");
     expect(index).toContain("- [Both](https://example.com/both): Meta");
   });
@@ -290,6 +297,7 @@ describe("buildLlmsFiles — agent resources", () => {
         seo: { sitemap: false },
       })
     );
+
     expect(agentResources(index)).toStrictEqual([
       "- [llms-full.txt](https://example.com/llms-full.txt): The full Markdown of every page in one file.",
       "- [Page Markdown](https://example.com/index.md): Append `.md` to any page URL to fetch that page as raw Markdown.",
@@ -306,6 +314,7 @@ describe("buildLlmsFiles — agent resources", () => {
         deployment: { base: "/docs" },
       })
     );
+
     const lines = agentResources(index);
     expect(lines[0]).toBe(
       "- [llms-full.txt](/docs/llms-full.txt): The full Markdown of every page in one file."
@@ -335,6 +344,7 @@ describe("buildLlmsFiles — agent resources", () => {
         },
       ],
     });
+
     expect(index).toContain(
       "## Agent skills\n\n- [docs](https://example.com/.well-known/agent-skills/docs/SKILL.md): Build docs with Docs. Use when a project depends on `docs`.\n- [docs-migrate](https://example.com/.well-known/agent-skills/docs-migrate.tar.gz): Migrate a site.\n\n## Agent resources"
     );
@@ -354,6 +364,7 @@ describe("buildLlmsFiles — RSS feeds", () => {
         makePage("b.md", "/b", "Beta"),
       ])
     );
+
     expect(index).toContain("## RSS Feeds");
     expect(index).toContain(
       "- [Docs — Blog](https://example.com/blog/rss.xml)"
@@ -369,6 +380,7 @@ describe("buildLlmsFiles — RSS feeds", () => {
         { deployment: { base: "/docs", site: "https://example.com/" } }
       )
     );
+
     expect(index).toContain(
       "- [Docs — Blog](https://example.com/docs/blog/rss.xml)"
     );
@@ -381,6 +393,7 @@ describe("buildLlmsFiles — RSS feeds", () => {
         { seo: { rss: { enabled: false } } }
       )
     );
+
     expect(index).not.toContain("## RSS Feeds");
   });
 
@@ -391,6 +404,7 @@ describe("buildLlmsFiles — RSS feeds", () => {
         { deployment: {} }
       )
     );
+
     expect(index).not.toContain("## RSS Feeds");
   });
 });
@@ -417,6 +431,7 @@ describe("buildLlmsFiles — navigation structure", () => {
         ),
       ])
     );
+
     // Root loose pages get a Docs section; each folder is a heading whose
     // depth follows its nesting.
     expect(index).toContain("## Docs\n\n- [Home](https://example.com/)");
@@ -450,6 +465,7 @@ describe("buildLlmsFiles — navigation structure", () => {
         }
       )
     );
+
     // The explicit-config group links its index page on the group itself
     // (`root`), not as a child; it still leads the section's link list.
     expect(index).toContain(
@@ -469,6 +485,7 @@ describe("buildLlmsFiles — navigation structure", () => {
         { navigation: { sidebar: ["a"] } }
       )
     );
+
     expect(index).toContain("## Docs\n\n- [Alpha](https://example.com/a)");
     expect(index).toContain(
       "## Other\n\n- [Beta](https://example.com/b)\n- [Gamma](https://example.com/c)"
@@ -500,6 +517,7 @@ describe("buildLlmsFiles — navigation structure", () => {
         }
       )
     );
+
     // The default locale renders unlabeled; other locales get a section whose
     // own groups start one level deeper.
     expect(index).toContain("## Docs\n\n- [Alpha](https://example.com/a)");
@@ -521,6 +539,7 @@ describe("buildLlmsFiles — navigation structure", () => {
         },
       }
     );
+
     proj.graph.navigationByLocale = {};
     const { index } = await buildLlmsFiles(proj);
     // Every page lands in the leftover pass, which titles itself "Docs" when
@@ -542,6 +561,7 @@ describe("buildLlmsFiles — agents.llmsTxt.openapi", () => {
     const { full, index } = await buildLlmsFiles(
       makeProject([makePage("a.md", "/a", "Alpha"), apiPage()])
     );
+
     expect(index).toContain("## Reference");
     expect(index).toContain(
       "- [Get Pet](https://example.com/reference/get-pet)"
@@ -555,6 +575,7 @@ describe("buildLlmsFiles — agents.llmsTxt.openapi", () => {
         agents: { llmsTxt: { openapi: false } },
       })
     );
+
     expect(index).toContain("- [Alpha]");
     expect(index).not.toContain("Get Pet");
     // The section left empty by the exclusion emits no heading at all.
@@ -618,6 +639,7 @@ describe("ai.openInChat schema", () => {
       "scira",
       "cursor",
     ];
+
     expect(blumeConfigSchema.parse({}).ai.openInChat).toStrictEqual(expected);
     expect(
       blumeConfigSchema.parse({ ai: { openInChat: true } }).ai.openInChat
@@ -669,6 +691,7 @@ describe("buildLlmsFiles — full", () => {
         makePage("x.md", "/x", "Getting started"),
       ])
     );
+
     expect(full).toContain(
       "# Install blume\nSource: https://example.com/u\n\nBody U."
     );
@@ -697,6 +720,7 @@ describe("buildLlmsFiles — visibility and encoding", () => {
         }),
       ])
     );
+
     expect(index).toContain("- [Alpha]");
     expect(index).not.toContain("Beta");
     expect(index).not.toContain("Gamma");
@@ -709,6 +733,7 @@ describe("buildLlmsFiles — visibility and encoding", () => {
     const { full, index } = await buildLlmsFiles(
       makeProject([makePage("a.md", "/tips & tricks", "Tips")])
     );
+
     expect(index).toContain("(https://example.com/tips%20&%20tricks)");
     expect(full).toContain("Source: https://example.com/tips%20&%20tricks");
   });
@@ -736,6 +761,7 @@ describe("buildLlmsFiles — without a deployment site", () => {
     const { full, index } = await buildLlmsFiles(
       sitelessProject({ deployment: { base: "/docs" } })
     );
+
     expect(index).toContain("- [Alpha](/docs/a): First");
     expect(full).toContain("Source: /docs/a");
   });
@@ -763,6 +789,7 @@ describe("buildRawMarkdown", () => {
     const raw = await buildRawMarkdown(
       makeProject([makePage("a.md", "/", "Alpha")])
     );
+
     expect(raw["/"]?.mdx).toBe(sources.get("a.md") ?? "");
   });
 });
@@ -831,6 +858,7 @@ describe("component downleveling in agent surfaces", () => {
     const raw = await buildRawMarkdown(
       makeProject([makePage("comp.md", "/comp", "Comp")])
     );
+
     // No examples attached (project.examples is undefined) → JSX untouched.
     expect(raw["/comp"]?.md).toBeUndefined();
     expect(raw["/comp"]?.mdx).toContain('<Component path="forms/login" />');
@@ -914,6 +942,7 @@ describe("applyAgentVisibility", () => {
       "",
       "Outro.",
     ].join("\n");
+
     expect(applyAgentVisibility(input)).toBe(
       "Intro.\n\nAgent-only note.\n\nOutro."
     );
@@ -923,6 +952,7 @@ describe("applyAgentVisibility", () => {
     const input =
       "A <Visibility  for = 'web' >gone</Visibility > B " +
       "<Visibility for='agents'>kept</Visibility> C";
+
     const out = applyAgentVisibility(input);
     expect(out).not.toContain("gone");
     expect(out).toContain("kept");
@@ -950,6 +980,7 @@ describe("applyAgentVisibility", () => {
       '<Visibility for="web">really gone</Visibility>',
       "",
     ].join("\n");
+
     const out = applyAgentVisibility(input);
     expect(out).toContain("shown in the sample");
     expect(out).not.toContain("really gone");
@@ -963,6 +994,7 @@ describe("applyAgentVisibility", () => {
     const input =
       '<Visibility for="web">A ' +
       '<Visibility for="agents">B</Visibility> C</Visibility>';
+
     expect(applyAgentVisibility(input)).toBe(" C</Visibility>");
   });
 
@@ -980,6 +1012,7 @@ describe("applyAgentVisibility", () => {
       "",
       "Outro.",
     ].join("\n");
+
     expect(applyAudienceVisibility(input, "web")).toBe(
       "Intro.\n\nWeb-only note.\n\nOutro."
     );
@@ -1040,6 +1073,7 @@ const askDataProject = (): BlumeProject => {
     // No API reference: the reference serializers decline.
     sources: [],
   };
+
   // SAFETY: buildAskData touches only config, context, graph, manifest, and
   // sources.
   return fixture as BlumeProject;
@@ -1091,6 +1125,7 @@ describe("buildAskData", () => {
       // No API reference: the reference serializers decline.
       sources: [],
     };
+
     // SAFETY: buildAskData touches only config, context, graph, manifest, and
     // sources.
     const data = await buildAskData(proj as BlumeProject);
@@ -1124,6 +1159,7 @@ describe("buildAskData", () => {
       // No API reference: the reference serializers decline.
       sources: [],
     };
+
     // SAFETY: buildAskData touches only config, context, graph, manifest, and
     // sources.
     const data = await buildAskData(proj as BlumeProject);
@@ -1154,6 +1190,7 @@ describe("buildAskData", () => {
       // No API reference: the reference serializers decline.
       sources: [],
     };
+
     // SAFETY: buildAskData touches only config, context, graph, manifest, and
     // sources.
     const data = await buildAskData(proj as BlumeProject);
@@ -1217,6 +1254,7 @@ const manyAskData: AskData = {
 const docsBlock = (system: string | undefined): string => {
   const start = system?.indexOf("<docs>") ?? -1;
   const end = system?.indexOf("</docs>") ?? -1;
+
   return start === -1 || end === -1 ? "" : (system ?? "").slice(start + 6, end);
 };
 
@@ -1227,6 +1265,7 @@ const doc = (route: string, title: string, content: string) => ({
   route,
   title,
 });
+
 const conversationCorpus = [
   doc(
     "/deploy/vercel",
@@ -1254,6 +1293,7 @@ const conversationCorpus = [
     "Changed in 1.0.3: the sidebar keeps its scroll position."
   ),
 ];
+
 const cited = (system: string | undefined): string[] =>
   [...(system ?? "").matchAll(/^## \[.*\]\((?<route>\/[^)]*)\)/gmu)].map(
     (match) => match.groups?.route ?? ""
@@ -1265,9 +1305,11 @@ describe("createAskContext", () => {
       { documents: conversationCorpus, site: null },
       { retrieval: { maxResults: 1 } }
     );
+
     const system = await ground([
       { content: "What changed in 1.0.3?", role: "user" },
     ]);
+
     expect(cited(system)).toStrictEqual(["/changelog/1.0.3"]);
   });
 
@@ -1276,6 +1318,7 @@ describe("createAskContext", () => {
       { documents: conversationCorpus, site: null },
       { retrieval: { maxResults: 1 } }
     );
+
     // "it" is the product here, not the previous answer: the reader's own
     // subject must lead even though the question reads like a follow-up.
     const switched = await ground([
@@ -1283,6 +1326,7 @@ describe("createAskContext", () => {
       { content: "Install the Vercel adapter.", role: "assistant" },
       { content: "Does it support i18n?", role: "user" },
     ]);
+
     expect(cited(switched)).toStrictEqual(["/i18n"]);
 
     const standalone = await ground([
@@ -1290,6 +1334,7 @@ describe("createAskContext", () => {
       { content: "See the matter guide.", role: "assistant" },
       { content: "Cloudflare?", role: "user" },
     ]);
+
     expect(cited(standalone)).toStrictEqual(["/deploy/cloudflare"]);
   });
 
@@ -1298,6 +1343,7 @@ describe("createAskContext", () => {
       { documents: conversationCorpus, site: null },
       { retrieval: { maxResults: 1 } }
     );
+
     const systems = await Promise.all(
       ["Why?", "And then?", "What about that?"].map((followUp) =>
         ground([
@@ -1307,6 +1353,7 @@ describe("createAskContext", () => {
         ])
       )
     );
+
     for (const system of systems) {
       expect(cited(system)).toStrictEqual(["/matters/close"]);
     }
@@ -1317,11 +1364,13 @@ describe("createAskContext", () => {
       { documents: conversationCorpus, site: null },
       { retrieval: { maxResults: 2 } }
     );
+
     const system = await ground([
       { content: "How do I close a matter?", role: "user" },
       { content: "From its settings page.", role: "assistant" },
       { content: "And does that work on Cloudflare?", role: "user" },
     ]);
+
     // The follow-up's own match leads; the earlier turn's best hit follows.
     expect(cited(system)).toStrictEqual([
       "/deploy/cloudflare",
@@ -1334,11 +1383,13 @@ describe("createAskContext", () => {
       { documents: conversationCorpus, site: null },
       { retrieval: { maxResults: 1 } }
     );
+
     const system = await ground([
       { content: "Tell me about i18n.", role: "user" },
       { content: "Deploy to Vercel first.", role: "assistant" },
       { content: "Why?", role: "user" },
     ]);
+
     expect(cited(system)).toStrictEqual(["/i18n"]);
   });
 
@@ -1347,11 +1398,13 @@ describe("createAskContext", () => {
       { documents: conversationCorpus, site: null },
       { retrieval: { maxResults: 1 } }
     );
+
     const system = await ground([
       { content: "How do I close a matter?", role: "user" },
       { content: "Why?", role: "user" },
       { content: "And then?", role: "user" },
     ]);
+
     expect(cited(system)).toStrictEqual(["/matters/close"]);
 
     // With no earlier turn the bare question retrieves on itself, and no page
@@ -1361,9 +1414,11 @@ describe("createAskContext", () => {
 
   it("grounds the prompt in the retrieved page and asks the model to cite", async () => {
     const ground = createAskContext(askData);
+
     const system = await ground([
       { content: "how do I install the dev server", role: "user" },
     ]);
+
     expect(system).toContain("<docs>");
     expect(system).toContain("## [Installation](/guides/install)");
     expect(system).toContain("run the dev server");
@@ -1378,9 +1433,11 @@ describe("createAskContext", () => {
     const ground = createAskContext(askData, {
       instructions: "Always answer in French, as Blume's mascot Bloomy.",
     });
+
     const system = await ground([
       { content: "how do I install the dev server", role: "user" },
     ]);
+
     expect(system).toContain("Always answer in French, as Blume's mascot");
     // The custom text sits between the base instruction and the excerpts, so
     // the citation contract survives.
@@ -1395,9 +1452,11 @@ describe("createAskContext", () => {
 
   it("keeps every retrieval size at its default when none are configured", async () => {
     const ground = createAskContext(longAskData);
+
     const injected = docsBlock(
       await ground([{ content: "install guide", role: "user" }])
     );
+
     // Four matching pages, each cut to the 2000-character excerpt default and
     // all of them inside the 10,000-character budget.
     expect(injected.split("## ").length - 1).toBe(4);
@@ -1408,9 +1467,11 @@ describe("createAskContext", () => {
     // Seven short matching pages: exactly the default `maxResults` are
     // injected, and the budget (far from exhausted) can't be what cut it.
     const ground = createAskContext(manyAskData);
+
     const injected = docsBlock(
       await ground([{ content: "install guide", role: "user" }])
     );
+
     expect(injected.split("## ").length - 1).toBe(6);
   });
 
@@ -1418,9 +1479,11 @@ describe("createAskContext", () => {
     const ground = createAskContext(longAskData, {
       retrieval: { maxResults: 1 },
     });
+
     const injected = docsBlock(
       await ground([{ content: "install guide", role: "user" }])
     );
+
     expect(injected.split("## ").length - 1).toBe(1);
   });
 
@@ -1428,9 +1491,11 @@ describe("createAskContext", () => {
     const ground = createAskContext(longAskData, {
       retrieval: { excerptChars: 300, maxResults: 1 },
     });
+
     const injected = docsBlock(
       await ground([{ content: "install guide", role: "user" }])
     );
+
     // 300 characters of body, plus the `## [Title](/route)` heading and the
     // ellipses marking the trimmed edges.
     expect(injected.length).toBeLessThan(400);
@@ -1454,11 +1519,13 @@ describe("createAskContext", () => {
       },
       { retrieval: { maxResults: 1 } }
     );
+
     const injected = docsBlock(
       await ground([{ content: "install guide", role: "user" }], {
         path: "/guides/deploy",
       })
     );
+
     // The current page grounds first and doesn't count against `maxResults`,
     // so up to `maxResults + 1` pages are injected (and citable).
     expect(injected).toContain("the page the user is currently viewing");
@@ -1469,9 +1536,11 @@ describe("createAskContext", () => {
     const ground = createAskContext(longAskData, {
       retrieval: { contextBudget: 2100 },
     });
+
     const injected = docsBlock(
       await ground([{ content: "install guide", role: "user" }])
     );
+
     // The first excerpt leaves ~100 characters of budget — below the minimum
     // useful excerpt, so no further long page gets a heading over a fragment.
     expect(injected.split("## ").length - 1).toBe(1);
@@ -1494,11 +1563,13 @@ describe("createAskContext", () => {
       },
       { retrieval: { contextBudget: 2100, maxResults: 5 } }
     );
+
     const injected = docsBlock(
       await ground([{ content: "install guide", role: "user" }], {
         path: "/guides/install-0",
       })
     );
+
     // The current long page spends the budget down to ~100 characters: the
     // other long pages are skipped, but the page that fits whole still lands.
     expect(injected).toContain("Install quickly with one command.");
@@ -1509,9 +1580,11 @@ describe("createAskContext", () => {
     const ground = createAskContext(longAskData, {
       retrieval: { contextBudget: 1000 },
     });
+
     const injected = docsBlock(
       await ground([{ content: "install guide", role: "user" }])
     );
+
     // The first excerpt spends the whole budget, so no further page fits.
     expect(injected.split("## ").length - 1).toBe(1);
     expect(injected.length).toBeLessThan(1100);
@@ -1527,9 +1600,11 @@ describe("createAskContext", () => {
 
   it("injects the current page as priority context", async () => {
     const ground = createAskContext(askData);
+
     const system = await ground([{ content: "themes", role: "user" }], {
       path: "/guides/install/",
     });
+
     expect(system).toContain("the page the user is currently viewing");
     expect(system).toContain("## [Installation](/guides/install)");
   });
@@ -1554,9 +1629,11 @@ describe("createAskContext", () => {
       ],
       site: null,
     });
+
     const system = await ground([{ content: "installation", role: "user" }], {
       path: "/fr/install",
     });
+
     expect(system).toContain("Install FR");
     expect(system).not.toContain("Install EN");
   });
@@ -1569,22 +1646,27 @@ describe("createAskContext", () => {
       route: `/${locale}/sso`,
       title: `SSO ${locale.toUpperCase()}`,
     }));
+
     const ground = createAskContext({
       defaultLocale: "en",
       documents,
       site: null,
     });
+
     // The homepage isn't a docs page: every translation used to compete.
     const home = await ground([{ content: "single sign-on", role: "user" }], {
       path: "/",
     });
+
     expect(home).toContain("SSO EN");
     expect(home).not.toContain("SSO FR");
     expect(home).not.toContain("SSO DE");
+
     // A localized landing page keeps to its own locale.
     const french = await ground([{ content: "single sign-on", role: "user" }], {
       path: "/fr",
     });
+
     expect(french).toContain("SSO FR");
     expect(french).not.toContain("SSO EN");
   });
@@ -1599,12 +1681,14 @@ describe("createAskContext", () => {
         title: "ポイントの扱い",
       },
     ];
+
     // Without a locale, the default tokenizer finds nothing to ground on: a
     // site that never declared its language tags every page `en`.
     const unsegmented = createAskContext({
       documents: documents.map((page) => ({ ...page, locale: "en" })),
       site: null,
     });
+
     expect(
       await unsegmented([{ content: "ポイント", role: "user" }])
     ).toBeUndefined();
@@ -1614,6 +1698,7 @@ describe("createAskContext", () => {
       documents,
       site: null,
     });
+
     const system = await ground([{ content: "ポイント", role: "user" }]);
     expect(system).toContain("## [ポイントの扱い](/ja/points)");
 
@@ -1624,14 +1709,17 @@ describe("createAskContext", () => {
       documents,
       site: null,
     });
+
     const answer = await translated([{ content: "ポイント", role: "user" }], {
       path: "/ja",
     });
+
     expect(answer).toContain("## [ポイントの扱い](/ja/points)");
   });
 
   it("truncates long excerpts and returns undefined for an empty corpus", async () => {
     const long = "word ".repeat(1000);
+
     const grounded = createAskContext({
       documents: [
         {
@@ -1644,6 +1732,7 @@ describe("createAskContext", () => {
       ],
       site: null,
     });
+
     const system = await grounded([{ content: "word", role: "user" }]);
     expect(system).toContain("…");
     expect((system ?? "").length).toBeLessThan(long.length);
@@ -1659,6 +1748,7 @@ describe("createAskContext", () => {
     // ~3.6k chars, so a naive head slice would never reach `targetword`.
     const head = `STARTMARKER ${"alpha ".repeat(600)}`;
     const deep = "The targetword feature is documented far below the fold. ";
+
     const grounded = createAskContext({
       documents: [
         {
@@ -1671,9 +1761,11 @@ describe("createAskContext", () => {
       ],
       site: null,
     });
+
     const system = await grounded([
       { content: "how does targetword work", role: "user" },
     ]);
+
     // The relevant section is injected even though it's below the fold…
     expect(system).toContain("targetword feature");
     // …and the skipped head (its opening marker) never reaches the prompt.
@@ -1683,12 +1775,14 @@ describe("createAskContext", () => {
 
   it("falls back to the page head when the query misses a long page", async () => {
     const head = `HEADMARKER ${"alpha ".repeat(600)}`;
+
     const grounded = createAskContext({
       documents: [
         { content: head, description: "", locale: "", route: "/p", title: "P" },
       ],
       site: null,
     });
+
     // The query terms don't appear in the body, but the current page is always
     // injected — with no match to center on, it excerpts from the head.
     const system = await grounded(
@@ -1697,6 +1791,7 @@ describe("createAskContext", () => {
         path: "/p",
       }
     );
+
     expect(system).toContain("HEADMARKER");
   });
 });
@@ -1766,6 +1861,7 @@ describe("relevantExcerpt", () => {
     // regex fallback; it is restored in the finally block below.
     (Intl as { Segmenter: typeof Intl.Segmenter | undefined }).Segmenter =
       undefined;
+
     try {
       const content = `${"alpha ".repeat(120)}targetword closes the section. ${"tail ".repeat(60)}`;
       const excerpt = relevantExcerpt(content, "targetword", 100);
@@ -1842,6 +1938,7 @@ describe("sectionExcerpt", () => {
       "## Cleanup",
       "Remove temporary files. ".repeat(20),
     ].join("\n");
+
     const excerpt = sectionExcerpt(content, "close matter", 180);
     expect(excerpt).toContain("## Closing");
     expect(excerpt).toContain("Close and archive the matter safely.");
@@ -1860,6 +1957,7 @@ describe("sectionExcerpt", () => {
       "## Prüfung",
       "Die Prüfung findet jährlich statt.",
     ].join("\n");
+
     expect(sectionExcerpt(content, "prufung", 120)).toBe(
       "…\n\n## Prüfung\nDie Prüfung findet jährlich statt."
     );
@@ -1874,6 +1972,7 @@ describe("sectionExcerpt", () => {
       "## Last",
       "Alpha alpha details.",
     ].join("\n");
+
     const excerpt = sectionExcerpt(content, "alpha beta", 100);
     expect(excerpt.indexOf("## First")).toBeLessThan(
       excerpt.indexOf("## Last")
@@ -1893,6 +1992,7 @@ describe("sectionExcerpt", () => {
         ? `## Relevant ${index}\nterm`
         : `## Omitted ${index}\n${"padding ".repeat(20)}`
     ).join("\n");
+
     expect(sectionExcerpt(content, "term", 200).length).toBeLessThanOrEqual(
       200
     );
@@ -1910,6 +2010,7 @@ describe("sectionExcerpt", () => {
         "## Next",
         "unrelated ".repeat(50),
       ].join("\n");
+
       const excerpt = sectionExcerpt(content, "targetword", 120);
       expect(excerpt).toContain("## Real section");
       expect(excerpt).toContain(`${fence}bash\n## fake command comment`);
@@ -1925,6 +2026,7 @@ describe("sectionExcerpt", () => {
       "## Appendix",
       "padding ".repeat(40),
     ].join("\n");
+
     expect(sectionExcerpt(content, "targetword", 80)).toContain("## Target");
   });
 
@@ -1941,6 +2043,7 @@ describe("sectionExcerpt", () => {
       "## Next",
       "unrelated ".repeat(50),
     ].join("\n");
+
     const excerpt = sectionExcerpt(content, "targetword", 140);
     expect(excerpt).toContain("## Real section");
     expect(excerpt).toContain("````still code\n## fake command comment");
@@ -1959,6 +2062,7 @@ describe("sectionExcerpt", () => {
       "## Appendix",
       "padding ".repeat(40),
     ].join("\n");
+
     const excerpt = sectionExcerpt(content, "targetword", 160);
     expect(excerpt).toStartWith("## Steps\n");
     expect(excerpt).toContain("shell comment");
@@ -1966,16 +2070,19 @@ describe("sectionExcerpt", () => {
 
   it("splits and keeps headings the same way under CRLF line endings", () => {
     const body = `${"padding ".repeat(60)}close the matter here`;
+
     const crlf = sectionExcerpt(
       `## Closing\r\n${body}\r\n## Other\r\nNothing.`,
       "close matter",
       300
     );
+
     const lf = sectionExcerpt(
       `## Closing\n${body}\n## Other\nNothing.`,
       "close matter",
       300
     );
+
     expect(crlf).toBe(lf);
     expect(crlf).toStartWith("## Closing\n");
   });
@@ -1985,6 +2092,7 @@ describe("sectionExcerpt", () => {
       { length: 12 },
       (_, index) => `Option ${index} controls how the matter is scheduled.`
     ).join("\n");
+
     const content = [
       "Intro.",
       "## Closing a matter",
@@ -1994,6 +2102,7 @@ describe("sectionExcerpt", () => {
       "## Appendix",
       "padding ".repeat(40),
     ].join("\n");
+
     const excerpt = sectionExcerpt(content, "close matter", 600);
     expect(excerpt).toContain("## Closing a matter");
     expect(excerpt).not.toContain("## Reference");
@@ -2009,6 +2118,7 @@ describe("sectionExcerpt", () => {
       "## Appendix",
       "padding ".repeat(40),
     ].join("\n");
+
     const excerpt = sectionExcerpt(content, "retrieval config", 700);
     expect(excerpt).toContain("## Retrieval size");
     expect(excerpt).not.toContain("## Grounding");
@@ -2031,6 +2141,7 @@ describe("sectionExcerpt", () => {
       "## Appendix",
       "padding ".repeat(40),
     ].join("\n");
+
     const excerpt = sectionExcerpt(content, "ファイル", 100);
     expect(excerpt).toContain("## Configuration");
     expect(excerpt).toContain("設定ファイルで認証情報を指定します。");
@@ -2151,6 +2262,7 @@ describe("ask adapter factories", () => {
       openrouter({ apiKeyEnv: "OR_KEY", model: "x/y" }).requiredSecrets
     ).toStrictEqual(["OR_KEY"]);
     expect(gateway({ apiKeyEnv: "GW" }).requiredSecrets).toStrictEqual(["GW"]);
+
     for (const provider of [
       openai({ apiKeyEnv: "K", model: "m" }),
       anthropic({ apiKeyEnv: "K", model: "m" }),
@@ -2159,6 +2271,7 @@ describe("ask adapter factories", () => {
     ]) {
       expect(provider.requiredSecrets).toStrictEqual(["K"]);
     }
+
     // Plain data: the generated and ejected routes inline the descriptor, so
     // it must survive a JSON round trip, and the schema must take it as-is.
     for (const provider of [
@@ -2205,6 +2318,7 @@ describe("resolveAskBackend", () => {
       enabled: true,
       provider: openrouter({ model: "anthropic/x" }),
     });
+
     expect(router).toMatchObject({
       grounded: true,
       kind: "openrouter",
@@ -2216,6 +2330,7 @@ describe("resolveAskBackend", () => {
       enabled: true,
       provider: llmgateway({ model: "m" }),
     });
+
     expect(llm).toMatchObject({
       grounded: true,
       kind: "llmgateway",
@@ -2241,6 +2356,7 @@ describe("resolveAskBackend", () => {
       enabled: true,
       provider: openai(COMPATIBLE),
     });
+
     expect(compatible).toMatchObject({
       grounded: true,
       kind: "openai",
@@ -2297,6 +2413,7 @@ describe("resolveAskBackend", () => {
         model: "m",
       }),
     });
+
     expect(llm.template.setup).toContain('apiKey: getSecret("MY_KEY")');
     expect(llm.template.setup).toContain('baseURL: "https://proxy.example/v1"');
     expect(llm.template.keyCheck).toContain('if (!getSecret("MY_KEY"))');
@@ -2309,6 +2426,7 @@ describe("resolveAskBackend", () => {
       enabled: true,
       provider: openai({ ...COMPATIBLE, name: "acme" }),
     });
+
     expect(named.template.setup).toContain('name: "acme"');
     // OpenAI's own SDK takes the name too.
     expect(
@@ -2319,10 +2437,12 @@ describe("resolveAskBackend", () => {
     ).toBe(
       '\nconst provider = createOpenAI({\n  apiKey: getSecret("OPENAI_API_KEY"),\n  name: "acme",\n});\n'
     );
+
     const claude = backendFor({
       enabled: true,
       provider: anthropic({ apiKeyEnv: "CLAUDE_KEY", model: "m" }),
     });
+
     expect(claude.template.setup).toContain('apiKey: getSecret("CLAUDE_KEY")');
     expect(claude.template.keyCheck).toContain('if (!getSecret("CLAUDE_KEY"))');
 
@@ -2331,6 +2451,7 @@ describe("resolveAskBackend", () => {
       enabled: true,
       provider: gateway({ apiKeyEnv: "GATEWAY_KEY" }),
     });
+
     expect(gw.template.setup).toContain('apiKey: getSecret("GATEWAY_KEY")');
     expect(gw.template.keyCheck).toContain(
       'if (!(getSecret("GATEWAY_KEY") || getSecret("VERCEL_OIDC_TOKEN")))'
@@ -2363,6 +2484,7 @@ describe("resolveAskBackend", () => {
     ).toBe(
       `\nconst provider = createXai({\n  apiKey: getSecret("XAI_API_KEY"),\n${expected}\n});\n`
     );
+
     for (const provider of [
       gateway({ headers: {} }),
       openrouter({ headers: {}, model: "x/y" }),
@@ -2398,6 +2520,7 @@ describe("resolveAskBackend", () => {
         provider: openai({ ...COMPATIBLE, reasoning: "low" }),
       }).template.fields
     ).toStrictEqual(['reasoning: "low"']);
+
     // The direct providers: the same call option, which each provider's SDK
     // maps to the model's own control (OpenAI's `reasoning_effort`,
     // Anthropic's thinking, Gemini's thinking level, xAI's effort).
@@ -2411,6 +2534,7 @@ describe("resolveAskBackend", () => {
         backendFor({ enabled: true, provider }).template.fields
       ).toStrictEqual(['reasoning: "minimal"']);
     }
+
     // OpenRouter: on the model as `reasoning.effort`, because its provider
     // ignores the call option — and nowhere else.
     expect(
@@ -2436,6 +2560,7 @@ describe("resolveAskBackend", () => {
         textVerbosity: "low",
       },
     };
+
     const serialized = `providerOptions: ${JSON.stringify(providerOptions)}`;
     expect(
       backendFor({
@@ -2514,6 +2639,7 @@ describe("ai.assistant schema", () => {
       requiredSecrets: ["OPENAI_API_KEY"],
       runtimeDeps: ["@ai-sdk/openai"],
     });
+
     for (const [provider, apiKeyEnv] of [
       [anthropic({ model: "m" }), "ANTHROPIC_API_KEY"],
       [gemini({ model: "m" }), "GEMINI_API_KEY"],
@@ -2570,6 +2696,7 @@ describe("ai.assistant schema", () => {
         },
       })
     ).toThrow(/Invalid discriminator value/u);
+
     // Each 1.x flat prop names the adapter option it moved into.
     for (const flat of [
       { model: "x" },
@@ -2584,6 +2711,7 @@ describe("ai.assistant schema", () => {
         })
       ).toThrow(/moved into the provider adapter/u);
     }
+
     // Inkeep runs its own QA pipeline with no reasoning control, so its
     // adapter has no such option to accept.
     expect(() =>
@@ -2615,9 +2743,11 @@ describe("ai.assistant schema", () => {
         }).provider.options
       ).toMatchObject({ reasoning });
     }
+
     expect(askConfig({ enabled: true }).provider.options).not.toHaveProperty(
       "reasoning"
     );
+
     for (const reasoning of ["provider-default", "max", 2]) {
       expect(() =>
         blumeConfigSchema.parse({
@@ -2706,6 +2836,7 @@ describe("ai.assistant schema", () => {
         ai: { assistant: { cors: ["*"], enabled: true } },
       }).ai.assistant?.cors
     ).toStrictEqual(["*"]);
+
     for (const cors of [
       ["example.com"],
       ["ftp://example.com"],
@@ -2743,6 +2874,7 @@ describe("ai.assistant schema", () => {
         },
       },
     });
+
     expect(config.ai.assistant?.endpoint).toBe(
       "https://api.example.com/v1/docs/ask"
     );
@@ -2752,6 +2884,7 @@ describe("ai.assistant schema", () => {
     const parsed = blumeConfigSchema.parse({
       ai: { assistant: { enabled: true, endpoint: "  /api/docs/ask  " } },
     });
+
     expect(parsed.ai.assistant?.endpoint).toBe("/api/docs/ask");
 
     for (const endpoint of [
@@ -2833,6 +2966,7 @@ describe("askEndpointTemplate", () => {
     const router = askEndpointTemplate(
       backendFor({ enabled: true, provider: openrouter({ model: "x/y" }) })
     );
+
     expect(router).toContain('if (!getSecret("OPENROUTER_API_KEY"))');
     expect(router).toContain(
       "The assistant is not configured: set OPENROUTER_API_KEY."
@@ -2844,6 +2978,7 @@ describe("askEndpointTemplate", () => {
     const ink = askEndpointTemplate(
       backendFor({ enabled: true, provider: inkeep({ model: "m" }) })
     );
+
     expect(ink).toContain('if (!getSecret("INKEEP_API_KEY"))');
     expect(ink).toContain("onError({ error })");
   });
@@ -2852,6 +2987,7 @@ describe("askEndpointTemplate", () => {
     const out = askEndpointTemplate(
       backendFor({ enabled: true, provider: inkeep({ model: "m" }) })
     );
+
     expect(out).toContain(
       'import { createOpenAICompatible } from "@ai-sdk/openai-compatible";'
     );
@@ -2868,6 +3004,7 @@ describe("askEndpointTemplate", () => {
         provider: openrouter({ model: "anthropic/x" }),
       })
     );
+
     expect(out).toContain(
       'import { createOpenRouter } from "@openrouter/ai-sdk-provider";'
     );
@@ -2879,6 +3016,7 @@ describe("askEndpointTemplate", () => {
     const out = askEndpointTemplate(
       backendFor({ enabled: true, provider: llmgateway({ model: "m" }) })
     );
+
     expect(out).toContain(
       'import { createOpenAICompatible } from "@ai-sdk/openai-compatible";'
     );

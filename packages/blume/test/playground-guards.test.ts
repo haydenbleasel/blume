@@ -30,6 +30,7 @@ beforeAll(() => {
   restoreDom = installFakeDom({
     fetch: (url) => {
       fetchCalls.push(url);
+
       return Promise.resolve(new Response("{}"));
     },
   });
@@ -91,6 +92,7 @@ const createFixture = (model: PlaygroundModel): Fixture => {
   const root = el("blume-playground", {
     "data-storage-key": "blume-playground:pets:add-pet",
   });
+
   root.append(
     el(
       "script",
@@ -111,6 +113,7 @@ const createFixture = (model: PlaygroundModel): Fixture => {
   const sendButton = el("button", { "data-send": "" });
   const response = el("div", { "data-response": "" });
   root.append(token, remember, bodyArea, bodyErrors, sendButton, response);
+
   return { bodyArea, bodyErrors, remember, response, root, sendButton, token };
 };
 
@@ -136,6 +139,7 @@ describe("request body validation", () => {
       { $ref: "#/components/schemas/Pet" },
       PET_SCHEMAS
     );
+
     expect(schema?.required).toStrictEqual(["name"]);
     expect(
       validateJson(
@@ -157,6 +161,7 @@ describe("request body validation", () => {
       },
       {}
     );
+
     expect(schema?.properties?.size?.type).toBeUndefined();
     expect(validateJson('{"size":3}', EN_UI.reference, schema)).toStrictEqual(
       []
@@ -176,6 +181,7 @@ const blockStorage = (): (() => void) => {
       throw new DOMException("The operation is insecure.", "SecurityError");
     },
   });
+
   return () => {
     Object.defineProperty(globalThis, "localStorage", must(saved));
   };
@@ -184,6 +190,7 @@ const blockStorage = (): (() => void) => {
 describe("blocked storage", () => {
   it("initializes, remembers nothing, and still sends", async () => {
     const unblock = blockStorage();
+
     try {
       const fixture = createFixture(petModel());
       expect(() => initPlayground(asElement(fixture.root))).not.toThrow();
@@ -200,6 +207,7 @@ describe("blocked storage", () => {
     } finally {
       unblock();
     }
+
     expect(storage.size).toBe(0);
   });
 
@@ -215,6 +223,7 @@ describe("blocked storage", () => {
         },
       },
     });
+
     try {
       const fixture = createFixture(petModel());
       expect(() => initPlayground(asElement(fixture.root))).not.toThrow();

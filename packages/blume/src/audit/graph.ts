@@ -7,6 +7,7 @@ const add = (
   value: string
 ): void => {
   const existing = map.get(key);
+
   if (existing) {
     existing.add(value);
   } else {
@@ -37,9 +38,11 @@ export const buildGraph = (
   for (const page of pages) {
     for (const link of page.links) {
       const resolved = resolveHref(page.url, link.href, origin, deployBase);
+
       if (resolved.kind !== "internal" && resolved.kind !== "self-origin") {
         continue;
       }
+
       const out = link.content ? graph.contentOut : graph.chromeOut;
       const incoming = link.content ? graph.contentIn : graph.chromeIn;
       add(out, page.url, resolved.path);

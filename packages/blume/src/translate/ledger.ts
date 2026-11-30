@@ -66,12 +66,15 @@ const CONFLICT_MARKER = /^(?:<{7}|={7}|>{7})(?:[ \r]|$)/mu;
 export const readLedger = async (root: string): Promise<TranslationLedger> => {
   const path = join(root, LEDGER_FILE);
   let raw: string;
+
   try {
     raw = await readFile(path, "utf-8");
   } catch {
     return emptyLedger();
   }
+
   let data: unknown;
+
   try {
     data = JSON.parse(raw);
   } catch {
@@ -84,15 +87,19 @@ export const readLedger = async (root: string): Promise<TranslationLedger> => {
         suggestion: `Resolve the merge conflict in ${LEDGER_FILE}, then rerun.`,
       });
     }
+
     return emptyLedger();
   }
+
   const parsed = ledgerSchema.safeParse(data);
+
   return parsed.success ? parsed.data : emptyLedger();
 };
 
 /** Deterministic serialization: keys sorted at both levels, 2-space indent. */
 export const serializeLedger = (ledger: TranslationLedger): string => {
   const files: Record<string, Record<string, string>> = {};
+
   for (const source of Object.keys(ledger.files).toSorted()) {
     const locales = ledger.files[source] ?? {};
     files[source] = Object.fromEntries(
@@ -101,6 +108,7 @@ export const serializeLedger = (ledger: TranslationLedger): string => {
         .map((locale) => [locale, locales[locale] ?? ""])
     );
   }
+
   return `${JSON.stringify({ files, version: ledger.version }, null, 2)}\n`;
 };
 
@@ -117,15 +125,19 @@ export const writeLedger = async (
   const path = join(root, LEDGER_FILE);
   const content = serializeLedger(ledger);
   let existing: string | null = null;
+
   try {
     existing = await readFile(path, "utf-8");
   } catch {
     existing = null;
   }
+
   if (existing === content) {
     return false;
   }
+
   await writeTextAtomic(path, content);
+
   return true;
 };
 
@@ -152,16 +164,20 @@ export const pruneLedger = (
   knownLocales: ReadonlySet<string>
 ): TranslationLedger => {
   const files: Record<string, Record<string, string>> = {};
+
   for (const [source, locales] of Object.entries(ledger.files)) {
     if (!knownSources.has(source)) {
       continue;
     }
+
     const kept = Object.fromEntries(
       Object.entries(locales).filter(([locale]) => knownLocales.has(locale))
     );
+
     if (Object.keys(kept).length > 0) {
       files[source] = kept;
     }
   }
+
   return { files, version: ledger.version };
 };

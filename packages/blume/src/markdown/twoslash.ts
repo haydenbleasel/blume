@@ -41,6 +41,7 @@ export const blumeTwoslashTransformer = (): ShikiTransformer => {
   // SAFETY: this resolves Blume's own pinned `typescript` dependency, whose
   // CJS entry exports exactly the API namespace `typeof TS` describes.
   const tsModule = require("typescript") as typeof TS;
+
   const twoslasher = createTwoslasher({
     // Match the stock transformer's default: fence snippets are authored
     // bundler-style (extensionless relative imports, package imports).
@@ -53,6 +54,7 @@ export const blumeTwoslashTransformer = (): ShikiTransformer => {
     tsModule,
     vfsRoot: process.cwd(),
   });
+
   return createTransformerFactory(
     twoslasher,
     rendererRich()

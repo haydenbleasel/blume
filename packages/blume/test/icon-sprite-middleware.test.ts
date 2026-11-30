@@ -18,10 +18,12 @@ const run = (locals: IconSpriteLocals, body: string): Promise<Response> => {
   // SAFETY: the middleware reads only `locals` from its context; the rest of
   // Astro's APIContext is irrelevant to it.
   const context = { locals } as Parameters<typeof onRequest>[0];
+
   const next = () =>
     Promise.resolve(
       new Response(body, { headers: { "content-type": "text/html" } })
     );
+
   return Promise.resolve(onRequest(context, next)).then((result) =>
     result instanceof Response ? result : new Response(String(result))
   );

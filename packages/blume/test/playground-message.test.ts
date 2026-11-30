@@ -72,6 +72,7 @@ describe("messageModel", () => {
       },
       { in: "channel", name: "region", required: true },
     ];
+
     expect(buildModel({ parameters }).params).toStrictEqual([
       {
         description: "Tenant slug.",
@@ -116,6 +117,7 @@ describe("messageModel", () => {
         }),
       ],
     });
+
     expect(model.payload.contentType).toBe("application/json");
     expect(JSON.parse(model.payload.example)).toStrictEqual({
       id: "declared",
@@ -134,6 +136,7 @@ describe("messageModel", () => {
         }),
       ],
     });
+
     expect(JSON.parse(model.payload.example)).toStrictEqual({ id: "string" });
     expect(model.payload.schema).toStrictEqual({
       properties: { id: { type: "string" } },
@@ -153,15 +156,18 @@ describe("messageModel", () => {
     const model = buildModel({
       messages: [named({ contentType: "application/json" })],
     });
+
     expect(model.payload).toStrictEqual({
       contentType: "application/json",
       example: "",
       schema: undefined,
     });
+
     // A *declared* null example is a value the author wrote and stays `null`.
     const declared = buildModel({
       messages: [named({ examples: [{ payload: null }] })],
     });
+
     expect(declared.payload.example).toBe("null");
   });
 
@@ -190,6 +196,7 @@ describe("messageModel", () => {
       schemas: { OrderId: { examples: ["ord_7Hq2"], type: "string" } },
       securitySchemes: { scram: { type: "scramSha512" } },
     };
+
     const model = buildModel({
       components,
       messages: [
@@ -209,6 +216,7 @@ describe("messageModel", () => {
         { host: "localhost:9092", protocol: "kafka" },
       ],
     });
+
     expect(model.key).toBe("ord_7Hq2");
     expect(model.servers[0]?.server.security).toStrictEqual([
       { type: "scramSha512" },
@@ -241,6 +249,7 @@ describe("messageModel", () => {
         messages: [named({ bindings: { kafka: { key } } })],
         protocol: "kafka",
       }).key;
+
     expect(keyed({ type: "integer" })).toBe("0");
     expect(
       keyed({ properties: { id: { type: "string" } }, type: "object" })
@@ -260,6 +269,7 @@ describe("buildMessage", () => {
         { in: "channel", name: "userId", required: true },
       ],
     });
+
     expect(
       buildMessage(model, {
         ...defaultMessageValues(model),
@@ -273,6 +283,7 @@ describe("buildMessage", () => {
       address: "tenants/{tenant}/events",
       parameters: [{ in: "channel", name: "tenant", required: true }],
     });
+
     expect(buildMessage(model, defaultMessageValues(model)).address).toBe(
       "tenants/{tenant}/events"
     );
@@ -282,6 +293,7 @@ describe("buildMessage", () => {
     const model = buildModel({
       servers: [{ host: "one.test" }, { host: "two.test" }],
     });
+
     const values = defaultMessageValues(model);
     expect(buildMessage(model, { ...values, server: 1 }).server?.host).toBe(
       "two.test"
@@ -368,12 +380,15 @@ describe("messageFrame", () => {
       },
       { overrides: {}, payload: "{}" },
     ];
+
     for (const { overrides, payload } of cases) {
       const model = buildModel(overrides);
       const sample = buildMessage(model, defaultMessageValues(model));
+
       const [wscat] = asyncSampleLanguages(["wscat"], "ws").map((language) =>
         language.build(sample)
       );
+
       const parsed = WSCAT.exec(wscat ?? "")?.groups;
       // The URL the sample connects to is the URL the composer connects to,
       // and the payload it embeds is byte-identical to the sent frame.

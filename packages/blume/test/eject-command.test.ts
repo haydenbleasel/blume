@@ -31,6 +31,7 @@ const fixture = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -41,23 +42,28 @@ const runCli = async (
 ): Promise<{ exitCode: number; output: string }> => {
   const env = { ...process.env };
   delete env.npm_config_user_agent;
+
   if (userAgent !== undefined) {
     env.npm_config_user_agent = userAgent;
   }
+
   // `bun test` sets NODE_ENV=test, which lowers consola's default log level
   // and silences the success box this suite asserts on.
   delete env.NODE_ENV;
+
   const proc = Bun.spawn(["bun", CLI, ...args], {
     cwd,
     env,
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [exitCode, stdout, stderr] = await Promise.all([
     proc.exited,
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
   ]);
+
   return { exitCode, output: `${stdout}${stderr}` };
 };
 
@@ -73,6 +79,7 @@ describe("blume eject", () => {
     const root = await fixture({
       "docs/index.md": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const first = await runEject(root, undefined, "--yes");
     expect(first.exitCode).toBe(0);
     const config = join(root, "astro.config.mjs");
@@ -98,6 +105,7 @@ describe("blume eject", () => {
         'export default { lastModified: true, theme: { layout: "sidebar" } };\n',
       "docs/index.md": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const { exitCode, output } = await runEject(root, undefined, "--yes");
     expect(exitCode).toBe(1);
     expect(output).toContain("BLUME_CONFIG_INVALID");
@@ -112,6 +120,7 @@ describe("blume eject", () => {
       "docs/index.md": "---\ntitle: Home\n---\n# Home\n",
       "pnpm-lock.yaml": "lockfileVersion: '9.0'\n",
     });
+
     const ejected = await runEject(root, undefined, "--yes");
     expect(ejected.exitCode).toBe(0);
 
@@ -132,6 +141,7 @@ describe("blume eject", () => {
     const root = await fixture({
       "docs/index.md": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const { exitCode, output } = await runEject(root);
     expect(exitCode).toBe(0);
     expect(output).toContain("--yes");
@@ -142,11 +152,13 @@ describe("blume eject", () => {
     const root = await fixture({
       "docs/index.md": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const { exitCode, output } = await runEject(
       root,
       "pnpm/9.1.0 npm/? node/v20.0.0",
       "--yes"
     );
+
     expect(exitCode).toBe(0);
     expect(existsSync(join(root, "astro.config.mjs"))).toBe(true);
     expect(output).toContain("pnpm dev");
@@ -158,11 +170,13 @@ describe("blume eject", () => {
     const root = await fixture({
       "docs/index.md": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const { exitCode, output } = await runEject(
       root,
       "bun/1.3.0 npm/? node/v22.0.0",
       "--yes"
     );
+
     expect(exitCode).toBe(0);
     expect(output).toContain("bun dev");
     expect(output).toContain("bun run build");
@@ -172,6 +186,7 @@ describe("blume eject", () => {
     const root = await fixture({
       "docs/index.md": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const { exitCode, output } = await runEject(root, undefined, "--yes");
     expect(exitCode).toBe(0);
     expect(output).toContain("npm run dev");
@@ -187,16 +202,20 @@ describe("blume eject", () => {
         scripts: { build: "blume build", dev: "blume dev" },
       }),
     });
+
     const { exitCode, output } = await runEject(
       root,
       "pnpm/9.1.0 npm/? node/v20.0.0",
       "--yes"
     );
+
     expect(exitCode).toBe(0);
+
     // SAFETY: the package.json this test wrote, rewritten by eject.
     const pkg = JSON.parse(
       await readFile(join(root, "package.json"), "utf-8")
     ) as { dependencies: Record<string, string> };
+
     // `astro build` needs `astro` resolvable from the project itself — under
     // pnpm nothing else puts it there.
     // (`@orama/orama` is the default search adapter's client; `tailwindcss`
@@ -227,6 +246,7 @@ describe("blume eject", () => {
         'export default { search: { kind: "pagefind", mode: "pagefind", options: {}, requiredSecrets: [], runtimeDeps: [] } };\n',
       "docs/index.md": "---\ntitle: Home\n---\n# Home\n",
     });
+
     // The confirmation (no --yes) writes nothing.
     const confirm = await runEject(root);
     expect(confirm.exitCode).toBe(0);
@@ -247,6 +267,7 @@ describe("blume eject", () => {
         'export default { reference: [{ kind: "scalar", options: { spec: "missing.json" }, requiredSecrets: [], runtimeDeps: [] }] };\n',
       "docs/index.md": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const { exitCode, output } = await runEject(root, undefined, "--yes");
     expect(exitCode).toBe(0);
     // The Scalar reference's missing-spec warning must not be swallowed: the

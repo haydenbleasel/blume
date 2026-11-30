@@ -44,27 +44,34 @@ const resolveAsset = (
         `Page loads ${kind} over plain HTTP: ${asset.src}`
       )
     );
+
     return null;
   }
+
   if (asset.src.startsWith("data:")) {
     return null;
   }
 
   const origin = siteOrigin(context.project.config.deployment.options.site);
+
   const deployBase = normalizeBasePath(
     context.project.config.deployment.options.base
   );
+
   const resolved = resolveHref(page.url, asset.src, origin, deployBase);
+
   // A subresource on another origin (a CDN, an analytics script) is outside the
   // build; we can't check whether it exists without the network.
   if (resolved.kind === "external" || resolved.kind === "ignored") {
     return null;
   }
+
   // Vercel's image optimization endpoint answers these at request time, at the
   // host root whatever the base.
   if (resolved.path === VERCEL_IMAGE_ENDPOINT) {
     return null;
   }
+
   if (resolved.kind === "outside-base") {
     found.push(
       finding(
@@ -73,10 +80,12 @@ const resolveAsset = (
         `Page references ${asset.src}, which is missing deployment.base (${deployBase}), so the deployed site does not serve it.`
       )
     );
+
     return null;
   }
 
   const bytes = context.files.get(resolved.path);
+
   if (bytes === undefined) {
     found.push(
       finding(
@@ -85,8 +94,10 @@ const resolveAsset = (
         `Page references ${asset.src}, which is not in the build.`
       )
     );
+
     return null;
   }
+
   return bytes;
 };
 
@@ -133,6 +144,7 @@ export const assetChecks: CheckModule = {
           "an image",
           found
         );
+
         weigh(page, image, bytes, "Image");
 
         // `alt=""` is a deliberate "this image is decorative" and is correct.

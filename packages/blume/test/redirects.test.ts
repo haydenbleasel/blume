@@ -47,6 +47,7 @@ describe("redirect emitters", () => {
         source: "/(.*).txt",
       },
     ];
+
     expect(JSON.parse(buildVercelConfig([], headers))).toStrictEqual({
       headers,
       redirects: [],
@@ -89,17 +90,20 @@ describe("redirect emitters", () => {
       deployment: { options: { base: "/base" } },
       redirects,
     } as ResolvedConfig;
+
     expect(
       platformRedirects({ config, manifest: { routes: [] } })
     ).toStrictEqual(
       applyBaseToPlatformRedirects(redirects, "/docs", "/base", NO_ROUTES)
     );
+
     // SAFETY: same three fields as above — everything platformRedirects reads.
     const unbased = {
       basePath: "",
       deployment: { options: {} },
       redirects,
     } as ResolvedConfig;
+
     expect(
       platformRedirects({ config: unbased, manifest: { routes: [] } })
     ).toStrictEqual(redirects);
@@ -164,6 +168,7 @@ describe("redirect emitters", () => {
       { from: "/old", status: 301 as const, to: "/base/docs/new" },
       { from: "/away", status: 301 as const, to: "https://example.com/new" },
     ];
+
     expect(
       applyBaseToAstroRedirects(authored, "/docs", "/base", NO_ROUTES)
     ).toStrictEqual([
@@ -244,6 +249,7 @@ describe("a moved page's Markdown copies", () => {
       { from: "/guide.html", status: 301 as const, to: "/new" },
       { from: "/docs/guide.html/", status: 308 as const, to: "/docs/new" },
     ];
+
     expect(withMirrorRedirects(kept, pages, unbased)).toStrictEqual(kept);
   });
 
@@ -264,10 +270,12 @@ describe("a moved page's Markdown copies", () => {
     // The root's copies are served with no page at `/` too (a landing page
     // gets the llms.txt index), so neither `/index` nor `/` moves them.
     const landing = new Set(["/new"]);
+
     const fromRoot = [
       { from: "/index", status: 301 as const, to: "/new" },
       { from: "/", status: 301 as const, to: "/new" },
     ];
+
     expect(withMirrorRedirects(fromRoot, landing, unbased)).toStrictEqual(
       fromRoot
     );
@@ -296,6 +304,7 @@ describe("a moved page's Markdown copies", () => {
         { from: "/old", status: 301, to: "/new" },
       ],
     } as ResolvedConfig;
+
     // SAFETY: platformRedirects reads only each route's path.
     const routes = [{ path: "/" }, { path: "/new" }] as RouteManifestEntry[];
     const platform = platformRedirects({ config, manifest: { routes } });
@@ -321,6 +330,7 @@ describe("a moved page's Markdown copies", () => {
         { from: "/old", status: 307, to: "/new" },
       ],
     } as ResolvedConfig;
+
     // SAFETY: platformRedirects reads only each route's path.
     const routes = [{ path: "/docs/new" }] as RouteManifestEntry[];
     expect(platformRedirects({ config, manifest: { routes } })).toStrictEqual([
@@ -339,6 +349,7 @@ describe("a moved page's Markdown copies", () => {
 /** The config paths a single redirect fails validation at. */
 const redirectIssues = (redirect: { from: string; to: string }): string[] => {
   const result = blumeConfigSchema.safeParse({ redirects: [redirect] });
+
   return result.success
     ? []
     : result.error.issues.map((issue) => issue.path.join("."));

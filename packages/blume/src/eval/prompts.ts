@@ -22,6 +22,7 @@ Reply with a concise answer containing the specific facts the documentation prov
 /** The judge's instructions: grade the answer against the expected facts. */
 export const judgePrompt = (question: EvalQuestion, answer: string): string => {
   const facts = question.expected.map((fact) => `- ${fact}`).join("\n");
+
   return `You are grading an answer against expected facts. Do not use any tools.
 
 Question: ${question.question}

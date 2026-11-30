@@ -52,9 +52,11 @@ const upgraded = (spec: SpecValue, path: string) => {
   // in this shape; the view names only the fields these tests read.
   const document = specification as UpgradedDocument;
   const operation = document.paths[path]?.post;
+
   if (!operation) {
     throw new Error(`fixture has no POST ${path}`);
   }
+
   return { operation, schemas: document.components?.schemas ?? {} };
 };
 
@@ -117,6 +119,7 @@ describe("declared examples after the 3.1 upgrade", () => {
     const { operation, schemas } = upgraded(SPEC_30, "/pets/{petId}");
     // The upgrade really did move them: the plain `example` is gone.
     expect(operation.parameters?.[0]?.example).toBeUndefined();
+
     const model = operationModel({
       method: "post",
       parameters: operation.parameters ?? [],
@@ -127,6 +130,7 @@ describe("declared examples after the 3.1 upgrade", () => {
       servers: [{ url: "https://api.test" }],
       strings: EN_UI.reference,
     });
+
     const sample = buildRequest(model, defaultValues(model));
     expect(sample.url).toBe("https://api.test/pets/pet_123");
     expect(sample.bodyValue).toStrictEqual({ age: 3, name: "Rex" });
@@ -153,6 +157,7 @@ describe("declared examples after the 3.1 upgrade", () => {
       },
       "/pets"
     );
+
     const media = operation.responses["200"]?.content?.["application/json"];
     expect(responseExample(media ?? {}, schemas)).toStrictEqual({ id: "p1" });
   });
@@ -187,6 +192,7 @@ describe("response samples", () => {
       type: "object",
     },
   } satisfies Record<string, SchemaLike>;
+
   const account = { $ref: "#/components/schemas/Account" };
 
   it("keeps readOnly fields and skips writeOnly ones", () => {
@@ -226,6 +232,7 @@ describe("flat body fields", () => {
       servers: [],
       strings: EN_UI.reference,
     });
+
     expect(
       model.body?.fields?.map((field) => [field.name, field.required])
     ).toStrictEqual([["name", true]]);
@@ -251,6 +258,7 @@ describe("flat body fields", () => {
       servers: [],
       strings: EN_UI.reference,
     });
+
     expect(model.body?.fields).toBeUndefined();
     expect(model.body?.example).toBe("{}");
   });
@@ -277,6 +285,7 @@ describe("examples follow the schema's direction", () => {
       type: "object",
     },
   } satisfies Record<string, SchemaLike>;
+
   const pet = { $ref: "#/components/schemas/Pet" };
 
   it("leaves readOnly properties out of a request sample, at any depth", () => {
@@ -300,6 +309,7 @@ describe("examples follow the schema's direction", () => {
       servers: ["https://api.test"].map((url) => ({ url })),
       strings: EN_UI.reference,
     });
+
     expect(JSON.parse(model.body?.example ?? "")).toStrictEqual({
       name: "Rex",
       owner: { name: "Ann" },
@@ -370,6 +380,7 @@ describe("keywords beside a $ref", () => {
       },
       type: "object",
     };
+
     expect(exampleValue(body, schemas)).toStrictEqual({
       lifecycle: "sold",
       status: "sold",

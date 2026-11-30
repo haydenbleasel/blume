@@ -39,6 +39,7 @@ const makeFiles = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -83,6 +84,7 @@ const page = (
 ): PageRecord => {
   // SAFETY: the check reads only `sourcePath` and `links`.
   const record = { links, sourcePath } as PageRecord;
+
   return record;
 };
 
@@ -91,12 +93,14 @@ describe("unmeasurableSvgDiagnostics", () => {
     const root = await makeFiles(FILES);
     const source = join(root, "docs/page.mdx");
     const partial = join(root, "docs/_partials/figure.md");
+
     const embed = {
       column: 9,
       image: true,
       line: 7,
       target: "./diagrams/flow.svg",
     };
+
     const diagnostics = await unmeasurableSvgDiagnostics([
       page(source, [
         embed,
@@ -108,6 +112,7 @@ describe("unmeasurableSvgDiagnostics", () => {
       page(source, [embed]),
       page(undefined, [embed]),
     ]);
+
     expect(diagnostics).toEqual([
       {
         code: "BLUME_SVG_UNOPTIMIZED",
@@ -128,6 +133,7 @@ describe("unmeasurableSvgDiagnostics", () => {
       "docs/flow.svg": SIZELESS,
       "docs/index.md": "# Home\n\n![Flow](./flow.svg)\n",
     });
+
     const project = await scanProject(root, { mode: "build" });
     expect(project.diagnostics).toContainEqual(
       expect.objectContaining({
@@ -142,23 +148,28 @@ describe("unmeasurableSvgDiagnostics", () => {
 /** Run the fallback plugin's image visitor on `url` in a page at `file`. */
 const visit = async (url: string, file?: string): Promise<string[]> => {
   const urls: string[] = [];
+
   const setProperty = (_node: MdastNode, _key: "url", value: string) => {
     urls.push(value);
   };
+
   await svgFallbackPlugin().image(
     { type: "image", url },
     { fileURL: file ? pathToFileURL(file) : undefined, setProperty }
   );
+
   return urls;
 };
 
 describe("svgFallbackPlugin", () => {
   it("points an unmeasurable SVG at its served original", async () => {
     const root = await makeFiles(FILES);
+
     const [served] = await visit(
       "./diagrams/flow.svg",
       join(root, "docs/page.md")
     );
+
     // Keyed by its path from the project root Astro runs in.
     expect(served).toStartWith("/blume-assets/content/");
     expect(served).toEndWith(".svg");

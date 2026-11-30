@@ -32,6 +32,7 @@ const fixture = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -70,10 +71,12 @@ describe("translate meta discovery include scope", () => {
       ...PROJECT,
       "docs/meta.$.ts": 'export default { title: "Docs" };\n',
     });
+
     const files = await findFolderMetaFiles({
       include: ["docs/**/*.{md,mdx}"],
       root,
     });
+
     expect(files.map((file) => file.slice(root.length + 1)).toSorted()).toEqual(
       ["docs/guides/meta.ts", "docs/meta.$.ts"]
     );

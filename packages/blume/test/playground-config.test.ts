@@ -19,6 +19,7 @@ const playgroundOf = (playground?: OpenApiOptions["playground"]) => {
   const [adapter] = blumeConfigSchema.parse({
     reference: [openapi({ playground, spec: "spec.json" })],
   }).reference;
+
   return adapter?.kind === "openapi" ? adapter.options.playground : undefined;
 };
 
@@ -75,6 +76,7 @@ describe("resolveReferences playground display", () => {
         }),
       ],
     });
+
     expect(resolveReferences(config)[0]?.display.playground).toStrictEqual({
       enabled: true,
       proxy: "https://proxy.example",
@@ -85,6 +87,7 @@ describe("resolveReferences playground display", () => {
     const config = blumeConfigSchema.parse({
       reference: [asyncapi({ spec: "async.yaml" })],
     });
+
     expect(resolveReferences(config)[0]?.kind).toBe("asyncapi");
     expect(resolveReferences(config)[0]?.display.playground).toStrictEqual({
       enabled: true,
@@ -96,6 +99,7 @@ describe("resolveReferences playground display", () => {
     const config = blumeConfigSchema.parse({
       reference: [asyncapi({ playground: false, spec: "async.yaml" })],
     });
+
     expect(resolveReferences(config)[0]?.display.playground).toStrictEqual({
       enabled: false,
       proxy: false,
@@ -125,6 +129,7 @@ const referenceWith = (
 describe("ApiSpecData.playground resolution", () => {
   it("resolves the proxy: basePath'd built-in route, verbatim URL, or false", async () => {
     const dir = await mkdtemp(join(tmpdir(), "blume-playground-"));
+
     try {
       await writeFile(
         join(dir, "spec.json"),
@@ -134,6 +139,7 @@ describe("ApiSpecData.playground resolution", () => {
           paths: { "/ping": { get: { responses: { "200": {} } } } },
         })
       );
+
       const source = openApiSource(
         [
           referenceWith("builtin", "", { enabled: true, proxy: true }),
@@ -154,6 +160,7 @@ describe("ApiSpecData.playground resolution", () => {
           projectRoot: dir,
         }
       );
+
       await source.load();
       const data = source.openApiData();
       expect(data.builtin?.playground).toStrictEqual({
@@ -270,6 +277,7 @@ const generateWith = async (
   );
   const project = await scanProject(root);
   const { warnings } = await generateRuntime(project);
+
   return { out: project.context.outDir, warnings };
 };
 
@@ -303,6 +311,7 @@ describe("generateRuntime playground proxy endpoint", () => {
       { url: "/v1" },
       { url: "https://{region}.api.example.com" },
     ]);
+
     expect(
       await readFile(join(out, "src/blume-openapi/api-proxy.ts"), "utf-8")
     ).toContain("createPlaygroundProxyHandler([])");
@@ -356,16 +365,20 @@ describe("generateRuntime playground proxy endpoint", () => {
     );
     const project = await scanProject(root);
     const { warnings } = await generateRuntime(project);
+
     const endpoint = join(
       project.context.outDir,
       "src/blume-openapi/api-proxy.ts"
     );
+
     expect(await readFile(endpoint, "utf-8")).toContain(
       'createPlaygroundProxyHandler(["https://gql.example.com"])'
     );
+
     const proxyWarnings = warnings.filter((warning) =>
       warning.includes("playground.proxy")
     );
+
     expect(proxyWarnings).toHaveLength(1);
     expect(proxyWarnings[0]).toContain("(/alt)");
     expect(proxyWarnings[0]).toContain("refuse every request");

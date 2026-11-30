@@ -44,9 +44,11 @@ const hasVisibleContent = (node: HastNode): boolean => {
   if (node.type === "text") {
     return (node.value ?? "").trim() !== "";
   }
+
   if (node.tagName && !HEADER_STRUCTURE.has(node.tagName)) {
     return true;
   }
+
   return (node.children ?? []).some(hasVisibleContent);
 };
 
@@ -66,6 +68,7 @@ export const tableWrapPlugin = (): TableWrapPlugin => ({
             children: node.children.filter((child) => !isEmptyThead(child)),
           }
         : node;
+
       return {
         children: [table],
         properties: { className: ["blume-table-scroll"], tabIndex: 0 },

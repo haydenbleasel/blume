@@ -45,13 +45,16 @@ const URL_SPEC = /^https?:\/\//u;
 const FETCH_TIMEOUT_MS = 15_000;
 const MAX_ATTEMPTS = 3;
 const BASE_BACKOFF_MS = 500;
+
 // Honor Retry-After only up to a sane ceiling: a server answering with
 // `Retry-After: 3600` must not stall a build for an hour per attempt.
 const MAX_RETRY_WAIT_MS = 10_000;
 const SECOND_MS = 1000;
+
 // Worth another try: request timeout, too-early, rate-limited, and the 5xx range.
 const RETRYABLE_STATUS = new Set([408, 425, 429, 500, 502, 503, 504]);
 const USER_AGENT = "blume (+https://github.com/haydenbleasel/blume)";
+
 const PROXY_ENV_VARS = [
   "HTTP_PROXY",
   "http_proxy",
@@ -109,17 +112,20 @@ export interface SpecFetchOptions {
  * unavailable undici just leaves the direct connection in place.
  */
 let proxyInstalled = false;
+
 const ensureProxyDispatcher = (): void => {
   // Only memoize a successful install: with no proxy configured we cheaply
   // re-check each time, so a proxy set later in the process still takes effect.
   if (proxyInstalled || !PROXY_ENV_VARS.some((name) => process.env[name])) {
     return;
   }
+
   try {
     // `require`, not `import()`: an ejected app scans in `astro:build:done`
     // (see `core/node-require.ts`).
     const { EnvHttpProxyAgent, setGlobalDispatcher }: typeof UndiciModule =
       nodeRequire("undici");
+
     setGlobalDispatcher(new EnvHttpProxyAgent());
     proxyInstalled = true;
   } catch {
@@ -135,14 +141,19 @@ const ensureProxyDispatcher = (): void => {
  */
 const retryAfterMs = (response: Response): number | undefined => {
   const header = response.headers.get("retry-after");
+
   if (!header) {
     return undefined;
   }
+
   const seconds = Number(header);
+
   if (Number.isFinite(seconds)) {
     return seconds > 0 ? seconds * SECOND_MS : undefined;
   }
+
   const delta = Date.parse(header) - Date.now();
+
   return Number.isFinite(delta) && delta > 0 ? delta : undefined;
 };
 
@@ -161,9 +172,11 @@ const attemptFetch = async (spec: string): Promise<Attempt> => {
       redirect: "follow",
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
+
     if (response.ok) {
       return { text: await response.text() };
     }
+
     return {
       error: new Error(`${spec} -> ${response.status} ${response.statusText}`),
       retryAfter: retryAfterMs(response),
@@ -195,24 +208,30 @@ const retryableFetchError = (
   const wrapper: RetryableFetchError = new Error(error.message, {
     cause: error,
   });
+
   wrapper.name = "RetryableFetchError";
   wrapper.retryAfter = retryAfter;
+
   return wrapper;
 };
 
 /** Fetch a remote spec's text, retrying transient failures with backoff. */
 const fetchSpecText = async (spec: string): Promise<string> => {
   ensureProxyDispatcher();
+
   return await pRetry(
     async () => {
       const attempt = await attemptFetch(spec);
+
       if ("text" in attempt) {
         return attempt.text;
       }
+
       if (!attempt.retryable) {
         // AbortError stops retrying and rethrows the original untouched.
         throw new AbortError(attempt.error);
       }
+
       throw retryableFetchError(attempt.error, attempt.retryAfter);
     },
     {
@@ -226,6 +245,7 @@ const fetchSpecText = async (spec: string): Promise<string> => {
         // SAFETY: every retryable throw above is a RetryableFetchError; any
         // other error reaching this hook reads an absent retryAfter.
         const { retryAfter } = context.error as RetryableFetchError;
+
         if (retryAfter !== undefined && context.retriesLeft > 0) {
           await sleep(
             Math.max(
@@ -272,6 +292,7 @@ const readSpecText = async (
 ): Promise<{ text: string; warnings: string[] }> => {
   if (!URL_SPEC.test(spec)) {
     const absolute = isAbsolute(spec) ? spec : join(root, spec);
+
     return { text: await readFile(absolute, "utf-8"), warnings: [] };
   }
 
@@ -282,6 +303,7 @@ const readSpecText = async (
   // Cache-first in dev: serve the last-good snapshot without touching the network.
   if (cacheFile && options.refresh === false) {
     const cached = await readCache(cacheFile);
+
     if (cached !== undefined) {
       return { text: cached, warnings: [] };
     }
@@ -289,14 +311,17 @@ const readSpecText = async (
 
   try {
     const text = await fetchSpecText(spec);
+
     if (options.cacheDir && cacheFile) {
       await writeCache(options.cacheDir, cacheFile, text);
     }
+
     return { text, warnings: [] };
   } catch (error) {
     // A transient outage falls back to the last good fetch, with a warning.
     if (cacheFile) {
       const cached = await readCache(cacheFile);
+
       if (cached !== undefined) {
         // SAFETY: fetchSpecText throws only Error instances — attemptFetch
         // wraps every non-Error throw in an Error.
@@ -308,6 +333,7 @@ const readSpecText = async (
         };
       }
     }
+
     throw error;
   }
 };
@@ -341,16 +367,20 @@ const readOverlaid = async (
       readSpecText(path, root, options)
     )
   );
+
   const document = normalize(read?.text ?? "");
+
   for (const [index, overlay] of overlays.entries()) {
     const name = options.overlays?.[index] ?? "";
     const parsed = overlayDocument(normalize(overlay.text), name);
+
     // A spec that isn't a mapping has nothing to overlay; the caller
     // rejects it as it would without overlays.
     if (isJsonObject(document)) {
       applyOverlay(document, parsed, name);
     }
   }
+
   return {
     document,
     warnings: [read, ...overlays].flatMap((entry) => entry?.warnings ?? []),
@@ -367,6 +397,7 @@ export const readOverlaidSpec = async (
   options: SpecFetchOptions
 ): Promise<{ text: string; warnings: string[] }> => {
   const { document, warnings } = await readOverlaid(spec, root, options);
+
   return { text: JSON.stringify(document), warnings };
 };
 
@@ -395,12 +426,15 @@ const sampleTarget = (
   if (ref.includes("#")) {
     return undefined;
   }
+
   if (URL_SPEC.test(ref)) {
     return ref;
   }
+
   if (URL_SPEC.test(spec)) {
     return new URL(ref, spec).href;
   }
+
   return resolve(dirname(isAbsolute(spec) ? spec : join(root, spec)), ref);
 };
 
@@ -420,12 +454,14 @@ const inlineSampleRefs = async (
   options: SpecFetchOptions
 ): Promise<SpecIssue[]> => {
   const reads: Promise<SpecIssue | undefined>[] = [];
+
   const inline = async (
     entry: { source: SampleRef | string },
     ref: string,
     label: string
   ): Promise<SpecIssue | undefined> => {
     const target = sampleTarget(ref, spec, root);
+
     if (target === undefined) {
       return {
         code: "BLUME_OPENAPI_CODE_SAMPLE_REF",
@@ -434,14 +470,17 @@ const inlineSampleRefs = async (
           "Point the `$ref` at a file that holds only the sample's code, or write the code out in `source`.",
       };
     }
+
     try {
       const { text } = await readSpecText(target, root, options);
       entry.source = text;
+
       return undefined;
     } catch (error) {
       // SAFETY: a failed read throws a Node error, and a failed fetch an
       // Error (`attemptFetch` wraps anything else); only the message is shown.
       const { message } = error as Error;
+
       return {
         code: "BLUME_OPENAPI_CODE_SAMPLE_REF",
         message: `${label} has an \`x-codeSamples\` entry whose \`source\` is a $ref to "${ref}", which couldn't be read (${message}), so the sample is left out.`,
@@ -450,6 +489,7 @@ const inlineSampleRefs = async (
       };
     }
   };
+
   const visit = (
     name: string,
     item: NonNullable<ApiDocument["paths"]>[string] | undefined,
@@ -458,12 +498,15 @@ const inlineSampleRefs = async (
     if (!isJsonObject(item) || "$ref" in item) {
       return;
     }
+
     for (const method of HTTP_METHODS) {
       const operation = item[method];
+
       // The spelling `customCodeSamples` renders: the current one wins.
       const samples = isJsonObject(operation)
         ? (operation["x-codeSamples"] ?? operation["x-code-samples"])
         : undefined;
+
       for (const entry of Array.isArray(samples) ? samples : []) {
         if (isRefSample(entry)) {
           reads.push(
@@ -477,13 +520,17 @@ const inlineSampleRefs = async (
       }
     }
   };
+
   for (const [path, item] of Object.entries(document.paths ?? {})) {
     visit(path, item, false);
   }
+
   for (const [name, item] of Object.entries(document.webhooks ?? {})) {
     visit(name, item, true);
   }
+
   const issues = await Promise.all(reads);
+
   return issues.filter((issue) => issue !== undefined);
 };
 
@@ -497,16 +544,20 @@ export const parseSpec = async (
     root,
     options
   );
+
   // Checked as written: upgrading a 3.0 spec rewrites its `nullable`s.
   const nullable = isJsonObject(normalized) ? nullableIssues(normalized) : [];
   const { specification } = upgrade(normalized);
+
   // Reject a non-mapping here so the renderer never sees a non-document.
   if (!isApiDocument(specification)) {
     throw new InvalidSpecError(
       `${spec} is not a valid OpenAPI document (expected a YAML or JSON object).`
     );
   }
+
   const issues = await inlineSampleRefs(specification, spec, root, options);
+
   return {
     document: specification,
     issues: [...nullable, ...issues],
@@ -551,16 +602,19 @@ const loadConverter = async (
   try {
     // `require`, not `import()`: see `core/node-require.ts`.
     const converter: typeof ConverterModule = nodeRequire(CONVERTER);
+
     return converter;
   } catch (error) {
     // SAFETY: a failed `require` throws a Node error; `code` and `message`
     // are the only fields read.
     const { code, message } = error as NodeJS.ErrnoException;
+
     // Only the converter itself missing is the project's to fix; anything
     // else (a broken install of one of its own dependencies) surfaces as is.
     if (code !== "MODULE_NOT_FOUND" || !message.includes(`'${CONVERTER}'`)) {
       throw error;
     }
+
     const { add } = commandsFor(await detectProjectPackageManager(root));
     throw new SpecDependencyError(
       `${spec} is AsyncAPI ${version}, and converting it to AsyncAPI 3.0 needs "${CONVERTER}", which isn't installed`,
@@ -587,13 +641,16 @@ export const parseAsyncApiSpec = async (
 ): Promise<ParsedAsyncApiSpec> => {
   const { text, warnings } = await readSpecText(spec, root, options);
   const normalized = normalize(text);
+
   if (!isAsyncApiDocument(normalized)) {
     throw new InvalidSpecError(
       `${spec} is not a valid AsyncAPI document (expected a YAML or JSON object with an \`asyncapi\` version field).`
     );
   }
+
   const version = normalized.asyncapi;
   let document: AsyncApiDocument = normalized;
+
   if (!version.startsWith("3.")) {
     const { convert } = await loadConverter(spec, version, root);
     // The converter reports lossy conversions (e.g. a 2.x parameter schema
@@ -604,6 +661,7 @@ export const parseAsyncApiSpec = async (
     console.warn = (...args: unknown[]) => {
       captured.push(args.map(String).join(" "));
     };
+
     try {
       // SAFETY: the converter accepts any pre-3.0 AsyncAPI object and returns
       // the 3.0 shape the extractor consumes; the two packages just declare
@@ -622,12 +680,14 @@ export const parseAsyncApiSpec = async (
     } finally {
       console.warn = originalWarn;
     }
+
     warnings.push(
       ...captured.map(
         (message) => `Converting ${spec} to AsyncAPI 3.0: ${message}`
       )
     );
   }
+
   return { document: normalizeAsyncApiDocument(document), warnings };
 };
 
@@ -651,6 +711,7 @@ export const parseGraphqlSpec = async (
   options: SpecFetchOptions = {}
 ): Promise<ParsedGraphqlSpec> => {
   const { text, warnings } = await readSpecText(spec, root, options);
+
   try {
     return { document: buildGraphqlDocument(text), warnings };
   } catch (error) {

@@ -21,6 +21,7 @@ let root: string;
 
 beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), "blume-llms-sections-"));
+
   const files = [
     "index.md",
     "guides/install.md",
@@ -28,6 +29,7 @@ beforeAll(async () => {
     "api/get.md",
     "changelog/v1.md",
   ];
+
   await Promise.all(
     files.map(async (file) => {
       await mkdir(dirname(join(root, file)), { recursive: true });
@@ -71,10 +73,12 @@ const makeProject = (
     title: "Docs",
     ...config,
   });
+
   const routes: Partial<RouteManifestEntry>[] = pages.map((page) => ({
     path: page.route,
     sourcePath: page.sourcePath,
   }));
+
   const project: Partial<BlumeProject> = {
     config: parsed,
     // SAFETY: the llms builders read only `root` from the context.
@@ -88,6 +92,7 @@ const makeProject = (
     manifest: { routes } as BlumeManifest,
     sources: [],
   };
+
   // SAFETY: the llms builders touch only config, context, graph, manifest,
   // and sources.
   return project as BlumeProject;
@@ -111,9 +116,11 @@ const custom = (
     noindex: false,
     route,
   };
+
   if (description !== undefined) {
     page.document.description = description;
   }
+
   return page;
 };
 
@@ -121,6 +128,7 @@ const custom = (
 const at = (index: string, text: string): number => {
   const position = index.indexOf(text);
   expect(position).toBeGreaterThan(-1);
+
   return position;
 };
 
@@ -136,6 +144,7 @@ describe("llms.txt section order", () => {
         },
       })
     );
+
     // Without tabs the groups sort by name (API, Changelog, Guides); the tabs
     // put Guides and API first, and the group under no tab goes last.
     expect(at(index, "## Guides")).toBeLessThan(at(index, "## API"));
@@ -171,6 +180,7 @@ describe("llms.txt section order", () => {
         },
       })
     );
+
     expect(at(index, "## Learn")).toBeLessThan(at(index, "## Ref"));
     expect(at(index, "### Calls")).toBeGreaterThan(at(index, "## Ref"));
     expect(index).not.toContain("## Empty");
@@ -197,6 +207,7 @@ describe("llms.txt custom pages", () => {
         custom("/pricing", "Pricing"),
       ],
     });
+
     expect(index).toContain(
       [
         "## Providers",
@@ -227,10 +238,13 @@ describe("llms.txt custom pages", () => {
         ],
       },
     });
+
     project.graph.navigationByLocale = {};
+
     const index = buildLlmsIndex(project, {
       pages: [custom("/pricing", "Pricing")],
     });
+
     expect(index).toContain(
       "## Pages\n\n- [Pricing](https://example.com/pricing)"
     );
@@ -251,6 +265,7 @@ describe("llms-full.txt order", () => {
       }),
       { pages: [custom("/providers/oxlint", "Oxlint")] }
     );
+
     // Route order would put /api/get first; the index puts the root page,
     // then the Guides tab, then Providers, then API, then the rest.
     const order = [
@@ -261,6 +276,7 @@ describe("llms-full.txt order", () => {
       "Source: https://example.com/api/get\n",
       "Source: https://example.com/changelog/v1\n",
     ].map((source) => at(full, source));
+
     expect(order).toEqual(order.toSorted((a, b) => a - b));
     // The custom page's section is its title, its URL, and its Markdown,
     // the title heading not repeated.

@@ -25,6 +25,7 @@ const makeProject = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -38,11 +39,13 @@ const run = async (
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [exitCode, stderr] = await Promise.all([
     proc.exited,
     new Response(proc.stderr).text(),
     new Response(proc.stdout).text(),
   ]);
+
   return { exitCode, stderr };
 };
 
@@ -91,6 +94,7 @@ describe("blume preview", () => {
       ...PAGE,
       ".blume/astro.config.mjs": "export default {};\n",
     });
+
     const { exitCode, stderr } = await run(root, ["preview"]);
     expect(exitCode).toBe(1);
     expect(stderr).toContain("No build found. Run `blume build` first.");
@@ -103,12 +107,14 @@ describe("strict mode advice", () => {
     const root = await makeProject({
       "docs/index.mdx": "---\ntitle: 42\nnope: true\n---\n# Home\n",
     });
+
     const { exitCode, stderr } = await run(root, [
       "dev",
       "--strict",
       "--port",
       "4861",
     ]);
+
     expect(exitCode).toBe(1);
     expect(stderr).toContain("drop --strict to continue despite them");
     expect(stderr).not.toContain("--no-strict");

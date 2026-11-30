@@ -8,9 +8,12 @@
 
 const IMAGE =
   "`seo.og` for the generated cards, or `seo.image` in a page's frontmatter";
+
 const TITLE = "`title`, or `seo.title` in a page's frontmatter";
+
 const DESCRIPTION =
   "`description` in a page's frontmatter or the config, or a page's `seo.description`";
+
 const FROM_PAGE = "Blume sets it from each page's type and dates";
 
 /** The tags Blume writes itself, by lowercase name, and what sets each. */
@@ -41,6 +44,7 @@ const IMAGE_TAG = /^(?:og|twitter):image(?::|$)/u;
  */
 export const ownedMetatag = (name: string): string | undefined => {
   const key = name.trim().toLowerCase();
+
   return IMAGE_TAG.test(key) ? IMAGE : OWNED.get(key);
 };
 

@@ -125,8 +125,10 @@ describe("answerRequestsFirst", () => {
       response.writeHead(200, { "content-type": "text/plain" });
       response.end(request.url);
     });
+
     server.listen(0, "127.0.0.1");
     await once(server, "listening");
+
     try {
       answerRequestsFirst(
         server,
@@ -135,11 +137,13 @@ describe("answerRequestsFirst", () => {
       );
       // SAFETY: a server listening on a TCP port reports an AddressInfo.
       const { port } = server.address() as AddressInfo;
+
       const get = (path: string) =>
         fetch(`http://127.0.0.1:${port}${path}`, {
           redirect: "manual",
           signal: AbortSignal.timeout(10_000),
         });
+
       const redirected = await get("/guide/?q=1");
       expect(redirected.status).toBe(301);
       expect(redirected.headers.get("location")).toBe("/guide?q=1");

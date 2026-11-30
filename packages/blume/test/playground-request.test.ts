@@ -57,18 +57,23 @@ const parseCurl = (snippet: string) => {
   const first = CURL_FIRST.exec(segments[0] ?? "");
   const headers: Record<string, string> = {};
   let body: string | undefined;
+
   for (const segment of segments.slice(1)) {
     const header = CURL_HEADER.exec(segment);
+
     if (header?.groups) {
       headers[header.groups.key ?? ""] = header.groups.value ?? "";
       continue;
     }
+
     const data = CURL_BODY.exec(segment);
+
     if (data?.groups) {
       // Undo the POSIX close-quote/escape/reopen dance for literal quotes.
       body = (data.groups.body ?? "").replaceAll(String.raw`'\''`, "'");
     }
   }
+
   return {
     body,
     headers,
@@ -122,12 +127,15 @@ describe("buildRequest", () => {
         security: resolveSecurity([{ apiCookie: [], apiHeader: [] }], SCHEMES),
       },
     ];
+
     for (const overrides of cases) {
       const model = buildModel(overrides);
       const sample = buildRequest(model, defaultValues(model));
+
       const [curl] = sampleLanguages(["curl"]).map((language) =>
         language.build(sample)
       );
+
       expect(parseCurl(curl ?? "")).toStrictEqual({
         body: sample.body,
         headers: sample.headers,
@@ -152,6 +160,7 @@ describe("buildRequest", () => {
         { in: "header", name: "X-Optional", schema: { type: "string" } },
       ],
     });
+
     expect(paramKey({ in: "query", name: "limit" })).toBe("query:limit");
     const values = defaultValues(model);
     expect(values.params["query:limit"]).toBe("25");
@@ -168,6 +177,7 @@ describe("buildRequest", () => {
     const model = buildModel({
       security: resolveSecurity([{ bearerAuth: [] }], SCHEMES),
     });
+
     const values = defaultValues(model);
     values.auth.bearerAuth = { value: "sekret-token" };
     expect(buildRequest(model, values).headers.Authorization).toBe(
@@ -179,9 +189,11 @@ describe("buildRequest", () => {
     expect(redacted.params).toBe(values.params);
     const sample = buildRequest(model, redacted);
     expect(sample.headers.Authorization).toBe("Bearer YOUR_TOKEN");
+
     const [curl] = sampleLanguages(["curl"]).map((language) =>
       language.build(sample)
     );
+
     expect(curl).not.toContain("sekret-token");
   });
 
@@ -189,6 +201,7 @@ describe("buildRequest", () => {
     const model = buildModel({
       security: resolveSecurity([{ basicAuth: [] }], SCHEMES),
     });
+
     const values = defaultValues(model);
     expect(buildRequest(model, values).headers.Authorization).toBe(
       "Basic YOUR_CREDENTIALS"
@@ -214,6 +227,7 @@ describe("buildRequest", () => {
     const model = buildModel({
       security: resolveSecurity([{ basicAuth: [] }], SCHEMES),
     });
+
     const values = defaultValues(model);
     values.auth.basicAuth = {
       password: "секрет",
@@ -236,6 +250,7 @@ describe("buildRequest", () => {
     const model = buildModel({
       security: resolveSecurity([{ apiCookie: [], apiCookie2: [] }], SCHEMES),
     });
+
     const values = defaultValues(model);
     values.auth.apiCookie = { value: "abc123" };
     const sample = buildRequest(model, values);
@@ -252,6 +267,7 @@ describe("buildRequest", () => {
       path: "/pets/{id}",
       security: resolveSecurity([{ apiQuery: [] }], SCHEMES),
     });
+
     const values = defaultValues(model);
     values.params["path:id"] = "a/b";
     values.params["query:q"] = "a b";
@@ -272,6 +288,7 @@ describe("buildRequest", () => {
       ],
       path: "/pets/{petId}",
     });
+
     // Missing keys read as "": path templates by name; blank REQUIRED params
     // stay visible (`q=`, an empty header) so the samples never deny they
     // exist, while blank optional ones drop out entirely.
@@ -280,6 +297,7 @@ describe("buildRequest", () => {
       params: {},
       server: "https://api.test/v2///",
     });
+
     expect(sample.url).toBe("https://api.test/v2/pets/petId?q=");
     expect(sample.headers).toStrictEqual({ "X-Trace": "" });
   });
@@ -292,6 +310,7 @@ describe("buildRequest", () => {
       parameters: [{ in: "header", name: "Authorization", required: true }],
       security: resolveSecurity([{ bearerAuth: [] }], SCHEMES),
     });
+
     const values = defaultValues(model);
     values.auth.bearerAuth = { value: "sekret" };
     expect(buildRequest(model, values).headers.Authorization).toBe(
@@ -309,6 +328,7 @@ describe("buildRequest", () => {
         content: { "application/json": { example: { name: "Rex" } } },
       },
     });
+
     const values = defaultValues(model);
     const sample = buildRequest(model, values);
     expect(sample.headers["Content-Type"]).toBe("application/json");
@@ -332,10 +352,12 @@ describe("operationModel", () => {
   it("maps security schemes to auth inputs", () => {
     const inputsFor = (requirement: Record<string, string[]>) =>
       buildModel({ security: resolveSecurity([requirement], SCHEMES) }).auth;
+
     const authorization: PlaygroundAuthInput["carrier"] = {
       in: "header",
       name: "Authorization",
     };
+
     expect(inputsFor({ bearerAuth: [] })).toStrictEqual([
       {
         carrier: authorization,
@@ -416,6 +438,7 @@ describe("operationModel", () => {
     // Mutual TLS travels outside the request; unknown refs can't be guessed.
     expect(inputsFor({ tls: [] })).toStrictEqual([]);
     expect(inputsFor({ ghost: [] })).toStrictEqual([]);
+
     // First alternative only; an empty requirement flips authOptional.
     const model = buildModel({
       security: resolveSecurity(
@@ -423,6 +446,7 @@ describe("operationModel", () => {
         SCHEMES
       ),
     });
+
     expect(model.auth.map((input) => input.id)).toStrictEqual([
       "apiHeader",
       "bearerAuth",
@@ -446,6 +470,7 @@ describe("operationModel", () => {
         },
       ],
     });
+
     expect(model.params.map((param) => param.name)).toStrictEqual(["ok"]);
     expect(model.params[0]?.enum).toStrictEqual(["a", "b"]);
     // Typeless schema labels as string; the sampler picks the first enum.
@@ -470,6 +495,7 @@ describe("operationModel", () => {
       schemas: { Id: { type: ["integer", "null"] } },
       servers: [{}],
     });
+
     expect(model.params[0]?.type).toBe("integer");
     expect(model.params[0]?.value).toBe("0");
     expect(model.params[1]?.value).toBe("true");
@@ -507,6 +533,7 @@ describe("operationModel", () => {
       ],
       schemas: { Id: { description: "A user ID.", type: "string" } },
     });
+
     expect(model.params.map((param) => param.description)).toStrictEqual([
       "Page size.",
       "A user ID.",
@@ -535,6 +562,7 @@ describe("operationModel", () => {
         },
       },
     });
+
     expect(flat.body?.contentType).toBe("application/json");
     expect(flat.body?.fields).toStrictEqual([
       {
@@ -592,6 +620,7 @@ describe("operationModel", () => {
         },
       },
     });
+
     expect(deep.body?.fields).toBeUndefined();
     expect(deep.body?.example).toContain("owner");
 
@@ -609,6 +638,7 @@ describe("operationModel", () => {
         },
       },
     });
+
     expect(sneaky.body?.fields).toBeUndefined();
 
     // Top-level arrays and property-less objects have no fields to explode.
@@ -622,14 +652,18 @@ describe("operationModel", () => {
         },
       },
     });
+
     expect(list.body?.fields).toBeUndefined();
+
     const bare = buildModel({
       method: "post",
       requestBody: {
         content: { "application/json": { schema: { type: "object" } } },
       },
     });
+
     expect(bare.body?.fields).toBeUndefined();
+
     const notObject = buildModel({
       method: "post",
       requestBody: {
@@ -638,6 +672,7 @@ describe("operationModel", () => {
         },
       },
     });
+
     expect(notObject.body?.fields).toBeUndefined();
 
     // A body with no example object (a scalar, or no example that passes its
@@ -657,7 +692,9 @@ describe("operationModel", () => {
         },
       },
     });
+
     expect(scalarExample.body?.fields?.[0]?.value).toBe("");
+
     const impossible = buildModel({
       method: "post",
       requestBody: {
@@ -672,6 +709,7 @@ describe("operationModel", () => {
         },
       },
     });
+
     expect(impossible.body).toMatchObject({ example: "" });
     expect(impossible.body?.fields).toMatchObject([{ name: "n", value: "" }]);
   });
@@ -699,6 +737,7 @@ describe("operationModel", () => {
         },
       },
     });
+
     expect(model.body?.fields?.map((field) => field.name)).toStrictEqual([
       "id",
       "note",
@@ -709,15 +748,18 @@ describe("operationModel", () => {
   it("selects json-ish content, falling back to the first entry", () => {
     expect(buildModel().body).toBeUndefined();
     expect(buildModel({ requestBody: { content: {} } }).body).toBeUndefined();
+
     const plain = buildModel({
       method: "post",
       requestBody: { content: { "text/plain": { example: "hi" } } },
     });
+
     expect(plain.body?.contentType).toBe("text/plain");
     // A raw media type's string example is the body as written, not JSON.
     expect(plain.body?.example).toBe("hi");
     expect(plain.body?.fields).toBeUndefined();
     expect(plain.body?.schema).toBeUndefined();
+
     const multi = buildModel({
       method: "post",
       requestBody: {
@@ -727,6 +769,7 @@ describe("operationModel", () => {
         },
       },
     });
+
     expect(multi.body?.contentType).toBe("application/json");
   });
 
@@ -752,6 +795,7 @@ describe("operationModel", () => {
         },
       },
     });
+
     expect(node.body?.schema).toStrictEqual({
       properties: { name: { type: "string" } },
       type: "object",
@@ -786,6 +830,7 @@ describe("operationModel", () => {
         },
       },
     });
+
     const pruned = twin.body?.schema;
     expect(pruned?.properties?.first).toStrictEqual({
       properties: { b: { type: "object" } },
@@ -795,21 +840,26 @@ describe("operationModel", () => {
 
     // Inline nesting deeper than the cap is cut without recursing forever.
     let nested: SchemaLike = { type: "object" };
+
     for (let level = 0; level < 10; level += 1) {
       nested = { properties: { child: nested }, type: "object" };
     }
+
     const capped = buildModel({
       method: "post",
       requestBody: {
         content: { "application/json": { example: {}, schema: nested } },
       },
     });
+
     let cursor = capped.body?.schema;
     let depth = 0;
+
     while (cursor?.properties?.child) {
       depth += 1;
       cursor = cursor.properties.child;
     }
+
     expect(depth).toBe(5);
 
     // Array items prune too, carrying enum members through.
@@ -824,6 +874,7 @@ describe("operationModel", () => {
         },
       },
     });
+
     expect(array.body?.schema).toStrictEqual({
       items: { enum: [1, 2], type: "integer" },
       type: "array",
@@ -894,6 +945,7 @@ describe("validateJson", () => {
       required: ["pet"],
       type: "object",
     };
+
     expect(
       validateJson('{"pet":{"name":"Rex"}}', EN_UI.reference, schema)
     ).toStrictEqual([]);

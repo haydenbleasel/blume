@@ -41,11 +41,14 @@ const silentLog = Object.assign(
 );
 
 const dirs: string[] = [];
+
 const rootDir = async (): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), "blume-lock-"));
   dirs.push(dir);
+
   return dir;
 };
+
 const outDir = async (): Promise<string> => join(await rootDir(), ".blume");
 
 afterAll(async () => {
@@ -91,11 +94,13 @@ describe("dev lock", () => {
       JSON.stringify({ pid: otherPid, port: 3001 })
     );
     let thrown: unknown;
+
     try {
       acquireDevLock(dir);
     } catch (error) {
       thrown = error;
     }
+
     expect(thrown).toBeInstanceOf(DevLockHeldError);
     // SAFETY: the toBeInstanceOf assertion above has already thrown if
     // `thrown` is anything but a DevLockHeldError.
@@ -226,6 +231,7 @@ describe("dev lock", () => {
   it("swallows a failed removal on release, leaving the lock to the liveness check", async () => {
     const dir = await outDir();
     const release = acquireDevLock(dir, 4321);
+
     // The lock is ours, but removing it fails (e.g. EBUSY on Windows while
     // another process holds the file open).
     const remove = spyOn(fs, "rmSync").mockImplementation(() => {
@@ -233,11 +239,13 @@ describe("dev lock", () => {
         code: "EBUSY",
       });
     });
+
     try {
       expect(() => release()).not.toThrow();
     } finally {
       remove.mockRestore();
     }
+
     expect(readDevLock(dir)).toEqual({ pid: process.pid, port: 4321 });
     // The release already ran once; a retry doesn't attempt the removal again.
     release();
@@ -257,9 +265,11 @@ describe("describeDevLock", () => {
 describe("refuseIfDevRunning", () => {
   it("does nothing when .blume is not locked", async () => {
     const root = await rootDir();
+
     const exit = spyOn(process, "exit").mockImplementation(() => {
       throw new Error("exit");
     });
+
     try {
       expect(() => refuseIfDevRunning(root, "building")).not.toThrow();
       expect(exit).not.toHaveBeenCalled();
@@ -273,9 +283,11 @@ describe("refuseIfDevRunning", () => {
     // Hold a live lock (our own pid) on <root>/.blume without releasing it.
     acquireDevLock(join(root, ".blume"));
     const errorSpy = spyOn(logger, "error").mockImplementation(silentLog);
+
     const exit = spyOn(process, "exit").mockImplementation(() => {
       throw new Error("exit");
     });
+
     try {
       expect(() => refuseIfDevRunning(root, "building")).toThrow("exit");
       expect(exit).toHaveBeenCalledWith(1);
@@ -290,9 +302,11 @@ describe("refuseIfDevRunning", () => {
     const root = await rootDir();
     // Dev owns <root>/.blume, but an isolated build targets .blume-verify.
     acquireDevLock(join(root, ".blume"));
+
     const exit = spyOn(process, "exit").mockImplementation(() => {
       throw new Error("exit");
     });
+
     try {
       expect(() =>
         refuseIfDevRunning(root, "building", { runtimeDir: ".blume-verify" })
@@ -307,15 +321,19 @@ describe("refuseIfDevRunning", () => {
     const root = await rootDir();
     acquireDevLock(join(root, ".blume"), 3001);
     let message = "";
+
     const record = (text: string): void => {
       message = text;
     };
+
     const errorSpy = spyOn(logger, "error").mockImplementation(
       Object.assign(record, { raw: record })
     );
+
     const exit = spyOn(process, "exit").mockImplementation(() => {
       throw new Error("exit");
     });
+
     try {
       expect(() => refuseIfDevRunning(root, "building")).toThrow("exit");
       expect(message).toContain("http://localhost:3001");
@@ -329,9 +347,11 @@ describe("refuseIfDevRunning", () => {
     const root = await rootDir();
     acquireDevLock(join(root, ".blume"));
     const errorSpy = spyOn(logger, "error").mockImplementation(silentLog);
+
     const exit = spyOn(process, "exit").mockImplementation(() => {
       throw new Error("exit");
     });
+
     try {
       expect(() =>
         refuseIfDevRunning(root, "building", { runtimeDir: ".blume" })
@@ -347,15 +367,19 @@ describe("refuseIfDevRunning", () => {
     const root = await rootDir();
     acquireDevLock(join(root, ".blume"));
     let message = "";
+
     const record = (text: string): void => {
       message = text;
     };
+
     const errorSpy = spyOn(logger, "error").mockImplementation(
       Object.assign(record, { raw: record })
     );
+
     const exit = spyOn(process, "exit").mockImplementation(() => {
       throw new Error("exit");
     });
+
     try {
       // build/check accept --isolated, so they keep the escape-hatch hint.
       expect(() =>

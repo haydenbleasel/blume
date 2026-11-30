@@ -30,6 +30,7 @@ const LOCAL_FONT = join(
   PACKAGE_ROOT,
   "node_modules/katex/dist/fonts/KaTeX_Main-Regular.woff2"
 );
+
 const localFont = { name: "Probe", variants: [{ src: LOCAL_FONT }] };
 
 const SPEC = `openapi: 3.1.0
@@ -129,17 +130,20 @@ it("type-checks every generated file of a project with no tsconfig", async () =>
   const env = { ...process.env };
   // `bun test` exports NODE_ENV=test, which quiets consola's output.
   delete env.NODE_ENV;
+
   const proc = Bun.spawn(["bun", CLI, "check"], {
     cwd: root,
     env,
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [exitCode, stdout, stderr] = await Promise.all([
     proc.exited,
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
   ]);
+
   // Astro colors its diagnostics whatever NO_COLOR says.
   const output = stripVTControlCharacters(`${stdout}${stderr}`);
 

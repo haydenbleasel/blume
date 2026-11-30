@@ -114,13 +114,17 @@ export const resolveComponentRef = <T extends { $ref?: string }>(
   if (!isString(node.$ref)) {
     return node;
   }
+
   const groups = COMPONENT_REF.exec(node.$ref)?.groups;
+
   if (groups?.section !== section) {
     return node;
   }
+
   // SAFETY: a components section table stores nodes of that section's type,
   // and callers always pair `section` with the matching `T`.
   const table = components?.[section] as Record<string, T> | undefined;
+
   return table?.[groups.name ?? ""] ?? node;
 };
 
@@ -137,6 +141,7 @@ export const mergeParameters = (
 ): ParameterLike[] => {
   const merged = new Map<string, ParameterLike>();
   let position = 0;
+
   for (const raw of [
     ...(pathParameters ?? []),
     ...(operationParameters ?? []),
@@ -148,6 +153,7 @@ export const mergeParameters = (
     merged.set(key, param);
     position += 1;
   }
+
   return [...merged.values()];
 };
 
@@ -225,32 +231,41 @@ export const mergeSchemas = (
   if (isString(base.$ref) && isString(over.$ref) && base.$ref !== over.$ref) {
     return { allOf: [base, over] };
   }
+
   const merged: SchemaLike = { ...base, ...over };
+
   if (Array.isArray(base.required) && Array.isArray(over.required)) {
     merged.required = [...new Set([...base.required, ...over.required])];
   }
+
   if (isRecord(base.properties) && isRecord(over.properties)) {
     const properties = { ...base.properties };
+
     for (const [name, property] of Object.entries(over.properties)) {
       const earlier = properties[name];
       properties[name] = earlier ? mergeSchemas(earlier, property) : property;
     }
+
     merged.properties = properties;
   }
+
   if (isRecord(base.items) && isRecord(over.items)) {
     merged.items = mergeSchemas(base.items, over.items);
   }
+
   for (const [keys, pick] of [
     [LOWER_BOUNDS, Math.max],
     [UPPER_BOUNDS, Math.min],
   ] as const) {
     for (const key of keys) {
       const [first, second] = [base[key], over[key]];
+
       if (isNumber(first) && isNumber(second)) {
         merged[key] = pick(first, second);
       }
     }
   }
+
   if (Array.isArray(base.enum) && Array.isArray(over.enum)) {
     // Objects match whatever order their keys come in, as the validator
     // compares them.
@@ -259,18 +274,23 @@ export const mergeSchemas = (
     const allowed = new Set(over.enum.map(text));
     merged.enum = base.enum.filter((value) => allowed.has(text(value)));
   }
+
   const allOf = [
     ...listOf(base.allOf),
     ...listOf(over.allOf),
     ...replacedAssertions(base, over),
   ];
+
   if (allOf.length > 0) {
     merged.allOf = allOf;
   }
+
   const not = bothNots(base.not, over.not);
+
   if (not) {
     merged.not = not;
   }
+
   return merged;
 };
 
@@ -291,19 +311,26 @@ export const resolveSchema = (
   if (!schema) {
     return {};
   }
+
   const member = soleAllOfMember(schema);
+
   if (member) {
     const { allOf: _wrapped, ...own } = schema;
+
     return mergeSchemas(resolveSchema(schemas, member), own);
   }
+
   if (isString(schema.$ref)) {
     const name = REF_PATTERN.exec(schema.$ref)?.groups?.name;
     const target = name ? schemas[name] : undefined;
+
     if (target) {
       const { $ref: _ref, ...own } = schema;
+
       return Object.keys(own).length > 0 ? mergeSchemas(target, own) : target;
     }
   }
+
   return schema;
 };
 
@@ -321,6 +348,7 @@ const declaredTypeList = (type: string | string[] | undefined): string[] => {
   if (!type) {
     return [];
   }
+
   return Array.isArray(type) ? type : [type];
 };
 
@@ -334,6 +362,7 @@ const nonNullTypes = (type: string | string[] | undefined): string[] =>
  */
 const isNullType = (schema: SchemaLike): boolean => {
   const types = declaredTypeList(schema.type);
+
   return types.length > 0 && types.every((type) => type === "null");
 };
 
@@ -388,41 +417,56 @@ export const typeLabel = (schema: SchemaLike): string => {
   if (isString(schema.$ref)) {
     return refName(schema.$ref);
   }
+
   const branches = schema.oneOf ?? schema.anyOf;
+
   if (branches) {
     const { anyOf: _anyOf, oneOf: _oneOf, ...own } = schema;
     const members = branches.filter((branch) => !isNullType(branch));
+
     if (members.length === 0 && branches.length > 0) {
       return "null";
     }
+
     const labels = members.map((branch) =>
       typeLabel(declaresType(branch) ? branch : own)
     );
+
     return [...new Set(labels)].join(" | ") || typeLabel(own);
   }
+
   if (schema.allOf) {
     const member = soleAllOfMember(schema);
+
     return member ? typeLabel(member) : "object";
   }
+
   const types = nonNullTypes(schema.type);
   const arrayLabel = (): string => `${typeLabel(schema.items ?? {})}[]`;
+
   if (types.length > 1) {
     // A 3.1 type array names every type the value may take, not just the first.
     return types
       .map((type) => (type === "array" ? arrayLabel() : type))
       .join(" | ");
   }
+
   if (types.includes("array")) {
     return arrayLabel();
   }
+
   if (types.length === 0 && isNullType(schema)) {
     return "null";
   }
+
   const values = mapValues(schema, types);
+
   if (values) {
     return `map<string, ${typeLabel(values)}>`;
   }
+
   const base = types[0] ?? (schema.properties ? "object" : "any");
+
   return schema.format ? `${base}<${schema.format}>` : base;
 };
 
@@ -473,15 +517,19 @@ const excluded = (schema: SchemaLike): string | undefined => {
   if (Object.keys(schema).some((key) => !WORDED.has(key))) {
     return undefined;
   }
+
   if (schema.const !== undefined) {
     return jsonLiteral(schema.const);
   }
+
   if (schema.anyOf) {
     const parts = schema.anyOf.map(excluded);
+
     return parts.every((part) => part !== undefined)
       ? parts.join(" | ")
       : undefined;
   }
+
   return schema.enum
     ? schema.enum.map(jsonLiteral).join(" | ")
     : typeLabel(schema);
@@ -492,6 +540,7 @@ export const allowedValues = (schema: SchemaLike): SpecValue[] | undefined => {
   if (schema.enum) {
     return schema.enum;
   }
+
   return schema.const === undefined ? undefined : [schema.const];
 };
 
@@ -501,24 +550,32 @@ export const constraints = (
   strings: ConstraintStrings
 ): string[] => {
   const out: string[] = [];
+
   for (const [key, label] of BOUND_LABELS) {
     const value = schema[key];
+
     if (isNumber(value)) {
       out.push(strings[label].replaceAll("{n}", () => String(value)));
     }
   }
+
   const { pattern } = schema;
+
   if (isString(pattern)) {
     out.push(strings.matches.replaceAll("{pattern}", () => pattern));
   }
+
   const ruledOut = schema.not && excluded(schema.not);
+
   if (ruledOut !== undefined) {
     out.push(strings.not.replaceAll("{value}", () => ruledOut));
   }
+
   if (schema.default !== undefined) {
     const value = JSON.stringify(schema.default);
     out.push(strings.defaultValue.replaceAll("{value}", () => value));
   }
+
   return out;
 };
 
@@ -549,23 +606,30 @@ export const objectProperties = (
       if (seen.has(node.$ref)) {
         return;
       }
+
       seen.add(node.$ref);
     }
+
     const resolved = resolveSchema(schemas, node);
+
     for (const name of listOf(resolved.required)) {
       required.add(name);
     }
+
     const own = isRecord(resolved.properties) ? resolved.properties : {};
+
     for (const [name, prop] of Object.entries(own)) {
       const earlier = properties.get(name);
       properties.set(name, earlier ? mergeSchemas(earlier, prop) : prop);
     }
+
     for (const branch of listOf(resolved.allOf)) {
       collect(branch);
     }
   };
 
   collect(schema);
+
   return { properties: [...properties.entries()], required };
 };
 
@@ -597,29 +661,37 @@ const LENGTH_BOUNDS = new Set(["maxLength", "minLength"]);
 const valueRules = (resolved: SchemaLike): ValidationSchema => {
   const out: ValidationSchema = {};
   const formatted = isString(resolved.format);
+
   for (const key of BOUNDS) {
     const bound = resolved[key];
+
     if (isNumber(bound) && !(formatted && LENGTH_BOUNDS.has(key))) {
       out[key] = bound;
     }
   }
+
   // Only a single declared type is checked: a 3.1 type array like
   // `["string", "integer"]` accepts either, which one `type` can't say.
   const types = nonNullTypes(resolved.type);
+
   if (types.length === 1) {
     [out.type] = types;
   } else if (isNullType(resolved)) {
     out.type = "null";
   }
+
   if (isNullable(resolved)) {
     out.nullable = true;
   }
+
   if (Array.isArray(resolved.enum)) {
     out.enum = resolved.enum;
   }
+
   if (resolved.const !== undefined) {
     out.const = resolved.const;
   }
+
   return out;
 };
 
@@ -695,16 +767,20 @@ const declaredOn = (
       : Object.entries(
           isRecord(resolved.properties) ? resolved.properties : {}
         );
+
   if (own.length === 0) {
     return around;
   }
+
   // A name declared here and around keeps both declarations, so a `readOnly`
   // base property stays `readOnly` where a member only adds a bound to it.
   const merged = new Map(around);
+
   for (const [name, property] of own) {
     const earlier = merged.get(name);
     merged.set(name, earlier ? mergeSchemas(earlier, property) : property);
   }
+
   return merged;
 };
 
@@ -712,6 +788,7 @@ const declaredOn = (
 const omits = (declared: Declared, name: string, pruning: Pruning): boolean => {
   const property = declared.get(name);
   const key = pruning.direction === "request" ? "readOnly" : "writeOnly";
+
   return (
     property !== undefined &&
     (property[key] === true ||
@@ -736,31 +813,41 @@ const variantRules = (
 ): [ValidationSchema, boolean] => {
   const out: ValidationSchema = {};
   let loose = false;
+
   const pruneAll = (members: SchemaLike[] | undefined) => {
     const pruned = listOf(members).map(prune);
     loose ||= !pruned.every(isComplete);
+
     return pruned;
   };
+
   const allOf = pruneAll(resolved.allOf).filter(isDefined);
   const anyOf = pruneAll(resolved.anyOf);
+
   if (anyOf.length > 0 && anyOf.every(isDefined)) {
     out.anyOf = anyOf;
   }
+
   const oneOf = pruneAll(resolved.oneOf);
   const exact = resolved.discriminator === undefined;
+
   if (oneOf.length > 0 && exact && oneOf.every(isComplete)) {
     out.oneOf = oneOf;
   } else if (oneOf.length > 0 && oneOf.every(isDefined)) {
     allOf.push({ anyOf: oneOf });
     loose = true;
   }
+
   if (allOf.length > 0) {
     out.allOf = allOf;
   }
+
   const [not] = pruneAll(isRecord(resolved.not) ? [resolved.not] : []);
+
   if (isComplete(not)) {
     out.not = not;
   }
+
   return [out, loose];
 };
 
@@ -782,26 +869,35 @@ const memberRules = (
 ): [ValidationSchema, boolean] => {
   const out: ValidationSchema = {};
   let loose = false;
+
   const pruneOne = (member: SchemaLike) => {
     const pruned = prune(member);
     loose ||= !isComplete(pruned);
+
     return pruned;
   };
+
   const properties: Record<string, ValidationSchema> = {};
   const own = isRecord(resolved.properties) ? resolved.properties : {};
+
   for (const [name, property] of Object.entries(own)) {
     const pruned = pruneOne(property);
+
     if (pruned) {
       properties[name] = pruned;
     }
   }
+
   const values = valuesSchema(resolved.additionalProperties);
+
   const additional =
     values && resolved.patternProperties === undefined
       ? pruneOne(values)
       : undefined;
+
   if (additional) {
     out.additionalProperties = additional;
+
     for (const name of [...Object.keys(own), ...declared.keys()]) {
       if (!Object.hasOwn(properties, name)) {
         properties[name] = {};
@@ -809,12 +905,15 @@ const memberRules = (
       }
     }
   }
+
   if (Object.keys(properties).length > 0) {
     out.properties = properties;
   }
+
   if (isRecord(resolved.items)) {
     out.items = pruneOne(resolved.items);
   }
+
   return [out, loose];
 };
 
@@ -837,36 +936,47 @@ const pruneSchema = (
   if (!isRecord(schema)) {
     return undefined;
   }
+
   if (depth >= pruning.limit) {
     return undefined;
   }
+
   pruning.nodes -= 1;
+
   if (pruning.nodes < 0) {
     return undefined;
   }
+
   let visited = seen;
+
   if (isString(schema.$ref)) {
     if (seen.has(schema.$ref)) {
       return undefined;
     }
+
     visited = new Set(seen).add(schema.$ref);
   }
+
   const resolved = resolveSchema(pruning.schemas, schema);
   const onObject = declaredOn(resolved, declared, pruning.schemas);
+
   const [variants, looseVariants] = variantRules(resolved, (member) =>
     pruneSchema(member, pruning, depth + 1, visited, onObject)
   );
+
   const [members, looseMembers] = memberRules(
     resolved,
     (member) =>
       pruneSchema(member, pruning, depth + 1, visited, NOTHING_DECLARED),
     onObject
   );
+
   const out: ValidationSchema = {
     ...valueRules(resolved),
     ...variants,
     ...members,
   };
+
   // A `readOnly` property's `required` binds responses only: the server
   // generates it, so a request body, which the prefilled example already
   // leaves it out of, must not be told it is missing. A `writeOnly` one
@@ -874,9 +984,11 @@ const pruneSchema = (
   const required = listOf(resolved.required).filter(
     (name) => isString(name) && !omits(onObject, name, pruning)
   );
+
   if (required.length > 0) {
     out.required = required;
   }
+
   if (
     looseVariants ||
     looseMembers ||
@@ -885,6 +997,7 @@ const pruneSchema = (
   ) {
     partial.add(out);
   }
+
   return out;
 };
 
@@ -915,18 +1028,24 @@ export const validationSchema = (
   if (!isRecord(schema)) {
     return undefined;
   }
+
   let byDirection = prunedSchemas.get(schemas);
+
   if (!byDirection) {
     byDirection = { request: new Map(), response: new Map() };
     prunedSchemas.set(schemas, byDirection);
   }
+
   const pruned = byDirection[direction];
   const { $ref: ref, ...own } = schema;
   const key = isString(ref) && Object.keys(own).length === 0 ? ref : schema;
+
   if (pruned.has(key)) {
     return pruned.get(key);
   }
+
   let out: ValidationSchema | undefined;
+
   // A prune that runs out of nodes stops there, so the ones that don't fit
   // cost little; at a limit of one, the root alone always fits.
   for (let limit = MAX_SCHEMA_DEPTH; limit > 0; limit -= 1) {
@@ -936,12 +1055,16 @@ export const validationSchema = (
       nodes: MAX_SCHEMA_NODES,
       schemas,
     };
+
     out = pruneSchema(schema, pruning, 0, new Set(), NOTHING_DECLARED);
+
     if (pruning.nodes >= 0) {
       break;
     }
   }
+
   pruned.set(key, out);
+
   return out;
 };
 
@@ -952,12 +1075,16 @@ export const validationSchema = (
  */
 export const anyOneOf = (schema: ValidationSchema): ValidationSchema => {
   let changed = false;
+
   const loosen = (member: ValidationSchema): ValidationSchema => {
     const out = anyOneOf(member);
     changed ||= out !== member;
+
     return out;
   };
+
   const { oneOf, ...out } = schema;
+
   if (schema.properties) {
     out.properties = Object.fromEntries(
       Object.entries(schema.properties).map(([name, property]) => [
@@ -966,23 +1093,30 @@ export const anyOneOf = (schema: ValidationSchema): ValidationSchema => {
       ])
     );
   }
+
   if (schema.additionalProperties) {
     out.additionalProperties = loosen(schema.additionalProperties);
   }
+
   if (schema.items) {
     out.items = loosen(schema.items);
   }
+
   if (schema.anyOf) {
     out.anyOf = schema.anyOf.map(loosen);
   }
+
   const allOf = (schema.allOf ?? []).map(loosen);
+
   if (oneOf) {
     changed = true;
     allOf.push({ anyOf: oneOf.map(loosen) });
   }
+
   if (allOf.length > 0) {
     out.allOf = allOf;
   }
+
   return changed ? out : schema;
 };
 
@@ -1001,10 +1135,13 @@ export const playgroundRules = (
   const rules = validationSchema(schema, schemas);
   // SAFETY: an example is a parsed or sampled JSON value.
   const value = example as JsonValue;
+
   if (!rules || example === undefined || matchesSchema(value, rules)) {
     return rules;
   }
+
   const loose = anyOneOf(rules);
+
   return matchesSchema(value, loose) ? loose : rules;
 };
 
@@ -1038,24 +1175,30 @@ const requiredNames = (schema: SpecValue): string[] =>
  */
 const narrowed = (schema: Record<string, SpecValue>, index: number) => {
   const { oneOf, properties } = schema;
+
   if (!(Array.isArray(oneOf) && oneOf.length > 1)) {
     return schema;
   }
+
   const at = index < oneOf.length ? index : 0;
   const kept = new Set([...requiredNames(schema), ...requiredNames(oneOf[at])]);
+
   const exclusive = new Set(
     oneOf
       .filter((_variant, position) => position !== at)
       .flatMap(requiredNames)
       .filter((name) => !kept.has(name))
   );
+
   const out = { ...schema };
   out.oneOf = [oneOf[at]];
+
   if (isRecord(properties) && exclusive.size > 0) {
     out.properties = Object.fromEntries(
       Object.entries(properties).filter(([name]) => !exclusive.has(name))
     );
   }
+
   return out;
 };
 
@@ -1093,10 +1236,13 @@ const widestOneOf = (value: SpecValue): number => {
   if (Array.isArray(value)) {
     return Math.max(0, ...value.map(widestOneOf));
   }
+
   if (!isRecord(value)) {
     return 0;
   }
+
   const own = Array.isArray(value.oneOf) ? value.oneOf.length : 0;
+
   return Math.max(
     own > 1 ? own : 0,
     ...Object.entries(value).map(([key, member]) =>
@@ -1117,10 +1263,12 @@ const oneOfVariants = (
   schemas: Record<string, SchemaLike>
 ): number => {
   let components = widestComponentOneOf.get(schemas);
+
   if (components === undefined) {
     components = widestOneOf(schemas);
     widestComponentOneOf.set(schemas, components);
   }
+
   return Math.max(components, widestOneOf(schema));
 };
 
@@ -1140,23 +1288,29 @@ const withoutBrokenValues = (
   if (AUTHORED_VALUES.every((key) => original[key] === undefined)) {
     return rewritten;
   }
+
   // SAFETY: a record in a schema position is a schema.
   const rules = validationSchema(original as SchemaLike, schemas, direction);
   // SAFETY: an authored value is parsed JSON, never `undefined` inside.
   const fits = (value: SpecValue) => matchesSchema(value as JsonValue, rules);
   const { default: fallback, example, examples, ...out } = rewritten;
+
   if (fallback !== undefined && fits(fallback)) {
     out.default = fallback;
   }
+
   if (example !== undefined && fits(example)) {
     out.example = example;
   }
+
   const kept = Array.isArray(examples) ? examples.filter(fits) : [];
+
   if (kept.length > 0) {
     out.examples = kept;
   } else if (examples !== undefined && !Array.isArray(examples)) {
     out.examples = examples;
   }
+
   return out;
 };
 
@@ -1195,10 +1349,13 @@ const sampleable = (
   if (Array.isArray(schema)) {
     return schema.map((member) => sampleable(member, mode, schemas));
   }
+
   if (!isRecord(schema)) {
     return schema;
   }
+
   let rewritten: Record<string, SpecValue> = {};
+
   for (const [key, value] of Object.entries(schema)) {
     if (DATA_KEYWORDS.has(key)) {
       rewritten[key] = value;
@@ -1209,16 +1366,22 @@ const sampleable = (
           : sampleable(value, mode, schemas);
     }
   }
+
   if (mode.clean) {
     rewritten = withoutBrokenValues(rewritten, schema, schemas, mode.clean);
   }
+
   const out =
     mode.variant === null ? rewritten : narrowed(rewritten, mode.variant);
+
   const { $ref: ref, ...own } = out;
+
   if (!(isString(ref) && VALUE_KEYWORDS.some((key) => key in own))) {
     return out;
   }
+
   const members = Array.isArray(own.allOf) ? own.allOf : [];
+
   return { ...own, allOf: [{ $ref: ref }, ...members] };
 };
 
@@ -1236,20 +1399,26 @@ const sampleableComponents = (
   mode: SampleMode
 ): Record<string, SchemaLike> => {
   let modes = sampleableSchemas.get(schemas);
+
   if (!modes) {
     modes = new Map();
     sampleableSchemas.set(schemas, modes);
   }
+
   const key = `${mode.variant}:${mode.clean}`;
   const cached = modes.get(key);
+
   if (cached) {
     return cached;
   }
+
   // SAFETY: each rewrite keeps every entry a schema.
   const rewritten = mapEntries(schemas, (schema) =>
     sampleable(schema, mode, schemas)
   ) as Record<string, SchemaLike>;
+
   modes.set(key, rewritten);
+
   return rewritten;
 };
 
@@ -1271,28 +1440,36 @@ export const forDirection = (
   if (!schema) {
     return value;
   }
+
   if (Array.isArray(value)) {
     const { items } = resolveSchema(schemas, schema);
+
     return items
       ? value.map((item) => forDirection(item, items, schemas, direction))
       : value;
   }
+
   if (!isRecord(value)) {
     return value;
   }
+
   const properties = new Map(objectProperties(schema, schemas).properties);
   const omitted = direction === "request" ? "readOnly" : "writeOnly";
   const out: Record<string, SpecValue> = {};
+
   for (const [name, member] of Object.entries(value)) {
     const property = properties.get(name);
+
     if (
       property?.[omitted] === true ||
       resolveSchema(schemas, property)[omitted] === true
     ) {
       continue;
     }
+
     out[name] = forDirection(member, property, schemas, direction);
   }
+
   return out;
 };
 
@@ -1304,6 +1481,7 @@ const sampleWith = (
   direction: ExampleDirection
 ): SpecValue => {
   const response = direction === "response";
+
   try {
     // SAFETY: SchemaLike structurally covers the JSONSchema7 fields the
     // sampler reads, and the sampler only ever assembles JSON values.
@@ -1312,6 +1490,7 @@ const sampleWith = (
       { quiet: true, skipReadOnly: !response, skipWriteOnly: response },
       { components: { schemas: sampleableComponents(schemas, mode) } }
     ) as SpecValue;
+
     return forDirection(sampled, schema, schemas, direction);
   } catch {
     // An unresolvable $ref or malformed schema is a spec problem the
@@ -1347,17 +1526,23 @@ export const exampleValue = (
   if (!schema) {
     return undefined;
   }
+
   const rules = validationSchema(schema, schemas, direction);
   const samples: SpecValue[] = [];
+
   for (const mode of sampleModes(direction, oneOfVariants(schema, schemas))) {
     const value = sampleWith(schema, schemas, mode, direction);
+
     // SAFETY: a sampled value is assembled JSON, never `undefined` inside.
     if (value !== undefined && matchesSchema(value as JsonValue, rules)) {
       return value;
     }
+
     samples.push(value);
   }
+
   const loose = rules && anyOneOf(rules);
+
   // SAFETY: a sampled value is assembled JSON, never `undefined` inside.
   return loose === rules
     ? undefined
@@ -1389,18 +1574,23 @@ export const declaredExample = (
   if (carrier.example !== undefined) {
     return carrier.example;
   }
+
   const { examples } = carrier;
+
   if (!isRecord(examples)) {
     return undefined;
   }
+
   for (const entry of Object.values(examples)) {
     const example = isRecord(entry)
       ? resolveComponentRef(entry, components, "examples")
       : undefined;
+
     if (example?.value !== undefined) {
       return example.value;
     }
   }
+
   return undefined;
 };
 
@@ -1419,9 +1609,11 @@ export const mediaExample = (
   components?: ComponentsLike
 ): SpecValue => {
   const declared = declaredExample(media, components);
+
   if (declared !== undefined) {
     return forDirection(declared, media.schema, schemas, direction);
   }
+
   // A media type Blume builds itself (a hand-written endpoint's body) sets
   // `example` to the sample it means, from a narrower schema than the body's,
   // so one it set to `undefined` has none: sampling the whole body would send
@@ -1468,14 +1660,18 @@ export const namedExamples = (
   if (media.example !== undefined || !isRecord(media.examples)) {
     return [];
   }
+
   const named: NamedExample[] = [];
+
   for (const [key, entry] of Object.entries(media.examples)) {
     const example = isRecord(entry)
       ? resolveComponentRef(entry, components, "examples")
       : undefined;
+
     if (example?.value === undefined) {
       continue;
     }
+
     named.push({
       key,
       label:
@@ -1483,6 +1679,7 @@ export const namedExamples = (
       value: forDirection(example.value, media.schema, schemas, direction),
     });
   }
+
   return named.length > 1 ? named : [];
 };
 

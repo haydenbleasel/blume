@@ -34,6 +34,7 @@ describe("portableTextToMarkdown: code marks", () => {
     const md = portableTextToMarkdown([
       ptBlock([span("a`<img src=x onerror=alert(1)>`b", ["code"])]),
     ]);
+
     // The delimiter outruns the backticks inside, so the tag stays code.
     expect(md).toBe("``a`<img src=x onerror=alert(1)>`b``\n");
   });
@@ -48,6 +49,7 @@ describe("portableTextToMarkdown: code marks", () => {
       ],
       { serializers: { callout: () => "<Callout />" } }
     );
+
     expect(md).toBe(
       "``a`{process.env.SANITY_TOKEN}`b`` and \\{process.env.SANITY\\_TOKEN\\}\n"
     );
@@ -62,6 +64,7 @@ describe("portableTextToMarkdown: emphasis and lists", () => {
     const md = portableTextToMarkdown([
       ptBlock([span("Hello ", ["strong"]), span(" there", ["em"]), span("!")]),
     ]);
+
     expect(md).toBe("**Hello**  *there*!\n");
   });
 
@@ -75,6 +78,7 @@ describe("portableTextToMarkdown: emphasis and lists", () => {
       item("deep", "bullet", 3),
       item("level two", "number", 2),
     ]);
+
     expect(md).toBe(
       [
         "1. one",
@@ -94,6 +98,7 @@ describe("portableTextToMarkdown: emphasis and lists", () => {
       ptBlock([span("between")]),
       ptBlock([span("b")], { level: 1, listItem: "bullet" }),
     ]);
+
     expect(md).toBe("- a\n\nbetween\n\n- b\n");
   });
 });
@@ -160,6 +165,7 @@ describe("unsupported: node types from CMS data", () => {
       [{ _type: "x */}{process.env.SANITY_TOKEN}{/*" }],
       { serializers: { callout: () => "" } }
     );
+
     expect(md).toBe(
       "{/* unsupported Portable Text block: x * /}{process.env.SANITY_TOKEN}{/* */}\n"
     );
@@ -176,6 +182,7 @@ const lexicalText = (value: string, format = 0) => ({
 describe("rich-text lowerers: block-level guards", () => {
   it("Lexical guards paragraphs, headings, quotes, and list items", () => {
     const guarded = [lexicalText("import "), lexicalText("lodash", 16)];
+
     const md = lexicalToMarkdown({
       root: {
         children: [
@@ -194,6 +201,7 @@ describe("rich-text lowerers: block-level guards", () => {
         ],
       },
     });
+
     expect(md).toBe(
       [
         "&#105;mport `lodash`",
@@ -210,6 +218,7 @@ describe("rich-text lowerers: block-level guards", () => {
       { text: "import ", type: "text" },
       { code: true, text: "lodash", type: "text" },
     ];
+
     const md = strapiBlocksToMarkdown([
       { children: guarded, type: "paragraph" },
       { children: guarded, level: 2, type: "heading" },
@@ -225,6 +234,7 @@ describe("rich-text lowerers: block-level guards", () => {
         type: "code",
       },
     ]);
+
     expect(md).toBe(
       [
         "&#105;mport `lodash`",
@@ -241,6 +251,7 @@ describe("rich-text lowerers: block-level guards", () => {
       { marks: [], nodeType: "text", value: "import " },
       { marks: [{ type: "code" }], nodeType: "text", value: "lodash" },
     ];
+
     const md = contentfulRichTextToMarkdown({
       content: [
         { content: guarded, nodeType: "paragraph" },
@@ -248,6 +259,7 @@ describe("rich-text lowerers: block-level guards", () => {
       ],
       nodeType: "document",
     });
+
     expect(md).toBe("&#105;mport `lodash`\n\n## &#105;mport `lodash`\n");
   });
 });

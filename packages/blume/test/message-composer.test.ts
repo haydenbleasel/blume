@@ -106,11 +106,13 @@ const createFixture = (
   const select = el("select", { "data-server": "" });
   select.value = "0";
   root.append(select, el("input", { "data-server-custom": "" }));
+
   for (const param of model.params) {
     const input = el("input", { "data-param": param.name });
     input.value = param.value;
     root.append(input);
   }
+
   const payload = el("textarea", { "data-payload": "" });
   payload.value = model.payload.example;
   const errors = el("div", { "data-payload-errors": "" });
@@ -122,21 +124,27 @@ const createFixture = (
   );
   const status = el("div", { "data-status": "" });
   const log = el("div", { "data-log": "" });
+
   if (!omit.status) {
     root.append(status);
   }
+
   if (!omit.log) {
     root.append(log);
   }
+
   const wscat = el("div", { "data-sample-lang": "wscat" });
   wscat.append(el("code"));
   const unknown = el("div", { "data-sample-lang": "nope" });
   const panes = [wscat, unknown];
+
   if (omit.panel) {
     return { errors, log, panes, root, status };
   }
+
   const panel = el("div", { "data-operation-panel": "" });
   panel.append(root, wscat, unknown);
+
   return { errors, log, panes, root, status };
 };
 
@@ -169,6 +177,7 @@ afterEach(() => {
 
 afterAll(() => {
   restoreDom();
+
   if (savedSocket) {
     Object.defineProperty(globalThis, "WebSocket", savedSocket);
   } else {
@@ -306,6 +315,7 @@ describe("initComposer", () => {
       params: [],
       payload: { example: "" },
     };
+
     const fixture = createFixture(model);
     must(fixture.root.querySelector("[data-payload]")).remove();
     initComposer(asElement(fixture.root));

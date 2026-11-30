@@ -25,11 +25,14 @@ const transparentScript = async (): Promise<string> => {
     join(packageRoot(), "src", "components", "layout", "Header.astro"),
     "utf-8"
   );
+
   const script = source.match(/const transparentScript = `(?<body>[^`]+)`;/u)
     ?.groups?.body;
+
   if (script === undefined) {
     throw new Error("Header.astro no longer defines transparentScript");
   }
+
   return script;
 };
 
@@ -39,11 +42,13 @@ describe("Header transparentHeader script", () => {
     const scrolled: boolean[] = [];
     const windowListeners: string[] = [];
     const documentListeners: string[] = [];
+
     const bar = {
       toggleAttribute: (_name: string, on: boolean) => {
         scrolled.push(on);
       },
     };
+
     const sandbox: HeaderSandbox = {
       addEventListener: (type: string) => {
         windowListeners.push(type);
@@ -56,6 +61,7 @@ describe("Header transparentHeader script", () => {
       },
       scrollY: 20,
     };
+
     sandbox.window = sandbox;
     const context = createContext(sandbox);
 

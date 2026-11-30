@@ -31,9 +31,11 @@ export const deployPlatform = (
   deployment: Pick<ResolvedDeployment, "kind">
 ): DeployPlatform => {
   const platform = byKind.get(deployment.kind);
+
   if (!platform) {
     throw new Error(`Unknown deployment adapter "${deployment.kind}".`);
   }
+
   return platform;
 };
 
@@ -49,9 +51,11 @@ export const inferDeploymentSite = (
 ): string | null => {
   const own = deployPlatform(deployment);
   const candidates = [own, ...DEPLOY_PLATFORMS.filter((p) => p !== own)];
+
   const detected = candidates.find(
     (platform) => platform.env?.detect(env) ?? false
   );
+
   // `find` only returns a platform whose `env` matched, so it is present.
   return detected?.env?.site(env) ?? null;
 };

@@ -12,6 +12,7 @@ import type { Rgba } from "../src/theme/color.ts";
 /** A parsed color as 0–255 channels and its alpha, or `null`. */
 const bytes = (value: string): number[] | null => {
   const color = parseColor(value);
+
   return color
     ? [
         Math.round(color.red * 255),

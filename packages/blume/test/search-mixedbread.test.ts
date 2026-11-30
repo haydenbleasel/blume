@@ -29,18 +29,21 @@ afterAll(async () => {
 const tempDir = async (prefix: string): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), prefix));
   dirs.push(dir);
+
   return dir;
 };
 
 describe("sourcePages", () => {
   it("pairs each indexable page's source file with its route and title", async () => {
     const root = await tempDir("blume-mixedbread-pages-");
+
     const files = {
       "docs/guides/install.md": "---\ntitle: Install\n---\n\nRun it.\n",
       "docs/index.md": "---\ntitle: Home\n---\n\nHello.\n",
       "docs/private.md":
         "---\ntitle: Private\nsearch:\n  exclude: true\n---\n\nHidden.\n",
     };
+
     await Promise.all(
       Object.entries(files).map(async ([path, content]) => {
         await mkdir(dirname(join(root, path)), { recursive: true });
@@ -66,6 +69,7 @@ interface MixedbreadStub {
   calls: Record<string, JsonValue>[];
   respond: (data: MixedbreadChunk[]) => void;
 }
+
 type JsonValue =
   | string
   | number
@@ -73,6 +77,7 @@ type JsonValue =
   | null
   | JsonValue[]
   | { [key: string]: JsonValue };
+
 interface MixedbreadChunk {
   filename: string;
   generated_metadata?: { excerpt?: string } | null;
@@ -105,6 +110,7 @@ const loadRoute = async (
   const dir = await tempDir("blume-mixedbread-route-");
   const stubFile = join(dir, "mixedbread.mjs");
   await writeFile(stubFile, STUB, "utf-8");
+
   const source = mixedbreadSearchEndpointTemplate(options, pages)
     .replace(
       'import { getSecret } from "astro:env/server";',
@@ -120,6 +126,7 @@ const loadRoute = async (
         pathToFileURL(join(PKG_ROOT, "src/core/request-body.ts")).href
       )
     );
+
   const file = join(dir, "search.ts");
   await writeFile(file, source, "utf-8");
   // SAFETY: the generated route exports its handler as `POST`, and the stub
@@ -127,6 +134,7 @@ const loadRoute = async (
   const route = (await import(file)) as { POST: SearchRoute };
   // SAFETY: as above, for the stub module.
   const stub = (await import(stubFile)) as MixedbreadStub;
+
   return { POST: route.POST, stub };
 };
 
@@ -153,6 +161,7 @@ describe("the generated Mixedbread route", () => {
       { search_options: { rerank: true }, storeId: "store_42" },
       PAGES
     );
+
     stub.respond([
       // Synced from a monorepo root: the page's path is the tail of it.
       {
@@ -216,6 +225,7 @@ describe("the generated Mixedbread route", () => {
       { storeId: "store_42", top_k: 3 },
       PAGES
     );
+
     stub.respond([]);
     const response = await search(POST, "install");
     expect(await response.json()).toStrictEqual([]);

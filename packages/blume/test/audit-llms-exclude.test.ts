@@ -34,12 +34,14 @@ describe("the manifest's ai.exclude flag", () => {
   it("marks exactly the routes whose front matter sets ai.exclude", async () => {
     const root = await mkdtemp(join(tmpdir(), "blume-llms-exclude-"));
     dirs.push(root);
+
     const files = {
       "blume.config.ts": 'export default { title: "Test" };\n',
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
       "docs/secret.mdx":
         "---\ntitle: Secret\nai:\n  exclude: true\n---\n# Secret\n",
     };
+
     await Promise.all(
       Object.entries(files).map(async ([rel, content]) => {
         const abs = join(root, rel);
@@ -49,9 +51,11 @@ describe("the manifest's ai.exclude flag", () => {
     );
 
     const project = await scanProject(root, { mode: "build" });
+
     const flags = Object.fromEntries(
       project.manifest.routes.map((route) => [route.path, route.aiExclude])
     );
+
     expect(flags).toEqual({ "/": false, "/secret": true });
   });
 });
@@ -78,6 +82,7 @@ describe("pages missing from llms.txt", () => {
       ],
       site: SITE,
     });
+
     expect(run(ctx)).toEqual([]);
   });
 
@@ -90,6 +95,7 @@ describe("pages missing from llms.txt", () => {
       ],
       site: SITE,
     });
+
     expect(run(ctx)).toEqual(["LLMS_TXT_PAGE_MISSING"]);
   });
 

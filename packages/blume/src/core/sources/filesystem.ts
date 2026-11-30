@@ -58,17 +58,20 @@ export const filesystemSource = (
       ignore: [...options.exclude, ...baselineScanIgnore()],
       onlyFiles: true,
     });
+
     files.sort();
 
     // A file Astro's content loader can't read would publish a route that
     // only ever renders "Page not found"; it is reported and left out.
     const diagnostics: Diagnostic[] = [];
     const loadable: string[] = [];
+
     for (const file of files) {
       const unloadable = unloadablePathDiagnostic(
         relative(contentRoot, file),
         file
       );
+
       if (unloadable) {
         diagnostics.push(unloadable);
       } else {
@@ -84,14 +87,17 @@ export const filesystemSource = (
         // Invalid YAML leaves this one file out, reported at its line,
         // instead of failing the whole scan.
         let parsed: ReturnType<typeof matter>;
+
         try {
           parsed = matter(source);
         } catch (error) {
           if (error instanceof YAMLException) {
             return frontmatterYamlDiagnostic(error, file);
           }
+
           throw error;
         }
+
         return {
           body: { format, text: parsed.content },
           data: parsed.data,
@@ -104,7 +110,9 @@ export const filesystemSource = (
         };
       })
     );
+
     const entries: SourceEntry[] = [];
+
     for (const item of read) {
       if ("body" in item) {
         entries.push(item);
@@ -145,11 +153,13 @@ export const filesystemSource = (
         // Nothing to dispose when the root doesn't exist yet.
       };
     }
+
     const watcher = fsWatch(
       contentRoot,
       { recursive: true },
       ignoringWatchListener(onChange, watchIgnoreDirs)
     );
+
     return () => watcher.close();
   };
 

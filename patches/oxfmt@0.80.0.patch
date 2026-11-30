@@ -1,0 +1,49 @@
+diff --git a/dist/markdown-D5pTz9oj.js b/dist/markdown-D5pTz9oj.js
+index 9cb90c2a5b3b43790f1ba1734822b4124f76b639..766856da60c7f4b7c387c9ba4fe648852cba4c95 100644
+--- a/dist/markdown-D5pTz9oj.js
++++ b/dist/markdown-D5pTz9oj.js
+@@ -4987,7 +4987,43 @@ function mu(e, t, r, n, i) {
+ 	return YE(e, t, r, n, i) ? u ? Nn : On : u ? " " : "";
+ }
+ function Xh(e, t) {
+-	return mu(e, e.node.value, KE(e, t) ? "never" : t.proseWrap, !1, t);
++	let { next: a, previous: oxfmtFencePrev } = e;
++	// Preserve line breaks that sit directly against a `:::` container
++	// directive fence, so `proseWrap: "never"` keeps the opening/closing
++	// fence on their own lines instead of joining them into the prose (which
++	// breaks the directive). Ordinary prose still wraps per proseWrap.
++	// See prettier/prettier#19040.
++	let oxfmtIsFence = (w) => w != null && typeof w.value === "string" && w.value.startsWith(":::");
++	// A titled directive (`:::warning[Heads up]`) parses its `[title]` as a
++	// linkReference between two sentence nodes at the paragraph level: the
++	// fence word ends the sentence before the reference, and the body's
++	// leading newline opens the sentence after it. So when this whitespace
++	// starts its sentence, climb to the paragraph and check whether the two
++	// preceding siblings are a (link) reference and a sentence ending in a
++	// `:::` fence word.
++	let oxfmtPrevIsTitledFence = !1;
++	if (oxfmtFencePrev == null && e.index === 0 && e.grandparent != null && Array.isArray(e.grandparent.children)) {
++		let oxfmtSibs = e.grandparent.children, oxfmtSentIdx = oxfmtSibs.indexOf(e.parent);
++		if (oxfmtSentIdx >= 2) {
++			let oxfmtLink = oxfmtSibs[oxfmtSentIdx - 1], oxfmtBefore = oxfmtSibs[oxfmtSentIdx - 2];
++			let oxfmtLastWord = oxfmtBefore && oxfmtBefore.type === "sentence" && Array.isArray(oxfmtBefore.children) ? oxfmtBefore.children[oxfmtBefore.children.length - 1] : null;
++			oxfmtPrevIsTitledFence = oxfmtLink != null && (oxfmtLink.type === "linkReference" || oxfmtLink.type === "link") && oxfmtIsFence(oxfmtLastWord);
++		}
++	}
++	// The plain-markdown parser keeps a titled fence's `[title]` as literal
++	// words, so the whole directive is one sentence. For a newline
++	// whitespace, walk back to the start of its visual line within the
++	// sentence; a line led by a `:::` word is a fence whose break must stay.
++	if (!oxfmtPrevIsTitledFence && e.node.value.includes("\n") && e.parent != null && Array.isArray(e.parent.children)) {
++		let oxfmtLineFirst = null;
++		for (let oxfmtJ = e.index - 1; oxfmtJ >= 0; oxfmtJ--) {
++			let oxfmtSib = e.parent.children[oxfmtJ];
++			if (oxfmtSib.type === "whitespace" && typeof oxfmtSib.value === "string" && oxfmtSib.value.includes("\n")) break;
++			oxfmtLineFirst = oxfmtSib;
++		}
++		oxfmtPrevIsTitledFence = oxfmtIsFence(oxfmtLineFirst);
++	}
++	return mu(e, e.node.value, oxfmtIsFence(oxfmtFencePrev) || oxfmtPrevIsTitledFence || oxfmtIsFence(a) ? "preserve" : KE(e, t) ? "never" : t.proseWrap, !1, t);
+ }
+ function $E(e) {
+ 	let { previous: t, next: r } = e;

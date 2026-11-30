@@ -20,6 +20,7 @@ interface ConfiguredRedirect {
  */
 const pathOnly = (value: string): string => {
   const cut = value.search(/[?#]/u);
+
   return cut === -1 ? value : value.slice(0, cut);
 };
 
@@ -61,9 +62,11 @@ export const resolveRedirects = (
   served: (path: string) => boolean
 ): RedirectResolution[] => {
   const byFrom = new Map<string, ConfiguredRedirect>();
+
   for (const redirect of redirects) {
     byFrom.set(normalizePath(redirect.from), redirect);
   }
+
   const hopFrom = (path: string): string | undefined =>
     byFrom.get(path)?.to ?? patternDestination(redirects, path);
 
@@ -78,25 +81,33 @@ export const resolveRedirects = (
         chain.push(current);
         break;
       }
+
       const next = normalizePath(pathOnly(current));
+
       if (seen.has(next) || chain.length > MAX_HOPS) {
         chain.push(next);
+
         return { chain, outcome: "loop" };
       }
+
       chain.push(next);
       seen.add(next);
       const hop = hopFrom(next);
+
       if (hop === undefined) {
         break;
       }
+
       current = hop;
     }
 
     const destination = chain.at(-1) ?? from;
     const external = /^https?:\/\//iu.test(destination);
+
     if (!(external || served(destination))) {
       return { chain, outcome: "broken" };
     }
+
     // `chain` is [from, …hops, destination]; more than two entries means at
     // least one intermediate redirect.
     return { chain, outcome: chain.length > 2 ? "chain" : "ok" };
@@ -104,11 +115,14 @@ export const resolveRedirects = (
 
   return redirects.map((redirect) => {
     const from = normalizePath(redirect.from);
+
     if (!isPatternPath(redirect.from)) {
       return { ...redirect, ...walk(from, redirect.to) };
     }
+
     const bare = bareRedirect(redirect);
     const walked = bare && walk(normalizePath(bare.from), bare.to);
+
     return walked && (walked.outcome === "loop" || walked.outcome === "broken")
       ? { ...redirect, ...walked }
       : { ...redirect, chain: [from], outcome: "pattern" as const };
@@ -126,9 +140,12 @@ export const redirectAt = (
   path: string
 ): { to: string } | undefined => {
   const exact = redirects.find((entry) => normalizePath(entry.from) === path);
+
   if (exact) {
     return exact;
   }
+
   const to = patternDestination(redirects, path);
+
   return to === undefined ? undefined : { to };
 };

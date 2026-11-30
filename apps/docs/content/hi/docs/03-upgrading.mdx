@@ -329,24 +329,22 @@ export default defineComponents({
 <Steps>
   <Step title="Copy the project out">
     `astro.config.mjs`, `src/`, `.blume/`, `dist/` और `node_modules/` को छोड़कर
-    बाकी सब कुछ एक खाली फ़ोल्डर में कॉपी करें। इसमें आपकी सामग्री,
-    `blume.config.ts`, `components.ts`, `islands/`, `public/`, आपके रेफ़रेंस
-    द्वारा पढ़ी जाने वाली स्पेक फ़ाइलें और `package.json` शामिल हैं। इजेक्ट किए
-    गए ऐप को जैसा है वैसा ही रहने दें।
+    बाकी सब कुछ एक खाली फ़ोल्डर में कॉपी करें। इसमें आपकी सामग्री, `blume.config.ts`,
+    `components.ts`, `islands/`, `public/`, आपके रेफ़रेंस द्वारा पढ़ी जाने वाली स्पेक फ़ाइलें
+    और `package.json` शामिल हैं। इजेक्ट किए गए ऐप को जैसा है वैसा ही रहने दें।
   </Step>
   <Step title="Upgrade the copy">
-    कॉपी में `npx blume@latest upgrade` चलाएँ और जो बदलाव यह सूचीबद्ध करता है,
-    उन्हें लागू करें, ताकि `blume.config.ts` और `components.ts` Blume 2 के लिए
-    मान्य हो जाएँ। फिर इजेक्ट करने से पहले `npx blume build` चलाकर पुष्टि करें
-    कि साइट बिल्ड होती है।
+    कॉपी में `npx blume@latest upgrade` चलाएँ और जो बदलाव यह सूचीबद्ध करता है, उन्हें लागू
+    करें, ताकि `blume.config.ts` और `components.ts` Blume 2 के लिए मान्य हो जाएँ। फिर
+    इजेक्ट करने से पहले `npx blume build` चलाकर पुष्टि करें कि साइट बिल्ड होती है।
   </Step>
   <Step title="Eject a fresh copy">
-    कॉपी में `npx blume eject --yes` चलाएँ, इसके द्वारा जोड़े गए पैकेज इंस्टॉल
-    करें, और `npm run build` से इसे बिल्ड करें।
+    कॉपी में `npx blume eject --yes` चलाएँ, इसके द्वारा जोड़े गए पैकेज इंस्टॉल करें, और `npm
+    run build` से इसे बिल्ड करें।
   </Step>
   <Step title="Carry your edits across">
-    नए `astro.config.mjs` और `src/` को अपने इजेक्ट किए गए ऐप से diff करें, और
-    अपने बदलाव नई फ़ाइलों में ले जाएँ।
+    नए `astro.config.mjs` और `src/` को अपने इजेक्ट किए गए ऐप से diff करें, और अपने
+    बदलाव नई फ़ाइलों में ले जाएँ।
   </Step>
 </Steps>
 

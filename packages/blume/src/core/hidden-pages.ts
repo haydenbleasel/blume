@@ -24,6 +24,7 @@ const collectGroupRoutes = (nodes: NavNode[], into: Set<string>): void => {
       if (node.route) {
         into.add(node.route);
       }
+
       collectGroupRoutes(node.children, into);
     }
   }
@@ -36,9 +37,11 @@ const collectGroupRoutes = (nodes: NavNode[], into: Set<string>): void => {
  */
 const linkedRoutes = (graph: ContentGraph): ReadonlySet<string> => {
   const cached = linkedRoutesByGraph.get(graph);
+
   if (cached) {
     return cached;
   }
+
   // A graph assembled outside `buildContentGraph` (a builder under test) may
   // carry pages alone; with no trees, no group row links anything.
   const trees = [
@@ -48,14 +51,19 @@ const linkedRoutes = (graph: ContentGraph): ReadonlySet<string> => {
       Object.values(byLocale)
     ),
   ];
+
   const routes = new Set<string>();
+
   for (const tree of trees) {
     if (tree?.root) {
       routes.add(tree.root);
     }
+
     collectGroupRoutes(tree?.sidebar ?? [], routes);
   }
+
   linkedRoutesByGraph.set(graph, routes);
+
   return routes;
 };
 

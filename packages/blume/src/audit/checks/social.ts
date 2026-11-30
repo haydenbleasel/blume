@@ -38,6 +38,7 @@ export const socialChecks: CheckModule = {
       }
 
       const missing = required.filter((property) => !page.og[property]);
+
       if (missing.length > 0) {
         found.push(
           finding(
@@ -63,6 +64,7 @@ export const socialChecks: CheckModule = {
       }
 
       const ogUrl = page.og["og:url"];
+
       if (ogUrl && page.canonical && ogUrl !== page.canonical) {
         found.push(
           finding(
@@ -85,6 +87,7 @@ export const socialChecks: CheckModule = {
         );
       }
     }
+
     return found;
   },
   tier: "static",
@@ -115,16 +118,20 @@ const jsonLdProblems = (node: PageSnapshot["jsonld"][number]): string[] => {
   if (!isJsonLdNode(node)) {
     return ["it is not an object"];
   }
+
   const problems: string[] = [];
+
   if (!node["@context"]) {
     problems.push("@context");
   }
 
   const graph = node["@graph"];
+
   if (Array.isArray(graph)) {
     const untyped = graph.filter(
       (entry) => !isJsonLdNode(entry) || !entry["@type"]
     ).length;
+
     if (untyped > 0) {
       problems.push(`@type on ${untyped} of its ${graph.length} @graph nodes`);
     }
@@ -140,6 +147,7 @@ export const structuredDataChecks: CheckModule = {
   category: "structured-data",
   run(context) {
     const found: Diagnostic[] = [];
+
     for (const page of context.pages) {
       for (const error of page.jsonldErrors) {
         found.push(
@@ -153,6 +161,7 @@ export const structuredDataChecks: CheckModule = {
 
       for (const node of page.jsonld) {
         const problems = jsonLdProblems(node);
+
         if (problems.length > 0) {
           found.push(
             finding(
@@ -164,6 +173,7 @@ export const structuredDataChecks: CheckModule = {
         }
       }
     }
+
     return found;
   },
   tier: "static",
@@ -184,12 +194,15 @@ const URL_STYLE: { name: string; test: RegExp }[] = [
  */
 const authoredPath = (context: AuditContext, url: string): string => {
   const { basePath, i18n } = context.project.config;
+
   if (!i18n) {
     return url;
   }
+
   const base = normalizeBasePath(basePath);
   const [, first = "", ...rest] = stripBasePath(base, url).split("/");
   const isLocale = i18n.locales.some((locale) => locale.code === first);
+
   return isLocale ? `${base}/${rest.join("/")}` : url;
 };
 
@@ -207,11 +220,14 @@ const doubledSlash = (href: string): boolean => {
   if (href.startsWith("//")) {
     return !DOTTED_HOST.test(href);
   }
+
   if (!href.startsWith("/")) {
     return false;
   }
+
   // Only the path — a query param may legitimately carry a URL.
   const [path] = href.split(/[?#]/u);
+
   return (path ?? "").includes("//");
 };
 
@@ -221,6 +237,7 @@ export const urlChecks: CheckModule = {
     const found: Diagnostic[] = [];
     /** Doubled hrefs are site-wide (a bad base) — one finding per target. */
     const doubled = new Map<string, PageSnapshot>();
+
     for (const page of context.pages) {
       if (page.url.includes("//")) {
         found.push(
@@ -231,8 +248,10 @@ export const urlChecks: CheckModule = {
           )
         );
       }
+
       for (const link of page.links) {
         const href = link.href.trim();
+
         if (doubledSlash(href) && !doubled.has(href)) {
           doubled.set(href, page);
         }
@@ -240,6 +259,7 @@ export const urlChecks: CheckModule = {
 
       const authored = authoredPath(context, page.url);
       const untidy = URL_STYLE.filter((style) => style.test.test(authored));
+
       if (untidy.length > 0) {
         found.push(
           finding(
@@ -250,6 +270,7 @@ export const urlChecks: CheckModule = {
         );
       }
     }
+
     for (const [href, page] of doubled) {
       found.push(
         finding(
@@ -259,6 +280,7 @@ export const urlChecks: CheckModule = {
         )
       );
     }
+
     return found;
   },
   tier: "static",

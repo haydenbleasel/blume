@@ -75,6 +75,7 @@ const project = async (
     "docs/intro.md": "# Intro\n",
     ...files,
   });
+
   return scanProject(root, { mode: "build" });
 };
 
@@ -91,6 +92,7 @@ describe("generated URLs under a deployment base that matches a route", () => {
           "---\ndate: 2026-01-01\ntype: blog\n---\n# Hello\n",
       }
     );
+
     const sitemap = buildSitemapFiles(built)?.[0]?.xml ?? "";
     expect(sitemap).toContain("<loc>https://example.com/blog/blog/hello</loc>");
     expect(sitemap).toContain("<loc>https://example.com/blog/intro</loc>");
@@ -108,6 +110,7 @@ describe("redirects to public files", () => {
     { from: "/latest", status: 302 as const, to: "/releases/v1.2" },
     { from: "/old-intro", status: 301 as const, to: "/intro#setup" },
   ];
+
   // A dotted page route is still a page, not a file.
   const routes = new Set(["/docs/intro", "/docs/releases/v1.2"]);
 
@@ -161,6 +164,7 @@ describe("redirects to public files", () => {
       applyBaseToAstroRedirects(redirects, "/docs", "", routes),
       (path) => path === "/files/whitepaper.pdf"
     );
+
     expect(paper?.outcome).toBe("ok");
     expect(paper?.chain).toStrictEqual([
       "/docs/old-paper",
@@ -173,6 +177,7 @@ describe("redirects to public files", () => {
       `{ basePath: "/docs", redirects: ${JSON.stringify(redirects)} }`,
       { "docs/releases/v1.2.md": "# v1.2\n" }
     );
+
     expect(
       platformRedirects(built).map((redirect) => redirect.to)
     ).toStrictEqual([
@@ -197,6 +202,7 @@ describe("vercel.json redirect sources", () => {
         { from: "/plain/path", status: 301, to: "/new" },
       ])
     );
+
     expect(
       parsed.redirects.map(
         (redirect: { destination: string; source: string }) => redirect.source
@@ -233,6 +239,7 @@ describe("Cloudflare negotiation with a bare deployment base", () => {
       mainSpecifier: "./index.js",
       routePaths: ["/", "/intro"],
     });
+
     expect(worker).toContain('const BASE_PREFIX = "/docs";');
   });
 });
@@ -246,6 +253,7 @@ describe("Cloudflare server build under a base", () => {
       `{ deployment: ${JSON.stringify(cloudflare({ base: "/docs" }))} }`,
       { "dist/client/_headers": ADAPTER_RULE }
     );
+
     const clientDir = join(built.context.root, "dist", "client");
     // What Astro hands `astro:build:done` once the adapter moved the output.
     await emitHeaderFiles(built, join(clientDir, "docs"), quiet);
@@ -262,6 +270,7 @@ describe("Cloudflare server build under a base", () => {
       `{ deployment: ${JSON.stringify(cloudflare({ base: "/a/b/" }))} }`,
       { "dist/client/a/b/index.html": "<h1>Home</h1>\n" }
     );
+
     const clientDir = join(built.context.root, "dist", "client");
     await emitHeaderFiles(built, join(clientDir, "a", "b"), quiet);
     expect(await readFile(join(clientDir, "_headers"), "utf-8")).toContain(
@@ -276,6 +285,7 @@ describe("Cloudflare server build under a base", () => {
       )} }`,
       { "dist/index.html": "<h1>Home</h1>\n" }
     );
+
     const distDir = join(built.context.root, "dist");
     await emitHeaderFiles(built, distDir, quiet);
     expect(existsSync(join(distDir, "_headers"))).toBe(true);
@@ -294,6 +304,7 @@ describe("Cloudflare server build under a base", () => {
         }),
       }
     );
+
     await emitCloudflareNegotiation(built, {
       error: () => {},
       info: () => {},
@@ -301,17 +312,21 @@ describe("Cloudflare server build under a base", () => {
       warn: () => {},
     });
     const serverDir = join(built.context.root, "dist", "server");
+
     const worker = await readFile(
       join(serverDir, NEGOTIATION_WORKER_FILE),
       "utf-8"
     );
+
     expect(worker).toContain(
       'const NOT_FOUND = {"json":true,"markdown":true};'
     );
     expect(worker).toContain('const BASE_PREFIX = "/docs";');
+
     const wrangler: { assets: { run_worker_first: string[] } } = JSON.parse(
       await readFile(join(serverDir, "wrangler.json"), "utf-8")
     );
+
     expect(wrangler.assets.run_worker_first[0]).toBe("/docs");
   });
 });
@@ -392,6 +407,7 @@ describe("rebaseAdapterRoutes", () => {
         []
       )
     );
+
     expect(routes.map((route) => route.src)).toStrictEqual([
       String.raw`^/my\.docs$`,
       undefined,
@@ -470,12 +486,14 @@ describe("Vercel negotiation under a base", () => {
 /** A build log that keeps the errors. */
 const errorRecorder = () => {
   const errors: string[] = [];
+
   const log: BuildLog = {
     error: (message) => errors.push(message),
     info: () => {},
     success: () => {},
     warn: () => {},
   };
+
   return { errors, log };
 };
 
@@ -505,6 +523,7 @@ describe("Vercel server build under a base", () => {
       ...BUILT,
       ".vercel/output/config.json": vercelConfig(VERCEL_ADAPTER_ROUTES),
     });
+
     const { errors, log } = errorRecorder();
     expect(
       await vercelPlatform.finalizeBuild?.({
@@ -519,9 +538,11 @@ describe("Vercel server build under a base", () => {
     expect(existsSync(join(staticDir, "docs", "_astro", "page.js"))).toBe(true);
     expect(existsSync(join(staticDir, "docs", "index.html"))).toBe(true);
     expect(existsSync(join(staticDir, "index.html"))).toBe(false);
+
     const routes = routesOf(
       await readFile(join(outputDir, "config.json"), "utf-8")
     );
+
     const srcs = routes.map((route) => route.src);
     expect(srcs).not.toContain("^/docsold-intro$");
     // The exact redirect and its Markdown copies, rebuilt ahead of the
@@ -560,6 +581,7 @@ describe("Vercel server build under a base", () => {
       ...BUILT,
       ".vercel/output/config.json": vercelConfig(VERCEL_ADAPTER_ROUTES),
     });
+
     const { log } = errorRecorder();
     expect(
       await vercelPlatform.finalizeBuild?.({
@@ -594,6 +616,7 @@ describe("Vercel server build under a base", () => {
     const built = await vercelProject("/docs", {
       ".vercel/output/config.json": "not json",
     });
+
     const { errors, log } = errorRecorder();
     expect(
       await vercelPlatform.finalizeBuild?.({

@@ -29,6 +29,7 @@ afterAll(async () => {
 const tempDir = async (prefix = "blume-pnpm-membership-"): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), prefix));
   dirs.push(dir);
+
   return dir;
 };
 
@@ -36,6 +37,7 @@ const tempDir = async (prefix = "blume-pnpm-membership-"): Promise<string> => {
 const workspace = async (yaml: string): Promise<string> => {
   const root = await tempDir();
   await writeFile(join(root, "pnpm-workspace.yaml"), yaml);
+
   return root;
 };
 
@@ -54,6 +56,7 @@ describe("outsidePnpmWorkspace", () => {
     const root = await workspace(
       "packages:\n  - ./apps/*/\n  - 'packages/**'\n  - docs\n"
     );
+
     expect(outsidePnpmWorkspace(join(root, "apps", "web"), answers())).toBe(
       false
     );
@@ -118,6 +121,7 @@ describe("workspaceNote in a workspace that doesn't list the folder", () => {
     const root = await workspace(
       "packages:\n  - apps/*\nallowBuilds:\n  esbuild: true\n"
     );
+
     const note = workspaceNote(join(root, "docs"), answers());
     expect(note).toEndWith("  packages:\n    - docs");
     expect(note).not.toContain("allowBuilds");
@@ -143,6 +147,7 @@ describe("blume init in a pnpm workspace that doesn't list the folder", () => {
     const env = envWith({ PATH: pathWithBin(bin) });
     // `bun test` sets NODE_ENV=test, which lowers consola's log level.
     delete env.NODE_ENV;
+
     const proc = Bun.spawn(
       [
         process.execPath,
@@ -155,21 +160,24 @@ describe("blume init in a pnpm workspace that doesn't list the folder", () => {
       ],
       { cwd: root, env, stderr: "pipe", stdout: "pipe" }
     );
+
     const [exitCode, stdout, stderr] = await Promise.all([
       proc.exited,
       new Response(proc.stdout).text(),
       new Response(proc.stderr).text(),
     ]);
+
     const output = stdout + stderr;
 
     expect(exitCode).toBe(0);
     expect(output).toContain("doesn't list it under packages");
     expect(output).not.toContain("joins the pnpm workspace");
     expect(output).not.toContain("Installed dependencies");
-    const installed = await stat(join(root, "docs", "installed.marker")).then(
-      () => true,
-      () => false
-    );
+
+    const installed = await stat(join(root, "docs", "installed.marker"))
+      .then(() => true)
+      .catch(() => false);
+
     expect(installed).toBe(false);
     // The next steps install once the folder is listed.
     expect(output).toContain("pnpm install");

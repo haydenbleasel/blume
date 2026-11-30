@@ -65,27 +65,33 @@ const parseFlags = (args: TranslateFlags): ParsedTranslateFlags => {
   const agents = (Object.keys(AGENTS) as AgentKind[]).filter(
     (kind) => args[kind]
   );
+
   if (agents.length > 1) {
     logger.error("Pass exactly one of --codex or --claude.");
     process.exit(1);
   }
+
   if (args.check && agents.length > 0) {
     logger.error(
       "--check is read-only and never runs an agent; drop --codex/--claude."
     );
     process.exit(1);
   }
+
   if (!args.check && agents.length === 0) {
     logger.error(
       "Pass --codex or --claude to choose the agent CLI that translates."
     );
     process.exit(1);
   }
+
   const timeoutS = parseTimeoutSeconds(args.timeout, DEFAULT_TIMEOUT_S);
+
   const concurrency =
     args.concurrency === undefined
       ? DEFAULT_CONCURRENCY
       : Number(args.concurrency);
+
   if (
     !Number.isInteger(concurrency) ||
     concurrency < 1 ||
@@ -96,6 +102,7 @@ const parseFlags = (args: TranslateFlags): ParsedTranslateFlags => {
     );
     process.exit(1);
   }
+
   return { agent: agents[0], concurrency, timeoutS };
 };
 
@@ -111,26 +118,33 @@ const parseLocales = (
   if (value === undefined) {
     return;
   }
+
   const configured = new Map(
     i18n.locales.map((locale) => [locale.code.toLowerCase(), locale.code])
   );
+
   const resolved: string[] = [];
+
   for (const part of value.split(",")) {
     const code = configured.get(part.trim().toLowerCase());
+
     if (code === undefined) {
       logger.error(
         `Unknown --locale "${part.trim()}" (configured: ${localeCodes(i18n).join(", ")}).`
       );
       process.exit(1);
     }
+
     if (code === i18n.defaultLocale) {
       logger.error(
         `--locale "${code}" is the default locale — it is the translation source, not a target.`
       );
       process.exit(1);
     }
+
     resolved.push(code);
   }
+
   return resolved;
 };
 
@@ -139,6 +153,7 @@ const notInstalled = (agent: AgentKind): never => {
   logger.error(
     `${cli.name} (\`${cli.bin}\`) was not found on PATH. Install it with \`${cli.install}\`.`
   );
+
   return process.exit(1);
 };
 
@@ -191,21 +206,26 @@ export const translateCommand = defineCommand({
       // running dev server. Same reasoning as `blume audit`/`eval`. Drafts
       // are included (see `scanForTranslation`).
       const project = await scanForTranslation(root);
+
       if (!i18nEnabled(project.config)) {
         logger.error(
           "i18n is not configured — add `i18n.locales` to blume.config to use `blume translate`."
         );
         process.exit(1);
       }
+
       const { i18n } = project.config;
+
       if (localeCodes(i18n).every((code) => code === i18n.defaultLocale)) {
         logger.error(
           "i18n.locales has no locale besides the default — nothing to translate into."
         );
         process.exit(1);
       }
+
       const locales = parseLocales(args.locale, i18n);
       const ledger = await readLedger(root);
+
       const workList = await computeWorkList(project, ledger, {
         force: !args.check && Boolean(args.force),
         locales,
@@ -219,15 +239,19 @@ export const translateCommand = defineCommand({
           `  ${checkSummaryLine(workList)}`,
           "",
         ];
+
         process.stderr.write(`${lines.join("\n")}\n`);
+
         if (args.json) {
           process.stdout.write(checkReportJson(workList));
         }
+
         if (hasDrift(workList)) {
           // Set the code and return rather than `process.exit`, which waits for
           // neither a piped stderr (the drift report) nor a piped stdout.
           process.exitCode = 1;
         }
+
         return;
       }
 
@@ -243,12 +267,14 @@ export const translateCommand = defineCommand({
       for (const entry of workList.untracked) {
         stampLedger(ledger, entry.sourceRel, entry.locale, entry.hash);
       }
+
       await writeLedger(root, ledger);
 
       const renderer = createProgressRenderer({
         isTTY: process.stderr.isTTY === true,
         write: (chunk) => process.stderr.write(chunk),
       });
+
       const result = await runTranslate({
         agent: kind,
         concurrency,
@@ -261,6 +287,7 @@ export const translateCommand = defineCommand({
         timeoutMs: timeoutS * 1000,
         workList,
       });
+
       renderer.stop();
 
       // Prune entries whose source or locale no longer exists. Pruning spans
@@ -269,6 +296,7 @@ export const translateCommand = defineCommand({
       const knownLocales = new Set(
         localeCodes(i18n).filter((code) => code !== i18n.defaultLocale)
       );
+
       await writeLedger(
         root,
         pruneLedger(ledger, workList.knownSources, knownLocales)
@@ -280,11 +308,13 @@ export const translateCommand = defineCommand({
         `  ${translateSummaryLine(result, workList)}`,
         "",
       ];
+
       process.stderr.write(tail.join("\n"));
 
       if (args.json) {
         process.stdout.write(translateReportJson(result, workList));
       }
+
       if (result.counts.failed > 0 || result.counts.partial > 0) {
         // The ledger write above already persisted every success, so a failed
         // rerun only retries what actually failed. Set the code rather than
@@ -296,11 +326,13 @@ export const translateCommand = defineCommand({
         reportDiagnostics([error.diagnostic], root);
         process.exit(1);
       }
+
       // SAFETY: an ENOENT from spawning the agent CLI is an ErrnoException;
       // any other thrown shape reads `code` as undefined and falls through.
       if ((error as NodeJS.ErrnoException)?.code === "ENOENT" && agent) {
         notInstalled(agent);
       }
+
       reportInternalError(error);
       process.exit(1);
     }

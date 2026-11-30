@@ -44,6 +44,7 @@ const project = async (): Promise<string> => {
       },
     })
   );
+
   return dir;
 };
 
@@ -73,6 +74,7 @@ const reference = (
 describe("codeSamples ids", () => {
   it("warns once per adapter about ids it generates nothing for", async () => {
     const dir = await project();
+
     const { diagnostics } = await openApiSource(
       [
         reference("openapi", "/a", "openapi.json", ["curl", "objectivec"]),
@@ -87,9 +89,11 @@ describe("codeSamples ids", () => {
       ],
       { cacheDir: join(dir, ".cache"), mode: "build", projectRoot: dir }
     ).load();
+
     const warnings = diagnostics.filter((diagnostic) =>
       diagnostic.code.endsWith("_UNKNOWN_CODE_SAMPLE")
     );
+
     expect(warnings.map((warning) => [warning.code, warning.message])).toEqual([
       [
         "BLUME_OPENAPI_UNKNOWN_CODE_SAMPLE",

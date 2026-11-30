@@ -42,9 +42,11 @@ describe("Pagefind build", () => {
 
     // The count is what the index holds, not every HTML file read.
     expect(await buildSearchIndex(output)).toBe(1);
+
     const server = createServer(async (request, response) => {
       const { pathname } = new URL(request.url ?? "/", "http://localhost");
       const file = path.join(output, pathname);
+
       try {
         response.end(await readFile(file));
       } catch {
@@ -52,14 +54,17 @@ describe("Pagefind build", () => {
         response.end();
       }
     });
+
     server.listen(0, "127.0.0.1");
     await once(server, "listening");
     const address = server.address();
     expect(isAddressInfo(address)).toBe(true);
     const origin = `http://127.0.0.1:${isAddressInfo(address) ? address.port : 0}`;
+
     const pagefind = await import(
       `${pathToFileURL(path.join(output, "pagefind/pagefind.js")).href}?${crypto.randomUUID()}`
     );
+
     try {
       await pagefind.options({ basePath: `${origin}/pagefind/` });
       await pagefind.init();

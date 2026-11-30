@@ -27,9 +27,11 @@ const SAMPLE: RequestSample = {
 
 const build = (id: string): string => {
   const [language] = sampleLanguages([id]);
+
   if (!language) {
     throw new Error(`no ${id} sample language`);
   }
+
   return language.build(SAMPLE);
 };
 

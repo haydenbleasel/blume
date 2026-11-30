@@ -98,14 +98,18 @@ const entryHint = (type: string | undefined): string => {
   if (type === undefined) {
     return FACTORIES_HINT;
   }
+
   const factory = FACTORY_FOR_TYPE.get(type);
+
   if (!factory) {
     return `${FACTORIES_HINT} The 1.x { type: "${type}" } object form was removed.`;
   }
+
   const call =
     type === "custom"
       ? "custom(source) with the source you passed as `source`"
       : `${factory}({ … }) with the other fields as its options`;
+
   return `${FACTORIES_HINT} The 1.x { type: "${type}", … } object was removed: replace it with ${call}.`;
 };
 
@@ -120,30 +124,39 @@ export const resolvedSourceAdapterSchema = sourceAdapterUnion.transform(
       case "filesystem": {
         return { ...filesystem(value.options), options: value.options };
       }
+
       case "github-releases": {
         return { ...githubReleases(value.options), options: value.options };
       }
+
       case "mdx-remote": {
         return { ...mdxRemote(value.options), options: value.options };
       }
+
       case "notion": {
         return { ...notion(value.options), options: value.options };
       }
+
       case "contentful": {
         return { ...contentful(value.options), options: value.options };
       }
+
       case "payload": {
         return { ...payload(value.options), options: value.options };
       }
+
       case "strapi": {
         return { ...strapi(value.options), options: value.options };
       }
+
       case "obsidian": {
         return { ...obsidian(value.options), options: value.options };
       }
+
       case "sanity": {
         return { ...sanity(value.options), options: value.options };
       }
+
       default: {
         // Only `custom` is left, and TypeScript has narrowed `value` to it.
         // It returns after the switch rather than from a last case block:
@@ -152,6 +165,7 @@ export const resolvedSourceAdapterSchema = sourceAdapterUnion.transform(
         break;
       }
     }
+
     return custom(value.options);
   }
 );
@@ -172,6 +186,7 @@ const sourceEntrySchema = z
       abort: false,
       error: (issue) => {
         const legacy = legacyEntrySchema.safeParse(issue.input);
+
         return entryHint(legacy.success ? legacy.data.type : undefined);
       },
     }

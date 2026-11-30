@@ -30,6 +30,7 @@ export const isRootRelative = (route: string): boolean =>
 /** A target's path, without its `?query` or `#fragment`. */
 const pathOf = (route: string): string => {
   const at = route.search(/[#?]/u);
+
   return at === -1 ? route : route.slice(0, at);
 };
 
@@ -48,11 +49,14 @@ export const prefixBase = (base: string, route: string): string => {
   if (!isRootRelative(route)) {
     return route;
   }
+
   const trimmed = base.replace(/\/+$/u, "");
   const path = pathOf(route);
+
   if (!trimmed || path === trimmed || path.startsWith(`${trimmed}/`)) {
     return route;
   }
+
   return route === "/" ? trimmed : `${trimmed}${route}`;
 };
 
@@ -66,9 +70,11 @@ export const prefixBase = (base: string, route: string): string => {
  */
 export const mountBase = (base: string, route: string): string => {
   const trimmed = base.replace(/\/+$/u, "");
+
   if (!(trimmed && isRootRelative(route))) {
     return route;
   }
+
   return route === "/" ? trimmed : `${trimmed}${route}`;
 };
 
@@ -111,12 +117,15 @@ export const withMountedBase = (route: string): string =>
  */
 export const stripBase = (base: string, pathname: string): string => {
   const slashed = withTrailingSlash(base);
+
   if (slashed === "/") {
     return pathname;
   }
+
   if (pathname.startsWith(slashed)) {
     return `/${pathname.slice(slashed.length)}`;
   }
+
   // The bare base itself ("/docs") is the base-less root.
   return `${pathname}/` === slashed ? "/" : pathname;
 };

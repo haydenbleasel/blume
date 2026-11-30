@@ -70,12 +70,15 @@ export const PLAUSIBLE_QUEUE =
 export const plausibleHead = (options: PlausibleOptions): HeadScript[] => {
   const { domain, host, ...settings } = options;
   const attributes: HeadScript["attributes"] = {};
+
   for (const [setting, value] of Object.entries(settings)) {
     attributes[`data-${setting}`] = value;
   }
+
   attributes["data-domain"] = domain;
   attributes.defer = true;
   attributes.src = `${(host ?? PLAUSIBLE_DEFAULT_HOST).replace(/\/+$/u, "")}/js/script.js`;
+
   return [
     { attributes, content: null },
     { attributes: {}, content: PLAUSIBLE_QUEUE },

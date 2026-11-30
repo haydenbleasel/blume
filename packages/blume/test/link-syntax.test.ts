@@ -26,6 +26,7 @@ describe("link destinations", () => {
       "[a wrapped",
       "label](<./wrapped (1)>)",
     ].join("\n");
+
     expect(extractLinks(body)).toStrictEqual([
       { column: 10, line: 1, target: "https://example.com/foo_(bar)" },
       { column: 51, line: 1, target: "./a b" },
@@ -41,6 +42,7 @@ describe("link destinations", () => {
       `[a](  ./a  ) [b](./b 'T') [c](./c (T)) [d](<./d d> "T \\" q")`,
       "![e]( ./e.png 'T' ) [![f](./f.png (T))](./g \"T\")",
     ].join("\n");
+
     expect(extractLinks(body)).toStrictEqual([
       { column: 7, line: 1, target: "./a" },
       { column: 18, line: 1, target: "./b" },
@@ -60,6 +62,7 @@ describe("link destinations", () => {
       "[^1]: A footnote with <https://a.dev/f>.",
       "[2]: <./x>(not a definition) <https://a.dev/text>",
     ].join("\n");
+
     expect(targets(body)).toStrictEqual([
       "https://a.dev/x",
       "https://a.dev/auto",
@@ -76,6 +79,7 @@ describe("link destinations", () => {
       String.raw`![](image%20\(115\).png) [x](a\b) [y](a\)b)`,
       String.raw`[z]: ./set\_up.md`,
     ].join("\n");
+
     expect(extractLinks(body)).toStrictEqual([
       {
         column: 5,
@@ -100,6 +104,7 @@ describe("link-reference definitions", () => {
       "[2]: <./ok>(trailing)",
       "[1]: ./one",
     ].join("\n");
+
     expect(extractLinks(body)).toStrictEqual([
       { column: 6, line: 3, target: "./one" },
     ]);
@@ -114,6 +119,7 @@ describe("link-reference definitions", () => {
       "> [DOCS HOME]: /third",
       "[other]: /other",
     ].join("\n");
+
     expect(targets(body)).toStrictEqual(["/first", "/other"]);
   });
 });
@@ -133,6 +139,7 @@ describe("code fences inside block quotes", () => {
       "",
       "[after the quote](./kept)",
     ].join("\n");
+
     expect(targets(body)).toStrictEqual(["./after", "./kept"]);
   });
 });
@@ -202,6 +209,7 @@ describe("<a name> anchors", () => {
       '`<a name="code"></a>`',
       '<!-- <a name="commented"></a> -->',
     ].join("\n");
+
     expect(scanBody(body).anchors).toStrictEqual([
       "named",
       "single",
@@ -254,6 +262,7 @@ describe("link schemes", () => {
       "changelog:v2",
       "blog:launch",
     ]);
+
     expect(diagnostics.map((d) => [d.code, d.severity])).toStrictEqual(
       Array.from({ length: 5 }, () => [
         "BLUME_UNSUPPORTED_LINK_SCHEME",

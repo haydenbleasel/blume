@@ -18,6 +18,7 @@ describe("the unconfigured-version warning", () => {
   const { versions } = blumeConfigSchema.parse({
     versions: { archived: [{ id: "v1.0" }], current: { label: "v2.0" } },
   });
+
   if (!versions) {
     throw new Error("expected versions");
   }
@@ -43,6 +44,7 @@ describe("the unconfigured-version warning", () => {
 describe("the missing content root hint", () => {
   it("names both places a root can be set", async () => {
     const projectRoot = await mkdtemp(join(tmpdir(), "blume-root-hint-"));
+
     try {
       const source = filesystemSource({
         exclude: [],
@@ -51,12 +53,15 @@ describe("the missing content root hint", () => {
         projectRoot,
         root: "content",
       });
+
       let caught: BlumeError | undefined;
+
       try {
         source.validate?.();
       } catch (error) {
         caught = error instanceof BlumeError ? error : undefined;
       }
+
       expect(caught?.diagnostic.suggestion).toBe(
         `Create a "content" folder with at least one .md or .mdx file, or point Blume at your docs folder: content.root in blume.config.ts, or the filesystem() source's root when you list content.sources.`
       );

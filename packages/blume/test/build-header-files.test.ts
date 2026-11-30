@@ -45,13 +45,16 @@ const projectFixture = async (options: {
   dirs.push(root);
   const staticDir = join(root, "dist", "client");
   await mkdir(staticDir, { recursive: true });
+
   if (options.seeded) {
     await writeFile(join(staticDir, "_headers"), options.seeded, "utf-8");
   }
+
   if (options.optOut) {
     await mkdir(join(root, "public"), { recursive: true });
     await writeFile(join(root, "public", "_headers"), "/*\n  X-User: 1\n");
   }
+
   return { root, staticDir };
 };
 
@@ -67,6 +70,7 @@ const emit = async (
     graph: { pages: [] },
     manifest: { routes: [{ path: "/docs/intro" }] },
   };
+
   // SAFETY: the writer reads only the config, the project root, the graph's
   // pages (to tell whether a changelog index is generated), and the manifest
   // routes, all of which the fixture provides.
@@ -112,6 +116,7 @@ describe("emitHeaderFiles", () => {
       optOut: true,
       seeded: ADAPTER_RULE,
     });
+
     await emit(root, staticDir, CLOUDFLARE_SERVER);
     expect(await readFile(join(staticDir, "_headers"), "utf-8")).toBe(
       ADAPTER_RULE

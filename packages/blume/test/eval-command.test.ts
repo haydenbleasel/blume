@@ -55,6 +55,7 @@ const fixture = async (
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -93,6 +94,7 @@ process.stdin.on("end", () => {
   process.stdout.write(output);
 });`
   );
+
   return bin;
 };
 
@@ -113,17 +115,20 @@ const run = async (
   ...args: string[]
 ): Promise<{ exitCode: number; stderr: string; stdout: string }> => {
   const path = binDir ? pathWithBin(binDir) : await pathWithoutAgents();
+
   const proc = Bun.spawn([process.execPath, CLI, "eval", ...args], {
     cwd,
     env: envWith({ ...env, PATH: path }),
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [exitCode, stderr, stdout] = await Promise.all([
     proc.exited,
     new Response(proc.stderr).text(),
     new Response(proc.stdout).text(),
   ]);
+
   return { exitCode, stderr, stdout };
 };
 
@@ -150,9 +155,11 @@ describe("blume eval", () => {
   it("fails the gate and names the page to fix when the docs can't answer", async () => {
     const root = await fixture();
     const bin = await fakeClaude(root);
+
     const { exitCode, stderr } = await runClaude(root, bin, {
       FAKE_VERDICT: FAIL_VERDICT,
     });
+
     expect(exitCode).toBe(1);
     expect(stderr).toContain("missing: Node 22.12 or newer");
     expect(stderr).toContain("fix:");
@@ -164,10 +171,13 @@ describe("blume eval", () => {
       ...PROJECT_FILES,
       "evals.yaml": `${EVALS}    severity: warning\n`,
     });
+
     const bin = await fakeClaude(root);
+
     const { exitCode, stderr } = await runClaude(root, bin, {
       FAKE_VERDICT: FAIL_VERDICT,
     });
+
     expect(exitCode).toBe(0);
     // CI forces color, which wraps the ⚠ in its own escape codes.
     expect(stripVTControlCharacters(stderr)).toContain(
@@ -181,6 +191,7 @@ describe("blume eval", () => {
   it("respects --threshold", async () => {
     const root = await fixture();
     const bin = await fakeClaude(root);
+
     const { exitCode } = await runClaude(
       root,
       bin,
@@ -188,18 +199,21 @@ describe("blume eval", () => {
       "--threshold",
       "0"
     );
+
     expect(exitCode).toBe(0);
   });
 
   it("emits machine-readable JSON on stdout and still gates", async () => {
     const root = await fixture();
     const bin = await fakeClaude(root);
+
     const { exitCode, stdout } = await runClaude(
       root,
       bin,
       { FAKE_VERDICT: FAIL_VERDICT },
       "--json"
     );
+
     expect(exitCode).toBe(1);
     const parsed = JSON.parse(stdout);
     expect(parsed.eval.agent).toBe("claude");
@@ -212,18 +226,22 @@ describe("blume eval", () => {
   it("hands a failing run to the agent with --fix", async () => {
     const root = await fixture();
     const bin = await fakeClaude(root);
+
     const { exitCode, stderr } = await runClaude(
       root,
       bin,
       { FAKE_VERDICT: FAIL_VERDICT },
       "--fix"
     );
+
     expect(exitCode).toBe(0);
     expect(stderr).toContain("Handing 1 failed question to Claude Code");
+
     const prompt = await readFile(
       join(root, "interactive-prompt.txt"),
       "utf-8"
     );
+
     expect(prompt).toContain("run `blume eval --agent claude` to verify");
     expect(prompt).toContain("report.json");
   });
@@ -233,7 +251,9 @@ describe("blume eval", () => {
       ...PROJECT_FILES,
       "qa evals.yaml": EVALS,
     });
+
     const bin = await fakeClaude(root);
+
     const { exitCode } = await runClaude(
       root,
       bin,
@@ -246,11 +266,14 @@ describe("blume eval", () => {
       "60",
       "--fix"
     );
+
     expect(exitCode).toBe(0);
+
     const prompt = await readFile(
       join(root, "interactive-prompt.txt"),
       "utf-8"
     );
+
     expect(prompt).toContain(
       "run `blume eval --agent claude --file 'qa evals.yaml' --threshold 0.5 --timeout 60` to verify"
     );
@@ -261,6 +284,7 @@ describe("blume eval", () => {
       "blume.config.ts": PROJECT_FILES["blume.config.ts"] ?? "",
       "docs/index.md": PROJECT_FILES["docs/index.md"] ?? "",
     });
+
     const bin = await fakeClaude(root);
     const { exitCode, stderr } = await runClaude(root, bin, {});
     expect(exitCode).toBe(1);
@@ -314,13 +338,16 @@ describe("blume eval init", () => {
       "blume.config.ts": PROJECT_FILES["blume.config.ts"] ?? "",
       "docs/index.md": PROJECT_FILES["docs/index.md"] ?? "",
     });
+
     const bin = await fakeClaude(root);
     const { exitCode } = await runClaude(root, bin, {}, "init");
     expect(exitCode).toBe(0);
+
     const prompt = await readFile(
       join(root, "interactive-prompt.txt"),
       "utf-8"
     );
+
     expect(prompt).toContain("Draft a starter evals file");
     expect(prompt).toContain("evals.yaml");
   });
@@ -329,13 +356,16 @@ describe("blume eval init", () => {
     const root = await fixture({
       "docs/index.md": PROJECT_FILES["docs/index.md"] ?? "",
     });
+
     const bin = await fakeClaude(root);
+
     const { exitCode } = await runClaude(
       root,
       bin,
       { FAKE_INTERACTIVE_EXIT: "3" },
       "init"
     );
+
     expect(exitCode).toBe(3);
   });
 });

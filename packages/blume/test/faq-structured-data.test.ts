@@ -23,7 +23,9 @@ const faqOf = async (
 ): Promise<FaqEntry[] | undefined> => {
   const data: Record<string, { frontmatter: Record<string, MdastValue> }> =
     frontmatter ? { astro: { frontmatter } } : {};
+
   await mdxToJs(source, { data, mdastPlugins: [asMdastPlugin(faqPlugin())] });
+
   // SAFETY: the plugin writes FaqEntry objects under FAQ_KEY.
   return data.astro?.frontmatter[FAQ_KEY] as FaqEntry[] | undefined;
 };
@@ -96,6 +98,7 @@ describe("faqPlugin", () => {
       mathEnabled: false,
       needsReact: false,
     });
+
     expect(template).toContain(`remarkPluginFrontmatter?.${FAQ_KEY}`);
     expect(template).toContain("faq={faq}");
   });
@@ -113,6 +116,7 @@ const input = (over: Partial<StructuredDataInput>): StructuredDataInput => ({
 /** The graph's node of a `@type`. */
 const nodeOf = (graph: JsonLdNode, type: string): JsonLdNode | undefined => {
   const nodes = graph["@graph"];
+
   // SAFETY: buildStructuredData always returns an `@graph` array of nodes.
   return (nodes as JsonLdNode[]).find((node) => node["@type"] === type);
 };
@@ -122,6 +126,7 @@ describe("buildStructuredData", () => {
     const graph = buildStructuredData(
       input({ faq: [{ answer: "A preset.", question: "What is Acme?" }] })
     );
+
     expect(nodeOf(graph, "FAQPage")).toEqual({
       "@id": "https://acme.dev/guide#faq",
       "@type": "FAQPage",
@@ -164,6 +169,7 @@ describe("buildStructuredData", () => {
         route: "/",
       })
     );
+
     expect(nodeOf(graph, "SoftwareApplication")).toMatchObject({
       downloadUrl: "https://www.npmjs.com/package/acme",
       installUrl: "https://acme.dev/docs/setup",

@@ -58,9 +58,11 @@ export const ethycaHead = (options: EthycaOptions): HeadScript[] => {
     "fides.js",
     `${options.privacyCenter.replace(/\/+$/u, "")}/`
   );
+
   if (options.propertyId) {
     src.searchParams.set("property_id", options.propertyId);
   }
+
   return [
     { attributes: { src: src.href }, content: null },
     {

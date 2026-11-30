@@ -35,6 +35,7 @@ export const mirrorOwner = (
   if (name === ROOT_MIRROR) {
     return "/";
   }
+
   return servesRoute(pages, name) ? name : undefined;
 };
 
@@ -48,5 +49,6 @@ export const mirroredPage = (
   path: string
 ): string | undefined => {
   const name = MIRROR_PATH.exec(path)?.groups?.name;
+
   return name === undefined ? undefined : mirrorOwner(pages, name);
 };

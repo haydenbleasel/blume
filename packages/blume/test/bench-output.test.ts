@@ -55,6 +55,7 @@ describe("build output measurements", () => {
       pages: 2,
       samplePage: "guides/page-1/index.html",
     });
+
     expect(measurements).toEqual([
       {
         median: 250,
@@ -80,6 +81,7 @@ describe("build output measurements", () => {
       pages: 2,
       samplePage: "guides/page-1/index.html",
     });
+
     expect(measurements.map((entry) => entry.name)).toEqual([
       "page HTML (one content page)",
       "HTML output (2 pages)",

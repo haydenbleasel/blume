@@ -72,19 +72,24 @@ const fetchMock = (input: RequestInfo | URL, init?: RequestInit) => {
   if (url === "https://timeout.example") {
     const error = new Error("aborted");
     error.name = "AbortError";
+
     return Promise.reject(error);
   }
+
   if (url === "https://network.example") {
     return Promise.reject(new TypeError("network down"));
   }
+
   if (url === "https://nxdomain.example") {
     // Node's fetch: the system error rides on `cause`.
     const cause = Object.assign(
       new Error("getaddrinfo ENOTFOUND nxdomain.example"),
       { code: "ENOTFOUND" }
     );
+
     return Promise.reject(new TypeError("fetch failed", { cause }));
   }
+
   if (url === "https://nxdomain-bun.example") {
     // Bun's fetch: the code sits on the error itself.
     return Promise.reject(
@@ -93,16 +98,19 @@ const fetchMock = (input: RequestInfo | URL, init?: RequestInit) => {
       })
     );
   }
+
   if (url === "https://method.example") {
     return Promise.resolve(
       new Response(null, { status: method === "HEAD" ? 405 : 200 })
     );
   }
+
   const statusByUrl = new Map([
     ["https://notfound.example", 404],
     ["https://ok.example", 200],
     ["https://server.example", 500],
   ]);
+
   return Promise.resolve(
     new Response(null, { status: statusByUrl.get(url) ?? 200 })
   );
@@ -161,6 +169,7 @@ describe("validateLinks — external link probing", () => {
       link("https://nxdomain.example"),
       link("https://nxdomain-bun.example", 2),
     ]);
+
     expect(
       diagnostics.map((diagnostic) => [diagnostic.severity, diagnostic.message])
     ).toStrictEqual([
@@ -187,6 +196,7 @@ describe("validateLinks — external link probing", () => {
         publicDir: null,
       }
     );
+
     expect(diagnostics.map((diagnostic) => diagnostic.message)).toStrictEqual([
       "External link https://server.example is unreachable (HTTP 500).",
     ]);
@@ -206,6 +216,7 @@ describe("validateLinks — external link probing", () => {
       link("https://notfound.example"),
       link("https://notfound.example", 2),
     ]);
+
     expect(diagnostics).toHaveLength(2);
     expect(calls).toHaveLength(1);
   });
@@ -219,6 +230,7 @@ describe("validateLinks — external link probing", () => {
     // the wider setTimeout overloads are never exercised here.
     globalThis.setTimeout = ((handler: () => void) => {
       handler();
+
       // A real no-op timer supplies the timer object the caller hands to
       // clearTimeout.
       return realSetTimeout(() => {}, 0);
@@ -229,10 +241,13 @@ describe("validateLinks — external link probing", () => {
       if (init?.signal?.aborted) {
         const error = new Error("aborted");
         error.name = "AbortError";
+
         return Promise.reject(error);
       }
+
       return Promise.resolve(new Response(null, { status: 200 }));
     }) as typeof fetch;
+
     try {
       const diagnostics = await check([link("https://hung.example")]);
       expect(byUrl(diagnostics, "hung.example")?.severity).toBe("warning");

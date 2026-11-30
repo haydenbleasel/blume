@@ -26,33 +26,44 @@ const alertFindings = (text: string): AlertFinding[] => {
   if (!ALERT_LINE.test(text)) {
     return [];
   }
+
   const tree: Nodes = markdownToMdast(text, {
     features: MARKDOWN_BODY_FEATURES,
   });
+
   const found: AlertFinding[] = [];
+
   const walk = (node: Nodes): void => {
     if (node.type === "blockquote") {
       const [paragraph] = node.children;
+
       const first =
         paragraph?.type === "paragraph" ? paragraph.children[0] : undefined;
+
       const escaped = text[first?.position?.start.offset ?? 0] === "\\";
+
       const alert =
         first?.type === "text" && !escaped
           ? alertMarkerOf(first.value)
           : undefined;
+
       if (alert !== undefined) {
         found.push({ ...alert, line: node.position?.start.line ?? 1 });
+
         // A quote inside an alert stays a quote, alert or not.
         return;
       }
     }
+
     if ("children" in node) {
       for (const child of node.children) {
         walk(child);
       }
     }
   };
+
   walk(tree);
+
   return found;
 };
 
@@ -70,12 +81,16 @@ export const alertDiagnostics = (
   if (entry.body.format !== "md") {
     return [];
   }
+
   const page = entry.sourcePath ?? `${sourceName}:${entry.ref}`;
+
   const offset =
     entry.bodyLineOffset ?? strippedLineOffset(entry.raw, entry.body.text);
+
   return alertFindings(entry.expanded?.text ?? entry.body.text).map(
     ({ callout, line, marker }) => {
       const origin = entry.expanded?.origins[line - 1];
+
       return {
         code: "BLUME_MD_GITHUB_ALERT",
         file: origin?.file ?? page,

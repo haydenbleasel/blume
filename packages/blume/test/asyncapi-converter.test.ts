@@ -32,6 +32,7 @@ const failRequire = (specifier: string, error: Error) =>
       if (id === specifier) {
         throw error;
       }
+
       return realRequire(id);
     }) as NodeRequire
   );
@@ -63,9 +64,11 @@ const project = async (
   const dir = await mkdtemp(join(tmpdir(), "blume-asyncapi-converter-"));
   dirs.push(dir);
   await writeFile(join(dir, "spec.json"), JSON.stringify(spec));
+
   if (lockfile) {
     await writeFile(join(dir, lockfile), "");
   }
+
   return dir;
 };
 
@@ -79,10 +82,12 @@ describe("the optional AsyncAPI converter", () => {
   it("names the install command for the project's package manager", async () => {
     const dir = await project(SPEC_2, "pnpm-lock.yaml");
     const spy = failRequire(CONVERTER, moduleNotFound(CONVERTER));
+
     try {
       const thrown = await parseAsyncApiSpec("spec.json", dir).catch(
         (error: Error) => error
       );
+
       expect(thrown).toBeInstanceOf(SpecDependencyError);
       // SAFETY: asserted to be a SpecDependencyError just above.
       const error = thrown as SpecDependencyError;
@@ -100,6 +105,7 @@ describe("the optional AsyncAPI converter", () => {
   it("reads a 3.x spec without loading the converter", async () => {
     const dir = await project(SPEC_3);
     const spy = failRequire(CONVERTER, moduleNotFound(CONVERTER));
+
     try {
       const { document } = await parseAsyncApiSpec("spec.json", dir);
       expect(document.asyncapi).toBe("3.0.0");
@@ -115,6 +121,7 @@ describe("the optional AsyncAPI converter", () => {
     // the project's missing peer, so no install hint that wouldn't help.
     const broken = moduleNotFound("js-yaml");
     const spy = failRequire(CONVERTER, broken);
+
     try {
       await expect(parseAsyncApiSpec("spec.json", dir)).rejects.toBe(broken);
     } finally {
@@ -125,6 +132,7 @@ describe("the optional AsyncAPI converter", () => {
   it("fails the build with the install command as the suggestion", async () => {
     const dir = await project(SPEC_2, "package-lock.json");
     const spy = failRequire(CONVERTER, moduleNotFound(CONVERTER));
+
     try {
       const { diagnostics, entries } = await openApiSource(
         [
@@ -152,6 +160,7 @@ describe("the optional AsyncAPI converter", () => {
           projectRoot: dir,
         }
       ).load();
+
       expect(entries).toHaveLength(0);
       expect(diagnostics).toContainEqual(
         expect.objectContaining({

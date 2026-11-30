@@ -11,6 +11,7 @@ const read = (
 ): EvaluatedValue => {
   const result = readStaticExpression(raw, frontmatter);
   expect(result.ok, `expected ${raw} to be static`).toBe(true);
+
   return result.value;
 };
 

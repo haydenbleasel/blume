@@ -31,10 +31,12 @@ export const corsHeaders = (
     // A wildcard answer is the same for every caller, so nothing to vary on.
     return { "access-control-allow-origin": ANY_ORIGIN };
   }
+
   // `Vary` rides on both branches: the answer depends on `Origin` whether or
   // not it was listed, so a shared cache never hands one origin's response
   // (or the header-less one) to another.
   const origin = request.headers.get("origin");
+
   return origin && allowed.includes(origin)
     ? { "access-control-allow-origin": origin, vary: "origin" }
     : { vary: "origin" };
@@ -82,6 +84,7 @@ export const withCors =
   async (context) => {
     const response = await handler(context);
     const headers = corsHeaders(context.request, allowed);
+
     for (const [key, value] of Object.entries(headers)) {
       // `Vary` accumulates (the handler may already vary on something), the
       // rest replace.
@@ -91,8 +94,10 @@ export const withCors =
         response.headers.set(key, value);
       }
     }
+
     if (headers["access-control-allow-origin"]) {
       response.headers.set("access-control-expose-headers", EXPOSED_HEADERS);
     }
+
     return response;
   };

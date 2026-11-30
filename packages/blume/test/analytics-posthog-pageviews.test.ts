@@ -54,6 +54,7 @@ describe("PostHog client-router pageviews", () => {
       capture_pageview: "history_change",
       key: "k",
     });
+
     expect(script?.content).toContain('"capture_pageview":"history_change"');
   });
 });

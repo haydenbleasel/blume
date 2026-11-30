@@ -69,21 +69,28 @@ const readProp = (
   ) {
     return UNKNOWN;
   }
+
   const attribute = node.attributes.findLast(
     (candidate) =>
       candidate.type === "mdxJsxAttribute" && candidate.name === name
   );
+
   if (attribute?.type !== "mdxJsxAttribute") {
     return undefined;
   }
+
   const { value } = attribute;
+
   if (value === null || value === undefined) {
     return true;
   }
+
   if (isString(value)) {
     return value;
   }
+
   const read = readStaticExpression(value.value, frontmatter);
+
   return read.ok ? read.value : UNKNOWN;
 };
 
@@ -94,6 +101,7 @@ const stringProp = (
   frontmatter: Frontmatter | undefined
 ): string | null | undefined => {
   const value = readProp(node, name, frontmatter);
+
   return value === undefined || isString(value) ? value : null;
 };
 
@@ -108,12 +116,15 @@ const idProp = (
   frontmatter: Frontmatter | undefined
 ): string | null | undefined => {
   const value = readProp(node, "id", frontmatter);
+
   if (value === undefined || value === null) {
     return undefined;
   }
+
   if (isString(value)) {
     return value;
   }
+
   return Number.isFinite(value) ? String(value) : null;
 };
 
@@ -129,9 +140,11 @@ const anchorOf = (
 ): string | null => {
   const id = idProp(node, frontmatter);
   const title = titled ? stringProp(node, "title", frontmatter) : null;
+
   if (id === null || (id === undefined && !isString(title))) {
     return null;
   }
+
   return componentAnchorId(id, title ?? "");
 };
 
@@ -150,6 +163,7 @@ const opensFromHash = (
 ): boolean => {
   const hash = readProp(node, "hash", frontmatter);
   const param = readProp(node, "param", frontmatter);
+
   return (
     hash !== UNKNOWN &&
     hash !== false &&
@@ -171,16 +185,20 @@ const patternNames = (name: ts.BindingName): string[] =>
 const statementBindings = (statement: ts.Statement): string[] => {
   if (ts.isImportDeclaration(statement)) {
     const clause = statement.importClause;
+
     if (!clause || clause.isTypeOnly) {
       return [];
     }
+
     const bindings = clause.namedBindings;
+
     const named =
       bindings && ts.isNamedImports(bindings)
         ? bindings.elements.flatMap((element) =>
             element.isTypeOnly ? [] : [element.name.text]
           )
         : [];
+
     return [
       ...(clause.name ? [clause.name.text] : []),
       ...(bindings && ts.isNamespaceImport(bindings)
@@ -188,17 +206,20 @@ const statementBindings = (statement: ts.Statement): string[] => {
         : named),
     ];
   }
+
   if (ts.isVariableStatement(statement)) {
     return statement.declarationList.declarations.flatMap((declaration) =>
       patternNames(declaration.name)
     );
   }
+
   if (
     (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) &&
     statement.name
   ) {
     return [statement.name.text];
   }
+
   return [];
 };
 
@@ -214,9 +235,11 @@ const moduleBindings = (tree: Root): Set<string> | null => {
   const source = tree.children
     .flatMap((child) => (child.type === "mdxjsEsm" ? [child.value] : []))
     .join("\n");
+
   if (!source) {
     return new Set();
   }
+
   const { diagnostics = [] } = ts.transpileModule(source, {
     compilerOptions: {
       jsx: ts.JsxEmit.Preserve,
@@ -226,9 +249,11 @@ const moduleBindings = (tree: Root): Set<string> | null => {
     fileName: MODULE_FILE,
     reportDiagnostics: true,
   });
+
   if (diagnostics.length > 0) {
     return null;
   }
+
   const file = ts.createSourceFile(
     MODULE_FILE,
     source,
@@ -236,6 +261,7 @@ const moduleBindings = (tree: Root): Set<string> | null => {
     false,
     ts.ScriptKind.TSX
   );
+
   return new Set(file.statements.flatMap(statementBindings));
 };
 
@@ -248,12 +274,15 @@ const moduleBindings = (tree: Root): Set<string> | null => {
  */
 const dedupe = (ids: (string | null)[]): string[] => {
   const seen = new Map<string, number>();
+
   return ids.flatMap((id) => {
     if (id === null) {
       return [];
     }
+
     const count = seen.get(id) ?? 0;
     seen.set(id, count + 1);
+
     return [count === 0 ? id : `${id}-${count + 1}`];
   });
 };
@@ -297,20 +326,26 @@ const rendersChildren = (
   ) {
     return false;
   }
+
   if (node.type !== "mdxJsxFlowElement" && node.type !== "mdxJsxTextElement") {
     return true;
   }
+
   const { name } = node;
+
   if (!name) {
     return true;
   }
+
   // An HTML element has a lowercase name, unlike a member such as `ui.Panel`.
   if (/^[a-z][\w-]*$/u.test(name)) {
     return !INERT_ELEMENTS.has(name);
   }
+
   if (name === "CodeBlock") {
     return readProp(node, "code", frontmatter) === undefined;
   }
+
   return RENDERS_CHILDREN.has(name);
 };
 
@@ -348,30 +383,40 @@ export const extractComponentAnchors = (
   if (!ID_HINT.test(body)) {
     return [];
   }
+
   let tree: Nodes;
+
   try {
     tree = mdxToMdast(body, { features: MDX_BODY_FEATURES });
   } catch {
     return [];
   }
+
   const bound = tree.type === "root" ? moduleBindings(tree) : null;
+
   if (!bound) {
     return [];
   }
+
   const { frontmatter, ownComponents } = options;
+
   // A tag is the page's or the project's own when its name, or the object a
   // member tag (`Tree.Folder`) reads, is.
   const isOwn = (name: string): boolean => {
     const [object = name] = name.split(".");
+
     return [name, object].some(
       (candidate) =>
         bound.has(candidate) || ownComponents?.has(candidate) === true
     );
   };
+
   const accordions: (string | null)[] = [];
   const tabs: string[] = [];
+
   const walk = (node: Nodes, inHashGroup: boolean): void => {
     let childHashGroup = inHashGroup;
+
     if (
       node.type === "mdxJsxFlowElement" ||
       node.type === "mdxJsxTextElement"
@@ -379,52 +424,65 @@ export const extractComponentAnchors = (
       if (node.name && isOwn(node.name)) {
         return;
       }
+
       switch (node.name) {
         case "Visibility": {
           // `Visibility.astro` renders nothing on the web for `for="agents"`.
           const audience = readProp(node, "for", frontmatter);
+
           if (audience === "agents" || audience === UNKNOWN) {
             return;
           }
+
           break;
         }
+
         case "AccordionItem": {
           accordions.push(anchorOf(node, frontmatter));
           break;
         }
+
         case "Expandable": {
           const title = stringProp(node, "title", frontmatter);
           accordions.push(isString(title) ? componentSlug(title) : null);
           break;
         }
+
         case "Tabs": {
           childHashGroup = opensFromHash(node, frontmatter);
           break;
         }
+
         case "CodeGroup":
         case "RequestExample":
         case "ResponseExample": {
           childHashGroup = false;
           break;
         }
+
         case "Tab": {
           const fragment = anchorOf(node, frontmatter, inHashGroup);
+
           if (fragment !== null) {
             tabs.push(fragment);
           }
+
           break;
         }
+
         default: {
           break;
         }
       }
     }
+
     if (rendersChildren(node, frontmatter) && "children" in node) {
       for (const child of node.children) {
         walk(child, childHashGroup);
       }
     }
   };
+
   try {
     walk(tree, false);
   } catch {
@@ -432,6 +490,7 @@ export const extractComponentAnchors = (
     // the scan.
     return [];
   }
+
   return [
     ...new Set([...dedupe(accordions), ...tabs].filter((id) => id !== "")),
   ];

@@ -55,6 +55,7 @@ const fixture = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -141,6 +142,7 @@ describe("matchIncludeStatement", () => {
       "  ./a.ts",
       "</include>",
     ];
+
     expect(matchIncludeStatement(lines, 0, "mdx")).toEqual({
       end: 5,
       kind: "statement",
@@ -165,11 +167,13 @@ describe("matchIncludeStatement", () => {
         "md"
       )
     ).toEqual({ kind: "malformed" });
+
     const long = [
       "<include>",
       ...Array.from({ length: 10 }, () => "x"),
       "</include>",
     ];
+
     expect(matchIncludeStatement(long, 0, "md")).toEqual({ kind: "malformed" });
   });
 
@@ -186,6 +190,7 @@ describe("matchIncludeStatement", () => {
 describe("expandIncludes — wrapped and malformed statements", () => {
   it("splices a wrapped statement whole", async () => {
     const root = await fixture({ "code.ts": "const a = 1;\n", "p.mdx": "u" });
+
     const body = [
       "Intro.",
       "",
@@ -194,10 +199,12 @@ describe("expandIncludes — wrapped and malformed statements", () => {
       "</include>",
       "After.",
     ].join("\n");
+
     const result = await expandIncludes(body, {
       contentRoot: root,
       sourcePath: join(root, "p.mdx"),
     });
+
     expect(result.errors).toEqual([]);
     expect(result.text).toContain('```ts title="code.ts"');
     expect(result.text).toContain("const a = 1;");
@@ -208,6 +215,7 @@ describe("expandIncludes — wrapped and malformed statements", () => {
 
   it("keeps every line of a wrapped statement whose target fails", async () => {
     const root = await fixture({ "p.md": "u" });
+
     const result = await expandIncludes(
       "<include>\n  ./gone.md\n</include>\n",
       {
@@ -215,6 +223,7 @@ describe("expandIncludes — wrapped and malformed statements", () => {
         sourcePath: join(root, "p.md"),
       }
     );
+
     expect(result.errors[0]).toMatchObject({
       code: "BLUME_INCLUDE_NOT_FOUND",
       line: 1,
@@ -224,10 +233,12 @@ describe("expandIncludes — wrapped and malformed statements", () => {
 
   it("warns on a statement it can't read, at the line that opens it", async () => {
     const root = await fixture({ "p.md": "u" });
+
     const result = await expandIncludes("Intro.\n\n<include>\n./a.md\n", {
       contentRoot: root,
       sourcePath: join(root, "p.md"),
     });
+
     expect(result.errors).toEqual([
       expect.objectContaining({
         code: "BLUME_INCLUDE_MALFORMED",
@@ -241,6 +252,7 @@ describe("expandIncludes — wrapped and malformed statements", () => {
 
   it("says props are read when an unquoted attribute breaks a statement", async () => {
     const root = await fixture({ "p.md": "u", "s.md": "{{plan}}\n" });
+
     const result = await expandIncludes(
       "<include plan=Pro>./s.md</include>\n",
       {
@@ -248,6 +260,7 @@ describe("expandIncludes — wrapped and malformed statements", () => {
         sourcePath: join(root, "p.md"),
       }
     );
+
     expect(result.errors[0]?.code).toBe("BLUME_INCLUDE_MALFORMED");
     // Include props exist, so "only lang and meta are read" would mislead.
     expect(result.errors[0]?.suggestion).toContain(
@@ -260,16 +273,19 @@ describe("expandIncludes — wrapped and malformed statements", () => {
       "p.md": "u",
       "plan.ts": 'export const plan = "{{plan}}";\n',
     });
+
     const result = await expandIncludes(
       '<include plan="Pro">./plan.ts</include>\n',
       { contentRoot: root, sourcePath: join(root, "p.md") }
     );
+
     expect(result.errors).toEqual([]);
     expect(result.text).toContain('export const plan = "{{plan}}";');
   });
 
   it("leaves a wrapped statement folded into a setext heading alone", async () => {
     const root = await fixture({ "p.md": "u", "s.md": "Spliced.\n" });
+
     const result = await expandIncludes(
       "<include>\n./s.md\n</include>\n===\n",
       {
@@ -277,6 +293,7 @@ describe("expandIncludes — wrapped and malformed statements", () => {
         sourcePath: join(root, "p.md"),
       }
     );
+
     expect(result.errors).toEqual([]);
     expect(result.text).not.toContain("Spliced.");
   });
@@ -289,10 +306,12 @@ describe("expandIncludes", () => {
       "page.mdx":
         "# Page\n\n<include>./_snippets/shared.mdx</include>\n\nAfter.\n",
     });
+
     const result = await expandIncludes(
       "# Page\n\n<include>./_snippets/shared.mdx</include>\n\nAfter.\n",
       { contentRoot: root, sourcePath: join(root, "page.mdx") }
     );
+
     expect(result.errors).toEqual([]);
     expect(result.text).toContain("## Shared");
     expect(result.text).not.toContain("title: ignored");
@@ -305,12 +324,15 @@ describe("expandIncludes", () => {
       "_snippets/shared.mdx": "---\ntitle: t\n---\nShared line.\n",
       "page.mdx": "unused",
     });
+
     const body = "Intro.\n\n<include>./_snippets/shared.mdx</include>\n";
+
     const result = await expandIncludes(body, {
       contentRoot: root,
       lineOffset: 3,
       sourcePath: join(root, "page.mdx"),
     });
+
     const lines = result.text.split("\n");
     // The includer's own lines shift by the front matter offset.
     expect(result.origins[lines.indexOf("Intro.")]).toEqual({
@@ -329,25 +351,31 @@ describe("expandIncludes", () => {
       "page.md": "unused",
       "s.md": "spliced\n",
     });
+
     const padded = await expandIncludes(
       "before\n<include>./s.md</include>\nafter",
       { contentRoot: root, sourcePath: join(root, "page.md") }
     );
+
     expect(padded.text).toBe("before\n\nspliced\n\nafter");
+
     const unpadded = await expandIncludes(
       "before\n\n<include>./s.md</include>",
       { contentRoot: root, sourcePath: join(root, "page.md") }
     );
+
     expect(unpadded.text).toBe("before\n\nspliced");
   });
 
   it("leaves statements inside fenced code untouched", async () => {
     const root = await fixture({ "page.md": "unused" });
     const body = "```md\n<include>./x.md</include>\n```\n";
+
     const result = await expandIncludes(body, {
       contentRoot: root,
       sourcePath: join(root, "page.md"),
     });
+
     expect(result.text).toBe(body);
     expect(result.errors).toEqual([]);
   });
@@ -358,10 +386,12 @@ describe("expandIncludes", () => {
       "nested/b.mdx": "B body.\n",
       "page.mdx": "unused",
     });
+
     const result = await expandIncludes("<include>./a.mdx</include>\n", {
       contentRoot: root,
       sourcePath: join(root, "page.mdx"),
     });
+
     expect(result.text).toContain("A top.");
     expect(result.text).toContain("B body.");
     expect(result.includes.toSorted()).toEqual([
@@ -376,10 +406,12 @@ describe("expandIncludes", () => {
       "b.mdx": "<include>./a.mdx</include>\n",
       "page.mdx": "unused",
     });
+
     const result = await expandIncludes("<include>./a.mdx</include>\n", {
       contentRoot: root,
       sourcePath: join(root, "page.mdx"),
     });
+
     expect(result.errors).toHaveLength(1);
     expect(result.errors[0]?.code).toBe("BLUME_INCLUDE_CYCLE");
     expect(result.errors[0]?.file).toBe(join(root, "b.mdx"));
@@ -388,11 +420,13 @@ describe("expandIncludes", () => {
 
   it("reports a missing target at the statement's raw line", async () => {
     const root = await fixture({ "page.mdx": "unused" });
+
     const result = await expandIncludes("x\n<include>./gone.mdx</include>\n", {
       contentRoot: root,
       lineOffset: 2,
       sourcePath: join(root, "page.mdx"),
     });
+
     expect(result.errors).toHaveLength(1);
     expect(result.errors[0]?.code).toBe("BLUME_INCLUDE_NOT_FOUND");
     expect(result.errors[0]?.line).toBe(4);
@@ -401,10 +435,12 @@ describe("expandIncludes", () => {
 
   it("rejects targets that resolve outside the content root", async () => {
     const root = await fixture({ "docs/page.mdx": "unused" });
+
     const result = await expandIncludes("<include>../secret.md</include>\n", {
       contentRoot: join(root, "docs"),
       sourcePath: join(root, "docs", "page.mdx"),
     });
+
     expect(result.errors[0]?.code).toBe("BLUME_INCLUDE_OUTSIDE_ROOT");
   });
 
@@ -413,10 +449,12 @@ describe("expandIncludes", () => {
       "docs/deep/page.md": "unused",
       "shared/tip.md": "Root tip.\n",
     });
+
     const result = await expandIncludes("<include>/shared/tip.md</include>\n", {
       contentRoot: root,
       sourcePath: join(root, "docs", "deep", "page.md"),
     });
+
     expect(result.text).toContain("Root tip.");
   });
 
@@ -425,9 +463,11 @@ describe("expandIncludes", () => {
       "docs/page.md": "unused",
       "outside.md": "Outside body.\n",
     });
+
     const result = await expandIncludes("<include>../outside.md</include>\n", {
       sourcePath: join(root, "docs", "page.md"),
     });
+
     expect(result.text).toContain("Outside body.");
   });
 
@@ -436,10 +476,12 @@ describe("expandIncludes", () => {
       "example.ts": "const x = `a`;\n",
       "page.mdx": "unused",
     });
+
     const result = await expandIncludes(
       `<include meta='title="example.ts"'>./example.ts</include>\n`,
       { contentRoot: root, sourcePath: join(root, "page.mdx") }
     );
+
     expect(result.text).toContain(
       '```ts title="example.ts"\nconst x = `a`;\n```'
     );
@@ -450,19 +492,23 @@ describe("expandIncludes", () => {
       "page.mdx": "unused",
       "sample.md": "````md\nnested\n````\n",
     });
+
     const result = await expandIncludes(
       '<include lang="md">./sample.md</include>\n',
       { contentRoot: root, sourcePath: join(root, "page.mdx") }
     );
+
     expect(result.text).toContain("`````md\n````md\nnested\n````\n`````");
   });
 
   it("falls back to a text fence for extension-less targets", async () => {
     const root = await fixture({ Procfile: "web: bun start\n", "p.md": "u" });
+
     const result = await expandIncludes("<include>./Procfile</include>\n", {
       contentRoot: root,
       sourcePath: join(root, "p.md"),
     });
+
     expect(result.text).toContain("```text\nweb: bun start\n```");
   });
 
@@ -481,10 +527,12 @@ describe("expandIncludes", () => {
       ].join("\n"),
       "page.mdx": "unused",
     });
+
     const result = await expandIncludes(
       "<include>./_snippets/tip.mdx</include>\n",
       { contentRoot: root, sourcePath: join(root, "page.mdx") }
     );
+
     expect(result.text).toContain("![local](./_snippets/diagram.png)");
     expect(result.text).toContain("![up](./assets/up.png)");
     expect(result.text).toContain("![abs](/public.png)");
@@ -504,10 +552,12 @@ describe("expandIncludes", () => {
       ].join("\n"),
       "guides/page.mdx": "unused",
     });
+
     const result = await expandIncludes(
       "<include>../_snippets/tip.md</include>",
       { contentRoot: root, sourcePath: join(root, "guides/page.mdx") }
     );
+
     expect(result.text.split("\n")).toStrictEqual([
       "![angled](<../_snippets/img/a b.png>)",
       `![double](../_snippets/img/x.png "A \\"title\\"") ![single]( ../_snippets/img/x.png 'T' )`,
@@ -518,10 +568,12 @@ describe("expandIncludes", () => {
     // A path with a space can't be written bare, so it gains brackets.
     await mkdir(join(root, "my parts"));
     await writeFile(join(root, "my parts/p.md"), "![x](img/x.png)\n");
+
     const spaced = await expandIncludes("<include>../my parts/p.md</include>", {
       contentRoot: root,
       sourcePath: join(root, "guides/page.mdx"),
     });
+
     expect(spaced.text).toBe("![x](<../my parts/img/x.png>)");
   });
 
@@ -538,10 +590,12 @@ describe("expandIncludes", () => {
       "_snippets/spec.pdf": "pdf",
       "guides/page.md": "unused",
     });
+
     const result = await expandIncludes(
       "<include>../_snippets/files.md</include>",
       { contentRoot: root, sourcePath: join(root, "guides/page.md") }
     );
+
     expect(result.text.split("\n")).toStrictEqual([
       "[Spec](../_snippets/spec.pdf#page=2) and [a page](./other.md).",
       "[Missing](./nope.pdf) <img src='../_snippets/pic.png'> <a href=\"../_snippets/spec.pdf\">x</a>",
@@ -568,13 +622,16 @@ describe("expandIncludes", () => {
       "guides/page.md": "unused",
       "guides/page.mdx": "unused",
     });
+
     const expand = async (page: string) => {
       const expanded = await expandIncludes(
         "<include>../_snippets/code.md</include>",
         { contentRoot: root, sourcePath: join(root, page) }
       );
+
       return expanded.text.split("\n");
     };
+
     expect(await expand("guides/page.md")).toStrictEqual([
       "A sample:",
       "",
@@ -602,19 +659,23 @@ describe("expandIncludes", () => {
       "```",
       "",
     ].join("\n");
+
     const root = await fixture({
       "_p.md": partial,
       "_q.mdx": "<!-- an .mdx partial's is its own -->\n",
       "page.md": "unused",
       "page.mdx": "unused",
     });
+
     const expand = async (target: string, page: string) => {
       const expanded = await expandIncludes(`<include>${target}</include>`, {
         contentRoot: root,
         sourcePath: join(root, page),
       });
+
       return expanded.text;
     };
+
     const intoMdx = await expand("./_p.md", "page.mdx");
     expect(intoMdx.split("\n")).toStrictEqual([
       "Before {/* a note * / here */} after `<!-- shown -->`.",
@@ -636,16 +697,21 @@ describe("expandIncludes", () => {
       "_p.md": "Shown <!-- hidden --> text.\n\n<!--\nAlso hidden.\n-->\n",
       "page.mdx": "u",
     });
+
     const processor = blumeMdxProcessor({ contentRoot: root });
+
     if (!processor.createMdxRenderer) {
       throw new Error("The satteri processor has no MDX renderer.");
     }
+
     const renderer = await processor.createMdxRenderer({}, { optimize: false });
+
     const { code } = await renderer.process(
       "<include>./_p.md</include>\n",
       join(root, "page.mdx"),
       {}
     );
+
     expect(String(code)).toContain("Shown ");
     expect(String(code)).not.toContain("hidden");
   });
@@ -664,6 +730,7 @@ describe("expandIncludes", () => {
       "guides/page.md": "u",
       "guides/page.mdx": "u",
     });
+
     const page = [
       "Page uses [PEP 508], [the spec][spec], and [page def].",
       "",
@@ -675,11 +742,14 @@ describe("expandIncludes", () => {
       "<include>../_parts/defs.md</include>",
       "",
     ].join("\n");
+
     const contentRoot = root;
     const md = await blumeMarkdownProcessor({ contentRoot }).createRenderer({});
+
     const rendered = await md.render(page, {
       fileURL: pathToFileURL(join(root, "guides/page.md")),
     });
+
     const html = rendered.code;
     expect(html).toContain(
       '<a href="https://peps.dev/508" title="PEP">PEP 508</a>'
@@ -693,9 +763,11 @@ describe("expandIncludes", () => {
     );
 
     const processor = blumeMdxProcessor({ contentRoot });
+
     if (!processor.createMdxRenderer) {
       throw new Error("The satteri processor has no MDX renderer.");
     }
+
     const mdx = await processor.createMdxRenderer({}, { optimize: false });
     const { code } = await mdx.process(page, join(root, "guides/page.mdx"), {});
     expect(code).toContain('href: "https://peps.dev/508"');
@@ -717,6 +789,7 @@ describe("expandIncludes", () => {
         "[text]: /url and then more words",
       ].join("\n")
     );
+
     expect(definitions).toStrictEqual([
       { key: "quoted", text: "[Quoted]: /quoted 'Q'" },
       { key: "dup", text: "[dup]: /first" },
@@ -735,10 +808,12 @@ describe("expandIncludes", () => {
       "gappy.md": "\n\nBody line.\n\n\n",
       "page.md": "unused",
     });
+
     const result = await expandIncludes("<include>./gappy.md</include>", {
       contentRoot: root,
       sourcePath: join(root, "page.md"),
     });
+
     expect(result.text).toBe("Body line.");
   });
 
@@ -747,10 +822,12 @@ describe("expandIncludes", () => {
       "page.md": "unused",
       "sib.md": "![pic](./pic.png)\n",
     });
+
     const result = await expandIncludes("<include>./sib.md</include>\n", {
       contentRoot: root,
       sourcePath: join(root, "page.md"),
     });
+
     expect(result.text).toContain("![pic](./pic.png)");
   });
 
@@ -759,10 +836,12 @@ describe("expandIncludes", () => {
       "docs/page.md": "unused",
       "outside.md": "Secret.\n",
     });
+
     const result = await expandIncludes("<include>/../outside.md</include>\n", {
       contentRoot: join(root, "docs"),
       sourcePath: join(root, "docs", "page.md"),
     });
+
     expect(result.errors[0]?.code).toBe("BLUME_INCLUDE_OUTSIDE_ROOT");
     expect(result.text).toContain("<include>/../outside.md</include>");
     expect(result.text).not.toContain("Secret.");
@@ -773,6 +852,7 @@ describe("expandIncludes", () => {
       "docs/..archive/x.md": "Archived.\n",
       "docs/page.md": "unused",
     });
+
     const result = await expandIncludes(
       "<include>./..archive/x.md</include>\n",
       {
@@ -780,18 +860,22 @@ describe("expandIncludes", () => {
         sourcePath: join(root, "docs", "page.md"),
       }
     );
+
     expect(result.errors).toEqual([]);
     expect(result.text).toContain("Archived.");
   });
 
   it("skips statements inside a multi-line HTML comment in .md", async () => {
     const root = await fixture({ "page.md": "unused", "s.md": "Live.\n" });
+
     const body =
       "<!--\n<include>./s.md</include>\n-->\n\n<include>./s.md</include>\n";
+
     const result = await expandIncludes(body, {
       contentRoot: root,
       sourcePath: join(root, "page.md"),
     });
+
     // The commented statement stays verbatim; the live one after the close
     // still expands (comment state resumes correctly).
     expect(result.text).toContain("<!--\n<include>./s.md</include>\n-->");
@@ -800,12 +884,15 @@ describe("expandIncludes", () => {
 
   it("tracks several comment markers on one line", async () => {
     const root = await fixture({ "page.md": "unused", "s.md": "Live.\n" });
+
     const body =
       "<!-- a --><!--\n<include>./s.md</include>\n-->\n\n<include>./s.md</include>\n";
+
     const result = await expandIncludes(body, {
       contentRoot: root,
       sourcePath: join(root, "page.md"),
     });
+
     expect(result.text).toContain("\n<include>./s.md</include>\n-->");
     expect(result.text).toContain("Live.");
   });
@@ -813,17 +900,21 @@ describe("expandIncludes", () => {
   it("skips statements inside a JSX comment in .mdx", async () => {
     const root = await fixture({ "page.mdx": "unused", "s.mdx": "Live.\n" });
     const body = "{/*\n<include>./s.mdx</include>\n*/}\n";
+
     const result = await expandIncludes(body, {
       contentRoot: root,
       sourcePath: join(root, "page.mdx"),
     });
+
     expect(result.text).toBe(body);
+
     // An HTML comment is not a comment in .mdx, so the same body under a
     // `.md` source is what turns the skip on — the delimiters are per-format.
     const mdResult = await expandIncludes(
       "{/*\n<include>./s.mdx</include>\n*/}\n",
       { contentRoot: root, sourcePath: join(root, "page.md") }
     );
+
     expect(mdResult.text).toContain("Live.");
   });
 
@@ -833,42 +924,53 @@ describe("expandIncludes", () => {
       "page.mdx": "unused",
       "s.md": "Spliced.\n",
     });
+
     const body = "Example:\n\n    <include>./s.md</include>\n";
+
     const mdResult = await expandIncludes(body, {
       contentRoot: root,
       sourcePath: join(root, "page.md"),
     });
+
     expect(mdResult.text).toBe(body);
+
     // MDX has no indented code blocks; the statement is still JSX flow there.
     const mdxResult = await expandIncludes(body, {
       contentRoot: root,
       sourcePath: join(root, "page.mdx"),
     });
+
     expect(mdxResult.text).toContain("Spliced.");
   });
 
   it("skips a .md statement a setext underline would fold into a heading", async () => {
     const root = await fixture({ "page.md": "unused", "s.md": "Spliced.\n" });
     const underlined = "<include>./s.md</include>\n---\n";
+
     const result = await expandIncludes(underlined, {
       contentRoot: root,
       sourcePath: join(root, "page.md"),
     });
+
     expect(result.text).toBe(underlined);
+
     // A blank line between them makes the `---` a thematic break again.
     const broken = await expandIncludes("<include>./s.md</include>\n\n---\n", {
       contentRoot: root,
       sourcePath: join(root, "page.md"),
     });
+
     expect(broken.text).toContain("Spliced.");
   });
 
   it("does not advance comment state on lines inside fenced code", async () => {
     const root = await fixture({ "page.md": "unused", "s.md": "Live.\n" });
+
     const result = await expandIncludes(
       "```html\n<!--\n```\n\n<include>./s.md</include>\n",
       { contentRoot: root, sourcePath: join(root, "page.md") }
     );
+
     expect(result.text).toContain("Live.");
   });
 });
@@ -930,19 +1032,23 @@ describe("fence run-length awareness", () => {
 describe("expandIncludeTarget", () => {
   it("returns the spliced text for a resolvable statement", async () => {
     const root = await fixture({ "p.md": "u", "s.md": "Spliced.\n" });
+
     const result = await expandIncludeTarget(
       { attributes: {}, target: "./s.md" },
       { contentRoot: root, sourcePath: join(root, "p.md") }
     );
+
     expect(result).toEqual({ errors: [], text: "Spliced." });
   });
 
   it("returns the error for an unresolvable statement", async () => {
     const root = await fixture({ "p.md": "u" });
+
     const result = await expandIncludeTarget(
       { attributes: {}, target: "./gone.md" },
       { contentRoot: root, sourcePath: join(root, "p.md") }
     );
+
     expect("error" in result && result.error.code).toBe(
       "BLUME_INCLUDE_NOT_FOUND"
     );
@@ -950,10 +1056,12 @@ describe("expandIncludeTarget", () => {
 
   it("errors on a /-leading target with no content root", async () => {
     const root = await fixture({ "p.md": "u" });
+
     const result = await expandIncludeTarget(
       { attributes: {}, target: "/s.md" },
       { sourcePath: join(root, "p.md") }
     );
+
     expect("error" in result && result.error.code).toBe(
       "BLUME_INCLUDE_OUTSIDE_ROOT"
     );
@@ -964,13 +1072,16 @@ describe("expandIncludeTarget", () => {
       "outer.md": "Outer.\n\n<include>./gone.md</include>\n",
       "p.md": "u",
     });
+
     const result = await expandIncludeTarget(
       { attributes: {}, target: "./outer.md" },
       { contentRoot: root, sourcePath: join(root, "p.md") }
     );
+
     if ("error" in result) {
       throw new Error("expected a splice");
     }
+
     expect(result.text).toContain("Outer.");
     expect(result.text).toContain("<include>./gone.md</include>");
     expect(result.errors[0]?.code).toBe("BLUME_INCLUDE_NOT_FOUND");
@@ -985,6 +1096,7 @@ const fakeCtx = (options: {
 }) => {
   const replaced: { raw: string }[] = [];
   const reports: string[] = [];
+
   return {
     ctx: {
       fileURL: options.fileURL,
@@ -1006,10 +1118,12 @@ const fakeCtx = (options: {
 describe("includePlugin", () => {
   it("splices an mdx flow element with string attributes only", async () => {
     const root = await fixture({ "code.ts": "const a = 1;\n", "p.mdx": "u" });
+
     const { ctx, replaced } = fakeCtx({
       fileURL: pathToFileURL(join(root, "p.mdx")),
       text: " ./code.ts ",
     });
+
     const plugin = includePlugin({ contentRoot: root });
     await plugin.mdxJsxFlowElement(
       {
@@ -1043,6 +1157,7 @@ describe("includePlugin", () => {
       fileURL: pathToFileURL("/tmp/p.mdx"),
       text: "",
     });
+
     await includePlugin().mdxJsxFlowElement(
       { name: "include", type: "mdxJsxFlowElement" },
       ctx
@@ -1063,10 +1178,12 @@ describe("includePlugin", () => {
 
   it("renders an error block for a missing target", async () => {
     const root = await fixture({ "p.mdx": "u" });
+
     const { ctx, replaced, reports } = fakeCtx({
       fileURL: pathToFileURL(join(root, "p.mdx")),
       text: "./gone.mdx",
     });
+
     await includePlugin({ contentRoot: root }).mdxJsxFlowElement(
       { name: "include", type: "mdxJsxFlowElement" },
       ctx
@@ -1081,10 +1198,12 @@ describe("includePlugin", () => {
       "outer.md": "Outer.\n\n<include>./gone.md</include>\n",
       "p.mdx": "u",
     });
+
     const { ctx, replaced, reports } = fakeCtx({
       fileURL: pathToFileURL(join(root, "p.mdx")),
       text: "./outer.md",
     });
+
     await includePlugin({ contentRoot: root }).mdxJsxFlowElement(
       { name: "include", type: "mdxJsxFlowElement" },
       ctx
@@ -1095,9 +1214,11 @@ describe("includePlugin", () => {
 
   it("splices statement lines inside a block html node", async () => {
     const root = await fixture({ "p.md": "u", "s.md": "Spliced.\n" });
+
     const { ctx, replaced } = fakeCtx({
       fileURL: pathToFileURL(join(root, "p.md")),
     });
+
     await includePlugin({ contentRoot: root }).html(
       {
         type: "html",
@@ -1121,10 +1242,12 @@ describe("includePlugin", () => {
     const root = await fixture({ "p.md": "u", "s.md": "Spliced.\n" });
     const source = "before\n\n<include>./s.md</include>\n\nafter\n";
     const offset = source.indexOf("<include");
+
     const { ctx, replaced } = fakeCtx({
       fileURL: pathToFileURL(join(root, "p.md")),
       source,
     });
+
     await includePlugin({ contentRoot: root }).paragraph(
       {
         position: {
@@ -1157,12 +1280,15 @@ describe("includePlugin", () => {
       "_snippets/shared.md": "## Spliced heading\n",
       "page.md": "u",
     });
+
     const processor = blumeMarkdownProcessor({ contentRoot: root });
     const renderer = await processor.createRenderer({});
+
     const result = await renderer.render(
       "# Page\n\n<include>./_snippets/shared.md</include>\n",
       { fileURL: pathToFileURL(join(root, "page.md")) }
     );
+
     expect(result.code).toContain("Spliced heading");
     expect(result.code).not.toContain("<include>");
   });
@@ -1173,10 +1299,12 @@ describe("includePlugin", () => {
     // The paragraph inside the blockquote starts after the `> ` marker; the
     // widened full-line slice restores the marker, so no statement matches.
     const start = source.indexOf("<include");
+
     const { ctx, replaced } = fakeCtx({
       fileURL: pathToFileURL(join(root, "p.md")),
       source,
     });
+
     await includePlugin({ contentRoot: root }).paragraph(
       {
         position: {
@@ -1194,18 +1322,22 @@ describe("includePlugin", () => {
     const root = await fixture({ "p.md": "u", "s.md": "Spliced body.\n" });
     const processor = blumeMarkdownProcessor({ contentRoot: root });
     const renderer = await processor.createRenderer({});
+
     const result = await renderer.render(
       "- <include>./s.md</include>\n\n> <include>./s.md</include>\n",
       { fileURL: pathToFileURL(join(root, "p.md")) }
     );
+
     expect(result.code).not.toContain("Spliced body.");
   });
 
   it("keeps a comment-interior statement verbatim in a block html node", async () => {
     const root = await fixture({ "p.md": "u", "s.md": "Spliced.\n" });
+
     const { ctx, replaced } = fakeCtx({
       fileURL: pathToFileURL(join(root, "p.md")),
     });
+
     const plugin = includePlugin({ contentRoot: root });
     // Entirely commented out: nothing matches, nothing is replaced.
     await plugin.html(
@@ -1229,9 +1361,11 @@ describe("includePlugin", () => {
 
   it("keeps an indented-code statement verbatim in .md visitors", async () => {
     const root = await fixture({ "p.md": "u", "s.md": "Spliced.\n" });
+
     const { ctx, replaced } = fakeCtx({
       fileURL: pathToFileURL(join(root, "p.md")),
     });
+
     await includePlugin({ contentRoot: root }).html(
       { type: "html", value: "<div>\n    <include>./s.md</include>\n</div>" },
       ctx
@@ -1243,11 +1377,13 @@ describe("includePlugin", () => {
     // A blank line inside: JSX still parses one element, but the string-level
     // surfaces wouldn't splice it, so it must not render spliced either.
     const root = await fixture({ "s.mdx": "Spliced.\n" });
+
     const { ctx, replaced, reports } = fakeCtx({
       fileURL: pathToFileURL(join(root, "p.mdx")),
       source: "<include>\n\n./s.mdx\n</include>",
       text: "./s.mdx",
     });
+
     await includePlugin({ contentRoot: root }).mdxJsxFlowElement(
       {
         name: "include",
@@ -1262,11 +1398,13 @@ describe("includePlugin", () => {
 
   it("splices a wrapped .mdx element the scanner reads as one statement", async () => {
     const root = await fixture({ "code.ts": "const a = 1;\n" });
+
     const { ctx, replaced, reports } = fakeCtx({
       fileURL: pathToFileURL(join(root, "p.mdx")),
       source: `Intro.\n\n<include lang="ts" meta='title="code.ts"'>\n  ./code.ts\n</include>\n`,
       text: "./code.ts",
     });
+
     await includePlugin({ contentRoot: root }).mdxJsxFlowElement(
       {
         name: "include",
@@ -1282,9 +1420,11 @@ describe("includePlugin", () => {
 
   it("splices a wrapped statement in a .md html block", async () => {
     const root = await fixture({ "p.md": "u", "s.md": "Spliced.\n" });
+
     const { ctx, replaced } = fakeCtx({
       fileURL: pathToFileURL(join(root, "p.md")),
     });
+
     await includePlugin({ contentRoot: root }).html(
       {
         type: "html",
@@ -1297,10 +1437,12 @@ describe("includePlugin", () => {
 
   it("splices a single-line statement whose position is present", async () => {
     const root = await fixture({ "p.mdx": "u", "s.mdx": "Spliced.\n" });
+
     const { ctx, replaced } = fakeCtx({
       fileURL: pathToFileURL(join(root, "p.mdx")),
       text: "./s.mdx",
     });
+
     await includePlugin({ contentRoot: root }).mdxJsxFlowElement(
       {
         name: "include",
@@ -1336,6 +1478,7 @@ const fakeServer = (
 ) => {
   const invalidated: unknown[] = [];
   const sent: { type: string }[] = [];
+
   const environments: Record<
     string,
     {
@@ -1345,6 +1488,7 @@ const fakeServer = (
       };
     }
   > = {};
+
   for (const [name, graph] of Object.entries(
     modulesByEnvironment ?? { ssr: modulesByFile }
   )) {
@@ -1358,6 +1502,7 @@ const fakeServer = (
       },
     };
   }
+
   return {
     invalidated,
     sent,
@@ -1383,10 +1528,12 @@ describe("includeHmrPlugin", () => {
     await writeFile(graphPath, JSON.stringify({ [partial]: [pageA, pageB] }));
     const modA = { id: "a" };
     const { server, invalidated, sent } = fakeServer({ [pageA]: [modA] });
+
     const result = await includeHmrPlugin(graphPath).handleHotUpdate({
       file: partial,
       server,
     });
+
     expect(result).toEqual([]);
     expect(invalidated).toEqual([modA]);
     expect(sent).toEqual([{ type: "full-reload" }]);
@@ -1403,6 +1550,7 @@ describe("includeHmrPlugin", () => {
     await writeFile(graphPath, JSON.stringify({ [partial]: [page] }));
     const ssrPage = { id: "ssr:a" };
     const prerenderPage = { id: "prerender:a" };
+
     const { server, invalidated, sent } = fakeServer(
       {},
       {
@@ -1411,6 +1559,7 @@ describe("includeHmrPlugin", () => {
         ssr: { [page]: [ssrPage] },
       }
     );
+
     await includeHmrPlugin(graphPath).handleHotUpdate({
       file: partial,
       server,
@@ -1436,9 +1585,11 @@ describe("includeHmrPlugin", () => {
 
   it("defers when the graph file does not exist yet", async () => {
     const { server } = fakeServer({});
+
     const result = await includeHmrPlugin(
       "/nowhere/includes.json"
     ).handleHotUpdate({ file: "/any", server });
+
     expect(result).toBeUndefined();
   });
 
@@ -1455,8 +1606,10 @@ describe("includeHmrPlugin", () => {
     const order: string[] = [];
     registerRefresh(() => {
       order.push("refresh");
+
       return Promise.resolve();
     });
+
     try {
       await includeHmrPlugin(graphPath).handleHotUpdate({
         file: partial,
@@ -1474,6 +1627,7 @@ describe("includeHmrPlugin", () => {
       // The registry lives on globalThis; leave no refresh behind.
       registerRefresh();
     }
+
     expect(order).toEqual(["refresh", "full-reload"]);
   });
 });
@@ -1496,6 +1650,7 @@ describe("normalizeEntry with an expansion", () => {
       },
       { defaultType: "doc", source: { name: "s", staged: false } }
     );
+
     const [page] = pages;
     expect(page?.includes).toEqual(["/abs/_snippets/s.md"]);
     expect(page?.links).toEqual([
@@ -1524,6 +1679,7 @@ describe("normalizeEntry with an expansion", () => {
       },
       { defaultType: "doc", source: { name: "s", staged: false } }
     );
+
     expect(
       diagnostics.map(({ file, line, message }) => ({ file, line, message }))
     ).toStrictEqual([
@@ -1562,11 +1718,13 @@ describe("readExpandedEntryText gates", () => {
     const root = await fixture({ "s.md": "Spliced.\n" });
     const raw = "<include>./s.md</include>\n";
     await writeFile(join(root, "page.md"), raw);
+
     // SAFETY: readExpandedEntryText touches only sourcePath and source.name.
     const record = {
       source: { name: "cms", ref: "page" },
       sourcePath: join(root, "page.md"),
     } as PageRecord;
+
     // No matching source, a staged source, and a root-less source all pass
     // the raw text through — the scan expanded none of them, so expanding
     // here would splice text nothing validated.
@@ -1604,6 +1762,7 @@ describe("includes through the project scan", () => {
       ),
       "docs/index.md": page("Home", "Body."),
     });
+
     const project = await scanProject(root, { mode: "build" });
     expect(
       project.diagnostics.filter((d) => d.code.startsWith("BLUME_INCLUDE"))
@@ -1627,6 +1786,7 @@ describe("includes through the project scan", () => {
       publicDir: null,
       redirects: [],
     });
+
     const broken = diagnostics.find((d) => d.code === "BLUME_BROKEN_LINK");
     expect(broken?.file).toBe(join(root, "docs", "_snippets", "setup.mdx"));
     expect(broken?.line).toBe(3);
@@ -1635,6 +1795,7 @@ describe("includes through the project scan", () => {
     const documents = await buildSearchDocuments(project, {
       includeWhenDisabled: true,
     });
+
     const doc = documents.find((d) => d.route === "/guide");
     expect(doc?.content).toContain("Shared");
     expect(doc?.content).toContain("body text");
@@ -1646,9 +1807,11 @@ describe("includes through the project scan", () => {
 
     // readExpandedEntryText passes include-free pages through verbatim.
     const home = project.graph.pages.find((p) => p.route === "/");
+
     if (!home) {
       throw new Error("expected a home page");
     }
+
     expect(await readExpandedEntryText(project, home)).toContain("Body.");
   });
 
@@ -1656,10 +1819,13 @@ describe("includes through the project scan", () => {
     const root = await fixture({
       "docs/index.md": page("Home", "<include>./_snippets/gone.mdx</include>"),
     });
+
     const project = await scanProject(root, { mode: "build" });
+
     const missing = project.diagnostics.find(
       (d) => d.code === "BLUME_INCLUDE_NOT_FOUND"
     );
+
     expect(missing?.severity).toBe("error");
     expect(missing?.file).toBe(join(root, "docs", "index.md"));
   });
@@ -1673,10 +1839,12 @@ describe("include props", () => {
         "Upgrade to {{plan}} for {{feature}} and {{other}}.\n\n<include>./_inner.mdx</include>\n",
       "page.mdx": '<include plan="Pro" feature="SSO">./_note.mdx</include>\n',
     });
+
     const expanded = await expandIncludes(
       '<include plan="Pro" feature="SSO">./_note.mdx</include>\n',
       { contentRoot: root, sourcePath: join(root, "page.mdx") }
     );
+
     expect(expanded.text).toContain("Upgrade to Pro for SSO and {{other}}.");
     expect(expanded.text).toContain("Inner sees SSO.");
   });
@@ -1686,10 +1854,12 @@ describe("include props", () => {
       "_note.mdx": "Upgrade to {{plan}}.\n",
       "p.mdx": "",
     });
+
     const { ctx, replaced } = fakeCtx({
       fileURL: pathToFileURL(join(root, "p.mdx")),
       text: "./_note.mdx",
     });
+
     await includePlugin({ contentRoot: root }).mdxJsxFlowElement(
       {
         attributes: [

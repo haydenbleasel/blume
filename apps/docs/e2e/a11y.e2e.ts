@@ -14,6 +14,7 @@ const seriousViolations = async (page: Page) => {
     .withTags(["wcag2a", "wcag2aa"])
     .disableRules(["color-contrast"])
     .analyze();
+
   return results.violations.filter(
     (violation) =>
       violation.impact === "serious" || violation.impact === "critical"
@@ -34,9 +35,11 @@ for (const path of ["/", "/docs", "/docs/quickstart"]) {
 test("the skip link is the first focusable element", async ({ page }) => {
   await page.goto("/docs");
   await page.keyboard.press("Tab");
+
   const focused = await page.evaluate(
     () => document.activeElement?.textContent ?? ""
   );
+
   expect(focused).toMatch(/skip to content/iu);
 });
 

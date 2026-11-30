@@ -102,16 +102,21 @@ const entryKey = (collection: string, entryId: string): string =>
 const indexRoutes = (data: RouteData): RouteIndex => {
   const defaultLocale = data.config.i18n?.defaultLocale;
   const routes = new Map<string, string>();
+
   for (const route of data.routes) {
     if (route.fallback) {
       continue;
     }
+
     const key = entryKey(route.collection, route.entryId);
+
     if (!routes.has(key) || route.locale === defaultLocale) {
       routes.set(key, route.path);
     }
   }
+
   const locales = data.config.i18n?.locales.map((locale) => locale.code) ?? [];
+
   return {
     localeFolders: locales.filter((code) => code !== defaultLocale),
     localeTokens: data.config.i18n ? ["$", ...locales] : [],
@@ -162,6 +167,7 @@ export const relativeLinksPlugin = (
   const contentRoot = options.contentRoot
     ? resolve(options.contentRoot)
     : undefined;
+
   const deployBase = options.deployBase ?? "";
   const readSnapshot = routeSnapshotReader(options.dataFile);
 
@@ -172,13 +178,16 @@ export const relativeLinksPlugin = (
 
   const routeIndex = (): RouteIndex | undefined => {
     const text = readSnapshot();
+
     if (text === undefined) {
       return undefined;
     }
+
     if (cached?.text !== text) {
       const data: RouteData = JSON.parse(text);
       cached = { index: indexRoutes(data), text };
     }
+
     return cached.index;
   };
 
@@ -190,15 +199,18 @@ export const relativeLinksPlugin = (
     ): LocatedPage | undefined => {
       const entryId = relative(base, file);
       const route = index.routes.get(entryKey(collection, entryId));
+
       if (route === undefined) {
         return undefined;
       }
+
       return {
         isIndex: isIndexFileName(entryId, index.localeTokens),
         route,
         routeOf: (path) => {
           const target = relative(base, resolve(dirname(file), path));
           const inDefaultTree = defaultTreePath(target, index);
+
           return (
             index.routes.get(entryKey(collection, target)) ??
             (inDefaultTree === undefined
@@ -209,21 +221,26 @@ export const relativeLinksPlugin = (
         routes: index.paths,
       };
     };
+
     if (contentRoot && !relative(contentRoot, file).startsWith("../")) {
       return locateIn("docs", contentRoot);
     }
+
     // A staged entry's id is its path under the staging dir, which the plugin
     // isn't told: the longest trailing path naming a staged entry wins.
     const segments = file.split("/");
+
     for (let start = 1; start < segments.length; start += 1) {
       const staged = locateIn(
         "staged",
         segments.slice(0, start).join("/") || "/"
       );
+
       if (staged) {
         return staged;
       }
     }
+
     return undefined;
   };
 
@@ -233,15 +250,18 @@ export const relativeLinksPlugin = (
    */
   const resolveRootFile = (url: string): string | undefined => {
     const index = contentRoot ? routeIndex() : undefined;
+
     if (!(contentRoot && index)) {
       return undefined;
     }
+
     const route = resolveRootFileHref(url, {
       contentRoot,
       deployBase,
       routeOfFile: (file) =>
         index.routes.get(entryKey("docs", relative(contentRoot, file))),
     });
+
     return route === undefined ? undefined : mountBasePath(deployBase, route);
   };
 
@@ -253,6 +273,7 @@ export const relativeLinksPlugin = (
     if (ROOT_FILE_LINK.test(url)) {
       return resolveRootFile(url);
     }
+
     // Cheap first: a target that can't be relative never needs the index. A
     // dotted name (`./node.js`) passes, since only the index knows its route.
     if (
@@ -266,14 +287,18 @@ export const relativeLinksPlugin = (
     ) {
       return undefined;
     }
+
     const index = routeIndex();
     const page = index && locate(normalize(fileURLToPath(fileURL)), index);
+
     if (!page) {
       return undefined;
     }
+
     const next = resolveRelativeHref(url, page, page.routeOf, (route) =>
       page.routes.has(route)
     );
+
     return next === undefined || next === url
       ? undefined
       : mountBasePath(deployBase, next);
@@ -282,6 +307,7 @@ export const relativeLinksPlugin = (
   const rewrite = (node: UrlNode, ctx: RelativeLinksContext): void => {
     const { url } = node;
     const next = isStringValue(url) ? resolveUrl(url, ctx.fileURL) : undefined;
+
     if (next !== undefined) {
       ctx.setProperty(node, "url", next);
     }
@@ -296,17 +322,22 @@ export const relativeLinksPlugin = (
     if (!node.name || !COMPONENT_NAME.test(node.name)) {
       return;
     }
+
     const attributes = node.attributes ?? [];
+
     const at = attributes.findIndex(
       (attribute) =>
         attribute.type === "mdxJsxAttribute" &&
         attribute.name === "href" &&
         isStringValue(attribute.value)
     );
+
     const value = attributes[at]?.value;
+
     const next = isStringValue(value)
       ? resolveUrl(value, ctx.fileURL)
       : undefined;
+
     if (next !== undefined) {
       // Sätteri can't set a JSX element's attributes in place, so the element
       // is swapped for a copy; its children carry over and are still visited.

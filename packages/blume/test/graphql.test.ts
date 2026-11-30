@@ -130,6 +130,7 @@ const document = buildGraphqlDocument(SDL);
 
 const specData = (overrides: Partial<ApiSpecData> = {}): ApiSpecData => {
   const extracted = extractGraphqlOperations(document, "/graphql");
+
   return {
     codeSamples: ["curl", "js"],
     description: "The pet store GraphQL API.",
@@ -154,9 +155,11 @@ const parse = (input: BlumeConfig) => blumeConfigSchema.parse(input);
 
 const refFor = (spec: ApiSpecData, key: string): ApiOperationRef => {
   const ref = spec.operations[key];
+
   if (!ref) {
     throw new Error(`fixture ref ${key} missing`);
   }
+
   return ref;
 };
 
@@ -188,13 +191,17 @@ describe("graphql-build.buildGraphqlDocument", () => {
       "ASC",
       undefined,
     ]);
+
     const legacy = document.types.Query?.fields?.find(
       (f) => f.name === "legacy"
     );
+
     expect(legacy?.deprecationReason).toBe("Use pets.");
+
     const name = document.types.PetFilter?.inputFields?.find(
       (f) => f.name === "name"
     );
+
     expect(name?.deprecationReason).toBe("Use status.");
     expect(
       document.types.PetFilter?.inputFields?.find((f) => f.name === "status")
@@ -209,9 +216,11 @@ describe("graphql-build.buildGraphqlDocument", () => {
       "Pet",
       "Owner",
     ]);
+
     const sold = document.types.PetStatus?.enumValues?.find(
       (value) => value.name === "SOLD"
     );
+
     expect(sold?.deprecationReason).toBe("No longer tracked.");
     expect(
       document.types.PetStatus?.enumValues?.find(
@@ -227,9 +236,11 @@ describe("graphql-build.buildGraphqlDocument", () => {
     expect(
       bare.types.Query?.fields?.find((f) => f.name === "pets")?.args[0]?.default
     ).toBe("10");
+
     const enveloped = buildGraphqlDocument(
       JSON.stringify({ data: introspection })
     );
+
     expect(enveloped.types.Pet?.kind).toBe("object");
   });
 
@@ -274,9 +285,11 @@ describe("graphql.extractGraphqlOperations", () => {
     expect(pets?.method).toBe("query");
     expect(pets?.summary).toBe("");
     expect(pets?.path).toBe("pets");
+
     const addPet = extracted.operations.find(
       (op) => op.operationId === "addPet"
     );
+
     expect(addPet?.route).toBe("/graphql/mutations/add-pet");
   });
 
@@ -284,6 +297,7 @@ describe("graphql.extractGraphqlOperations", () => {
     const legacy = extracted.operations.find(
       (op) => op.operationId === "legacy"
     );
+
     expect(legacy?.deprecated).toBe(true);
     const pets = extracted.operations.find((op) => op.operationId === "pets");
     expect(pets?.deprecated).toBe(false);
@@ -306,9 +320,11 @@ describe("graphql.extractGraphqlOperations", () => {
     // Their routes are in different groups, so each keeps the short slug, and
     // the route the suffixed key used to give redirects to it.
     const field = extracted.operations.find((op) => op.operationId === "pet");
+
     const type = extracted.operations.find(
       (op) => op.operationId === "Pet" && op.method === "object"
     );
+
     expect(field?.key).toBe("pet");
     expect(field?.route).toBe("/graphql/queries/pet");
     expect(type?.key).toBe("pet-object");
@@ -324,6 +340,7 @@ describe("graphql.extractGraphqlOperations", () => {
       buildGraphqlDocument("scalar Odd"),
       "/graphql"
     );
+
     expect(empty.operations.map((op) => op.operationId)).toStrictEqual(["Odd"]);
   });
 });
@@ -374,6 +391,7 @@ describe("graphql config and references", () => {
     const [adapter] = blumeConfigSchema.parse({
       reference: [graphql({ spec: "schema.graphql" })],
     }).reference;
+
     expect(adapter?.kind).toBe("graphql");
     const options = adapter?.kind === "graphql" ? adapter.options : null;
     expect(options?.route).toBe("/graphql");
@@ -394,6 +412,7 @@ describe("graphql config and references", () => {
         }),
       ],
     });
+
     const refs = resolveReferences(config);
     expect(refs).toHaveLength(1);
     expect(refs[0]?.kind).toBe("graphql");
@@ -422,6 +441,7 @@ describe("graphql config and references", () => {
         }),
       ],
     });
+
     const refs = resolveReferences(config);
     expect(refs.map((ref) => ref.endpoint)).toStrictEqual([
       "https://shared.test/graphql",
@@ -446,6 +466,7 @@ describe("graphql config and references", () => {
         graphql({ route: "/open", spec: "c.graphql" }),
       ],
     });
+
     expect(resolveReferences(config).map((ref) => ref.auth)).toStrictEqual([
       { method: "bearer" },
       { method: "key", name: "X-Api-Token" },
@@ -541,6 +562,7 @@ describe("graphql config and references", () => {
     const config = blumeConfigSchema.parse({
       reference: [graphql({ playground: { proxy: true }, spec: "s.graphql" })],
     });
+
     expect(serverFeatures(config)).toContain("API playground proxy");
   });
 });
@@ -603,6 +625,7 @@ describe("source.openApiSource (graphql)", () => {
   it("stages one page per member plus an overview, with group labels", async () => {
     const dir = await mkdtemp(join(tmpdir(), "blume-graphql-src-"));
     await writeFile(join(dir, "schema.graphql"), SDL);
+
     const source = openApiSource(
       [
         reference("schema.graphql", {
@@ -612,6 +635,7 @@ describe("source.openApiSource (graphql)", () => {
       ],
       ctx(dir)
     );
+
     const { entries, diagnostics, folderMeta } = await source.load();
     expect(diagnostics).toStrictEqual([]);
     const refs = entries.map((entry) => entry.ref);
@@ -701,6 +725,7 @@ describe("render-mdx (graphql)", () => {
     expect(input.data.seo.description).toContain(
       "AddPetInput input object type"
     );
+
     // The opt-out drops the generated sentence for GraphQL pages too, whose
     // no-prose fallback is the bare field or type name the page is titled by.
     const off = {
@@ -709,6 +734,7 @@ describe("render-mdx (graphql)", () => {
       noindex: false,
       seoDescriptionSuffix: false,
     };
+
     expect(
       operationMdx(spec, refFor(spec, "pets"), off).data.seo
     ).toStrictEqual({ description: "List pets." });
@@ -734,6 +760,7 @@ describe("render-mdx (graphql)", () => {
 describe("graphql-helpers", () => {
   const spec = specData({ endpoint: "https://api.test/graphql" });
   const pets = graphqlRootField(document, refFor(spec, "pets"));
+
   if (!pets) {
     throw new Error("fixture field missing");
   }
@@ -760,6 +787,7 @@ describe("graphql-helpers", () => {
       `type Query { pet: Pet }
        type Pet { id: ID, photo(size: Int! = 128): String, tag(first: Int!): String }`
     );
+
     expect(selectionSet(doc, "Pet")?.map((s) => s.name)).toStrictEqual([
       "id",
       "photo",
@@ -770,9 +798,11 @@ describe("graphql-helpers", () => {
     expect(selectionSet(document, "SearchResult")).toStrictEqual([
       { name: "__typename" },
     ]);
+
     const onlyComposites = buildGraphqlDocument(
       "type Query { a: A } type A { b: B } type B { c: C } type C { id: ID }"
     );
+
     // At depth 1, A has only the composite field b — nothing selectable.
     expect(selectionSet(onlyComposites, "A", 1)).toStrictEqual([
       { name: "__typename" },
@@ -797,9 +827,11 @@ describe("graphql-helpers", () => {
   }
 }`);
     const legacy = graphqlRootField(document, refFor(spec, "legacy"));
+
     if (!legacy) {
       throw new Error("fixture field missing");
     }
+
     // A scalar return has no selection set; a field with no args no variables.
     expect(exampleQuery(document, legacy, "query")).toBe(
       "query Legacy {\n  legacy\n}"
@@ -834,17 +866,21 @@ describe("graphql-helpers", () => {
        enum Order { ASC DESC }
        input Where { min: Float, order: Order = DESC }`
     );
+
     const list = graphqlRootField(doc, {
       ...refFor(spec, "pets"),
       operationId: "list",
     });
+
     const find = graphqlRootField(doc, {
       ...refFor(spec, "pets"),
       operationId: "find",
     });
+
     if (!(list && find)) {
       throw new Error("fixture field missing");
     }
+
     expect(exampleVariables(doc, list)).toStrictEqual({
       cursor: null,
       first: 20,
@@ -857,10 +893,12 @@ describe("graphql-helpers", () => {
     expect(exampleVariables(doc, find)).toStrictEqual({
       where: { min: 0, order: "DESC" },
     });
+
     // The introspection path carries the same JSON default.
     const introspected = buildGraphqlDocument(
       JSON.stringify(introspectionFromSchema(referenceSchema(SDL)))
     );
+
     expect(
       introspected.types.Query?.fields?.find((f) => f.name === "pets")?.args[0]
         ?.defaultValue
@@ -873,6 +911,7 @@ describe("graphql-helpers", () => {
        type Pet { id: ID, legacyName: String @deprecated(reason: "Use name."), name: String, old: Old @deprecated }
        type Old { id: ID @deprecated }`
     );
+
     expect(selectionSet(doc, "Pet")?.map((s) => s.name)).toStrictEqual([
       "id",
       "name",
@@ -889,32 +928,39 @@ describe("graphql-helpers", () => {
       `type Query { byDate(when: Date!, maybe: Date, days: [Date!]!, sparse: [Date]!): String }
        scalar Date`
     );
+
     const byDate = graphqlRootField(doc, {
       ...refFor(spec, "pets"),
       operationId: "byDate",
     });
+
     if (!byDate) {
       throw new Error("fixture field missing");
     }
+
     expect(exampleVariables(doc, byDate)).toStrictEqual({
       days: ["string"],
       maybe: null,
       sparse: [null],
       when: "string",
     });
+
     // A required input nested past the depth bound samples as an empty
     // object, not an invalid null.
     const deep = buildGraphqlDocument(
       `type Query { go(a: A!): String }
        input A { b: B! } input B { c: C! } input C { d: D! } input D { x: Int }`
     );
+
     const go = graphqlRootField(deep, {
       ...refFor(spec, "pets"),
       operationId: "go",
     });
+
     if (!go) {
       throw new Error("fixture field missing");
     }
+
     expect(exampleVariables(deep, go)).toStrictEqual({
       a: { b: { c: { d: {} } } },
     });
@@ -924,13 +970,16 @@ describe("graphql-helpers", () => {
     const doc = buildGraphqlDocument(
       "type Query { grid: [[Cell]] } type Cell { id: ID }"
     );
+
     const grid = graphqlRootField(doc, {
       ...refFor(spec, "pets"),
       operationId: "grid",
     });
+
     if (!grid) {
       throw new Error("fixture field missing");
     }
+
     expect(exampleResponse(doc, grid)).toStrictEqual({
       data: { grid: [[{ id: "id" }]] },
     });
@@ -953,17 +1002,21 @@ describe("graphql-helpers", () => {
     });
     // A union response names its first member via __typename.
     const search = graphqlRootField(document, refFor(spec, "search"));
+
     if (!search) {
       throw new Error("fixture field missing");
     }
+
     expect(exampleResponse(document, search)).toStrictEqual({
       data: { search: { __typename: "Pet" } },
     });
     // A scalar return skips the selection machinery entirely.
     const legacy = graphqlRootField(document, refFor(spec, "legacy"));
+
     if (!legacy) {
       throw new Error("fixture field missing");
     }
+
     expect(exampleResponse(document, legacy)).toStrictEqual({
       data: { legacy: "string" },
     });
@@ -973,13 +1026,16 @@ describe("graphql-helpers", () => {
     const listDoc = buildGraphqlDocument(
       "type Query { a: A } type A { rows: [B!]! } type B { id: ID }"
     );
+
     const a = graphqlRootField(listDoc, {
       ...refFor(spec, "pets"),
       operationId: "a",
     });
+
     if (!a) {
       throw new Error("fixture field missing");
     }
+
     expect(exampleResponse(listDoc, a)).toStrictEqual({
       data: { a: { rows: [{ id: "id" }] } },
     });
@@ -988,12 +1044,14 @@ describe("graphql-helpers", () => {
   it("builds the shared playground/request model", () => {
     const query = exampleQuery(document, pets, "query");
     const variables = exampleVariables(document, pets);
+
     const model = graphqlPlaygroundModel(
       spec,
       query,
       EN_UI.reference,
       variables
     );
+
     expect(model.method).toBe("POST");
     expect(model.servers).toStrictEqual(["https://api.test/graphql"]);
     const sample = buildRequest(model, defaultValues(model));
@@ -1008,12 +1066,14 @@ describe("graphql-helpers", () => {
     const bare = graphqlPlaygroundModel(specData(), query, EN_UI.reference);
     expect(bare.servers).toStrictEqual([GRAPHQL_ENDPOINT_PLACEHOLDER]);
     expect(JSON.parse(bare.body?.example ?? "")).toStrictEqual({ query });
+
     // An empty endpoint is as absent as an omitted one — never an empty URL.
     const empty = graphqlPlaygroundModel(
       { ...specData(), endpoint: "" },
       query,
       EN_UI.reference
     );
+
     expect(empty.servers).toStrictEqual([GRAPHQL_ENDPOINT_PLACEHOLDER]);
     // No `auth`: no credential field, and the section stays off the page.
     expect(model.auth).toStrictEqual([]);
@@ -1022,11 +1082,13 @@ describe("graphql-helpers", () => {
 
   it("gives the playground and samples the configured credential", () => {
     const query = exampleQuery(document, pets, "query");
+
     const bearer = graphqlPlaygroundModel(
       specData({ auth: { method: "bearer" } }),
       query,
       EN_UI.reference
     );
+
     expect(bearer.auth.map((input) => input.carrier)).toStrictEqual([
       { in: "header", name: "Authorization" },
     ]);
@@ -1040,12 +1102,14 @@ describe("graphql-helpers", () => {
         auth: { bearer: { value: "t0ken" } },
       }).headers.Authorization
     ).toBe("Bearer t0ken");
+
     // An API key goes in the named header, `x-api-key` by default.
     const key = graphqlPlaygroundModel(
       specData({ auth: { method: "key", name: "X-Api-Token" } }),
       query,
       EN_UI.reference
     );
+
     expect(buildRequest(key, defaultValues(key)).headers["X-Api-Token"]).toBe(
       "YOUR_API_KEY"
     );
@@ -1116,9 +1180,11 @@ describe("graphql-helpers", () => {
   it("narrows table rows to output fields", () => {
     expect(isOutputField(pets)).toBe(true);
     const status = document.types.PetFilter?.inputFields?.[0];
+
     if (!status) {
       throw new Error("fixture input missing");
     }
+
     expect(isOutputField(status)).toBe(false);
   });
 });

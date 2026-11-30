@@ -18,10 +18,13 @@ if (import.meta.env.DEV && "window" in globalThis) {
   let shown = false;
   console.error = (...args: unknown[]) => {
     original(...args);
+
     if (shown) {
       return;
     }
+
     const text = args.map(String).join(" ");
+
     if (PATTERNS.some((pattern) => pattern.test(text))) {
       shown = true;
       original(HINT);

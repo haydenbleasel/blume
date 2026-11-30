@@ -16,9 +16,11 @@ const isLlmsToggleObject = (
 /** The `agents.llmsTxt` config normalized to what the checks need. */
 const llmsConfig = (context: AuditContext) => {
   const value = context.project.config.agents?.llmsTxt;
+
   if (isLlmsToggleObject(value)) {
     return { enabled: value.enabled, openapi: value.openapi };
   }
+
   return { enabled: value !== false, openapi: true };
 };
 
@@ -34,9 +36,11 @@ const entryPath = (
   if (/^https?:\/\//iu.test(url)) {
     try {
       const parsed = new URL(url);
+
       if (origin && parsed.origin !== origin) {
         return null;
       }
+
       return normalizePath(
         stripBasePath(deployBase, decodeURI(parsed.pathname))
       );
@@ -44,9 +48,11 @@ const entryPath = (
       return null;
     }
   }
+
   if (!url.startsWith("/")) {
     return null;
   }
+
   try {
     return normalizePath(stripBasePath(deployBase, decodeURI(url)));
   } catch {
@@ -66,11 +72,13 @@ export const llmsChecks: CheckModule = {
   category: "ai",
   run(context) {
     const { enabled, openapi } = llmsConfig(context);
+
     if (!enabled) {
       return [];
     }
 
     const { llms } = context;
+
     if (!llms) {
       return [
         finding(
@@ -83,19 +91,24 @@ export const llmsChecks: CheckModule = {
 
     const found: Diagnostic[] = [];
     const origin = siteOrigin(context.project.config.deployment.options.site);
+
     const deployBase = normalizeBasePath(
       context.project.config.deployment.options.base
     );
 
     const listed = new Set<string>();
+
     for (const entry of llms.entries) {
       const path = entryPath(entry.url, origin, deployBase);
+
       if (path === null) {
         // Off-site or unparseable targets aren't pages this build can vouch
         // for; external link health is the `--external` tier's job.
         continue;
       }
+
       listed.add(path);
+
       // A listed target may be a served asset rather than a page — Blume's own
       // llms.txt links the changelog RSS feed — or a route the server answers
       // rather than a file the build writes, like the MCP endpoint. `isServed`
@@ -119,6 +132,7 @@ export const llmsChecks: CheckModule = {
     // are skipped here for the same reasons.
     for (const page of context.pages) {
       const { route } = page;
+
       if (
         !route ||
         route.hidden ||
@@ -132,6 +146,7 @@ export const llmsChecks: CheckModule = {
       ) {
         continue;
       }
+
       found.push(
         finding(
           "BLUME_AUDIT_LLMS_TXT_PAGE_MISSING",

@@ -115,8 +115,10 @@ export const isSendableUrl = (url: string): boolean => {
   if (url.startsWith("/") && !url.startsWith("//")) {
     return true;
   }
+
   try {
     const { protocol } = new URL(url);
+
     return protocol === "http:" || protocol === "https:";
   } catch {
     return false;
@@ -137,6 +139,7 @@ const reachable = async (url: string): Promise<boolean> => {
       mode: "no-cors",
       signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
     });
+
     return true;
   } catch {
     return false;
@@ -169,13 +172,17 @@ const coerce = (raw: string, type: string): FieldValue => {
   if (raw === "") {
     return raw;
   }
+
   if (type === "number" || type === "integer") {
     const numeric = Number(raw);
+
     return Number.isNaN(numeric) ? raw : numeric;
   }
+
   if (type === "boolean" && (raw === "true" || raw === "false")) {
     return raw === "true";
   }
+
   return raw;
 };
 
@@ -235,13 +242,17 @@ const removeStored = (key: string): void => {
 const sendHeaders = (sample: RequestSample, proxy: string) => {
   const headers = { ...sample.headers };
   delete headers.Cookie;
+
   if (proxy.startsWith("/") && !proxy.startsWith("//")) {
     const names = Object.keys(headers);
+
     if (sample.formData) {
       names.push("Content-Type");
     }
+
     headers[PROXY_HEADERS_HEADER] = names.join(", ");
   }
+
   return headers;
 };
 
@@ -255,13 +266,17 @@ const sendBody = (sample: RequestSample): string | FormData | undefined => {
   if (sample.method === "GET" || sample.method === "HEAD") {
     return undefined;
   }
+
   if (!sample.formData) {
     return sample.body;
   }
+
   const form = new FormData();
+
   for (const [name, value] of sample.formData) {
     form.append(name, value);
   }
+
   return form;
 };
 
@@ -270,6 +285,7 @@ const line = (className: string, text: string): HTMLElement => {
   const el = document.createElement("div");
   el.className = className;
   el.textContent = text;
+
   return el;
 };
 
@@ -289,6 +305,7 @@ const renderResponse = (
   );
   const table = document.createElement("table");
   table.className = "w-full text-start text-xs";
+
   for (const [name, value] of res.headers) {
     const row = document.createElement("tr");
     const header = document.createElement("th");
@@ -301,6 +318,7 @@ const renderResponse = (
     row.append(header, cell);
     table.append(row);
   }
+
   region.append(table);
   const pre = document.createElement("pre");
   pre.className =
@@ -316,10 +334,12 @@ const renderResponse = (
   // and a document scroll would carry the form (Send, the body editor, its
   // errors) off the top on a phone.
   const panel = region.closest<HTMLElement>("[data-operation-panel]");
+
   if (panel && panel.scrollHeight > panel.clientHeight) {
     const box = panel.getBoundingClientRect();
     const target = region.getBoundingClientRect();
     const delta = Math.min(target.bottom - box.bottom, target.top - box.top);
+
     if (delta > 0) {
       panel.scrollBy({ top: delta });
     }
@@ -333,12 +353,15 @@ const renderResponse = (
  */
 export const initPlayground = (root: HTMLElement): void => {
   const modelScript = root.querySelector("script[data-playground-model]");
+
   if (!modelScript) {
     return;
   }
+
   // SAFETY: the script tag is rendered by Playground.astro, which serializes
   // exactly the `PlaygroundModel` that `operationModel` produced at build time.
   const model = JSON.parse(modelScript.textContent ?? "") as PlaygroundModel;
+
   // SAFETY: rendered beside the model by Playground.astro, from the page's
   // resolved dictionary, so every `PlaygroundStrings` key is present.
   const strings = JSON.parse(
@@ -349,6 +372,7 @@ export const initPlayground = (root: HTMLElement): void => {
   // from the shared operation-panel wrapper rather than this element.
   const scope = root.closest("[data-operation-panel]") ?? document;
   const panes = [...scope.querySelectorAll<HTMLElement>("[data-sample-lang]")];
+
   const languages = new Map(
     sampleLanguages(panes.map((pane) => pane.dataset.sampleLang ?? "")).map(
       (language) => [language.id, language]
@@ -356,18 +380,23 @@ export const initPlayground = (root: HTMLElement): void => {
   );
 
   const serverSelect = root.querySelector<HTMLSelectElement>("[data-server]");
+
   const serverCustom = root.querySelector<HTMLInputElement>(
     "[data-server-custom]"
   );
+
   const paramInputs = [
     ...root.querySelectorAll<HTMLInputElement>("[data-param]"),
   ];
+
   const bodyArea = root.querySelector<HTMLTextAreaElement>("[data-body]");
   const bodyErrors = root.querySelector<HTMLElement>("[data-body-errors]");
   const remember = root.querySelector<HTMLInputElement>("[data-auth-remember]");
+
   const samplesAuth = root.querySelector<HTMLInputElement>(
     "[data-samples-auth]"
   );
+
   const sendButton = root.querySelector<HTMLButtonElement>("[data-send]");
   const response = root.querySelector<HTMLElement>("[data-response]");
   const storageKey = root.dataset.storageKey ?? "";
@@ -383,6 +412,7 @@ export const initPlayground = (root: HTMLElement): void => {
   /** Credentials straight from the inputs, keyed by security-scheme id. */
   const collectAuth = () => {
     const auth: Record<string, AuthValue> = {};
+
     for (const input of model.auth) {
       auth[input.id] =
         input.kind === "basic"
@@ -401,6 +431,7 @@ export const initPlayground = (root: HTMLElement): void => {
                 "",
             };
     }
+
     return auth;
   };
 
@@ -411,14 +442,18 @@ export const initPlayground = (root: HTMLElement): void => {
    */
   const flatBody = (): string | undefined => {
     const out: Record<string, FieldValue> = {};
+
     for (const spec of model.body?.fields ?? []) {
       const raw =
         field(`[data-body-field="${attrEscape(spec.name)}"]`)?.value ?? "";
+
       if (raw === "" && !spec.required) {
         continue;
       }
+
       out[spec.name] = coerce(raw, spec.type);
     }
+
     return Object.keys(out).length > 0
       ? JSON.stringify(out, null, 2)
       : undefined;
@@ -428,15 +463,19 @@ export const initPlayground = (root: HTMLElement): void => {
   const collect = (): RequestValues => {
     const custom = serverCustom?.value.trim() ?? "";
     const params: Record<string, string> = {};
+
     for (const input of paramInputs) {
       params[input.dataset.param ?? ""] = input.value;
     }
+
     let body: string | undefined;
+
     if (bodyArea) {
       body = bodyArea.value;
     } else if (model.body?.fields) {
       body = flatBody();
     }
+
     return {
       auth: collectAuth(),
       body,
@@ -454,11 +493,14 @@ export const initPlayground = (root: HTMLElement): void => {
     const values = collect();
     const shown = samplesAuth?.checked ? values : redactAuth(model, values);
     const sample = buildRequest(model, shown);
+
     for (const pane of panes) {
       const language = languages.get(pane.dataset.sampleLang ?? "");
+
       if (!language) {
         continue;
       }
+
       const target = pane.querySelector("code") ?? pane;
       target.textContent = language.build(sample);
     }
@@ -469,58 +511,73 @@ export const initPlayground = (root: HTMLElement): void => {
     if (!(bodyArea && bodyErrors)) {
       return [];
     }
+
     // An emptied editor means "no body" (see `bodyFor`), not invalid JSON —
     // reporting a syntax error there would block a send the request builder is
     // perfectly happy to make. A raw media type (`text/plain`, XML) isn't
     // JSON at all, so it isn't checked as JSON either.
     const raw = bodyEncoding(model.body?.contentType ?? "") === "raw";
+
     const errors =
       raw || bodyArea.value.trim() === ""
         ? []
         : validateJson(bodyArea.value, strings, model.body?.schema);
+
     bodyErrors.textContent = "";
+
     for (const error of errors) {
       bodyErrors.append(line(ERROR_TEXT, error));
     }
+
     return errors;
   };
 
   /** Restore remembered credentials into the inputs and re-check the box. */
   const restoreAuth = (): void => {
     const stored = readStored(storageKey);
+
     if (!stored) {
       return;
     }
+
     try {
       // SAFETY: this storage key is only ever written by `onEdit` below, which
       // persists exactly the `collectAuth()` record; a corrupt foreign value at
       // worst restores odd strings into the credential inputs.
       const saved = JSON.parse(stored) as Record<string, AuthValue>;
+
       for (const input of model.auth) {
         const value = saved[input.id];
+
         if (!value) {
           continue;
         }
+
         if (input.kind === "basic") {
           const username = field(
             `[data-auth-username="${attrEscape(input.id)}"]`
           );
+
           const password = field(
             `[data-auth-password="${attrEscape(input.id)}"]`
           );
+
           if (username) {
             username.value = value.username ?? "";
           }
+
           if (password) {
             password.value = value.password ?? "";
           }
         } else {
           const single = field(`[data-auth-value="${attrEscape(input.id)}"]`);
+
           if (single) {
             single.value = value.value;
           }
         }
       }
+
       if (remember) {
         remember.checked = true;
       }
@@ -541,15 +598,20 @@ export const initPlayground = (root: HTMLElement): void => {
     if (!response || sending) {
       return;
     }
+
     if (fetchRefusesMethod(model.method)) {
       response.textContent = "";
       response.append(line(ERROR_TEXT, strings.traceBlocked));
+
       return;
     }
+
     if (validateBody().length > 0) {
       return;
     }
+
     const values = collect();
+
     // A cookie-borne credential cannot ride a live send: `Cookie` is a
     // forbidden header name, so the browser drops it and the API answers 401
     // for reasons the reader can't see. The copyable sample carries it fine.
@@ -562,8 +624,10 @@ export const initPlayground = (root: HTMLElement): void => {
     ) {
       response.textContent = "";
       response.append(line(ERROR_TEXT, strings.cookieBlocked));
+
       return;
     }
+
     // An auth input the reader left empty must not ride the wire:
     // `buildRequest` would substitute the redaction placeholder \u2014 right for
     // samples, but a live `Authorization: Bearer YOUR_TOKEN` turns an
@@ -571,14 +635,17 @@ export const initPlayground = (root: HTMLElement): void => {
     // omitted so the send goes out without them.
     const filled = (input: PlaygroundAuthInput): boolean => {
       const auth = values.auth[input.id];
+
       return input.kind === "basic"
         ? (auth?.username ?? "") !== "" || (auth?.password ?? "") !== ""
         : (auth?.value ?? "") !== "";
     };
+
     const sample = buildRequest(
       { ...model, auth: model.auth.filter(filled) },
       values
     );
+
     // An external proxy URL may already carry a query string of its own; the
     // target parameter joins with `&` there, or the proxy would receive no
     // `url` at all.
@@ -587,7 +654,9 @@ export const initPlayground = (root: HTMLElement): void => {
           sample.url
         )}`
       : sample.url;
+
     const headers = sendHeaders(sample, proxy);
+
     // fetch surfaces an invalid URL or header value as the same TypeError a
     // CORS rejection produces, and the catch below would misdiagnose it as the
     // CORS wall. Both are validated here, where the real error can be shown,
@@ -598,21 +667,28 @@ export const initPlayground = (root: HTMLElement): void => {
     } catch (error) {
       response.textContent = "";
       response.append(line(ERROR_TEXT, failureMessage(strings, String(error))));
+
       return;
     }
+
     if (!isSendableUrl(sample.url)) {
       response.textContent = "";
       response.append(line(ERROR_TEXT, strings.serverUrl));
       serverCustom?.setAttribute("aria-invalid", "true");
+
       return;
     }
+
     serverCustom?.removeAttribute("aria-invalid");
     response.textContent = strings.sending;
     sending = true;
+
     if (sendButton) {
       sendButton.disabled = true;
     }
+
     const start = performance.now();
+
     try {
       const res = await fetch(url, {
         body: sendBody(sample),
@@ -622,6 +698,7 @@ export const initPlayground = (root: HTMLElement): void => {
         // request failure rather than the CORS wall.
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
+
       const ms = Math.round(performance.now() - start);
       renderResponse(response, res, ms, await res.text());
     } catch (error) {
@@ -629,6 +706,7 @@ export const initPlayground = (root: HTMLElement): void => {
       // send to a host that answers: a proxied or same-site request never
       // meets CORS, and a host that doesn't answer isn't blocked, just down.
       let message = failureMessage(strings, String(error));
+
       if (error instanceof TypeError) {
         const crossOrigin = !proxy && !sample.url.startsWith("/");
         message =
@@ -636,10 +714,12 @@ export const initPlayground = (root: HTMLElement): void => {
             ? corsMessage(strings, proxyConfig)
             : strings.unreachable;
       }
+
       response.textContent = "";
       response.append(line(ERROR_TEXT, message));
     } finally {
       sending = false;
+
       if (sendButton) {
         sendButton.disabled = false;
       }
@@ -656,9 +736,11 @@ export const initPlayground = (root: HTMLElement): void => {
     if (!(target instanceof HTMLElement)) {
       return;
     }
+
     if (bodyArea && target === bodyArea) {
       validateBody();
     }
+
     if (remember && target === remember) {
       if (remember.checked) {
         writeStored(storageKey, JSON.stringify(collectAuth()));
@@ -673,6 +755,7 @@ export const initPlayground = (root: HTMLElement): void => {
     ) {
       writeStored(storageKey, JSON.stringify(collectAuth()));
     }
+
     syncSamples();
   };
 

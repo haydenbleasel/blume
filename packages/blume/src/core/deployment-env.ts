@@ -14,13 +14,17 @@ export const applyDeploymentEnv = (
   env: NodeJS.ProcessEnv = process.env
 ): ResolvedConfig => {
   const { deployment } = config;
+
   if (deployment.options.site) {
     return config;
   }
+
   const site = inferDeploymentSite(deployment, env);
+
   if (!site) {
     return config;
   }
+
   return {
     ...config,
     deployment: {

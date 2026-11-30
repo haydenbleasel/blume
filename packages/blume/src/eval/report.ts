@@ -45,11 +45,14 @@ export const questionLine = (result: QuestionResult): string => {
   const color = STATUS_COLOR[shown];
   const glyph = color(GLYPH[shown]);
   const id = result.id.padEnd(ID_PAD);
+
   if (result.status === "skip") {
     return `  ${glyph} ${id} ${colors.dim("skipped")}`;
   }
+
   const score = result.score === undefined ? "" : result.score.toFixed(2);
   const cost = money(result.costUsd);
+
   const cells = [
     color(shown),
     score,
@@ -58,6 +61,7 @@ export const questionLine = (result: QuestionResult): string => {
   ]
     .filter((cell) => cell !== "")
     .join("  ");
+
   return `  ${glyph} ${id} ${cells}`;
 };
 
@@ -67,14 +71,17 @@ export const questionDetails = (
   verbose: boolean
 ): string[] => {
   const lines: string[] = [];
+
   if (result.status === "fail") {
     for (const fact of result.missing) {
       lines.push(`      ${colors.dim(`missing: ${fact}`)}`);
     }
   }
+
   if (result.status === "error" && result.detail) {
     lines.push(`      ${colors.dim(result.detail)}`);
   }
+
   if (verbose && result.answer && result.status !== "pass") {
     lines.push(
       ...result.answer
@@ -82,6 +89,7 @@ export const questionDetails = (
         .map((line) => `      ${colors.dim(`> ${line}`)}`)
     );
   }
+
   return lines;
 };
 
@@ -90,6 +98,7 @@ export const summaryLine = (result: EvalResult): string => {
   const { counts } = result;
   const warnings = result.results.filter(warned).length;
   const failures = counts.fail - warnings;
+
   const parts = [
     `${counts.pass} passed`,
     failures > 0 ? `${failures} failed` : "",
@@ -99,6 +108,7 @@ export const summaryLine = (result: EvalResult): string => {
     duration(result.durationMs),
     money(result.costUsd),
   ].filter((part) => part !== "");
+
   return parts.join(" · ");
 };
 
@@ -123,10 +133,12 @@ export const fixLines = (result: EvalResult, root: string): string[] =>
       const site = finding.file
         ? `${relative(root, finding.file)}${finding.line ? `:${finding.line}` : ""}`
         : "";
+
       const label =
         finding.code === "BLUME_EVAL_QUESTION_ERROR"
           ? colors.red("run failed:")
           : colors.cyan("fix:");
+
       return `  ${label} ${site} ${colors.dim(finding.message)}`;
     });
 
@@ -141,6 +153,7 @@ export const warningLines = (result: EvalResult, root: string): string[] =>
       const site = finding.file
         ? ` ${relative(root, finding.file)}${finding.line ? `:${finding.line}` : ""}`
         : "";
+
       return `  ${colors.yellow("⚠")}${site} ${colors.dim(finding.message)}`;
     });
 
@@ -158,17 +171,20 @@ export const formatEvalReport = (
       ...questionDetails(question, Boolean(options.verbose))
     );
   }
+
   lines.push("");
 
   // The finding tells the author which file fixes which failure, warnings
   // first, as the command prints them.
   const findings = [...warningLines(result, root), ...fixLines(result, root)];
   lines.push(...findings);
+
   if (findings.length > 0) {
     lines.push("");
   }
 
   lines.push(`  ${summaryLine(result)}`, "");
+
   return lines.join("\n");
 };
 
@@ -187,6 +203,7 @@ export const evalReportJson = (
       ? { ...diagnostic, file: relative(root, diagnostic.file) }
       : diagnostic
   );
+
   return `${JSON.stringify(
     {
       diagnostics,
@@ -218,5 +235,6 @@ export const writeEvalReport = async (
   const dir = await mkdtemp(join(tmpdir(), "blume-eval-"));
   const path = join(dir, "report.json");
   await writeFile(path, evalReportJson(result, root, threshold));
+
   return path;
 };

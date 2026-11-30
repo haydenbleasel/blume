@@ -33,6 +33,7 @@ const SINGLE_PARAGRAPH = /^<p>(?<content>(?:(?!<\/p>)[\s\S])*)<\/p>$/u;
 
 export const unwrapParagraph = (html: string): string => {
   const trimmed = html.trim();
+
   return SINGLE_PARAGRAPH.exec(trimmed)?.groups?.content ?? trimmed;
 };
 
@@ -41,7 +42,9 @@ const renderMarkdown = async (value: string): Promise<string> => {
   const processor = await createSatteriMarkdownProcessor({
     mdastPlugins: [rawHtmlAsTextPlugin],
   });
+
   const rendered = await processor.render(value);
+
   return rendered.code;
 };
 
@@ -70,6 +73,8 @@ export const renderInlineTitle = async (
   if (!INLINE_SYNTAX.test(value)) {
     return undefined;
   }
+
   const html = await renderMarkdown(value);
+
   return SINGLE_PARAGRAPH.exec(html.trim())?.groups?.content;
 };

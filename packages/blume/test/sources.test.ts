@@ -32,12 +32,15 @@ const findGroup = (nodes: NavNode[], label: string): NavNode | null => {
       if (node.label === label) {
         return node;
       }
+
       const nested = findGroup(node.children, label);
+
       if (nested) {
         return nested;
       }
     }
   }
+
   return null;
 };
 
@@ -53,6 +56,7 @@ const makeProject = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -102,6 +106,7 @@ describe("filesystemSource", () => {
       "docs/guide/setup.md": "---\ntitle: Setup\n---\n# Setup\n",
       "docs/index.mdx": "# Home\n",
     });
+
     const source = filesystemSource({
       exclude: [],
       include: ["**/*.{md,mdx}"],
@@ -134,6 +139,7 @@ describe("filesystemSource", () => {
       "guide/setup.md": "# Setup\n",
       "node_modules/some-dep/readme.md": "# dep\n",
     });
+
     // The migrated-monorepo shape: docs live at the app root beside node_modules
     // and build output, with `exclude` overridden away from its defaults.
     const source = filesystemSource({
@@ -153,6 +159,7 @@ describe("filesystemSource", () => {
 
   it("validate throws BLUME_CONTENT_ROOT_MISSING for an absent root", async () => {
     const root = await makeProject({ "README.md": "# none\n" });
+
     const source = filesystemSource({
       exclude: [],
       include: ["**/*.md"],
@@ -160,6 +167,7 @@ describe("filesystemSource", () => {
       projectRoot: root,
       root: "docs",
     });
+
     expect(() => source.validate?.()).toThrow();
   });
 });
@@ -210,6 +218,7 @@ describe("normalizeEntry", () => {
       defaultType: "doc",
       source: { name: "filesystem", staged: false },
     });
+
     const [page] = pages;
     expect(page?.id).toBe("filesystem:guide/setup.md");
     expect(page?.source).toStrictEqual({
@@ -230,10 +239,12 @@ describe("normalizeEntry", () => {
       raw: "---\ntitle: Intro\n---\n# Intro\n",
       ref: "intro.mdx",
     };
+
     const { pages } = normalizeEntry(entry, {
       defaultType: "doc",
       source: { name: "sdk", prefix: "sdk", staged: true },
     });
+
     const [page] = pages;
     expect(page?.id).toBe("sdk:intro.mdx");
     expect(page?.route).toBe("/sdk/intro");
@@ -294,12 +305,14 @@ describe("normalizeEntry", () => {
       defaultType: "guide",
       source: { name: "filesystem", staged: false },
     });
+
     expect(pages[0]?.contentType).toBe("guide");
 
     const typed = normalizeEntry(
       { ...fsEntry, data: { type: "blog" } },
       { defaultType: "guide", source: { name: "filesystem", staged: false } }
     );
+
     expect(typed.pages[0]?.contentType).toBe("blog");
   });
 
@@ -308,6 +321,7 @@ describe("normalizeEntry", () => {
       { ...fsEntry, data: { hidden: true, noindex: true } },
       { defaultType: "doc", source: { name: "filesystem", staged: false } }
     );
+
     expect(pages[0]?.meta.sidebar.hidden).toBe(true);
     expect(pages[0]?.meta.seo.noindex).toBe(true);
   });
@@ -318,6 +332,7 @@ describe("normalizeEntry", () => {
     const root = await makeProject({
       "docs/a.md": "---\ntitle: A\ndescription: D\n---\n\n[missing](/nope)\n",
     });
+
     const source = filesystemSource({
       exclude: [],
       include: ["**/*.md"],
@@ -325,14 +340,17 @@ describe("normalizeEntry", () => {
       projectRoot: root,
       root: "docs",
     });
+
     const { entries } = await source.load();
     // SAFETY: the fixture above writes exactly one file under docs/, so load()
     // yields exactly one entry.
     const entry = entries[0] as SourceEntry;
+
     const { pages } = normalizeEntry(entry, {
       defaultType: "doc",
       source: { name: "filesystem", staged: false },
     });
+
     expect(pages[0]?.links).toStrictEqual([
       { column: 11, line: 6, target: "/nope" },
     ]);
@@ -348,6 +366,7 @@ describe("normalizeEntry", () => {
       },
       { defaultType: "doc", source: { name: "s", staged: false } }
     );
+
     expect(pages[0]?.links).toStrictEqual([
       { column: 5, line: 3, target: "/a" },
     ]);
@@ -364,6 +383,7 @@ describe("normalizeEntry", () => {
       },
       { defaultType: "doc", source: { name: "s", staged: false } }
     );
+
     // The scan still pins the id; the diagnostic is what says it won't compile.
     expect(pages[0]?.headings.map((h) => h.slug)).toStrictEqual([
       "record-model",
@@ -387,6 +407,7 @@ describe("normalizeEntry", () => {
       { body: { format: "md", text: "## A {#a}\n" }, data: {}, ref: "a.md" },
       { defaultType: "doc", source: { name: "s", staged: false } }
     );
+
     const escaped = normalizeEntry(
       {
         body: { format: "mdx", text: "## A \\{#a\\}\n" },
@@ -395,6 +416,7 @@ describe("normalizeEntry", () => {
       },
       { defaultType: "doc", source: { name: "s", staged: false } }
     );
+
     expect(md.diagnostics).toStrictEqual([]);
     expect(escaped.diagnostics).toStrictEqual([]);
     expect(md.pages[0]?.headings[0]?.slug).toBe("a");
@@ -410,6 +432,7 @@ describe("normalizeEntry", () => {
       },
       { defaultType: "doc", source: { name: "s", staged: false } }
     );
+
     expect(mdx.diagnostics.map((d) => [d.message, d.suggestion])).toStrictEqual(
       [
         [
@@ -438,6 +461,7 @@ describe("normalizeEntry", () => {
       },
       { defaultType: "doc", source: { name: "s", staged: false } }
     );
+
     // Only the unspaced `{#id}` is an anchor in .md; the others stay heading
     // text, slugged into the id, and are reported where they're written.
     expect(md.pages[0]?.headings).toStrictEqual([
@@ -470,10 +494,12 @@ describe("normalizeEntry", () => {
   it("warns about an attribute list that sets a heading's id beside classes in .md", () => {
     const text =
       "## A { #a .wide }\n\n## B {: .wide #b }\n\nC {#c data-x=1}\n===\n\n## D { .wide }\n";
+
     const md = normalizeEntry(
       { body: { format: "md", text }, data: {}, ref: "a.md" },
       { defaultType: "doc", source: { name: "s", staged: false } }
     );
+
     // The list stays heading text, slugged into the id, as `{ #id }` does.
     expect(md.pages[0]?.headings.map((heading) => heading.slug)).toStrictEqual([
       "a--a-wide",
@@ -525,6 +551,7 @@ describe("normalizeEntry", () => {
       },
       { defaultType: "doc", source: { name: "s", staged: false } }
     );
+
     expect(mdx.diagnostics).toStrictEqual([]);
   });
 
@@ -533,6 +560,7 @@ describe("normalizeEntry", () => {
       { body: { format: "md", text: "## A { #a }\n" }, data: {}, ref: "a.md" },
       { defaultType: "doc", source: { name: "cms", staged: false } }
     );
+
     expect(diagnostics[0]?.file).toBe("cms:a.md");
     expect(diagnostics[0]?.line).toBe(1);
   });
@@ -542,6 +570,7 @@ describe("normalizeEntry", () => {
       { body: { format: "mdx", text: "## A {#a}\n" }, data: {}, ref: "a.mdx" },
       { defaultType: "doc", source: { name: "cms", staged: false } }
     );
+
     expect(diagnostics[0]?.file).toBe("cms:a.mdx");
     expect(diagnostics[0]?.line).toBe(1);
   });
@@ -555,6 +584,7 @@ describe("normalizeEntry", () => {
       },
       { defaultType: "doc", source: { name: "filesystem", staged: false } }
     );
+
     expect(pages).toHaveLength(0);
     expect(diagnostics.map((d) => d.code)).toContain(
       "BLUME_FRONTMATTER_INVALID"
@@ -571,6 +601,7 @@ describe("normalizeEntry", () => {
       },
       { defaultType: "doc", source: { name: "filesystem", staged: false } }
     );
+
     // The invalid page is dropped; strict builds fail on the diagnostic and
     // `--no-strict` surfaces it in the dropped-page count.
     expect(pages).toHaveLength(0);
@@ -583,7 +614,9 @@ describe("normalizeEntry", () => {
     const root = await makeProject({
       "guide.md": "---\ntitle: Guide\ndraft: maybe\n---\n# Guide\n",
     });
+
     const sourcePath = join(root, "guide.md");
+
     const { pages, diagnostics } = normalizeEntry(
       {
         body: { format: "md", text: "# Guide\n" },
@@ -593,6 +626,7 @@ describe("normalizeEntry", () => {
       },
       { defaultType: "doc", source: { name: "filesystem", staged: false } }
     );
+
     expect(pages).toHaveLength(0);
     expect(diagnostics[0]?.code).toBe("BLUME_FRONTMATTER_INVALID");
     expect(diagnostics[0]?.file).toBe(sourcePath);
@@ -630,6 +664,7 @@ describe("normalizeEntry with frontmatter.extend", () => {
       entryWith({ owner: "@sam", title: "Page" }),
       { defaultType: "doc", source: { name: "filesystem", staged: false } }
     );
+
     expect(pages).toHaveLength(0);
     expect(diagnostics[0]?.code).toBe("BLUME_FRONTMATTER_INVALID");
   });
@@ -643,6 +678,7 @@ describe("normalizeEntry with frontmatter.extend", () => {
         reviewed: z.string().transform((value) => `on ${value}`),
       })
     );
+
     expect(diagnostics).toStrictEqual([]);
     expect(pages[0]?.custom).toStrictEqual({
       owner: "@sam",
@@ -657,6 +693,7 @@ describe("normalizeEntry with frontmatter.extend", () => {
       entryWith({ owner: 5 }),
       ctxWith({ owner: z.string() })
     );
+
     expect(pages).toHaveLength(0);
     expect(diagnostics[0]?.code).toBe("BLUME_FRONTMATTER_INVALID");
     expect(diagnostics[0]?.schemaPath).toBe("owner");
@@ -668,6 +705,7 @@ describe("normalizeEntry with frontmatter.extend", () => {
       entryWith({}),
       ctxWith({ owner: z.string() })
     );
+
     expect(required.pages).toHaveLength(0);
     expect(required.diagnostics[0]?.schemaPath).toBe("owner");
 
@@ -675,6 +713,7 @@ describe("normalizeEntry with frontmatter.extend", () => {
       entryWith({}),
       ctxWith({ owner: z.string().optional() })
     );
+
     expect(optional.diagnostics).toStrictEqual([]);
     expect(optional.pages[0]?.custom).toBeUndefined();
   });
@@ -684,6 +723,7 @@ describe("normalizeEntry with frontmatter.extend", () => {
       entryWith({ onwer: "@sam" }),
       ctxWith({ owner: z.string().optional() })
     );
+
     expect(pages).toHaveLength(0);
     expect(diagnostics[0]?.code).toBe("BLUME_FRONTMATTER_INVALID");
     expect(diagnostics[0]?.message).toContain("onwer");
@@ -703,10 +743,12 @@ describe("normalizeEntry with frontmatter.extend", () => {
         version: 1,
       },
     };
+
     const { diagnostics } = normalizeEntry(
       entryWith({ owner: {} }),
       ctxWith({ owner: nested })
     );
+
     expect(diagnostics[0]?.schemaPath).toBe("owner.meta.Symbol(sym).0");
     expect(diagnostics[0]?.message).toContain("bad");
   });
@@ -719,10 +761,12 @@ describe("normalizeEntry with frontmatter.extend", () => {
         version: 1,
       },
     };
+
     const { pages, diagnostics } = normalizeEntry(
       entryWith({ owner: "@sam" }),
       ctxWith({ owner: asyncSchema })
     );
+
     expect(pages).toHaveLength(0);
     expect(diagnostics[0]?.message).toContain("Async schemas");
   });
@@ -747,6 +791,7 @@ describe("normalizeEntry with content.types frontmatter", () => {
       entryWith({ status: "enforced", title: "RFC 1", type: "rfc" }),
       typedCtx({ rfc: { status: z.string() } })
     );
+
     expect(diagnostics).toStrictEqual([]);
     expect(pages[0]?.contentType).toBe("rfc");
     expect(pages[0]?.custom).toStrictEqual({ status: "enforced" });
@@ -759,6 +804,7 @@ describe("normalizeEntry with content.types frontmatter", () => {
       entryWith({ status: "enforced", title: "Guide" }),
       typedCtx({ rfc: { status: z.string() } })
     );
+
     expect(pages).toHaveLength(0);
     expect(diagnostics[0]?.code).toBe("BLUME_FRONTMATTER_INVALID");
     expect(diagnostics[0]?.message).toContain("status");
@@ -774,6 +820,7 @@ describe("normalizeEntry with content.types frontmatter", () => {
       }),
       typedCtx({ rfc: { status: z.string() } }, { owner: z.string() })
     );
+
     expect(diagnostics).toStrictEqual([]);
     expect(pages[0]?.custom).toStrictEqual({
       owner: "@sam",
@@ -786,6 +833,7 @@ describe("normalizeEntry with content.types frontmatter", () => {
       entryWith({ owner: "@sam", title: "Guide" }),
       typedCtx({ doc: { owner: z.string() } })
     );
+
     expect(diagnostics).toStrictEqual([]);
     expect(pages[0]?.contentType).toBe("doc");
     expect(pages[0]?.custom).toStrictEqual({ owner: "@sam" });
@@ -798,6 +846,7 @@ describe("normalizeEntry with content.types frontmatter", () => {
       entryWith({ title: "Guide", type: 5 }),
       typedCtx({ rfc: { status: z.string() } })
     );
+
     expect(pages).toHaveLength(0);
     expect(diagnostics[0]?.code).toBe("BLUME_FRONTMATTER_INVALID");
   });
@@ -813,11 +862,13 @@ describe("mdxRemoteSource (files mode)", () => {
   const fetchOk = asFetch((input) => {
     const ref = input.toString().split("/").pop() ?? "";
     const file = FILES.get(ref);
+
     return Promise.resolve(file ? ok(file) : notFound());
   });
 
   it("fetches included refs, strips frontmatter, and keeps the raw for staging", async () => {
     const cacheDir = join(await makeProject({}), ".cache");
+
     const source = mdxRemoteSource(
       {
         fetchImpl: fetchOk,
@@ -847,6 +898,7 @@ describe("mdxRemoteSource (files mode)", () => {
 
   it("falls back to the cached snapshot when the fetch fails", async () => {
     const cacheDir = join(await makeProject({}), ".cache");
+
     const opts = {
       files: ["intro.mdx", "guide.md"],
       include: ["**/*.{md,mdx}"],
@@ -861,10 +913,12 @@ describe("mdxRemoteSource (files mode)", () => {
     ).load();
 
     const failing = asFetch(() => Promise.reject(new Error("network down")));
+
     const offline = mdxRemoteSource(
       { ...opts, fetchImpl: failing },
       ctxFor(cacheDir)
     );
+
     const { entries, diagnostics } = await offline.load();
 
     expect(entries).toHaveLength(2);
@@ -873,6 +927,7 @@ describe("mdxRemoteSource (files mode)", () => {
 
   it("surfaces a misconfiguration even when a cache snapshot exists", async () => {
     const cacheDir = join(await makeProject({}), ".cache");
+
     const opts = {
       files: ["intro.mdx", "guide.md"],
       include: ["**/*.{md,mdx}"],
@@ -893,6 +948,7 @@ describe("mdxRemoteSource (files mode)", () => {
       { files: opts.files, include: opts.include, name: "sdk" },
       ctxFor(cacheDir)
     );
+
     await expect(misconfigured.load()).rejects.toMatchObject({
       diagnostic: { code: "BLUME_SOURCE_MISCONFIGURED" },
     });
@@ -901,13 +957,16 @@ describe("mdxRemoteSource (files mode)", () => {
   it("only sends GITHUB_TOKEN to GitHub hosts, never a custom url base", async () => {
     const original = process.env.GITHUB_TOKEN;
     process.env.GITHUB_TOKEN = "t0ken";
+
     try {
       const sent = new Map<string, string | undefined>();
+
       const spying = asFetch((input, init) => {
         sent.set(
           input.toString(),
           new Headers(init?.headers).get("authorization") ?? undefined
         );
+
         return Promise.resolve(ok("---\ntitle: X\n---\n# X\n"));
       });
 
@@ -959,6 +1018,7 @@ describe("mdxRemoteSource (files mode)", () => {
 
   it("skips a single failed file and imports the rest with a warning", async () => {
     const cacheDir = join(await makeProject({}), ".cache");
+
     const source = mdxRemoteSource(
       {
         // `gone.mdx` isn't in FILES, so fetchOk 404s it.
@@ -983,20 +1043,25 @@ describe("mdxRemoteSource (files mode)", () => {
 
   it("names GITHUB_TOKEN only when GitHub refuses a request a token could fix", async () => {
     const original = process.env.GITHUB_TOKEN;
+
     const statuses = new Map([
       ["gone.mdx", 404],
       ["broken.mdx", 500],
     ]);
+
     const failing = asFetch((input) => {
       const ref = input.toString().split("/").pop() ?? "";
+
       return Promise.resolve(
         new Response(ref === "ok.mdx" ? "Ok.\n" : "", {
           status: statuses.get(ref) ?? 200,
         })
       );
     });
+
     const reasons = async (url: string): Promise<string[]> => {
       const cacheDir = join(await makeProject({}), ".cache");
+
       const { diagnostics } = await mdxRemoteSource(
         {
           fetchImpl: failing,
@@ -1007,9 +1072,12 @@ describe("mdxRemoteSource (files mode)", () => {
         },
         ctxFor(cacheDir)
       ).load();
+
       return diagnostics.map((d) => d.message);
     };
+
     const raw = "https://raw.githubusercontent.com/o/r/main/docs";
+
     try {
       delete process.env.GITHUB_TOKEN;
       // A private repository's file is a 404 without a token; a 500 is the
@@ -1050,11 +1118,14 @@ describe("mdxRemoteSource (files mode)", () => {
       ["blank.md", "# <span></span>\n\nText.\n"],
       ["empty.md", ""],
     ]);
+
     const cacheDir = join(await makeProject({}), ".cache");
+
     const { entries } = await mdxRemoteSource(
       {
         fetchImpl: asFetch((input) => {
           const ref = input.toString().split("/").pop() ?? "";
+
           return Promise.resolve(ok(pages.get(ref) ?? ""));
         }),
         files: [...pages.keys()],
@@ -1064,9 +1135,12 @@ describe("mdxRemoteSource (files mode)", () => {
       },
       ctxFor(cacheDir)
     ).load();
+
     const byRef = new Map(entries.map((entry) => [entry.ref, entry]));
+
     const read = (ref: string) => {
       const entry = byRef.get(ref);
+
       return { body: entry?.body.text, data: entry?.data, raw: entry?.raw };
     };
 
@@ -1085,6 +1159,7 @@ describe("mdxRemoteSource (files mode)", () => {
       data: { title: "Install" },
       raw: "---\ntitle: Install\n---\n# Installation\n",
     });
+
     for (const ref of ["section.md", "prose.md", "blank.md", "empty.md"]) {
       const text = pages.get(ref);
       expect(read(ref)).toStrictEqual({ body: text, data: {}, raw: text });
@@ -1102,17 +1177,21 @@ describe("mdxRemoteSource (github mode)", () => {
         { path: "README.md", type: "blob" },
       ],
     };
+
     const fetchImpl = asFetch((input) => {
       const url = input.toString();
+
       if (isTreeApi(url)) {
         return Promise.resolve(okJson(tree));
       }
+
       return Promise.resolve(
         ok(`---\ntitle: ${url.split("/").pop()}\n---\nbody\n`)
       );
     });
 
     const cacheDir = join(await makeProject({}), ".cache");
+
     const source = mdxRemoteSource(
       {
         fetchImpl,
@@ -1137,6 +1216,7 @@ describe("mdxRemoteSource (github mode)", () => {
       tree: [{ path: "docs/a.md", type: "blob" }],
       truncated: true,
     };
+
     const fetchImpl = asFetch((input) =>
       isTreeApi(input.toString())
         ? Promise.resolve(okJson(tree))
@@ -1144,6 +1224,7 @@ describe("mdxRemoteSource (github mode)", () => {
     );
 
     const cacheDir = join(await makeProject({}), ".cache");
+
     const source = mdxRemoteSource(
       {
         fetchImpl,
@@ -1161,6 +1242,7 @@ describe("mdxRemoteSource (github mode)", () => {
   it("warns when path isn't a folder at the ref", async () => {
     const tree = { tree: [{ path: "documentation/a.md", type: "blob" }] };
     const fetchImpl = asFetch(() => Promise.resolve(okJson(tree)));
+
     const source = mdxRemoteSource(
       {
         fetchImpl,
@@ -1170,6 +1252,7 @@ describe("mdxRemoteSource (github mode)", () => {
       },
       ctxFor(join(await makeProject({}), ".cache"))
     );
+
     const { diagnostics, entries } = await source.load();
     expect(entries).toStrictEqual([]);
     expect(diagnostics.map((d) => [d.code, d.message])).toStrictEqual([
@@ -1188,11 +1271,13 @@ describe("mdxRemoteSource (github mode)", () => {
         { path: "docs/notes.txt", type: "blob" },
       ],
     };
+
     const fetchImpl = asFetch((input) =>
       isTreeApi(input.toString())
         ? Promise.resolve(okJson(tree))
         : Promise.resolve(ok("---\ntitle: A\n---\nbody\n"))
     );
+
     const load = async (include: string[]) => {
       const source = mdxRemoteSource(
         {
@@ -1203,9 +1288,12 @@ describe("mdxRemoteSource (github mode)", () => {
         },
         ctxFor(join(await makeProject({}), ".cache"))
       );
+
       const { entries } = await source.load();
+
       return entries.map((entry) => entry.ref);
     };
+
     expect(await load(["**/*.md", "!drafts/**"])).toStrictEqual(["a.md"]);
     // Negations alone include nothing, as in tinyglobby.
     expect(await load(["!drafts/**"])).toStrictEqual([]);
@@ -1218,6 +1306,7 @@ const withConfig = async (
 ): Promise<string> => {
   const root = await makeProject(files);
   await writeFile(join(root, "blume.config.ts"), config);
+
   return root;
 };
 
@@ -1330,6 +1419,7 @@ describe("scanProject composition", () => {
     const routes = new Map(
       project.manifest.routes.map((r) => [r.path, r] as const)
     );
+
     expect([...routes.keys()].toSorted()).toStrictEqual([
       "/docs",
       "/docs/guides/intro",
@@ -1356,27 +1446,32 @@ describe("scanProject composition", () => {
     // ...and its order: Providers (order 1) sorts before Guides (order 2). Both
     // are siblings under the prefixed "Docs" section.
     const section = findGroup(sidebar, "Docs");
+
     const groupLabels =
       section?.kind === "group"
         ? section.children
             .filter((child) => child.kind === "group")
             .map((child) => child.label)
         : [];
+
     expect(groupLabels).toStrictEqual(["Providers", "Guides"]);
 
     // End to end: the generated `docs` collection roots at the source's own
     // root, so Astro's generated ids equal the manifest entry ids — getEntry
     // resolves (the dev 404 is gone) and a `provider/biome.mdx` file exists there.
     await generateRuntime(project);
+
     const contentConfig = await readFile(
       join(root, ".blume/src/content.config.ts"),
       "utf-8"
     );
+
     // The absolute collection base is emitted as a `file://` URL so Astro's
     // glob loader doesn't parse a Windows drive letter as a URL scheme.
     expect(contentConfig).toContain(
       `base: ${JSON.stringify(pathToFileURL(join(root, "docs")).href)}`
     );
+
     for (const route of project.manifest.routes) {
       const expected = relative(join(root, "docs"), route.sourcePath ?? "");
       expect(route.entryId).toBe(expected);
@@ -1435,6 +1530,7 @@ describe("remote watch", () => {
       name: "sdk",
       url: "https://example.com",
     };
+
     // Static fixture paths for a source-context shape assertion; nothing is
     // written to these tmp paths, so the world-writable-dir warning is moot.
     /* oxlint-disable sonarjs/publicly-writable-directories */
@@ -1443,6 +1539,7 @@ describe("remote watch", () => {
       mode: "dev",
       projectRoot: "/tmp",
     };
+
     /* oxlint-enable sonarjs/publicly-writable-directories */
     expect(mdxRemoteSource(base, ctx).watch).toBeUndefined();
     expect(
@@ -1465,9 +1562,11 @@ describe("remote watch", () => {
         },
       ])
     );
+
     const failing = asFetch(() =>
       Promise.reject(new Error("should not fetch"))
     );
+
     const source = mdxRemoteSource(
       {
         fetchImpl: failing,
@@ -1478,6 +1577,7 @@ describe("remote watch", () => {
       },
       { cacheDir, mode: "dev", projectRoot: dir, refresh: false }
     );
+
     const { entries, diagnostics } = await source.load();
     // Cache-first (not a fallback), so the entry is served with no diagnostic.
     expect(entries).toHaveLength(1);
@@ -1488,6 +1588,7 @@ describe("remote watch", () => {
 describe("filesystemSource watch", () => {
   it("watches an existing root and returns a disposer", async () => {
     const root = await makeProject({ "docs/index.md": "# Home\n" });
+
     const source = filesystemSource({
       exclude: [],
       include: ["**/*.md"],
@@ -1495,6 +1596,7 @@ describe("filesystemSource watch", () => {
       projectRoot: root,
       root: "docs",
     });
+
     const dispose = source.watch?.(noop);
     expect(dispose).toBeInstanceOf(Function);
     expect(() => dispose?.()).not.toThrow();
@@ -1502,6 +1604,7 @@ describe("filesystemSource watch", () => {
 
   it("is a no-op disposer when the root does not exist", async () => {
     const root = await makeProject({});
+
     const source = filesystemSource({
       exclude: [],
       include: ["**/*.md"],
@@ -1509,6 +1612,7 @@ describe("filesystemSource watch", () => {
       projectRoot: root,
       root: "missing",
     });
+
     const dispose = source.watch?.(noop);
     expect(dispose).toBeInstanceOf(Function);
     expect(() => dispose?.()).not.toThrow();
@@ -1572,6 +1676,7 @@ describe("staging end to end", () => {
         },
       };\n`
     );
+
     // Seed the cache so the unreachable URL serves a known-good snapshot offline.
     const seed: SourceEntry[] = [
       {
@@ -1581,6 +1686,7 @@ describe("staging end to end", () => {
         ref: "intro.mdx",
       },
     ];
+
     const cacheDir = sdkSnapshotDir(root);
     await mkdir(cacheDir, { recursive: true });
     await writeFile(join(cacheDir, "entries.json"), JSON.stringify(seed));
@@ -1591,15 +1697,19 @@ describe("staging end to end", () => {
     expect(sdk?.entryId).toBe("sdk/intro.mdx");
 
     await generateRuntime(project);
+
     const staged = await readFile(
       join(root, ".blume/content/sdk/intro.mdx"),
       "utf-8"
     );
+
     expect(staged).toContain("title: Intro");
+
     const contentConfig = await readFile(
       join(root, ".blume/src/content.config.ts"),
       "utf-8"
     );
+
     expect(contentConfig).toContain("const staged = defineCollection(");
   });
 
@@ -1616,6 +1726,7 @@ describe("staging end to end", () => {
         },
       };\n`
     );
+
     const seed: SourceEntry[] = [
       {
         body: { format: "mdx", text: "# Intro\n" },
@@ -1624,6 +1735,7 @@ describe("staging end to end", () => {
         ref: "intro.mdx",
       },
     ];
+
     const cacheDir = sdkSnapshotDir(root);
     await mkdir(cacheDir, { recursive: true });
     await writeFile(join(cacheDir, "entries.json"), JSON.stringify(seed));
@@ -1634,6 +1746,7 @@ describe("staging end to end", () => {
       join(root, "src/content.config.ts"),
       "utf-8"
     );
+
     expect(ejectedConfig).toContain('base: "blume-staged"');
     expect(ejectedConfig).toContain(
       "export const collections = { docs, staged }"
@@ -1643,6 +1756,7 @@ describe("staging end to end", () => {
       join(root, "blume-staged/sdk/intro.mdx"),
       "utf-8"
     );
+
     expect(staged).toContain("title: Intro");
   });
 });

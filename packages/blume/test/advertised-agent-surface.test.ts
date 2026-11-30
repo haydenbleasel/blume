@@ -64,6 +64,7 @@ const build = async (
     { info: () => {}, warn: () => {} },
     () => Promise.resolve(0)
   );
+
   return {
     dist,
     file: (path) => readFile(join(dist, path), "utf-8"),
@@ -84,6 +85,7 @@ describe("agent skills in the discovery documents", () => {
       "docs/index.md": HOME,
       "skills/simple/SKILL.md": skillMd("simple"),
     });
+
     expect(await file("llms.txt")).toContain(`${SITE}${SKILLS_INDEX}`);
     const manifest = JSON.parse(await file("agent-readability.json"));
     expect(manifest.artifacts.agentSkills).toBe(`${SITE}${SKILLS_INDEX}`);
@@ -95,6 +97,7 @@ describe("agent skills in the discovery documents", () => {
       "blume.config.ts": config,
       "docs/index.md": HOME,
     });
+
     expect(await file("llms.txt")).not.toContain("agent-skills");
     const manifest = JSON.parse(await file("agent-readability.json"));
     expect(manifest.artifacts.agentSkills).toBeUndefined();
@@ -107,6 +110,7 @@ describe("agent skills in the discovery documents", () => {
       "docs/index.md": HOME,
       "skills/broken/SKILL.md": "# no frontmatter\n",
     });
+
     expect(await file("llms.txt")).not.toContain("agent-skills");
     const catalog = JSON.parse(await file(".well-known/ai-catalog.json"));
     expect(
@@ -125,6 +129,7 @@ describe("agent skills in the discovery documents", () => {
         await writeFile(index, "{}", "utf-8");
       }
     );
+
     expect(await file("llms.txt")).toContain(`${SITE}${SKILLS_INDEX}`);
   });
 });
@@ -137,6 +142,7 @@ describe("the MCP server in the discovery documents", () => {
       "blume.config.ts": config,
       "docs/index.md": HOME,
     });
+
     expect(await file("llms.txt")).toContain(`[MCP server](${SITE}/mcp)`);
     const manifest = JSON.parse(await file("agent-readability.json"));
     expect(manifest.artifacts.mcp?.url).toBe(`${SITE}/mcp`);
@@ -150,6 +156,7 @@ describe("the MCP server in the discovery documents", () => {
       "docs/index.md": HOME,
       "docs/mcp.md": "# MCP\n\nHow we use MCP.\n",
     });
+
     const llms = await file("llms.txt");
     expect(llms).not.toContain("[MCP server]");
     expect(llms).not.toContain("mcp.json");
@@ -168,9 +175,11 @@ describe("the MCP server in the discovery documents", () => {
 
     // The homepage mirror a landing page gets is llms.txt, and agrees.
     await rm(join(root, "docs", "index.md"));
+
     const raw = await buildRawMarkdown(
       await scanProject(root, { mode: "build" })
     );
+
     expect(raw["/"]?.mdx).not.toContain("[MCP server]");
   });
 
@@ -180,6 +189,7 @@ describe("the MCP server in the discovery documents", () => {
       "docs/index.md": HOME,
       "pages/mcp.astro": "<h1>Our MCP server</h1>\n",
     });
+
     expect(await file("llms.txt")).not.toContain("[MCP server]");
     const manifest = JSON.parse(await file("agent-readability.json"));
     expect(manifest.artifacts.mcp).toBeUndefined();
@@ -192,6 +202,7 @@ describe("the MCP server in the discovery documents", () => {
       "docs/index.md": HOME,
       "pages/about.astro": "<h1>About</h1>\n",
     });
+
     expect(await file("llms.txt")).toContain(`[MCP server](${SITE}/mcp)`);
     const manifest = JSON.parse(await file("agent-readability.json"));
     expect(manifest.artifacts.mcp?.url).toBe(`${SITE}/mcp`);

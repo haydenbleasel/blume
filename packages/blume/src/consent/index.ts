@@ -28,10 +28,17 @@
  * example).
  */
 export type { AdapterDescriptor, JsonValue } from "../core/adapter.ts";
+
 export { ethyca } from "./ethyca.ts";
+
 export type { EthycaAdapter, EthycaOptions } from "./ethyca.ts";
+
 export { native } from "./native.ts";
+
 export type { NativeAdapter, NativeOptions } from "./native.ts";
+
 export { osano } from "./osano.ts";
+
 export type { OsanoAdapter, OsanoOptions } from "./osano.ts";
+
 export type { ConsentAdapter } from "./schema.ts";

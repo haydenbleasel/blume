@@ -56,6 +56,7 @@ describe("the Accept header", () => {
       servers: [{ url: "https://api.test" }],
       strings: EN_UI.reference,
     });
+
     const sample = buildRequest(model, defaultValues(model));
     expect(sample.headers).toStrictEqual({ Accept: "application/json" });
     const [curl] = sampleLanguages(["curl"]);
@@ -81,9 +82,11 @@ describe("the Accept header", () => {
       servers: [],
       strings: EN_UI.reference,
     });
+
     expect(buildRequest(declared, defaultValues(declared)).headers).toEqual({
       accept: "text/csv",
     });
+
     const plain = operationModel({
       method: "get",
       parameters: [],
@@ -93,6 +96,7 @@ describe("the Accept header", () => {
       servers: [],
       strings: EN_UI.reference,
     });
+
     expect(plain.accept).toBeUndefined();
     expect(buildRequest(plain, defaultValues(plain)).headers).toEqual({});
   });

@@ -91,6 +91,7 @@ const reasoningOption = z.enum(assistantReasoningLevels).optional();
 // ---------------------------------------------------------------------------
 
 export const GATEWAY_API_KEY_ENV = "AI_GATEWAY_API_KEY";
+
 /** The model the gateway adapter uses when none is configured. */
 const DEFAULT_GATEWAY_MODEL = "openai/gpt-5.5";
 
@@ -593,6 +594,7 @@ const assistantProviderNameProbe = z.looseObject({
 /** The factory a failing `ai.assistant` object's provider names, or the gateway. */
 const providerFactory = (issue: z.core.$ZodRawIssue): string => {
   const probe = assistantProviderNameProbe.safeParse(issue.input);
+
   return (
     (probe.success && FACTORY_BY_PROVIDER.get(probe.data.provider)) || "gateway"
   );
@@ -609,13 +611,17 @@ export const assistantMovedFieldsHint = {
     if (issue.code !== "unrecognized_keys") {
       return;
     }
+
     const moved = issue.keys.filter((key) => MOVED_TO_PROVIDER.has(key));
+
     if (moved.length === 0) {
       return;
     }
+
     const fields = moved.map((key) => `ai.assistant.${key}`).join(", ");
     const hint = `${fields} moved into the provider adapter: \`provider: ${providerFactory(issue)}({ ${moved.join(", ")} })\`, imported from "blume/ai".`;
     const others = issue.keys.filter((key) => !MOVED_TO_PROVIDER.has(key));
+
     return others.length > 0
       ? `${hint} ${unrecognizedKeysMessage(others)}`
       : hint;
@@ -632,6 +638,7 @@ const providerNameProbe = z.string();
 const providerNotAdapterMessage = (issue: z.core.$ZodRawIssue): string => {
   const name = providerNameProbe.safeParse(issue.input);
   const factory = name.success ? FACTORY_BY_PROVIDER.get(name.data) : undefined;
+
   return factory
     ? `ai.assistant.provider takes an adapter from "blume/ai", not a provider name: \`provider: ${factory}({ model })\`. The 1.x model, apiKeyEnv, baseUrl, headers, and reasoning fields move into the call.`
     : 'ai.assistant.provider takes an adapter from "blume/ai": openai(), anthropic(), gemini(), grok(), gateway(), openrouter(), llmgateway(), or inkeep().';
@@ -667,6 +674,7 @@ export const assistantAdapterSchema = z.discriminatedUnion(
 
 /** A resolved (post-defaults) `ai.assistant.provider` descriptor. */
 export type AssistantAdapterConfig = z.output<typeof assistantAdapterSchema>;
+
 export type AssistantAdapterKind = AssistantAdapterConfig["kind"];
 
 /** The provider when `ai.assistant.provider` is unset: the gateway with its defaults. */
@@ -750,12 +758,15 @@ const callFields = (options: {
   reasoning?: AssistantReasoning;
 }): string[] => {
   const fields: string[] = [];
+
   if (options.reasoning) {
     fields.push(`reasoning: ${JSON.stringify(options.reasoning)}`);
   }
+
   if (options.providerOptions) {
     fields.push(`providerOptions: ${JSON.stringify(options.providerOptions)}`);
   }
+
   return fields;
 };
 
@@ -800,6 +811,7 @@ const openrouterBackend = (
   const settings = options.reasoning
     ? `, { reasoning: { effort: ${JSON.stringify(options.reasoning)} } }`
     : "";
+
   return {
     grounded: true,
     kind: "openrouter",
@@ -910,6 +922,7 @@ const openaiBackend = (
   options: z.output<typeof openaiOptionsSchema>
 ): AskBackend => {
   const { baseUrl } = options;
+
   return baseUrl
     ? openaiCompatibleBackend("openai", "OpenAI-compatible", true, false, {
         ...options,
@@ -929,6 +942,7 @@ export const resolveAskBackend = (
     case "gateway": {
       return gatewayBackend(provider.options);
     }
+
     case "anthropic": {
       return directBackend(
         "anthropic",
@@ -937,21 +951,26 @@ export const resolveAskBackend = (
         provider.options
       );
     }
+
     case "gemini": {
       return directBackend("gemini", "Gemini", GEMINI_SDK, provider.options);
     }
+
     case "grok": {
       return directBackend("grok", "Grok", GROK_SDK, provider.options);
     }
+
     case "openrouter": {
       return openrouterBackend(provider.options);
     }
+
     case "llmgateway": {
       return openaiCompatibleBackend("llmgateway", "LLMGateway", true, true, {
         ...provider.options,
         name: "llmgateway",
       });
     }
+
     case "inkeep": {
       // Inkeep answers from the content indexed in its dashboard, so injected
       // excerpts would conflict with its own retrieval.
@@ -960,6 +979,7 @@ export const resolveAskBackend = (
         name: "inkeep",
       });
     }
+
     default: {
       return openaiBackend(provider.options);
     }

@@ -66,6 +66,7 @@ const registry = (): OgCacheRegistry => {
   // names that slot.
   const host = globalThis as RegistryHost;
   host[REGISTRY_KEY] ??= { hits: 0, misses: 0, used: new Set() };
+
   return host[REGISTRY_KEY];
 };
 
@@ -87,10 +88,12 @@ const digestFile = async (path: string): Promise<string> =>
 
 const localFontDigest = (path: string): Promise<string> => {
   let digest = localFontDigests.get(path);
+
   if (!digest) {
     digest = digestFile(path);
     localFontDigests.set(path, digest);
   }
+
   return digest;
 };
 
@@ -113,7 +116,9 @@ export const cardCacheKey = async (
         : font
     )
   );
+
   const card = { ...options, fonts: undefined, images: undefined };
+
   return createHash("sha256")
     .update(JSON.stringify({ card, fonts, version }))
     .digest("hex");
@@ -152,11 +157,13 @@ const renderAndStore = async (
 ): Promise<Uint8Array> => {
   try {
     const png = await render(options);
+
     try {
       await storeCard(file, png);
     } catch {
       // An unwritable cache (a read-only workspace) never fails the build.
     }
+
     return png;
   } finally {
     inflight.delete(key);
@@ -176,21 +183,27 @@ export const throughCardCache = async (
   if (!cache) {
     return render(options);
   }
+
   const key = await cardCacheKey(cache.version, options);
   const state = registry();
   state.used.add(key);
   const file = cardPath(cache, key);
   const hit = await readCard(file);
+
   if (hit) {
     state.hits += 1;
+
     return hit;
   }
+
   let pending = inflight.get(key);
+
   if (!pending) {
     state.misses += 1;
     pending = renderAndStore(key, file, options, render);
     inflight.set(key, pending);
   }
+
   return pending;
 };
 
@@ -203,17 +216,21 @@ export const throughCardCache = async (
 export const pruneCardCache = async (dir: string): Promise<number> => {
   const { used } = registry();
   let entries: string[];
+
   try {
     entries = await readdir(dir);
   } catch {
     return 0;
   }
+
   const stale = entries.filter(
     (name) =>
       name.endsWith(".tmp") ||
       (name.endsWith(".png") && !used.has(name.slice(0, -".png".length)))
   );
+
   await Promise.all(stale.map((name) => rm(join(dir, name), { force: true })));
+
   return stale.length;
 };
 
@@ -224,6 +241,7 @@ export const pruneCardCache = async (dir: string): Promise<number> => {
  */
 export const cardCacheTally = (): { hits: number; misses: number } | null => {
   const { hits, misses } = registry();
+
   return hits + misses === 0 ? null : { hits, misses };
 };
 

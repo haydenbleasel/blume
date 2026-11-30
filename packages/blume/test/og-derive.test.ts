@@ -19,6 +19,7 @@ describe("deriveOgFonts", () => {
       { body: "inter", display: "inter-tight", mono: "ibm-plex-mono" },
       ROOT
     );
+
     expect(fonts).toEqual([
       { name: "Inter Tight", weight: "400..700" },
       { name: "Inter", weight: "400..700" },
@@ -42,6 +43,7 @@ describe("deriveOgFonts", () => {
       { display: { name: "Static Sans", weights: [400, 600, 700] } },
       ROOT
     );
+
     expect(fonts).toEqual([{ name: "Static Sans", weight: [400, 600] }]);
   });
 
@@ -52,6 +54,7 @@ describe("deriveOgFonts", () => {
       { display: { name: "Static Serif", weights: [300, 800] } },
       ROOT
     );
+
     expect(fonts).toEqual([{ name: "Static Serif", weight: [300, 800] }]);
   });
 
@@ -70,6 +73,7 @@ describe("deriveOgFonts", () => {
       },
       ROOT
     );
+
     expect(fonts).toEqual([
       { name: "Noto Sans JP", weight: [300, 900] },
       { name: "Recursive", weight: "300..900" },
@@ -84,6 +88,7 @@ describe("deriveOgFonts", () => {
       },
       ROOT
     );
+
     expect(fonts).toEqual([{ name: "Inter", weight: "400..700" }]);
     expect(families).toEqual({ body: "Inter" });
   });
@@ -107,6 +112,7 @@ describe("deriveOgFonts", () => {
       },
       ROOT
     );
+
     expect(fonts).toEqual([
       { name: "Custom Sans", src: "/site/fonts/custom.woff2", weight: 600 },
       // Oblique isn't a card style; the face's own metadata wins.
@@ -128,6 +134,7 @@ describe("deriveOgFonts", () => {
       },
       ROOT
     );
+
     expect(fonts).toEqual([
       // An absolute source is kept as written.
       {
@@ -163,6 +170,7 @@ describe("resolveOgFonts", () => {
       },
       ROOT
     );
+
     expect(resolved).toEqual({ fonts: ["Noto Sans JP"] });
   });
 
@@ -171,6 +179,7 @@ describe("resolveOgFonts", () => {
       { ogFonts: [], themeFonts, themeFontsConfigured: true },
       ROOT
     );
+
     expect(resolved).toEqual({ fonts: [] });
   });
 
@@ -179,6 +188,7 @@ describe("resolveOgFonts", () => {
       { ogFonts: undefined, themeFonts, themeFontsConfigured: true },
       ROOT
     );
+
     expect(resolved.fonts).toEqual([
       { name: "Geist", weight: "400..700" },
       { name: "Inter", weight: "400..700" },
@@ -191,6 +201,7 @@ describe("resolveOgFonts", () => {
       { ogFonts: undefined, themeFonts, themeFontsConfigured: false },
       ROOT
     );
+
     // Only the script fallbacks, which a card fetches on demand.
     expect(resolved.fonts).toEqual([]);
     expect(resolved.families).toEqual({ body: "Geist", title: "Geist" });
@@ -222,6 +233,7 @@ describe("missingFontFiles", () => {
   it("reports configured font files that do not exist", async () => {
     const root = await mkdtemp(join(tmpdir(), "blume-fonts-"));
     await writeFile(join(root, "present.woff2"), "stub");
+
     const missing = missingFontFiles(
       {
         ogFonts: [
@@ -242,6 +254,7 @@ describe("missingFontFiles", () => {
       },
       root
     );
+
     expect(missing).toEqual([
       join(root, "missing-theme.woff2"),
       join(root, "gone.woff2"),

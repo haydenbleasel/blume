@@ -17,12 +17,19 @@
  * adapter and passes the options through verbatim.
  */
 export type { AdapterDescriptor, JsonValue } from "../../core/adapter.ts";
+
 export { cloudflare } from "./cloudflare.ts";
+
 export type { CloudflareAdapter, CloudflareOptions } from "./cloudflare.ts";
+
 export { netlify } from "./netlify.ts";
+
 export type { NetlifyAdapter, NetlifyOptions } from "./netlify.ts";
+
 export { node } from "./node.ts";
+
 export type { NodeAdapter, NodeOptions } from "./node.ts";
+
 export type {
   AnyDeployAdapter,
   DeployAdapterKind,
@@ -30,6 +37,7 @@ export type {
   ResolvedDeployment,
   ResolvedDeployOptions,
 } from "./registry.ts";
+
 export type {
   DeployAdapter,
   DeployNamedOptions,
@@ -37,5 +45,7 @@ export type {
   DeployOutput,
   StaticDeployment,
 } from "./types.ts";
+
 export { vercel } from "./vercel.ts";
+
 export type { VercelAdapter, VercelOptions } from "./vercel.ts";

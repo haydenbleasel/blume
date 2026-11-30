@@ -25,15 +25,19 @@ const server = Bun.serve({
     const url = new URL(request.url);
     const name = url.searchParams.get("name") ?? "";
     const type = Number(url.searchParams.get("type"));
+
     if (name.includes("broken.example")) {
       return new Response("boom", { status: 500 });
     }
+
     if (name.includes("garbled.example")) {
       return new Response("not json", { status: 200 });
     }
+
     if (name.includes("signed.example")) {
       return Response.json({ AD: true, Answer: [answer(type)], Status: 0 });
     }
+
     if (name.includes("nodnssec.example")) {
       // Records only on the HTTPS query; the SVCB query answers empty — the
       // one signed empty response must not mask the unsigned found one.
@@ -43,10 +47,12 @@ const server = Bun.serve({
           : { AD: true, Status: 0 }
       );
     }
+
     if (name.includes("cname.example")) {
       // A CNAME in the answer section is not a discovery record.
       return Response.json({ AD: false, Answer: [answer(5)], Status: 0 });
     }
+
     return Response.json({ AD: false, Status: 3 });
   },
   port: 0,
@@ -99,6 +105,7 @@ describe("dnsAidFindings", () => {
       authenticated: false,
       found: false,
     });
+
     expect(diagnostic?.code).toBe("BLUME_AUDIT_DNS_AID_MISSING");
     expect(diagnostic?.message).toContain("_index._agents.docs.example.com");
     expect(diagnostic?.suggestion).toContain(

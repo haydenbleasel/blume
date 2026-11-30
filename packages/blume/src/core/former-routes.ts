@@ -19,6 +19,7 @@ export const formerRouteRedirects = (
   config: Pick<ResolvedConfig, "basePath" | "redirects">
 ): Redirect[] => {
   const targets = new Map<string, string | undefined>();
+
   for (const page of pages) {
     if (page.formerRoute !== undefined) {
       targets.set(
@@ -27,11 +28,13 @@ export const formerRouteRedirects = (
       );
     }
   }
+
   const authored = new Set(
     config.redirects.map((redirect) =>
       normalizePath(withBasePath(config.basePath, redirect.from))
     )
   );
+
   return [...targets].flatMap(([from, to]) =>
     to === undefined || served.has(from) || authored.has(from)
       ? []

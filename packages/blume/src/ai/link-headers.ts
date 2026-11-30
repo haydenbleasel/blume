@@ -49,6 +49,7 @@ export const buildHomeLinkHeader = (
   const deployBase = normalizeBasePath(config.deployment.options.base);
   const artifacts = surface === "build";
   const links: string[] = [];
+
   // RFC 9727 §3: the api-catalog relation is how a homepage advertises the
   // well-known catalog. Its type carries the RFC 9727 profile, whose quotes
   // are escaped inside the quoted `type` value (RFC 8288 quoted-string).
@@ -57,6 +58,7 @@ export const buildHomeLinkHeader = (
       `<${deployBase}${API_CATALOG_PATH}>; rel="api-catalog"; type="${API_CATALOG_TYPE.replaceAll('"', String.raw`\"`)}"`
     );
   }
+
   // The ai-catalog spec's own relation for its well-known document, the
   // header form of the `<link rel="ai-catalog">` every page carries.
   if (artifacts && hasAiCatalog(config)) {
@@ -64,6 +66,7 @@ export const buildHomeLinkHeader = (
       `<${deployBase}${AI_CATALOG_PATH}>; rel="ai-catalog"; type="${AI_CATALOG_TYPE}"`
     );
   }
+
   // RFC 8631: `service-desc` is the relation for a machine-readable
   // description of the service — the JSON docs API's OpenAPI document.
   if (config.agents.api) {
@@ -71,16 +74,19 @@ export const buildHomeLinkHeader = (
       `<${deployBase}${OPENAPI_PATH}>; rel="service-desc"; type="application/json"`
     );
   }
+
   if (artifacts && config.agents.agentReadability) {
     links.push(
       `<${deployBase}/agent-readability.json>; rel="describedby"; type="application/json"`
     );
   }
+
   if (artifacts && config.agents.llmsTxt.enabled) {
     links.push(
       `<${deployBase}/llms.txt>; rel="describedby"; type="text/plain"`
     );
   }
+
   // Same route list as the negotiation surfaces (`markdownRoutePaths`): "/"
   // always has a mirror — the page's own source when the home route is a
   // content page, the synthesized llms.txt fallback otherwise — so callers
@@ -90,5 +96,6 @@ export const buildHomeLinkHeader = (
       `<${deployBase}/index.md>; rel="alternate"; type="text/markdown"`
     );
   }
+
   return links.length > 0 ? links.join(", ") : null;
 };

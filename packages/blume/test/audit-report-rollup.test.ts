@@ -49,6 +49,7 @@ describe("page counts", () => {
     const many = ["/a", "/a", "/b", "/c", "/d", "/e"].map((url) =>
       absolute(url, "https://x.dev/")
     );
+
     const text = strip(formatReport(result(many), "/root"));
     expect(text).toContain("5 pages");
     expect(text).toContain("… and 2 more (--verbose)");
@@ -58,10 +59,13 @@ describe("page counts", () => {
     const text = strip(
       formatReport(result(diagnostics), "/root", { verbose: true })
     );
+
     expect(text.match(/^ {6}\/a\b/gmu)).toHaveLength(3);
+
     for (const n of [1, 2, 3, 4]) {
       expect(text).toContain(`Link to https://x.dev/${n}`);
     }
+
     expect(text).not.toContain("more (--verbose)");
   });
 
@@ -106,6 +110,7 @@ describe("group severity", () => {
       { url: "/b" },
       "https://x.dev/gone is unreachable (HTTP 404), linked from 1 page(s)."
     );
+
     const [group] = rollup([downgraded, broken]);
     expect(group?.severity).toBe("error");
   });
@@ -128,6 +133,7 @@ describe("fix lines", () => {
         "/root"
       )
     );
+
     expect(text.match(/fix: /gu)).toHaveLength(2);
     expect(text).toContain(
       "fix: Fix the link target, or create the page it points at."

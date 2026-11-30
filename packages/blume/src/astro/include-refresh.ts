@@ -60,6 +60,7 @@ const partialsByPage = (
   root: string
 ): Map<string, string[]> => {
   const byPage = new Map<string, string[]>();
+
   for (const [partial, pages] of Object.entries(graph)) {
     for (const page of pages) {
       const abs = resolve(root, page);
@@ -68,9 +69,11 @@ const partialsByPage = (
       byPage.set(abs, partials);
     }
   }
+
   for (const partials of byPage.values()) {
     partials.sort();
   }
+
   return byPage;
 };
 
@@ -111,17 +114,23 @@ const evictIfStale = (
   if (entry.filePath === undefined) {
     return false;
   }
+
   const partials = byPage.get(resolve(root, entry.filePath));
+
   if (!partials) {
     return false;
   }
+
   const state = partialsDigest(context, partials);
   const key = stateKey(id);
+
   if (context.meta.get(key) === state) {
     return false;
   }
+
   context.store.delete(id);
   context.meta.set(key, state);
+
   return true;
 };
 
@@ -136,15 +145,19 @@ export const evictStaleIncluders = (
 ): string[] => {
   const root = fileURLToPath(context.config.root);
   const byPage = partialsByPage(readGraph(graphPath), root);
+
   if (byPage.size === 0) {
     return [];
   }
+
   const evicted: string[] = [];
+
   for (const [id, entry] of context.store.entries()) {
     if (evictIfStale(context, byPage, root, id, entry)) {
       evicted.push(id);
     }
   }
+
   return evicted;
 };
 
@@ -162,6 +175,7 @@ export const withIncludeRefresh = (
   ...inner,
   load: (context) => {
     evictStaleIncluders(context, graphPath);
+
     return inner.load(context);
   },
 });

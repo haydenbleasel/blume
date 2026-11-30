@@ -205,19 +205,24 @@ const MUTATING = new Set(["drop", "icon-drop", "icon-remap", "rename"]);
 const splitFrontmatter = (text) => {
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
   const lines = text.split(/\r?\n/u);
+
   if (lines[0] !== "---") {
     return null;
   }
+
   let end = -1;
+
   for (let i = 1; i < lines.length; i += 1) {
     if (lines[i] === "---") {
       end = i;
       break;
     }
   }
+
   if (end === -1) {
     return null;
   }
+
   return { body: lines.slice(end + 1), eol, fm: lines.slice(1, end) };
 };
 
@@ -227,9 +232,11 @@ const topKey = (line) => {
   const m = /^(?<q>["']?)(?<key>[^"'\s:][^"']*?)\k<q>\s*:(?<rest>\s.*|)$/u.exec(
     line
   );
+
   if (!m || /^\s/u.test(line)) {
     return null;
   }
+
   return { key: m.groups.key, value: (m.groups.rest ?? "").trim() };
 };
 
@@ -238,16 +245,19 @@ const topKey = (line) => {
 // which YAML also reads as the key's value (`keywords:` then `- one`).
 const blockRange = (fm, start) => {
   let end = start + 1;
+
   while (
     end < fm.length &&
     (fm[end] === "" || /^\s/u.test(fm[end]) || /^-(?:\s|$)/u.test(fm[end]))
   ) {
     end += 1;
   }
+
   // Trim trailing blank lines back out so the gap before the next key survives.
   while (end - 1 > start && fm[end - 1] === "") {
     end -= 1;
   }
+
   return [start, end];
 };
 
@@ -255,10 +265,12 @@ const blockRange = (fm, start) => {
 const findChild = (fm, start, endExclusive, childKey) => {
   for (let i = start + 1; i < endExclusive; i += 1) {
     const m = /^\s+(?<q>["']?)(?<key>[^"'\s:][^"']*?)\k<q>\s*:/u.exec(fm[i]);
+
     if (m && m.groups.key === childKey) {
       return i;
     }
   }
+
   return -1;
 };
 
@@ -268,40 +280,51 @@ const findChild = (fm, start, endExclusive, childKey) => {
 const remapIcons = (fm) => {
   const changes = [];
   let i = 0;
+
   while (i < fm.length) {
     const m =
       /^(?<indent>\s*)icon:\s*(?<q>["']?)(?<name>[^"'#]*?)\k<q>\s*(?<comment>#.*)?$/u.exec(
         fm[i]
       );
+
     if (!m) {
       i += 1;
       continue;
     }
+
     const raw = m.groups.name.trim();
+
     // Empty, an object, or a template ref — leave it for the human.
     if (raw === "" || raw.startsWith("{") || raw.startsWith("$")) {
       i += 1;
       continue;
     }
+
     const key = raw.toLowerCase();
+
     if (!(key in ICONS)) {
       changes.push({ detail: raw, kind: "icon-unknown" });
       i += 1;
       continue;
     }
+
     const lucide = ICONS[key];
+
     if (lucide === null) {
       changes.push({ detail: raw, kind: "icon-drop" });
       fm.splice(i, 1);
       continue;
     }
+
     if (lucide !== raw) {
       const comment = m.groups.comment ? ` ${m.groups.comment}` : "";
       fm[i] = `${m.groups.indent}icon: ${lucide}${comment}`;
       changes.push({ detail: `${raw} → ${lucide}`, kind: "icon-remap" });
     }
+
     i += 1;
   }
+
   return changes;
 };
 
@@ -309,53 +332,69 @@ const remapIcons = (fm) => {
 const setNested = (fm, parent, child, value) => {
   for (let i = 0; i < fm.length; i += 1) {
     const tk = topKey(fm[i]);
+
     if (!tk || tk.key !== parent) {
       continue;
     }
+
     if (tk.value !== "") {
       // `parent: scalar` — can't nest under a scalar without clobbering it.
       return { ok: false, reason: "parent-is-scalar" };
     }
+
     const [start, end] = blockRange(fm, i);
+
     if (findChild(fm, start, end, child) !== -1) {
       return { ok: false, reason: "child-exists" };
     }
+
     fm.splice(start + 1, 0, `  ${child}: ${value}`);
+
     return { index: start + 1, ok: true };
   }
+
   // No parent block — append one at the end of the frontmatter.
   const index = fm.length;
   fm.push(`${parent}:`, `  ${child}: ${value}`);
+
   return { index, ok: true };
 };
 
 // Drop unsupported keys, rename Mintlify-only keys, flag ambiguous ones.
 const rewriteFields = (fm) => {
   const changes = [];
+
   // Walk from the bottom so splices don't shift indices we haven't visited.
   for (let i = fm.length - 1; i >= 0; i -= 1) {
     const tk = topKey(fm[i]);
+
     if (!tk) {
       continue;
     }
+
     if (DROP.has(tk.key)) {
       const [start, end] = blockRange(fm, i);
       fm.splice(start, end - start);
       changes.push({ detail: tk.key, kind: "drop" });
       continue;
     }
+
     if (FLAG.has(tk.key)) {
       changes.push({ detail: tk.key, kind: "flag" });
       continue;
     }
+
     if (Object.hasOwn(REPLACE, tk.key)) {
       const [start, end] = blockRange(fm, i);
+
       const value = tk.value.replace(
         /^(?<q>["'])(?<inner>.*)\k<q>$/u,
         "$<inner>"
       );
+
       const line =
         end - start === 1 ? REPLACE[tk.key](value, fm[start]) : undefined;
+
       if (line === undefined) {
         changes.push({ detail: tk.key, kind: "rename-manual" });
       } else if (line === null) {
@@ -363,6 +402,7 @@ const rewriteFields = (fm) => {
         changes.push({ detail: `${tk.key}: ${value}`, kind: "drop" });
       } else if (line !== fm[start]) {
         const [key] = line.split(":");
+
         if (fm.some((other, j) => j !== start && topKey(other)?.key === key)) {
           changes.push({
             detail: `${tk.key} → ${key} (child-exists)`,
@@ -376,14 +416,19 @@ const rewriteFields = (fm) => {
           });
         }
       }
+
       continue;
     }
+
     const target = RENAME[tk.key];
+
     if (!target) {
       continue;
     }
+
     const [parent, child, map] = target;
     const [start, end] = blockRange(fm, i);
+
     if (end - start !== 1 || tk.value === "") {
       // Multi-line or valueless source — too structured to move safely.
       changes.push({
@@ -392,24 +437,29 @@ const rewriteFields = (fm) => {
       });
       continue;
     }
+
     const value = map ? map(tk.value) : tk.value;
+
     if (value === null) {
       fm.splice(start, 1);
       changes.push({ detail: `${tk.key}: ${tk.value}`, kind: "drop" });
       continue;
     }
+
     // Remove the source line before inserting: setNested splices into the
     // parent block, and when that block sits above the source key the insert
     // would otherwise shift `start` onto the wrong line. Failure paths don't
     // mutate `fm`, so the line can be restored as-is on conflict.
     const [removed] = fm.splice(start, 1);
     const placed = setNested(fm, parent, child, value);
+
     if (placed.ok) {
       if (placed.index < start) {
         // The insert above the cursor pushed the unvisited lines down one
         // slot; revisit the current index so none of them get skipped.
         i += 1;
       }
+
       changes.push({
         detail: `${tk.key} → ${parent}.${child}`,
         kind: "rename",
@@ -424,6 +474,7 @@ const rewriteFields = (fm) => {
       });
     }
   }
+
   return changes.toReversed();
 };
 
@@ -431,34 +482,42 @@ const rewriteFields = (fm) => {
 
 const transform = (text) => {
   const split = splitFrontmatter(text);
+
   if (!split) {
     return { changed: false, changes: [], text };
   }
+
   const fm = [...split.fm];
   const changes = [...remapIcons(fm), ...rewriteFields(fm)];
   const rebuilt = ["---", ...fm, "---", ...split.body].join(split.eol);
   const changed = rebuilt !== text && changes.some((c) => MUTATING.has(c.kind));
+
   return { changed, changes, text: changed ? rebuilt : text };
 };
 
 const collectFiles = (paths) => {
   const out = [];
+
   const walk = (p) => {
     const st = statSync(p);
+
     if (st.isDirectory()) {
       for (const name of readdirSync(p).toSorted()) {
         if (name === "node_modules" || name.startsWith(".")) {
           continue;
         }
+
         walk(path.join(p, name));
       }
     } else if (/\.mdx?$/u.test(p)) {
       out.push(p);
     }
   };
+
   for (const p of paths.toSorted()) {
     walk(p);
   }
+
   return out;
 };
 
@@ -484,10 +543,13 @@ const HELP = [
 
 const main = () => {
   const argv = process.argv.slice(2);
+
   if (argv.includes("--help") || argv.includes("-h") || argv.length === 0) {
     process.stdout.write(`${HELP}\n`);
+
     return;
   }
+
   const write = argv.includes("--write");
   const asJson = argv.includes("--json");
   const paths = argv.filter((a) => !a.startsWith("--"));
@@ -495,18 +557,23 @@ const main = () => {
 
   const report = [];
   let changedCount = 0;
+
   for (const file of files) {
     const before = readFileSync(file, "utf-8");
     const { changed, changes, text } = transform(before);
+
     if (changes.length === 0) {
       continue;
     }
+
     if (changed && write) {
       writeFileSync(file, text, "utf-8");
     }
+
     if (changed) {
       changedCount += 1;
     }
+
     report.push({ changes, file: path.relative(process.cwd(), file) });
   }
 
@@ -514,15 +581,18 @@ const main = () => {
     process.stdout.write(
       `${JSON.stringify({ files: report, wrote: write }, null, 2)}\n`
     );
+
     return;
   }
 
   for (const entry of report) {
     process.stdout.write(`\n${entry.file}\n`);
+
     for (const c of entry.changes) {
       process.stdout.write(`  ${LABEL[c.kind] ?? c.kind}: ${c.detail}\n`);
     }
   }
+
   const verb = write ? "changed" : "would change";
   const hint = write ? "" : " Re-run with --write to apply.";
   process.stdout.write(
