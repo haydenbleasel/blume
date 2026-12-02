@@ -200,7 +200,7 @@
     "chokidar": "^5.0.0",
     "citty": "^0.2.2",
     "consola": "^3.4.2",
-    "cross-spawn": "^7.0.6",
+    "cross-spawn": "^7.1.1",
     "dompurify": "^3.4.16",
     "dotenv": "^18.0.10",
     "epub-gen-memory": "^1.1.2",
