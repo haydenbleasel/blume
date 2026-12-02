@@ -230,7 +230,7 @@
     "oxc-transform-react": "^0.145.0",
     "p-limit": "^7.3.2",
     "p-map": "^7.0.7",
-    "p-retry": "^8.0.1",
+    "p-retry": "^9.0.0",
     "package-manager-detector": "^1.8.0",
     "pagefind": "^1.5.2",
     "pathe": "^2.0.3",
