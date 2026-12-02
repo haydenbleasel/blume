@@ -262,7 +262,7 @@
     "@ai-sdk/google": "^4.0.82",
     "@ai-sdk/openai": "^4.0.105",
     "@ai-sdk/openai-compatible": "^3.0.48",
-    "@ai-sdk/xai": "^5.0.10",
+    "@ai-sdk/xai": "^5.0.52",
     "@asyncapi/converter": "^2.0.2",
     "@mixedbread/sdk": "^0.77.0",
     "@notionhq/client": "^5.26.0",
