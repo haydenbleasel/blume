@@ -245,7 +245,7 @@
     "sharp": "^0.35.5",
     "shiki": "^4.5.0",
     "simple-icons": "^16.30.0",
-    "string-width": "^8.2.2",
+    "string-width": "^9.0.0",
     "sucrase": "^3.35.1",
     "tailwindcss": "^4.3.5",
     "takumi-js": "2.17.1",
