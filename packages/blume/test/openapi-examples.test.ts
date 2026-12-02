@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { normalize, upgrade } from "@scalar/openapi-parser";
+import { upgrade } from "@scalar/openapi-parser";
 
 import {
   declaredExample,
@@ -47,7 +47,8 @@ interface UpgradedDocument {
 
 /** Upgrade a document the way `parseSpec` does and pull out one operation. */
 const upgraded = (spec: SpecValue, path: string) => {
-  const { specification } = upgrade(normalize(JSON.stringify(spec)));
+  // `upgrade` normalizes the JSON text itself.
+  const { specification } = upgrade(JSON.stringify(spec));
   // SAFETY: the fixtures below are OpenAPI documents, which the upgrade keeps
   // in this shape; the view names only the fields these tests read.
   const document = specification as UpgradedDocument;

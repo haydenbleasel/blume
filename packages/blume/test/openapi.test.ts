@@ -786,12 +786,22 @@ describe("parse.parseSpec", () => {
   it("rejects a readable file that isn't an OpenAPI document", async () => {
     // Empty file, YAML scalar, and YAML list all normalize to a null
     // specification; without the guard they crash later with a raw TypeError.
+    // A list of mappings and a JSON string parse to real values, which the
+    // upgrade would hand back as they came.
     const dir = await mkdtemp(join(tmpdir(), "blume-openapi-"));
     await writeFile(join(dir, "empty.yaml"), "");
     await writeFile(join(dir, "scalar.yaml"), "just some prose\n");
     await writeFile(join(dir, "list.yaml"), "- a\n- b\n");
+    await writeFile(join(dir, "mappings.yaml"), "- openapi: 3.1.0\n");
+    await writeFile(join(dir, "string.json"), '"just a string"');
 
-    for (const file of ["empty.yaml", "scalar.yaml", "list.yaml"]) {
+    for (const file of [
+      "empty.yaml",
+      "scalar.yaml",
+      "list.yaml",
+      "mappings.yaml",
+      "string.json",
+    ]) {
       // oxlint-disable-next-line no-await-in-loop -- sequential assertions
       await expect(parseSpec(file, dir)).rejects.toThrow(InvalidSpecError);
       // oxlint-disable-next-line no-await-in-loop -- sequential assertions

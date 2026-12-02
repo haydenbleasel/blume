@@ -346,8 +346,8 @@ const readSpecText = async (
  */
 /**
  * A parsed mapping is the only shape the renderer can treat as a document:
- * `normalize` yields undefined for anything that isn't a YAML/JSON mapping
- * (empty file, scalar, list) and `upgrade(undefined)` a null specification.
+ * `parseSpec` upgrades nothing else, so an empty file, a scalar, or a list
+ * reaches this guard as a null specification.
  */
 const isApiDocument = <Value>(value: Value): value is Value & ApiDocument =>
   typeof value === "object" && value !== null;
@@ -547,7 +547,12 @@ export const parseSpec = async (
 
   // Checked as written: upgrading a 3.0 spec rewrites its `nullable`s.
   const nullable = isJsonObject(normalized) ? nullableIssues(normalized) : [];
-  const { specification } = upgrade(normalized);
+
+  // Only a mapping is upgraded: `normalize` is typed `unknown`, and a scalar
+  // or a list would come back from `upgrade` as it went in.
+  const specification = isJsonObject(normalized)
+    ? upgrade(normalized).specification
+    : null;
 
   // Reject a non-mapping here so the renderer never sees a non-document.
   if (!isApiDocument(specification)) {
