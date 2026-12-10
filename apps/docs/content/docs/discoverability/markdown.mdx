@@ -63,7 +63,7 @@ Where the Clipboard API is unavailable or the browser denies it — in-app brows
 
 ## Open in chat
 
-The **Open in chat** action opens the current page in an AI assistant — v0, ChatGPT, Claude, T3 Chat, Scira, or Cursor — pre-filled with a prompt that points it at the page's raw Markdown so it can answer questions about what you're reading:
+The **Open in chat** action opens the current page in an AI assistant — v0, ChatGPT, Claude, T3 Chat, Scira, Cursor, Qwen (international), Qwen-CN (mainland China), Kimi, or DeepSeek — pre-filled with a prompt that points it at the page's raw Markdown so it can answer questions about what you're reading:
 
 > Read `https://your-site/this-page.md` so I can ask you questions about this page.
 
@@ -71,7 +71,7 @@ Like Copy as Markdown, it needs no setup. The assistant fetches the page over it
 
 The prompt is part of the [UI dictionary](/docs/content/i18n#translated-ui) (`actions.openInChatPrompt`), so localized sites send it in their language, and `i18n.ui` can override the wording — keep the `{url}` placeholder, which is replaced with the page's raw-Markdown URL.
 
-To tailor the action, set `ai.openInChat`. `false` hides it entirely, and an array of provider keys — `"v0"`, `"chatgpt"`, `"claude"`, `"t3"`, `"scira"`, `"cursor"` — shows just those providers, in the order you list them:
+To tailor the action, set `ai.openInChat`. `false` hides it entirely, and an array of provider keys — `"v0"`, `"chatgpt"`, `"claude"`, `"t3"`, `"scira"`, `"cursor"`, `"qwen"`, `"qwen-cn"`, `"kimi"`, `"deepseek"` — shows just those providers, in the order you list them:
 
 ```ts blume.config.ts lineNumbers
 ai: {

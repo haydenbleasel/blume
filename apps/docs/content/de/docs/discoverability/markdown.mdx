@@ -64,7 +64,7 @@ Wo die Clipboard-API nicht verfügbar ist oder der Browser sie verweigert — In
 
 ## Im Chat öffnen [#open-in-chat]
 
-Die Aktion **Im Chat öffnen** öffnet die aktuelle Seite in einem KI-Assistenten — v0, ChatGPT, Claude, T3 Chat, Scira oder Cursor — vorausgefüllt mit einem Prompt, der ihn auf das rohe Markdown der Seite verweist, damit er Fragen zu dem beantworten kann, was du gerade liest:
+Die Aktion **Im Chat öffnen** öffnet die aktuelle Seite in einem KI-Assistenten — v0, ChatGPT, Claude, T3 Chat, Scira, Cursor, Qwen (international), Qwen-CN (Festlandchina), Kimi oder DeepSeek — vorausgefüllt mit einem Prompt, der ihn auf das rohe Markdown der Seite verweist, damit er Fragen zu dem beantworten kann, was du gerade liest:
 
 > Lies `https://your-site/this-page.md`, damit ich dir Fragen zu dieser Seite stellen kann.
 
@@ -72,7 +72,7 @@ Wie „Als Markdown kopieren" braucht sie keinerlei Einrichtung. Der Assistent r
 
 Der Prompt ist Teil des [UI-Wörterbuchs](/docs/content/i18n#translated-ui) (`actions.openInChatPrompt`), lokalisierte Sites senden ihn also in ihrer Sprache, und `i18n.ui` kann die Formulierung überschreiben — behalte dabei den Platzhalter `{url}`, der durch die Roh-Markdown-URL der Seite ersetzt wird.
 
-Um die Aktion anzupassen, setze `ai.openInChat`. `false` blendet sie vollständig aus, und ein Array von Provider-Schlüsseln — `"v0"`, `"chatgpt"`, `"claude"`, `"t3"`, `"scira"`, `"cursor"` — zeigt genau diese Provider, in der von dir angegebenen Reihenfolge:
+Um die Aktion anzupassen, setze `ai.openInChat`. `false` blendet sie vollständig aus, und ein Array von Provider-Schlüsseln — `"v0"`, `"chatgpt"`, `"claude"`, `"t3"`, `"scira"`, `"cursor"`, `"qwen"`, `"qwen-cn"`, `"kimi"`, `"deepseek"` — zeigt genau diese Provider, in der von dir angegebenen Reihenfolge:
 
 ```ts blume.config.ts lineNumbers
 ai: {
