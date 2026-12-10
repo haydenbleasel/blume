@@ -12,6 +12,10 @@ export const openInChatProviders = [
   "t3",
   "scira",
   "cursor",
+  "qwen",
+  "qwen-cn",
+  "kimi",
+  "deepseek",
 ] as const;
 
 export type OpenInChatProvider = (typeof openInChatProviders)[number];
