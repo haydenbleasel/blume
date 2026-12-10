@@ -1,4 +1,5 @@
 ---
+import { forwardAttributes } from "../forward-attributes.ts";
 import { renderInlineMarkdown } from "./inline-markdown.ts";
 
 interface Props {
@@ -9,9 +10,10 @@ interface Props {
 const { caption, hint } = Astro.props;
 
 const captionHtml = caption ? await renderInlineMarkdown(caption) : undefined;
+const forwarded = forwardAttributes(Astro.props);
 ---
 
-<blume-frame class="not-prose my-6 block">
+<blume-frame class="not-prose my-6 block" {...forwarded}>
   <figure class="m-0">
     {
       hint && (

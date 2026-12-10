@@ -1,6 +1,7 @@
 ---
 import { isAssetIcon } from "../../theme/icon-kind.ts";
 import { hasIcon } from "../../theme/icons.ts";
+import { forwardAttributes } from "../forward-attributes.ts";
 import Icon from "../Icon.astro";
 
 interface Props {
@@ -13,11 +14,13 @@ const markerClass =
   "absolute top-0 -start-[2.75rem] flex size-6 items-center justify-center rounded-full bg-accent text-center font-semibold text-accent-foreground text-xs";
 const canRenderIcon =
   icon !== undefined && (isAssetIcon(icon) || hasIcon(icon));
+const forwarded = forwardAttributes(Astro.props);
 ---
 
 <div
   class="relative [counter-increment:blume-step]"
   data-blume-step
+  {...forwarded}
 >
   <span class:list={[markerClass, !canRenderIcon && "before:[content:counter(blume-step)]"]}>
     {canRenderIcon && <Icon name={icon} size={14} />}

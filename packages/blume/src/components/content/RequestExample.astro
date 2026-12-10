@@ -2,6 +2,7 @@
 // `<RequestExample>`: code blocks showing a request, one tab per titled
 // fence (or a language menu with `dropdown`). On a wide screen it pins to the
 // column beside the page (see `ApiRail.astro`), above any `<ResponseExample>`.
+import { forwardAttributes } from "../forward-attributes.ts";
 import CodeGroup from "./CodeGroup.astro";
 
 interface Props {
@@ -10,8 +11,9 @@ interface Props {
 }
 
 const { dropdown = false } = Astro.props;
+const forwarded = forwardAttributes(Astro.props);
 ---
 
-<CodeGroup dropdown={dropdown}>
+<CodeGroup dropdown={dropdown} {...forwarded}>
   <slot />
 </CodeGroup>
