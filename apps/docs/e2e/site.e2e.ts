@@ -462,6 +462,10 @@ test.describe("dropdowns", () => {
       "Open in T3 Chat",
       "Open in Scira",
       "Open in Cursor",
+      "Open in Qwen",
+      "Open in Qwen-CN",
+      "Open in Kimi",
+      "Open in DeepSeek",
     ];
 
     await expect(links).toHaveText(labels);
