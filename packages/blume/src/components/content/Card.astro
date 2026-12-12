@@ -27,8 +27,10 @@ const { arrow, color, cta, horizontal, href, icon, img, title, type } =
   Astro.props;
 const Tag = href ? "a" : "div";
 // An external link carries the new-tab hint's `aria-describedby`.
-const linkAttrs = newTabAttrs(href);
-const forwarded = forwardAttributes(Astro.props, Object.keys(linkAttrs));
+const forwarded = forwardAttributes(
+  Astro.props,
+  Object.keys(newTabAttrs(href))
+);
 const external = href !== undefined && isExternalUrl(href);
 const isHorizontal = horizontal === true || horizontal === "true";
 const showArrow =
@@ -57,7 +59,7 @@ const variantClass = {
   ]}
   data-blume-card
   href={href === undefined ? undefined : contentHref(href)}
-  {...linkAttrs}
+  {...newTabAttrs(href)}
   {...forwarded}
 >
   {

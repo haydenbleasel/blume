@@ -7,8 +7,10 @@ import { contentHref } from "./base-href.ts";
 const { description, href, title } = Astro.props;
 const Tag = href ? "a" : "div";
 // An external link carries the new-tab hint's `aria-describedby`.
-const linkAttrs = newTabAttrs(href);
-const forwarded = forwardAttributes(Astro.props, Object.keys(linkAttrs));
+const forwarded = forwardAttributes(
+  Astro.props,
+  Object.keys(newTabAttrs(href))
+);
 const previewPattern =
   "background-image:radial-gradient(circle at 1px 1px,color-mix(in oklab,currentColor 18%,transparent) 1px,transparent 0);background-size:18px 18px;";
 ---
@@ -17,7 +19,7 @@ const previewPattern =
   class="not-prose block overflow-hidden rounded-blume border border-border bg-background text-inherit no-underline! transition-colors hover:no-underline! hover:[&[href]]:border-accent"
   data-blume-tile
   href={href === undefined ? undefined : contentHref(href)}
-  {...linkAttrs}
+  {...newTabAttrs(href)}
   {...forwarded}
 >
   <div

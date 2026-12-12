@@ -165,9 +165,7 @@ describe("content components", () => {
 
     // An external link points at the new-tab hint.
     for (const tag of ["Card", "Tile"]) {
-      expect(source(tag)).toContain(
-        "forwardAttributes(Astro.props, Object.keys(linkAttrs))"
-      );
+      expect(source(tag)).toContain("Object.keys(newTabAttrs(href))");
     }
   });
 });
