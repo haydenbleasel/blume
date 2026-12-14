@@ -29,6 +29,9 @@ bundle(
   path.join(repoRoot, "apps", "docs", "content", "docs"),
   path.join(here, "..", "docs")
 );
+
 bundle(path.join(repoRoot, "skills"), path.join(here, "..", "skills"));
+
 bundle(path.join(repoRoot, "README.md"), path.join(here, "..", "README.md"));
+
 bundle(path.join(repoRoot, "LICENSE"), path.join(here, "..", "LICENSE"));

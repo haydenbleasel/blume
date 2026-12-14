@@ -26,6 +26,7 @@ class FakeEl {
 
   constructor(tag: string, ...attributes: string[]) {
     this.tag = tag;
+
     for (const name of attributes) {
       this.attributes.add(name);
     }
@@ -36,6 +37,7 @@ class FakeEl {
       node.parent = this;
       this.children.push(node);
     }
+
     return this;
   }
 
@@ -51,6 +53,7 @@ class FakeEl {
     if (this.tag === tag) {
       return this;
     }
+
     return this.parent?.closest(tag) ?? null;
   }
 
@@ -62,16 +65,20 @@ class FakeEl {
    */
   matches(selector: string): boolean {
     const [tag] = /^[a-z-]+/u.exec(selector) ?? [];
+
     if (tag && this.tag !== tag) {
       return false;
     }
+
     for (const clause of selector.matchAll(/\[(?<name>[^\]]+)\]/gu)) {
       const name = clause.groups?.name ?? "";
       const present = name === "open" ? this.open : this.attributes.has(name);
+
       if (!present) {
         return false;
       }
     }
+
     return true;
   }
 
@@ -115,28 +122,40 @@ const register =
 const body = new FakeEl("body");
 const dialog = new FakeEl("dialog");
 const searchInput = new FakeEl("input");
+
 dialog.append(searchInput);
+
 const article = new FakeEl("article");
+
 // A plain open <details> (a collapsible in the article) precedes the dropdowns
 // so a lookup that dropped the `data-blume-dropdown` clause would find it.
 const collapsible = new FakeEl("details");
+
 collapsible.open = true;
+
 const link = new FakeEl("a");
+
 article.append(collapsible, link);
+
 const header = new FakeEl("details", "data-blume-dropdown");
 const headerSummary = new FakeEl("summary");
 const headerItem = new FakeEl("a");
+
 header.append(headerSummary, new FakeEl("div").append(headerItem));
+
 const actions = new FakeEl("details", "data-blume-dropdown");
 const actionsSummary = new FakeEl("summary");
 const actionsItem = new FakeEl("button");
+
 actions.append(actionsSummary, new FakeEl("div").append(actionsItem));
+
 body.append(dialog, article, header, actions);
 
 const fakeDocument = {
   addEventListener: register(documentListeners),
   querySelectorAll: (selector: string) => body.querySelectorAll(selector),
 };
+
 const fakeWindow = { addEventListener: register(windowListeners) };
 
 const fire = (
@@ -147,9 +166,11 @@ const fire = (
   const listeners = (
     where === "document" ? documentListeners : windowListeners
   ).get(type);
+
   if (!listeners?.length) {
     throw new Error(`no ${where} listener for ${type}`);
   }
+
   for (const listener of listeners) {
     listener(event);
   }
@@ -177,6 +198,7 @@ beforeAll(async () => {
       writable: true,
     });
   }
+
   ({ installDropdownDismiss } =
     await import("../src/components/dropdown-dismiss.ts"));
   installDropdownDismiss();

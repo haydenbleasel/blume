@@ -49,6 +49,7 @@ const validateBudgetFlags = (args: BudgetArgs): void => {
   for (const flag of [BUDGET_JS, BUDGET_CSS] as const) {
     const value = args[flag];
     const parsed = Number(value);
+
     // Equivalent to `!(parsed > 0)` but without the inverted check: this must
     // also reject `NaN` (a typo'd flag like "250kb"), which `parsed <= 0` alone
     // would let through since `NaN <= 0` is false.
@@ -73,12 +74,15 @@ const reportCardCache = async (
   prune: boolean
 ): Promise<void> => {
   const cards = cardCacheTally();
+
   if (!cards) {
     return;
   }
+
   logger.info(
     `OG cards: ${cards.hits} reused from the cache, ${cards.misses} rendered`
   );
+
   if (prune) {
     await pruneCardCache(ogCacheDir(project.context));
   }
@@ -88,7 +92,9 @@ const formatBytes = (bytes: number): string => {
   if (bytes < 1024) {
     return `${bytes} B`;
   }
+
   const digits = bytes < 1024 * 100 ? 1 : 0;
+
   return `${(bytes / 1024).toFixed(digits)} kB`;
 };
 
@@ -98,17 +104,22 @@ const astroAssets = async (
   ext: string
 ): Promise<{ name: string; size: number }[]> => {
   const astroDir = join(distDir, "_astro");
+
   if (!existsSync(astroDir)) {
     return [];
   }
+
   const entries = await readdir(astroDir);
   const files = entries.filter((name) => name.endsWith(`.${ext}`));
+
   const sized = await Promise.all(
     files.map(async (name) => {
       const info = await stat(join(astroDir, name));
+
       return { name, size: info.size };
     })
   );
+
   return sized.toSorted((a, b) => b.size - a.size);
 };
 
@@ -122,13 +133,17 @@ const totalSize = (assets: { size: number }[]): number =>
  */
 const reportBundleSizes = async (distDir: string): Promise<void> => {
   const sized = await astroAssets(distDir, "js");
+
   if (sized.length === 0) {
     logger.info("No client JavaScript emitted — the site ships zero JS.");
+
     return;
   }
+
   const rows = sized
     .slice(0, 15)
     .map((file) => `  ${formatBytes(file.size).padStart(8)}  ${file.name}`);
+
   logger.box(
     [
       `Client JavaScript — ${sized.length} file(s), ${formatBytes(totalSize(sized))} total`,
@@ -159,14 +174,18 @@ const enforceBudget = async (
       ? [{ ext: "css", limitKb: Number(args[BUDGET_CSS]), name: "CSS" }]
       : []),
   ];
+
   if (checks.length === 0) {
     return "skip";
   }
+
   let passed = true;
+
   for (const check of checks) {
     // oxlint-disable-next-line no-await-in-loop -- a couple of sequential reads
     const total = totalSize(await astroAssets(distDir, check.ext));
     const limit = check.limitKb * 1024;
+
     if (total > limit) {
       passed = false;
       logger.error(
@@ -178,6 +197,7 @@ const enforceBudget = async (
       );
     }
   }
+
   return passed ? "pass" : "fail";
 };
 
@@ -195,6 +215,7 @@ export const runClientAssetChecks = async (
   if (args.analyze) {
     await reportBundleSizes(staticDir);
   }
+
   if ((await enforceBudget(staticDir, args)) === "fail") {
     process.exit(1);
   }
@@ -215,11 +236,13 @@ const reportBuild = async (
 ): Promise<void> => {
   const { config } = project;
   const features = serverFeatures(config);
+
   // The sitemap needs both the flag and a `site` (absolute URLs) — only the
   // latter deserves the remediation hint.
   const sitemapNote = config.seo.sitemap
     ? "no (set deployment.site)"
     : "no (seo.sitemap is false)";
+
   const rows: [label: string, value: string | number][] = [
     ["Output", config.deployment.options.output],
     ["Adapter", config.deployment.kind],
@@ -237,6 +260,7 @@ const reportBuild = async (
     ["LLM files", config.agents.llmsTxt.enabled ? "yes" : "no"],
     ["Server features", features.length > 0 ? features.join(", ") : "none"],
   ];
+
   // One label column for every row, sized by the longest label.
   const labelWidth = Math.max(...rows.map(([label]) => label.length)) + 2;
   logger.box(
@@ -254,6 +278,7 @@ const reportBuild = async (
       `${project.droppedPages} page(s) failed validation and are missing from this build.`
     );
   }
+
   logger.success(`Built to ${distDir}`);
 };
 
@@ -294,12 +319,14 @@ export const buildCommand = defineCommand({
     // citty accepts unknown flags, so a Blume 1 `--adapter vercel --output
     // server` would otherwise build a static site without a word.
     const removed = removedBuildFlags(rawArgs);
+
     if (removed.length > 0) {
       logger.error(
         `blume build no longer takes ${flagList(removed)}. ${removedBuildFlagsAdvice(removed)}`
       );
       process.exit(1);
     }
+
     await refuseIfEjected(root, "build");
 
     // `--isolated` (or BLUME_RUNTIME_DIR) relocates the whole runtime to a
@@ -309,7 +336,9 @@ export const buildCommand = defineCommand({
     const runtimeDir = args.isolated
       ? ".blume-verify"
       : process.env.BLUME_RUNTIME_DIR;
+
     refuseIfDevRunning(root, "building", { isolatedHint: true, runtimeDir });
+
     if (args.isolated) {
       await ensureGitignore(root, [".blume-verify/"]);
     }
@@ -351,6 +380,7 @@ export const buildCommand = defineCommand({
       if (error instanceof BlumeError || !(error instanceof Error)) {
         throw error;
       }
+
       reportDiagnostics(
         await astroBuildDiagnostics(error, {
           locate: buildFailureLocator(project),
@@ -372,6 +402,7 @@ export const buildCommand = defineCommand({
     const { deployment } = project.config;
     const platform = deployPlatform(deployment);
     const server = deployment.options.output === "server";
+
     const finalize = async (isolated: boolean): Promise<void> => {
       if (
         server &&
@@ -396,6 +427,7 @@ export const buildCommand = defineCommand({
       logger.success(
         `Isolated build OK — output at ${deployOutputDir(project.config, project.context)} (not published).`
       );
+
       return;
     }
 
@@ -404,6 +436,7 @@ export const buildCommand = defineCommand({
     // Ignoring it is independent of whether the bundle had to be moved below:
     // Vercel writes straight to the project root, Netlify does not.
     const { ignoreDir } = platform.hiddenRuntime;
+
     if (server && ignoreDir) {
       await ensureGitignore(root, [ignoreDir]);
     }
@@ -416,6 +449,7 @@ export const buildCommand = defineCommand({
       project.config,
       project.context
     );
+
     if (surfaced.moved) {
       logger.success(`Surfaced ${deployment.kind} output to ${surfaced.to}`);
     }

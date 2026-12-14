@@ -330,11 +330,14 @@ zipper_mouth_face 🤐`;
 const readPairs = (text) => {
   const tokens = text.split(/\s+/u);
   const pairs = new Map();
+
   for (let index = 0; index + 1 < tokens.length; index += 2) {
     pairs.set(tokens[index], tokens[index + 1]);
   }
+
   return pairs;
 };
+
 const SHORTCODES = readPairs(SHORTCODE_PAIRS);
 
 // Emoji → callout type, as ReadMe's renderer themes them (components/Callout).
@@ -345,6 +348,7 @@ const CALLOUT_EMOJI = [
   [/^(?:🚧|⚠️|⚠)/u, "warning"],
   [/^(?:❗️|❗|🛑|‼️|⁉️)/u, "danger"],
 ];
+
 const CALLOUT_THEME = {
   default: "note",
   error: "danger",
@@ -352,6 +356,7 @@ const CALLOUT_THEME = {
   okay: "success",
   warn: "warning",
 };
+
 const MAGIC_CALLOUT = {
   danger: "danger",
   error: "danger",
@@ -359,6 +364,7 @@ const MAGIC_CALLOUT = {
   success: "success",
   warning: "warning",
 };
+
 // A leading emoji, with its variation selectors and ZWJ sequence, a flag, or a
 // keycap: what ReadMe's emoji-regex matches.
 const LEADING_EMOJI =
@@ -372,6 +378,7 @@ const FENCE_LANGUAGE = {
   node: "js",
   objectivec: "objc",
 };
+
 const LANGUAGE_LABEL = {
   bash: "Bash",
   c: "C",
@@ -443,6 +450,7 @@ const BLUME_COMPONENTS = new Set([
 
 // JSX attributes: quoted strings, or `{…}` with one level of nested braces.
 const ATTRS = String.raw`(?:[^>"'{}]|"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\})*?`;
+
 const VOID_TAGS = new RegExp(
   String.raw`<(?<tag>br|hr|img|input|source|wbr|col|area|embed|track|param)\b(?<rest>${ATTRS})\s*(?<!\/)>`,
   "gu"
@@ -457,6 +465,7 @@ const SECTIONS = {
   recipes: "recipes",
   reference: "reference",
 };
+
 const URL_PREFIX = {
   changelog: "/changelog/",
   docs: "/docs/",
@@ -464,6 +473,7 @@ const URL_PREFIX = {
   recipes: "/recipes/",
   reference: "/reference/",
 };
+
 const SCHEME_PREFIX = {
   blog: "/changelog/",
   changelog: "/changelog/",
@@ -471,12 +481,14 @@ const SCHEME_PREFIX = {
   page: "/page/",
   ref: "/reference/",
 };
+
 const NEXT_PREFIX = {
   basic: "/docs/",
   changelog: "/changelog/",
   custom_page: "/page/",
   endpoint: "/reference/",
 };
+
 const MAGIC_TYPES = new Set([
   "api-header",
   "callout",
@@ -489,6 +501,7 @@ const MAGIC_TYPES = new Set([
   "table",
   "tutorial-tile",
 ]);
+
 const CHANGELOG_TYPES = new Set([
   "added",
   "deprecated",
@@ -497,6 +510,7 @@ const CHANGELOG_TYPES = new Set([
   "none",
   "removed",
 ]);
+
 const NAV_KEYS = [
   "category",
   "categorySlug",
@@ -506,6 +520,7 @@ const NAV_KEYS = [
   "parentDocSlug",
   "position",
 ];
+
 // Keys a Blume page accepts, so a second run passes them through quietly.
 const BLUME_KEYS = new Set([
   "ai",
@@ -533,6 +548,7 @@ const BLUME_KEYS = new Set([
   "title",
   "type",
 ]);
+
 const KEY_ORDER = [
   "title",
   "description",
@@ -555,6 +571,7 @@ const KEY_ORDER = [
 
 const INVENTORY = "readme-migration.json";
 const REDIRECTS = "readme-redirects.json";
+
 // Private-use placeholders for code and inline code while prose is rewritten.
 const CODE_MARK = "\uE000";
 const SPAN_MARK = "\uE001";
@@ -564,14 +581,17 @@ const SPAN_PLACEHOLDER = /\uE001(?<index>\d+)\uE001/gu;
 // --- Report -------------------------------------------------------------------
 
 const report = { counts: new Map(), files: new Map(), todo: [] };
+
 const count = (kind, amount = 1) => {
   report.counts.set(kind, (report.counts.get(kind) ?? 0) + amount);
 };
+
 const note = (file, message) => {
   const list = report.files.get(file) ?? [];
   list.push(message);
   report.files.set(file, list);
 };
+
 const todo = (message) => {
   report.todo.push(message);
 };
@@ -586,6 +606,7 @@ const isRecord = (value) =>
   value !== undefined &&
   !Array.isArray(value) &&
   Object.getPrototypeOf(value) === Object.prototype;
+
 const textOf = (value) => {
   if (
     value === null ||
@@ -597,9 +618,12 @@ const textOf = (value) => {
   ) {
     return;
   }
+
   const text = String(value).trim();
+
   return text === "" ? undefined : text;
 };
+
 const recordOf = (value) => (isRecord(value) ? value : {});
 const listOf = (value) => (Array.isArray(value) ? value : []);
 
@@ -649,12 +673,15 @@ const unescapeDouble = (body) =>
     /\\(?:x(?<x>[0-9a-fA-F]{2})|u(?<u>[0-9a-fA-F]{4})|U(?<big>[0-9a-fA-F]{8})|(?<char>.))/gu,
     byGroups(({ big, char, u, x }) => {
       const hex = x ?? u ?? big;
+
       if (hex) {
         return String.fromCodePoint(Number.parseInt(hex, 16));
       }
+
       if (!Object.hasOwn(ESCAPES, char)) {
         throw new YamlError(`unknown escape \\${char}`);
       }
+
       return ESCAPES[char];
     })
   );
@@ -663,9 +690,11 @@ const splitFlow = (inner) => {
   const items = [];
   let current = "";
   let quote = null;
+
   for (const char of inner) {
     if (quote) {
       current += char;
+
       if (char === quote) {
         quote = null;
       }
@@ -681,73 +710,93 @@ const splitFlow = (inner) => {
       current += char;
     }
   }
+
   if (current.trim() !== "") {
     items.push(current.trim());
   }
+
   return items;
 };
 
 const parseQuoted = (text) => {
   if (text.startsWith('"')) {
     const match = /^"(?<inner>(?:[^"\\]|\\.)*)"\s*(?:#.*)?$/u.exec(text);
+
     if (!match) {
       throw new YamlError("unterminated double-quoted string");
     }
+
     return unescapeDouble(match.groups.inner);
   }
+
   const match = /^'(?<inner>(?:[^']|'')*)'\s*(?:#.*)?$/u.exec(text);
+
   if (!match) {
     throw new YamlError("unterminated single-quoted string");
   }
+
   return match.groups.inner.replaceAll("''", "'");
 };
 
 const parsePlain = (text) => {
   const plain = text.replace(/\s+#.*$/u, "");
+
   if (/^(?:true|True|TRUE)$/u.test(plain)) {
     return true;
   }
+
   if (/^(?:false|False|FALSE)$/u.test(plain)) {
     return false;
   }
+
   if (
     /^[-+]?(?:0|[1-9]\d*)$/u.test(plain) ||
     /^[-+]?(?:\d+\.\d*|\.\d+)(?:[eE][-+]?\d+)?$/u.test(plain)
   ) {
     return Number(plain);
   }
+
   return plain;
 };
 
 const parseScalar = (raw) => {
   const text = raw.trim();
+
   if (text === "" || text === "~" || /^null$/iu.test(text)) {
     return null;
   }
+
   if (/^[&*!|>]/u.test(text)) {
     throw new YamlError(`unsupported value ${text}`);
   }
+
   if (text.startsWith('"') || text.startsWith("'")) {
     return parseQuoted(text);
   }
+
   if (text.startsWith("[")) {
     if (!text.endsWith("]")) {
       throw new YamlError("unterminated flow sequence");
     }
+
     return splitFlow(text.slice(1, -1)).map(parseScalar);
   }
+
   if (text.startsWith("{")) {
     if (/^\{\s*\}$/u.test(text)) {
       return {};
     }
+
     throw new YamlError("flow mappings");
   }
+
   return parsePlain(text);
 };
 
 const foldLines = (content) => {
   let value = "";
   let previous = null;
+
   for (const line of content) {
     if (line === "") {
       value += "\n";
@@ -758,42 +807,54 @@ const foldLines = (content) => {
     } else {
       value += ` ${line}`;
     }
+
     previous = line;
   }
+
   return value;
 };
 
 const chomp = (value, indicator) => {
   const body = value.replace(/\n+$/u, "");
+
   if (indicator === "-") {
     return body;
   }
+
   if (indicator === "+") {
     return `${body}${value.slice(body.length)}\n`;
   }
+
   return body === "" ? "" : `${body}\n`;
 };
 
 const parseBlockScalar = (lines, start, header, parentIndent) => {
   const match = /^(?<style>[|>])(?<indicator>[-+]?)$/u.exec(header);
+
   if (!match) {
     throw new YamlError(`unsupported block scalar header ${header}`);
   }
+
   let end = start;
+
   while (
     end < lines.length &&
     (lines[end].trim() === "" || indentOf(lines[end]) > parentIndent)
   ) {
     end += 1;
   }
+
   const block = lines.slice(start, end);
   const first = block.find((line) => line.trim() !== "");
   const indent = first === undefined ? 0 : indentOf(first);
+
   const content = block.map((line) =>
     line.trim() === "" ? "" : line.slice(indent)
   );
+
   const value =
     match.groups.style === "|" ? content.join("\n") : foldLines(content);
+
   return [chomp(value, match.groups.indicator), end];
 };
 
@@ -802,9 +863,11 @@ const KEY_LINE =
 
 const nextContent = (lines, index) => {
   let cursor = index;
+
   while (cursor < lines.length && isSkippable(lines[cursor])) {
     cursor += 1;
   }
+
   return cursor;
 };
 
@@ -815,9 +878,11 @@ const keyOf = ({ dq, plain, sq }) => {
   if (dq !== undefined) {
     return unescapeDouble(dq);
   }
+
   if (sq !== undefined) {
     return sq.replaceAll("''", "'");
   }
+
   return plain;
 };
 
@@ -825,43 +890,58 @@ const keyOf = ({ dq, plain, sq }) => {
 const parseEntry = (lines, index, indent, parseBlock) => {
   const content = lines[index].slice(indent);
   const match = KEY_LINE.exec(content);
+
   if (!match) {
     throw new YamlError(`can't read line ${index + 1}: ${content}`);
   }
+
   const key = keyOf(match.groups);
   const value = (match.groups.rest ?? "").trim();
+
   if (value === "" || value.startsWith("#")) {
     const next = nextContent(lines, index + 1);
+
     const nested =
       next < lines.length &&
       (indentOf(lines[next]) > indent || isSequenceLine(lines[next], indent));
+
     return nested ? [key, ...parseBlock(next, indent)] : [key, null, index + 1];
   }
+
   if (/^[|>][-+]?(?:\s+#.*)?$/u.test(value)) {
     const header = value.replace(/\s+#.*$/u, "");
+
     return [key, ...parseBlockScalar(lines, index + 1, header, indent)];
   }
+
   const next = nextContent(lines, index + 1);
+
   if (next < lines.length && indentOf(lines[next]) > indent) {
     throw new YamlError(`multi-line value on line ${index + 1}`);
   }
+
   return [key, parseScalar(value), index + 1];
 };
 
 const parseMapping = (lines, start, indent, parseBlock) => {
   const object = {};
   let index = start;
+
   for (;;) {
     index = nextContent(lines, index);
+
     if (index >= lines.length || indentOf(lines[index]) < indent) {
       return [object, index];
     }
+
     if (indentOf(lines[index]) > indent) {
       throw new YamlError(`unexpected indentation on line ${index + 1}`);
     }
+
     if (/^-(?:\s|$)/u.test(lines[index].slice(indent))) {
       return [object, index];
     }
+
     const [key, value, next] = parseEntry(lines, index, indent, parseBlock);
     object[key] = value;
     index = next;
@@ -871,14 +951,18 @@ const parseMapping = (lines, start, indent, parseBlock) => {
 const parseSequence = (lines, start, indent, parseBlock) => {
   const array = [];
   let index = start;
+
   for (;;) {
     index = nextContent(lines, index);
+
     if (index >= lines.length || !isSequenceLine(lines[index], indent)) {
       return [array, index];
     }
+
     const after = lines[index].slice(indent + 1);
     const rest = after.trimStart();
     let value;
+
     if (rest === "" || rest.startsWith("#")) {
       [value, index] = parseBlock(index + 1, indent + 1);
     } else if (KEY_LINE.test(rest) && !/^["'[{]/u.test(rest)) {
@@ -890,6 +974,7 @@ const parseSequence = (lines, start, indent, parseBlock) => {
       value = parseScalar(rest);
       index += 1;
     }
+
     array.push(value);
   }
 };
@@ -898,21 +983,29 @@ const parseYaml = (text) => {
   if (/^\t|\n\t/u.test(text)) {
     throw new YamlError("tab indentation");
   }
+
   const lines = text.split("\n");
+
   const parseBlock = (start, minIndent) => {
     const index = nextContent(lines, start);
+
     if (index >= lines.length || indentOf(lines[index]) < minIndent) {
       return [null, index];
     }
+
     const indent = indentOf(lines[index]);
+
     return isSequenceLine(lines[index], indent)
       ? parseSequence(lines, index, indent, parseBlock)
       : parseMapping(lines, index, indent, parseBlock);
   };
+
   const [value, end] = parseBlock(0, 0);
+
   if (nextContent(lines, end) < lines.length) {
     throw new YamlError(`can't read line ${end + 1}`);
   }
+
   return value ?? {};
 };
 
@@ -933,27 +1026,34 @@ const yamlScalar = (value, key) => {
   if (value === null) {
     return "null";
   }
+
   if (value === true || value === false || Number.isFinite(value)) {
     return String(value);
   }
+
   const text = String(value);
+
   if ((key === "date" || key === "lastModified") && DATE_ONLY.test(text)) {
     return text;
   }
+
   return plainSafe(text) ? text : JSON.stringify(text);
 };
 
 const emitYaml = (value, indent = 0) => {
   const pad = " ".repeat(indent);
   const lines = [];
+
   for (const [key, entry] of Object.entries(value)) {
     if (entry === undefined) {
       continue;
     }
+
     if (Array.isArray(entry) && entry.length === 0) {
       lines.push(`${pad}${yamlKey(key)}: []`);
     } else if (Array.isArray(entry)) {
       lines.push(`${pad}${yamlKey(key)}:`);
+
       for (const item of entry) {
         if (isRecord(item)) {
           const [first, ...more] = emitYaml(item, indent + 4).split("\n");
@@ -970,6 +1070,7 @@ const emitYaml = (value, indent = 0) => {
       lines.push(`${pad}${yamlKey(key)}: ${yamlScalar(entry, key)}`);
     }
   }
+
   return lines.join("\n");
 };
 
@@ -977,25 +1078,31 @@ const emitYaml = (value, indent = 0) => {
 
 const walk = (dir) => {
   const out = [];
+
   if (!existsSync(dir)) {
     return out;
   }
+
   for (const name of readdirSync(dir).toSorted()) {
     if (name === "node_modules" || name.startsWith(".")) {
       continue;
     }
+
     const full = path.join(dir, name);
+
     if (statSync(full).isDirectory()) {
       out.push(...walk(full));
     } else {
       out.push(full);
     }
   }
+
   return out;
 };
 
 const splitFrontmatter = (text) => {
   const match = /^---\n(?<raw>[\s\S]*?)\n---[ \t]*(?:\n|$)/u.exec(text);
+
   return match
     ? { body: text.slice(match[0].length), raw: match.groups.raw }
     : { body: text, raw: null };
@@ -1005,11 +1112,13 @@ const readOrder = (file) => {
   if (!existsSync(file)) {
     return null;
   }
+
   const value = parseYaml(
     readFileSync(file, "utf-8")
       .replace(/^\uFEFF/u, "")
       .replaceAll("\r\n", "\n")
   );
+
   return [
     ...new Set(
       listOf(value)
@@ -1028,9 +1137,12 @@ const readJson = (file, fallback) =>
 const META_ORDER = ["title", "display", "order", "pages"];
 
 const metaModule = (fields) => {
-  const lines = META_ORDER.filter((key) => fields[key] !== undefined).map(
-    (key) => `  ${key}: ${JSON.stringify(fields[key])},`
+  const lines = META_ORDER.flatMap((key) =>
+    fields[key] === undefined
+      ? []
+      : [`  ${key}: ${JSON.stringify(fields[key])},`]
   );
+
   return `import { defineMeta } from "blume";\n\nexport default defineMeta({\n${lines.join("\n")}\n});\n`;
 };
 
@@ -1050,11 +1162,14 @@ const fromScheme = (url) => {
     /^(?<kind>doc|ref|page|changelog|blog):(?<slug>[^#?\s]*)(?<rest>.*)$/u.exec(
       url
     );
+
   if (!match) {
     return url;
   }
+
   const { kind, rest, slug } = match.groups;
   count(`link ${kind}: rewritten`);
+
   return `${SCHEME_PREFIX[kind]}${slug.toLowerCase()}${rest}`;
 };
 
@@ -1062,22 +1177,28 @@ const fromSite = (url, sites) => {
   for (const site of sites) {
     if (url === site || url.startsWith(`${site}/`)) {
       count("link to the hub's own origin made root-relative");
+
       return url.slice(site.length) || "/";
     }
   }
+
   return url;
 };
 
 const checkTarget = (target, url, file, knownUrls) => {
   if (/^\/v\d[^/]*\//u.test(target)) {
     note(file, `link through a version prefix, check it: ${url}`);
+
     return;
   }
+
   const [, section] = target.split("/");
+
   const listed =
     !knownUrls ||
     knownUrls.has(target) ||
     /^\/(?:docs|reference|recipes|changelog|page)?$/u.test(target);
+
   if (!listed && ["docs", "page", "recipes", "changelog"].includes(section)) {
     note(
       file,
@@ -1088,6 +1209,7 @@ const checkTarget = (target, url, file, knownUrls) => {
 
 const createLinkRewriter = (context) => (url, file) => {
   let next = fromSite(fromScheme(url), context.sites);
+
   if (next.startsWith("/") && !next.startsWith("//")) {
     // ReadMe's hash-router leftovers and trailing slashes.
     next = next.replace(/#\/?$/u, "").replace(/(?<=.)\/(?=[#?]|$)/u, "");
@@ -1095,6 +1217,7 @@ const createLinkRewriter = (context) => (url, file) => {
   } else if (/^https?:\/\/(?!files\.|cdn\.)[^/]+\.readme\.io\b/u.test(next)) {
     note(file, `link to a readme.io hub, pass its origin with --site: ${url}`);
   }
+
   return next;
 };
 
@@ -1106,6 +1229,7 @@ const rewriteLinks = (text, file, rewrite) =>
       byGroups(({ title, url }, all) => {
         const bare = url.startsWith("<") ? url.slice(1, -1) : url;
         const next = rewrite(bare, file);
+
         return next === bare ? all : `](${next}${title})`;
       })
     )
@@ -1115,9 +1239,11 @@ const rewriteLinks = (text, file, rewrite) =>
         const angled = url.startsWith("<");
         const bare = angled ? url.slice(1, -1) : url;
         const next = rewrite(bare, file);
+
         if (next === bare) {
           return all;
         }
+
         return angled ? `${lead}<${next}>` : `${lead}${next}`;
       })
     )
@@ -1125,6 +1251,7 @@ const rewriteLinks = (text, file, rewrite) =>
       /\bhref=(?<quote>["'])(?<url>[^"']+)\k<quote>/gu,
       byGroups(({ quote, url }, all) => {
         const next = rewrite(url, file);
+
         return next === url ? all : `href=${quote}${next}${quote}`;
       })
     );
@@ -1133,11 +1260,14 @@ const rewriteLinks = (text, file, rewrite) =>
 
 const lucideFor = (raw, file) => {
   const value = textOf(raw);
+
   if (value === undefined) {
     return;
   }
+
   const parts = value.split(/\s+/u).filter((part) => !FA_STYLE.test(part));
   const [first] = parts;
+
   if (
     parts.length === 1 &&
     !first.startsWith("fa-") &&
@@ -1146,8 +1276,10 @@ const lucideFor = (raw, file) => {
     // Already a bare name (a second run, or a Lucide name).
     return first;
   }
+
   const name = parts.find((part) => part.startsWith("fa-"))?.slice(3);
   let reason;
+
   if (name === undefined) {
     reason = `emoji or not Font Awesome: ${value}`;
   } else if (!Object.hasOwn(FONT_AWESOME, name)) {
@@ -1155,12 +1287,16 @@ const lucideFor = (raw, file) => {
   } else if (FONT_AWESOME[name] === null) {
     reason = `no Lucide equivalent: fa-${name}`;
   }
+
   if (reason) {
     note(file, `icon dropped (${reason})`);
     count("icon dropped");
+
     return;
   }
+
   count("icon Font Awesome → Lucide");
+
   return FONT_AWESOME[name];
 };
 
@@ -1173,6 +1309,7 @@ const FENCE = /^(?<indent>[ \t]*)(?<ticks>`{3,}|~{3,})(?<info>.*)$/u;
 // paragraph, not a fence.
 const fenceOf = (line) => {
   const groups = FENCE.exec(line)?.groups;
+
   return groups && !(groups.ticks[0] === "`" && groups.info.includes("`"))
     ? groups
     : undefined;
@@ -1182,23 +1319,28 @@ const segmentBody = (body) => {
   const segments = [];
   let current = { code: false, lines: [] };
   let fence = null;
+
   for (const line of body.split("\n")) {
     const match = fenceOf(line);
+
     if (fence === null && match) {
       if (current.lines.length > 0) {
         segments.push(current);
       }
+
       current = { code: true, lines: [line] };
       fence = match.ticks;
     } else if (fence === null) {
       current.lines.push(line);
     } else {
       current.lines.push(line);
+
       const closes =
         match &&
         match.ticks[0] === fence[0] &&
         match.ticks.length >= fence.length &&
         match.info.trim() === "";
+
       if (closes) {
         segments.push(current);
         current = { code: false, lines: [] };
@@ -1206,9 +1348,11 @@ const segmentBody = (body) => {
       }
     }
   }
+
   if (current.lines.length > 0) {
     segments.push(current);
   }
+
   return segments;
 };
 
@@ -1242,26 +1386,34 @@ const mapProse = (text, convert) =>
 const attributeValue = (groups) => {
   const quoted =
     groups.dq ?? groups.sq ?? groups.edq ?? groups.esq ?? groups.tpl;
+
   if (quoted !== undefined) {
     return quoted;
   }
+
   if (groups.expression === undefined) {
     return true;
   }
+
   const trimmed = groups.expression.trim();
+
   if (trimmed === "true" || trimmed === "false") {
     return trimmed === "true";
   }
+
   return trimmed;
 };
 
 const readAttributes = (source) => {
   const attributes = {};
+
   const pattern =
     /(?<name>[\w:-]+)(?:\s*=\s*(?:"(?<dq>[^"]*)"|'(?<sq>[^']*)'|\{\s*(?:"(?<edq>[^"]*)"|'(?<esq>[^']*)'|`(?<tpl>[^`]*)`)\s*\}|\{(?<expression>[^}]*)\}))?/gu;
+
   for (const match of source.matchAll(pattern)) {
     attributes[match.groups.name] = attributeValue(match.groups);
   }
+
   return attributes;
 };
 
@@ -1281,6 +1433,7 @@ const escapeMdxText = (text) =>
 const escapeMdxMarkdown = (text) =>
   mapProse(text, (prose) => {
     const spans = [];
+
     return restore(
       escapeMdxText(stashSpans(prose, spans)),
       SPAN_PLACEHOLDER,
@@ -1290,21 +1443,25 @@ const escapeMdxMarkdown = (text) =>
 
 const altFromFile = (src) => {
   const name = String(src).split(/[?#]/u)[0].split("/").pop() ?? "";
+
   const base = decodeURIComponent(name)
     .replace(/\.[a-z0-9]+$/iu, "")
     .replace(/^(?:[0-9a-f]{7,}-)+/iu, "")
     .replaceAll(/[-_]+/gu, " ")
     .replace(/\s*\(\d+\)$/u, "")
     .trim();
+
   const generic =
     /^(?:screen ?shot|image|img|group|untitled)\b/iu.test(base) ||
     /^[\d\s]*$/u.test(base) ||
     base.length < 3;
+
   return generic ? "Screenshot" : base;
 };
 
 const usableAlt = (value) => {
   const text = textOf(value);
+
   return (
     text !== undefined &&
     !/^\{?\s*\d+\s*\}?$/u.test(text) &&
@@ -1320,6 +1477,7 @@ const calloutType = (emoji) =>
 const directive = (type, title, body, indent = "") => {
   const label = title ? `[${title}]` : "";
   const lines = body === "" ? [] : body.split("\n");
+
   return [
     `${indent}:::${type}${label}`,
     ...lines.map((line) => (line === "" ? "" : `${indent}${line}`)),
@@ -1328,16 +1486,19 @@ const directive = (type, title, body, indent = "") => {
 };
 
 const QUOTE_LINE = /^(?<indent>[ \t]*)>[ \t]?(?<content>.*)$/u;
+
 // Lines that start a block of their own, so they can't continue a quoted
 // paragraph lazily (without their `>`).
 const BLOCK_START =
   /^[ \t]*(?:>|[-*+][ \t]|\d+[.)][ \t]|#{1,6}(?:[ \t]|$)|`{3}|~{3}|<|:::|\||(?:[-*_][ \t]*){3,}$)/u;
+
 const NOT_PARAGRAPH = /^(?:#{1,6}(?:[ \t]|$)|(?:[-*_][ \t]*){3,}$)/u;
 
 // The emoji opening a callout: ReadMe wants whitespace (or nothing) after it.
 const calloutEmoji = (content) => {
   const text = content.trimStart();
   const emoji = LEADING_EMOJI.exec(text)?.[0];
+
   return emoji && /^(?:\s|$)/u.test(text.slice(emoji.length))
     ? emoji
     : undefined;
@@ -1352,11 +1513,14 @@ const readQuote = (lines, start, indent) => {
   let fence = null;
   let paragraph = true;
   let index = start;
+
   for (; index < lines.length; index += 1) {
     const line = lines[index];
+
     if (line.startsWith(`${indent}>`)) {
       const content = line.slice(indent.length + 1).replace(/^[ \t]/u, "");
       const fenceLine = fenceOf(content);
+
       if (fenceLine && fence === null) {
         fence = fenceLine.ticks;
       } else if (
@@ -1367,6 +1531,7 @@ const readQuote = (lines, start, indent) => {
       ) {
         fence = null;
       }
+
       paragraph =
         fence === null &&
         !fenceLine &&
@@ -1384,35 +1549,44 @@ const readQuote = (lines, start, indent) => {
       break;
     }
   }
+
   return [body.join("\n").replaceAll(/^\n+|\n+$/gu, ""), index];
 };
 
 const convertBlockquoteCallouts = (text, file) => {
   const lines = text.split("\n");
   const out = [];
+
   for (let index = 0; index < lines.length;) {
     const match = QUOTE_LINE.exec(lines[index]);
     const emoji = match ? calloutEmoji(match.groups.content) : undefined;
+
     if (!emoji) {
       out.push(lines[index]);
       index += 1;
       continue;
     }
+
     const { content, indent } = match.groups;
     const type = calloutType(emoji);
+
     const title = content
       .trimStart()
       .slice(emoji.length)
       .trim()
       .replace(/^#{1,6}\s*/u, "");
+
     const [body, next] = readQuote(lines, index + 1, indent);
+
     if (/[[\]]/u.test(title)) {
       note(file, `callout title holds brackets, check it renders: ${title}`);
     }
+
     count(`emoji blockquote → :::${type}`);
     out.push(directive(type, title, body, indent));
     index = next;
   }
+
   return out.join("\n");
 };
 
@@ -1421,11 +1595,14 @@ const convertBlockquoteCallouts = (text, file) => {
 // indentation the caller puts back on every line it writes).
 const dedent = (text, code = [], keep = 0) => {
   const lines = text.replaceAll(/^\n+|\s+$/gu, "").split("\n");
+
   const indents = lines
     .filter((line) => line.trim() !== "")
     .map((line) => line.match(/^[ \t]*/u)[0].length);
+
   const cut = indents.length > 0 ? Math.min(...indents) : 0;
   const strip = new RegExp(`^[ \\t]{0,${Math.max(cut - keep, 0)}}`, "u");
+
   return lines
     .map((line) => {
       for (const { groups } of line.matchAll(CODE_PLACEHOLDER)) {
@@ -1437,6 +1614,7 @@ const dedent = (text, code = [], keep = 0) => {
           )
           .join("\n");
       }
+
       return line.slice(cut);
     })
     .join("\n");
@@ -1447,23 +1625,29 @@ const convertCalloutComponents = (text, code) =>
     /^(?<indent>[ \t]*)<Callout\b(?<source>[^>]*)>(?<inner>[\s\S]*?)<\/Callout>/gmu,
     byGroups(({ indent, inner, source }, all) => {
       const attributes = readAttributes(source);
+
       // Blume's own <Callout type> stays.
       if (attributes.type !== undefined && attributes.theme === undefined) {
         return all;
       }
+
       const type =
         CALLOUT_THEME[attributes.theme] ??
         calloutType(textOf(attributes.icon) ?? "");
+
       const lines = dedent(inner, code, indent.length).split("\n");
       let title = "";
+
       if (/^#{1,6}\s/u.test(lines[0] ?? "")) {
         title = lines
           .shift()
           .replace(/^#{1,6}\s*/u, "")
           .trim();
       }
+
       count(`<Callout> → :::${type}`);
       const body = lines.join("\n").replace(/^\n+/u, "");
+
       return directive(type, title, body, indent);
     })
   );
@@ -1507,18 +1691,25 @@ const SPANNING_CELL =
 
 const tableToMarkdown = (inner, file, spans = []) => {
   const rows = tableCells(inner);
+
   if (rows.length === 0) {
     return null;
   }
+
   if (hasBlocks(rows)) {
     note(file, "table with lists or blocks in its cells kept as <table>");
+
     return null;
   }
+
   if (SPANNING_CELL.test(inner)) {
     note(file, "table with cells spanning columns or rows kept as <table>");
+
     return null;
   }
+
   const width = Math.max(...rows.map((row) => row.length));
+
   // A pipe splits a Markdown table cell even inside inline code, unless
   // escaped (GFM drops the backslash there).
   const escapePipes = (cell) =>
@@ -1529,18 +1720,23 @@ const tableToMarkdown = (inner, file, spans = []) => {
           "|",
           String.raw`\|`
         );
+
         return all;
       })
     );
+
   const render = (row) =>
     `| ${Array.from({ length: width }, (_, index) =>
       escapePipes((row[index] ?? []).join("<br />"))
     ).join(" | ")} |`;
+
   const [head, ...rest] = rows;
   const kept = rest.filter((row) => row.some((cell) => cell.length > 0));
+
   if (kept.length !== rest.length) {
     count("table rows dropped (empty)", rest.length - kept.length);
   }
+
   return [
     render(head),
     `| ${Array.from({ length: width }, () => "---").join(" | ")} |`,
@@ -1554,21 +1750,27 @@ const pickAlt = (attributes, caption) => {
       return textOf(candidate);
     }
   }
+
   return null;
 };
 
 const imageMarkdown = (attributes, caption, file) => {
   const src = textOf(attributes.src);
+
   if (src === undefined) {
     note(file, "an <Image> without src was left as is");
+
     return null;
   }
+
   let alt = pickAlt(attributes, caption);
+
   if (alt === null) {
     alt = altFromFile(src);
     note(file, `image alt derived from its file name ("${alt}"), review it`);
     count("image alt derived");
   }
+
   for (const key of [
     "align",
     "width",
@@ -1582,16 +1784,21 @@ const imageMarkdown = (attributes, caption, file) => {
       count(`<Image> ${key} dropped`);
     }
   }
+
   const markdown = `![${alt.replaceAll(/[[\]]/gu, "")}](${src})`;
+
   if (caption) {
     count("<Image> caption → <Frame>");
+
     return `<Frame caption=${attribute(caption)}>\n\n${markdown}\n\n</Frame>`;
   }
+
   return markdown;
 };
 
 const decodeRepeatedly = (text) => {
   let decoded = text;
+
   for (let pass = 0; pass < 3; pass += 1) {
     try {
       decoded = decodeURIComponent(decoded);
@@ -1599,6 +1806,7 @@ const decodeRepeatedly = (text) => {
       return decoded;
     }
   }
+
   return decoded;
 };
 
@@ -1608,6 +1816,7 @@ const youTubeId = (...candidates) => {
       /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^"'\s]*&)?v=|embed\/|shorts\/)|youtu\.be\/)(?<id>[\w-]{11})/u.exec(
         decodeRepeatedly(candidate)
       );
+
     if (match) {
       return match.groups.id;
     }
@@ -1616,25 +1825,33 @@ const youTubeId = (...candidates) => {
 
 const embedReplacement = (attributes, file) => {
   const id = youTubeId(attributes.url, attributes.href, attributes.html);
+
   if (id) {
     count("<Embed> → <YouTube>");
     const title = textOf(attributes.title);
+
     return `<YouTube id="${id}"${title ? ` title=${attribute(title)}` : ""} />`;
   }
+
   const url = textOf(attributes.url) ?? textOf(attributes.href);
+
   if (url === undefined) {
     note(file, "an <Embed> without url was left as is");
+
     return null;
   }
+
   const name =
     textOf(attributes.title) ??
     decodeURIComponent(url.split("/").pop() ?? url).replace(/\.pdf$/iu, "");
+
   const label = attributes.typeOfEmbed === "pdf" ? `${name} (PDF)` : name;
   note(
     file,
     `embed of ${url} became a link; use an <iframe> if it must stay inline`
   );
   count("<Embed> → link");
+
   return `[${escapeMdxText(label)}](${url})`;
 };
 
@@ -1653,15 +1870,18 @@ const convertImages = (text, file) => {
         ) ?? all
     )
   );
+
   out = out.replaceAll(
     new RegExp(String.raw`<Image\b(?<source>${ATTRS})\/>`, "gu"),
     byGroups(({ source }, all) => {
       const attributes = readAttributes(source);
+
       return (
         imageMarkdown(attributes, textOf(attributes.caption) ?? "", file) ?? all
       );
     })
   );
+
   // Legacy Markdown images whose alt is a pixel width and whose title is the
   // original file name: ![1544](url "image (1).png").
   return out.replaceAll(
@@ -1670,6 +1890,7 @@ const convertImages = (text, file) => {
       const alt = usableAlt(title) ? title : altFromFile(src);
       note(file, `image alt was a pixel width, now "${alt}": review it`);
       count("image alt derived");
+
       return `![${alt.replaceAll(/[[\]]/gu, "")}](${src})`;
     })
   );
@@ -1697,13 +1918,17 @@ const convertTables = (text, file, spans) =>
     /<Table\b[^>]*>(?<inner>[\s\S]*?)<\/Table>/gu,
     byGroups(({ inner }, all) => {
       const markdown = tableToMarkdown(inner, file, spans);
+
       if (markdown === null) {
         count("<Table> → <table>");
+
         return all
           .replace(/^<Table\b[^>]*>/u, "<table>")
           .replace(/<\/Table>$/u, "</table>");
       }
+
       count("<Table> → Markdown table");
+
       return `\n${markdown}\n`;
     })
   );
@@ -1712,26 +1937,35 @@ const CSS_COLOR = /^(?:#[0-9a-f]{3,8}|[a-z]+|(?:rgb|hsl)a?\(.*\)|var\(.*\))$/iu;
 
 const cardProps = (attributes, file, context) => {
   const props = [];
+
   if (attributes.title !== undefined) {
     props.push(`title=${attribute(attributes.title)}`);
   }
+
   const icon = lucideFor(attributes.icon, file);
+
   if (icon) {
     props.push(`icon="${icon}"`);
   }
+
   const href = textOf(attributes.href);
+
   if (href !== undefined) {
     props.push(`href=${attribute(context.rewrite(href, file))}`);
   }
+
   const color = textOf(attributes.iconColor);
+
   if (color !== undefined && CSS_COLOR.test(color)) {
     props.push(`color=${attribute(color)}`);
   } else if (color !== undefined) {
     note(file, `card iconColor dropped (not a CSS color): ${color}`);
   }
+
   if (attributes.kind !== undefined) {
     note(file, `card kind="${attributes.kind}" dropped`);
   }
+
   return props;
 };
 
@@ -1743,9 +1977,11 @@ const convertCards = (text, file, context) =>
         const declared = Number(
           String(readAttributes(source).columns ?? "").replaceAll(/\D/gu, "")
         );
+
         const cards = (inner.match(/<Card\b/gu) ?? []).length;
         const cols = declared > 0 ? declared : Math.max(1, Math.min(cards, 3));
         count("<Cards> → <CardGroup>");
+
         return `<CardGroup cols={${cols}}>${inner}</CardGroup>`;
       })
     )
@@ -1753,22 +1989,29 @@ const convertCards = (text, file, context) =>
       new RegExp(String.raw`<Card\b(?<source>${ATTRS})(?<close>\/?)>`, "gu"),
       byGroups(({ close, source }, all) => {
         const attributes = readAttributes(source);
+
         const readmeProps = ["iconColor", "badge", "target", "kind"].some(
           (key) => attributes[key] !== undefined
         );
+
         const icon = textOf(attributes.icon);
+
         if (
           !readmeProps &&
           (icon === undefined || /^[a-z0-9-]+$/u.test(icon))
         ) {
           return all;
         }
+
         count("<Card> props mapped");
         const props = cardProps(attributes, file, context).join(" ");
+
         if (close === "/") {
           return `<Card ${props} />`;
         }
+
         const badge = textOf(attributes.badge);
+
         return `<Card ${props}>${badge ? `\n<Badge>${escapeMdxText(badge)}</Badge>\n` : ""}`;
       })
     );
@@ -1780,8 +2023,10 @@ const convertColumns = (text) =>
       if (readAttributes(source).cols !== undefined) {
         return all;
       }
+
       const columns = (inner.match(/<Column\b/gu) ?? []).length || 2;
       count("<Columns> layout → cols");
+
       return `<Columns cols={${columns}}>${inner}</Columns>`;
     })
   );
@@ -1789,22 +2034,26 @@ const convertColumns = (text) =>
 const accordionItem = ({ groups }, file) => {
   const attributes = readAttributes(groups.source);
   const icon = lucideFor(attributes.icon, file);
+
   return `${groups.indent}  <AccordionItem title=${attribute(attributes.title)}${icon ? ` icon="${icon}"` : ""}>${groups.inner}</AccordionItem>`;
 };
 
 const accordionRuns = (text) => {
   const runs = [];
+
   for (const match of text.matchAll(
     /^(?<indent>[ \t]*)<Accordion\b(?<source>[^>]*\btitle=[^>]*)>(?<inner>[\s\S]*?)<\/Accordion>[ \t]*$/gmu
   )) {
     const last = runs.at(-1);
     const end = last ? last.at(-1).index + last.at(-1)[0].length : -1;
+
     if (last && /^\s*$/u.test(text.slice(end, match.index))) {
       last.push(match);
     } else {
       runs.push([match]);
     }
   }
+
   return runs;
 };
 
@@ -1813,15 +2062,19 @@ const accordionRuns = (text) => {
 // takes no icon, so a lone one with an icon stays a one-item <Accordion>).
 const convertAccordions = (text, file) => {
   let out = text;
+
   for (const run of accordionRuns(text).toReversed()) {
     const start = run[0].index;
     const end = run.at(-1).index + run.at(-1)[0].length;
+
     if (run.some((match) => /<Accordion\b/u.test(match.groups.inner))) {
       note(file, "nested <Accordion> left as is");
       continue;
     }
+
     const { indent, inner, source } = run[0].groups;
     let replacement;
+
     if (run.length === 1 && textOf(readAttributes(source).icon) === undefined) {
       const title = attribute(readAttributes(source).title);
       replacement = `${indent}<Expandable title=${title}>${inner}</Expandable>`;
@@ -1831,8 +2084,10 @@ const convertAccordions = (text, file) => {
       replacement = `${indent}<Accordion>\n${items.join("\n\n")}\n${indent}</Accordion>`;
       count("<Accordion> run → <Accordion> of <AccordionItem>");
     }
+
     out = `${out.slice(0, start)}${replacement}${out.slice(end)}`;
   }
+
   return out;
 };
 
@@ -1843,11 +2098,14 @@ const convertTabs = (text, file) =>
       const attributes = readAttributes(source);
       const icon = textOf(attributes.icon);
       const bare = icon === undefined || /^[a-z0-9-]+$/u.test(icon);
+
       if (bare && attributes.iconColor === undefined) {
         return all;
       }
+
       const lucide = lucideFor(icon, file);
       count("<Tab> icon mapped");
+
       return `<Tab title=${attribute(attributes.title ?? "")}${lucide ? ` icon="${lucide}"` : ""}>`;
     })
   );
@@ -1855,16 +2113,21 @@ const convertTabs = (text, file) =>
 const convertGlossary = (text, file, context) => {
   const replace = (term, all) => {
     const definition = context.glossary.get(term.trim().toLowerCase());
+
     if (definition === undefined) {
       note(
         file,
         `glossary term "${term.trim()}" left as is: pass its definition with --glossary`
       );
+
       return all;
     }
+
     count("glossary term → <Tooltip>");
+
     return `<Tooltip tip=${attribute(definition)}>${term.trim()}</Tooltip>`;
   };
+
   return text
     .replaceAll(
       /<Glossary>(?<term>[^<]+)<\/Glossary>/gu,
@@ -1883,10 +2146,13 @@ const convertLinksAndRecipes = (text) =>
       byGroups(({ label, source }, all) => {
         const attributes = readAttributes(source);
         const href = textOf(attributes.href) ?? textOf(attributes.url);
+
         if (href === undefined) {
           return all;
         }
+
         count("<Anchor> → Markdown link");
+
         return `[${label.trim()}](${href})`;
       })
     )
@@ -1895,10 +2161,13 @@ const convertLinksAndRecipes = (text) =>
       byGroups(({ source }, all) => {
         const attributes = readAttributes(source);
         const slug = textOf(attributes.slug);
+
         if (slug === undefined) {
           return all;
         }
+
         count("<Recipe> → <Card>");
+
         return `<Card title=${attribute(attributes.title ?? slug)} href="/recipes/${slug}" />`;
       })
     );
@@ -1910,12 +2179,16 @@ const convertVariables = (text, file, context) => {
         file,
         `variable ${all} left as is (Blume names take letters, digits, _ and -)`
       );
+
       return all;
     }
+
     context.variables.add(name);
     count("variable → {{name}}");
+
     return `{{${name}}}`;
   };
+
   return text
     .replaceAll(
       /<Variable\b[^>]*\bname=["'](?<name>[^"']+)["'][^>]*\/>/gu,
@@ -1945,6 +2218,7 @@ const convertComponents = (text, file, context) => {
   out = convertTabs(out, file);
   out = convertGlossary(out, file, context);
   out = convertLinksAndRecipes(out);
+
   return convertVariables(out, file, context);
 };
 
@@ -1954,18 +2228,23 @@ const convertShortcodes = (text, file) =>
     byGroups(({ code, lead, name }, all) => {
       if (SHORTCODES.has(name)) {
         count(":shortcode: → emoji");
+
         return `${lead}${SHORTCODES.get(name)}`;
       }
+
       if (name.startsWith("fa-")) {
         note(file, `Font Awesome shortcode ${code} dropped`);
+
         return lead;
       }
+
       if (/[a-z]/u.test(name)) {
         note(
           file,
           `unknown emoji shortcode ${code} left as text: paste the emoji`
         );
       }
+
       return all;
     })
   );
@@ -1976,6 +2255,7 @@ const magicTable = (data) => {
   const cols = Number(data.cols) || 0;
   const rows = Number(data.rows) || 0;
   const cells = recordOf(data.data);
+
   const cell = (key) =>
     String(cells[key] ?? "")
       .split("\n")
@@ -1983,8 +2263,10 @@ const magicTable = (data) => {
       .filter(Boolean)
       .join("<br />")
       .replaceAll("|", String.raw`\|`);
+
   const line = (prefix) =>
     `| ${Array.from({ length: cols }, (_, column) => cell(`${prefix}-${column}`)).join(" | ")} |`;
+
   return [
     line("h"),
     `| ${Array.from({ length: cols }, () => "---").join(" | ")} |`,
@@ -1996,10 +2278,13 @@ const magicImage = (data, file) => {
   const image = listOf(data.images).find((entry) =>
     Array.isArray(entry?.image)
   );
+
   if (!image) {
     return "";
   }
+
   const [src, title, alt] = image.image;
+
   return imageMarkdown({ alt, src, title }, textOf(image.caption) ?? "", file);
 };
 
@@ -2022,6 +2307,7 @@ const MAGIC = {
   embed: (data, file) => embedReplacement(data, file),
   html: (data) => {
     const html = textOf(data.html);
+
     return html === undefined
       ? null
       : `<HTMLBlock>{\`${html.replaceAll("`", "\\`")}\`}</HTMLBlock>`;
@@ -2043,19 +2329,26 @@ const convertMagicBlocks = (text, file) => {
     byGroups(({ json, type }, all) => {
       if (!MAGIC_TYPES.has(type)) {
         note(file, `[block:${type}] has no conversion; rewrite it by hand`);
+
         return all;
       }
+
       let data;
+
       try {
         data = recordOf(JSON.parse(json));
       } catch {
         note(file, `[block:${type}] JSON didn't parse; convert it by hand`);
+
         return all;
       }
+
       count(`[block:${type}] converted`);
+
       return MAGIC[type](data, file) ?? all;
     })
   );
+
   for (const { groups } of out.matchAll(
     /^\[block:(?<type>[\w-]+)\]$(?<rest>(?:(?!\n\[block:)[\s\S])*)/gmu
   )) {
@@ -2063,6 +2356,7 @@ const convertMagicBlocks = (text, file) => {
       note(file, `[block:${groups.type}] has no [/block]; convert it by hand`);
     }
   }
+
   return out;
 };
 
@@ -2072,10 +2366,12 @@ const convertMagicBlocks = (text, file) => {
 const removeAll = (text, pattern) => {
   let out = text;
   let previous;
+
   do {
     previous = out;
     out = out.replaceAll(pattern, "");
   } while (out !== previous);
+
   return out;
 };
 
@@ -2087,20 +2383,25 @@ const unwrapHtmlBlocks = (text, file) =>
     /<HTMLBlock\b[^>]*>\s*\{\s*`(?<raw>[\s\S]*?)`\s*\}\s*<\/HTMLBlock>/gu,
     byGroups(({ raw }, all) => {
       const html = raw.replaceAll("\\`", "`").replaceAll("\\${", "${");
+
       if (!htmlIsSafe(html)) {
         note(
           file,
           "<HTMLBlock> with <style>, <script>, or event handlers left as is: rebuild it with Blume components or an island"
         );
         count("<HTMLBlock> left for review");
+
         return all;
       }
+
       count("<HTMLBlock> unwrapped");
+
       const cleaned = removeAll(html, /<!--[\s\S]*?-->/gu)
         .replaceAll("{", "&#123;")
         .replaceAll("}", "&#125;")
         .replaceAll(VOID_TAGS, "<$<tag>$<rest> />")
         .trim();
+
       return `\n${cleaned}\n`;
     })
   );
@@ -2134,23 +2435,29 @@ const reportJudgment = (text, file, context) => {
       note(file, message);
     }
   }
+
   if (context.hasEsm) {
     note(
       file,
       "import/export in the page, left untouched: a component using React hooks must move to islands/, and one defined on several pages goes in islands/ once"
     );
   }
+
   const unknown = new Set();
+
   for (const match of text.matchAll(/<(?<name>[A-Z][\w.]*)\b/gu)) {
     const { name } = match.groups;
+
     const builtIn =
       BLUME_COMPONENTS.has(name) ||
       name.startsWith("Tree.") ||
       name.startsWith("Color.");
+
     if (!builtIn) {
       unknown.add(name);
     }
   }
+
   for (const name of [...unknown].toSorted()) {
     note(
       file,
@@ -2167,6 +2474,7 @@ const tabLabel = (language) => {
   if (language === "") {
     return "Text";
   }
+
   return (
     LANGUAGE_LABEL[language] ??
     `${language[0].toUpperCase()}${language.slice(1)}`
@@ -2178,26 +2486,34 @@ const fixFence = (line, file, label) => {
     /^(?<indent>[ \t]*)(?<ticks>`{3,}|~{3,})(?<language>[^\s`]*)\s*(?<meta>.*)$/u.exec(
       line
     );
+
   if (!match) {
     return line;
   }
+
   const { indent, language: rawLanguage, meta: rawMeta, ticks } = match.groups;
   const lower = rawLanguage.toLowerCase();
   const language = FENCE_LANGUAGE[lower] ?? lower;
+
   if (language !== rawLanguage) {
     count(`fence language ${rawLanguage} → ${language}`);
   }
+
   let meta = rawMeta.trim();
+
   if (meta === "" && label) {
     meta = tabLabel(lower);
     count("code tab labeled with its language");
   }
+
   const blumeMeta =
     /(?:^|\s)(?:title=|lineNumbers|wrap|\{[\d,-]+\}|twoslash)/u.test(meta);
+
   if (meta !== "" && !blumeMeta && /\s/u.test(meta)) {
     meta = `title=${JSON.stringify(meta)}`;
     count('fence title → title="…"');
   }
+
   return `${indent}${ticks}${language}${meta ? ` ${meta}` : ""}`;
 };
 
@@ -2208,33 +2524,44 @@ const withFixedFence = (segment, file, label) => ({
 
 const groupAdjacentFences = (segments, file) => {
   const out = [];
+
   for (let index = 0; index < segments.length; index += 1) {
     const segment = segments[index];
+
     if (!segment.code) {
       out.push(segment);
       continue;
     }
+
     const run = [segment];
+
     while (segments[index + 1]?.code) {
       index += 1;
       run.push(segments[index]);
     }
+
     const before = out.at(-1)?.lines.join("\n").trimEnd() ?? "";
+
     if (run.length === 1 || /<CodeGroup\b[^>]*>$/u.test(before)) {
       out.push(...run.map((entry) => withFixedFence(entry, file, false)));
       continue;
     }
+
     count("adjacent fences → <CodeGroup>");
     const [indent] = run[0].lines[0].match(/^[ \t]*/u);
     out.push({ code: false, lines: [`${indent}<CodeGroup>`, ""] });
+
     for (const [position, entry] of run.entries()) {
       out.push(withFixedFence(entry, file, true));
+
       if (position < run.length - 1) {
         out.push({ code: false, lines: [""] });
       }
     }
+
     out.push({ code: false, lines: ["", `${indent}</CodeGroup>`] });
   }
+
   return out;
 };
 
@@ -2248,9 +2575,11 @@ const nextToken = (previous, char) => {
   if (/\s/u.test(char)) {
     return previous;
   }
+
   if (/\w/u.test(char)) {
     return /\w$/u.test(previous) ? `${previous}${char}` : char;
   }
+
   return previous === "=" && char === ">" ? "=>" : char;
 };
 
@@ -2259,43 +2588,56 @@ const skipComment = (text, index) => {
   if (text[index] !== "/") {
     return -1;
   }
+
   if (text[index + 1] === "/") {
     const newline = text.indexOf("\n", index);
+
     return newline === -1 ? text.length : newline - 1;
   }
+
   if (text[index + 1] === "*") {
     const close = text.indexOf("*/", index + 2);
+
     return close === -1 ? text.length : close + 1;
   }
+
   return -1;
 };
 
 // Advance through a string; returns the new index and whether it's still open.
 const stepString = (state, text, index) => {
   const char = text[index];
+
   if (char === "\\") {
     return index + 1;
   }
+
   if (state.quote === "`" && char === "$" && text[index + 1] === "{") {
     state.stack.push("`");
     state.quote = null;
+
     return index + 1;
   }
+
   if (char === state.quote || (char === "\n" && state.quote !== "`")) {
     state.quote = null;
   }
+
   return index;
 };
 
 const stepCode = (state, text, index) => {
   const char = text[index];
+
   if (
     char === "`" ||
     ((char === '"' || char === "'") && OPENS_STRING.test(state.previous))
   ) {
     state.quote = char;
+
     return false;
   }
+
   if ("([{".includes(char)) {
     state.stack.push(char);
   } else if (")]}".includes(char) && state.stack.pop() === "`") {
@@ -2303,7 +2645,9 @@ const stepCode = (state, text, index) => {
   } else if (char === "\n" && state.stack.length === 0) {
     return true;
   }
+
   state.previous = nextToken(state.previous, char);
+
   return false;
 };
 
@@ -2311,20 +2655,25 @@ const stepCode = (state, text, index) => {
 // column 0): the first line end where every bracket it opened has closed.
 const statementEnd = (text, start) => {
   const state = { previous: "", quote: null, stack: [] };
+
   for (let index = start; index < text.length; index += 1) {
     if (state.quote) {
       index = stepString(state, text, index);
       continue;
     }
+
     const skipped = skipComment(text, index);
+
     if (skipped !== -1) {
       index = skipped;
       continue;
     }
+
     if (stepCode(state, text, index)) {
       return index;
     }
   }
+
   return text.length;
 };
 
@@ -2334,6 +2683,7 @@ const stashEsm = (text, stash) => {
   let out = "";
   let cursor = 0;
   const pattern = /^(?:import|export)\s/gmu;
+
   for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
     const end = statementEnd(text, match.index);
     out += text.slice(cursor, match.index);
@@ -2341,6 +2691,7 @@ const stashEsm = (text, stash) => {
     cursor = end;
     pattern.lastIndex = end;
   }
+
   return out + text.slice(cursor);
 };
 
@@ -2350,10 +2701,13 @@ const stashCode = (segments, stash) =>
   segments
     .map((segment) => {
       const text = segment.lines.join("\n");
+
       if (!segment.code) {
         return text;
       }
+
       const [indent] = text.match(/^[ \t]*/u);
+
       return `${indent}${CODE_MARK}${stash.push(text.slice(indent.length)) - 1}${CODE_MARK}`;
     })
     .join("\n");
@@ -2364,15 +2718,18 @@ const stashCode = (segments, stash) =>
 // shortcodes, and doc:/ref: links. Nothing else is touched.
 const convertDescription = (value, file, context) => {
   const code = [];
+
   let out = stashCode(
     segmentBody(
       mapProse(value, (text) => convertBlockquoteCallouts(text, file))
     ),
     code
   );
+
   out = convertCalloutComponents(out, code);
   out = convertShortcodes(out, file);
   out = rewriteLinks(out, file, context.rewrite);
+
   return stripSpacers(restore(out, CODE_PLACEHOLDER, code));
 };
 
@@ -2383,10 +2740,13 @@ const convertCustomSnippets = (text, context) =>
     /^(?<indent>[ \t]*)<(?<name>[A-Z]\w*)\s*\/>[ \t]*$/gmu,
     byGroups(({ indent, name }, all) => {
       const snippet = context.snippets.get(name);
+
       if (!snippet) {
         return all;
       }
+
       count("reusable content → <include>");
+
       return `${indent}<include>/_snippets/${snippet}.mdx</include>`;
     })
   );
@@ -2397,6 +2757,7 @@ const fixHeadings = (text, title) => {
   let out = text;
   const first = /^\s*#\s+(?<heading>.+?)\s*#*\s*(?:\n|$)/u.exec(out);
   const titleText = textOf(title)?.toLowerCase();
+
   if (
     first &&
     titleText &&
@@ -2406,6 +2767,7 @@ const fixHeadings = (text, title) => {
     out = out.slice(first[0].length);
     count("duplicate H1 removed");
   }
+
   if (/^[ \t]*#[ \t]/mu.test(out)) {
     out = out.replaceAll(
       /^(?<indent>[ \t]*)(?<marks>#{1,5})(?=[ \t])/gmu,
@@ -2413,6 +2775,7 @@ const fixHeadings = (text, title) => {
     );
     count("body headings demoted one level (the page used H1s)");
   }
+
   return out;
 };
 
@@ -2424,6 +2787,7 @@ const commentCount = (text) => (text.match(/<!--[\s\S]*?-->/gu) ?? []).length;
 const dropComments = (text) => {
   let out = text;
   let comments = commentCount(out);
+
   while (comments > 0) {
     count("HTML comment deleted", comments);
     out = out
@@ -2433,6 +2797,7 @@ const dropComments = (text) => {
       );
     comments = commentCount(out);
   }
+
   return out;
 };
 
@@ -2441,18 +2806,21 @@ const selfCloseVoidTags = (text) =>
     VOID_TAGS,
     byGroups(({ rest, tag }) => {
       count(`<${tag}> self-closed`);
+
       return `<${tag}${rest} />`;
     })
   );
 
 const convertBody = (body, file, context, title) => {
   const code = [];
+
   // Magic blocks and emoji callouts first, outside code: both can turn into
   // fenced code, which is then set aside with the rest.
   const prose = mapProse(
     mapProse(body, (text) => convertMagicBlocks(text, file)),
     (text) => convertBlockquoteCallouts(text, file)
   );
+
   const segments = groupAdjacentFences(segmentBody(prose), file);
   let text = stashCode(segments, code);
   const hasEsm = /^(?:import|export)\s/mu.test(text);
@@ -2472,12 +2840,14 @@ const convertBody = (body, file, context, title) => {
     CODE_PLACEHOLDER,
     code
   );
+
   if (code.some((block) => /<<[A-Za-z_][\w-]*>>/u.test(block))) {
     note(
       file,
       "a <<variable>> inside a code block was left as is; ReadMe filled it per reader"
     );
   }
+
   return text.replaceAll(/\n{3,}/gu, "\n\n").replace(/^\n+/u, "");
 };
 
@@ -2485,27 +2855,33 @@ const convertBody = (body, file, context, title) => {
 
 const ordered = (fields) => {
   const out = {};
+
   for (const key of KEY_ORDER) {
     if (fields.has(key)) {
       out[key] = fields.get(key);
     }
   }
+
   for (const [key, value] of fields) {
     if (!(key in out) && value !== undefined) {
       out[key] = value;
     }
   }
+
   return out;
 };
 
 // A frontmatter map the mapping consumes key by key.
 const createSource = (data) => {
   const source = new Map(Object.entries(recordOf(data)));
+
   const take = (key) => {
     const value = source.get(key);
     source.delete(key);
+
     return value;
   };
+
   return { source, take };
 };
 
@@ -2516,6 +2892,7 @@ const merge = (fields, key, value) => {
 const mapChangelog = ({ take }, fields, file) => {
   fields.set("type", "changelog");
   const kind = textOf(take("type"));
+
   if (kind !== undefined && CHANGELOG_TYPES.has(kind.toLowerCase())) {
     if (kind.toLowerCase() !== "none") {
       const category = `${kind[0].toUpperCase()}${kind.slice(1).toLowerCase()}`;
@@ -2524,22 +2901,28 @@ const mapChangelog = ({ take }, fields, file) => {
   } else if (kind !== undefined && kind !== "changelog") {
     note(file, `changelog type "${kind}" dropped`);
   }
+
   const date =
     textOf(take("date")) ??
     textOf(take("published_at")) ??
     textOf(take("created_at"));
+
   if (date === undefined) {
     note(file, "changelog entry without a date: take it from the live entry");
   } else {
     fields.set("date", date.slice(0, 10));
   }
+
   const author = take("author") ?? take("authors");
+
   if (Array.isArray(author) || textOf(author) !== undefined) {
     fields.set("authors", author);
   } else if (isRecord(author)) {
     note(file, "changelog author is an ID object; dropped");
   }
+
   const existing = take("changelog");
+
   if (isRecord(existing)) {
     merge(fields, "changelog", existing);
   }
@@ -2547,6 +2930,7 @@ const mapChangelog = ({ take }, fields, file) => {
 
 const mapVisibility = ({ take }, fields, info, data) => {
   const hidden = take("hidden");
+
   if (
     hidden !== undefined &&
     hidden !== null &&
@@ -2557,32 +2941,41 @@ const mapVisibility = ({ take }, fields, info, data) => {
       `hidden: ${JSON.stringify(hidden)} isn't true or false: dropped; set hidden: true if the page was hidden`
     );
   }
+
   const privacy = recordOf(take("privacy"));
   const unlisted = hidden === true || privacy.view === "anyone_with_link";
+
   if (info.section === "page") {
     // rdme@10 writes a custom page's flag as appearance.fullscreen.
     const fullscreen =
       take("fullscreen") ?? recordOf(data.appearance).fullscreen;
+
     const mode = textOf(take("mode")) ?? textOf(data.mode);
     fields.set("hidden", true);
     fields.set("mode", fullscreen === true ? "custom" : (mode ?? "center"));
     count("custom page → hidden + mode");
   } else if (unlisted) {
     fields.set("hidden", true);
+
     if (info.section !== "changelog") {
       merge(fields, "search", { exclude: true });
     }
+
     count("hidden → hidden (+ search.exclude)");
   }
+
   if (hidden === true && info.legacyRdme) {
     info.notes.push(
       "hidden: true in rdme ≤ 9 frontmatter: check the live URL, and use draft: true if it 404s"
     );
   }
+
   const deprecated = take("deprecated");
+
   if (deprecated === true || take("state") === "deprecated") {
     fields.set("deprecated", true);
   }
+
   if (take("allow_crawlers") === "disabled") {
     fields.set("noindex", true);
   }
@@ -2591,12 +2984,15 @@ const mapVisibility = ({ take }, fields, info, data) => {
 const mapMetadata = ({ take }, fields, info) => {
   const metadata = recordOf(take("metadata"));
   const seo = {};
+
   for (const key of ["title", "description"]) {
     if (textOf(metadata[key]) !== undefined) {
       seo[key] = textOf(metadata[key]);
     }
   }
+
   const image = textOf(metadata.image) ?? textOf(recordOf(metadata.image).url);
+
   if (image !== undefined) {
     seo.image = image;
   } else if (isRecord(metadata.image)) {
@@ -2605,20 +3001,24 @@ const mapMetadata = ({ take }, fields, info) => {
       "metadata.image has no URL (an rdme image id?): set seo.image by hand"
     );
   }
+
   if (Object.keys(seo).length > 0) {
     merge(fields, "seo", seo);
     count("metadata → seo");
   }
+
   const keywords = Array.isArray(metadata.keywords)
     ? metadata.keywords.map((keyword) => textOf(keyword)).filter(Boolean)
     : (textOf(metadata.keywords) ?? "")
         .split(",")
         .map((keyword) => keyword.trim())
         .filter(Boolean);
+
   if (keywords.length > 0) {
     merge(fields, "search", { keywords });
     count("metadata.keywords → search.keywords");
   }
+
   if (metadata.robots === "noindex") {
     fields.set("noindex", true);
   }
@@ -2627,20 +3027,28 @@ const mapMetadata = ({ take }, fields, info) => {
 const relatedEntry = (entry, context, notes) => {
   const page = recordOf(entry);
   const url = textOf(page.url);
+
   if (page.type === "link" && url !== undefined) {
     const title = textOf(page.title);
+
     return title ? { [title]: url } : url;
   }
+
   const prefix = NEXT_PREFIX[page.type];
   const slug = textOf(page.slug);
+
   if (prefix === undefined || slug === undefined) {
     return;
   }
+
   const target = `${prefix}${slug}`;
+
   if (context.knownUrls && !context.knownUrls.has(target)) {
     notes.push(`next.pages entry ${target} dropped: no such page in this repo`);
+
     return;
   }
+
   return target;
 };
 
@@ -2648,54 +3056,70 @@ const mapNext = ({ take }, fields, info, context) => {
   const content = recordOf(take("content"));
   const description = textOf(take("excerpt")) ?? textOf(take("description"));
   const excerpt = description ?? textOf(content.excerpt);
+
   if (excerpt !== undefined) {
     fields.set("description", excerpt);
   }
+
   const next = recordOf(take("next") ?? content.next);
+
   const related = listOf(next.pages)
     .map((entry) => relatedEntry(entry, context, info.notes))
     .filter((entry) => entry !== undefined);
+
   if (related.length > 0) {
     // Blume's schema takes at most 10 related pages.
     fields.set("related", related.slice(0, 10));
     count("next.pages → related");
+
     if (related.length > 10) {
       info.notes.push(
         `related keeps the first 10 of ${related.length} next.pages entries (Blume's limit)`
       );
     }
   }
+
   const link = recordOf(take("link") ?? content.link);
   info.linkUrl = textOf(link.url);
 };
 
 const mapRest = ({ source, take }, fields, info) => {
   const appearance = recordOf(take("appearance"));
+
   const icon = lucideFor(
     take("icon") ?? recordOf(appearance.icon).name,
     info.file
   );
+
   if (icon) {
     fields.set("icon", icon);
   }
+
   if (take("table_of_contents") === false) {
     if (!fields.has("mode")) {
       fields.set("mode", "wide");
     }
+
     info.notes.push("table_of_contents: false approximated with mode: wide");
   }
+
   const recipes = listOf(take("recipes"));
+
   if (recipes.length > 0) {
     info.notes.push(`related recipes dropped: ${recipes.join(", ")}`);
   }
+
   for (const key of ["recipe", "x-import", "x_import", "api_config", "name"]) {
     take(key);
   }
+
   if (isRecord(source.get("api")) || source.get("api") === null) {
     take("api");
   }
+
   if (info.section !== "changelog") {
     const kind = textOf(take("type"));
+
     if (
       kind !== undefined &&
       !["basic", "link", "error", "endpoint", "webhook", "api_config"].includes(
@@ -2705,6 +3129,7 @@ const mapRest = ({ source, take }, fields, info) => {
       fields.set("type", kind);
     }
   }
+
   for (const key of NAV_KEYS) {
     if (source.has(key)) {
       info.notes.push(
@@ -2718,6 +3143,7 @@ const passThrough = (source, fields, info) => {
   for (const [key, value] of source) {
     if (!fields.has(key)) {
       fields.set(key, value);
+
       if (!BLUME_KEYS.has(key) && !NAV_KEYS.includes(key)) {
         info.notes.push(
           `frontmatter key "${key}" kept as is: Blume rejects unknown keys`
@@ -2733,23 +3159,30 @@ const mapFrontmatter = (data, info, context) => {
   const reader = createSource(data);
   const fields = new Map();
   const title = reader.take("title");
+
   if (title !== undefined) {
     fields.set("title", title);
   }
+
   if (info.section === "changelog") {
     mapChangelog(reader, fields, info.file);
   }
+
   mapNext(reader, fields, info, context);
   mapVisibility(reader, fields, info, data);
   mapMetadata(reader, fields, info);
   mapRest(reader, fields, info);
+
   if (info.slug) {
     fields.set("slug", info.slug);
   }
+
   passThrough(reader.source, fields, info);
+
   for (const message of info.notes) {
     note(info.file, message);
   }
+
   return ordered(fields);
 };
 
@@ -2759,6 +3192,7 @@ const mapFrontmatter = (data, info, context) => {
 const readmeUrl = (section, parts, stem) => {
   const real = parts.filter((part) => !isGroup(part));
   const slug = stem === "index" ? real.at(-1) : stem;
+
   return `${URL_PREFIX[section]}${slug}`;
 };
 
@@ -2772,8 +3206,10 @@ const isSyncLayout = (root) =>
 const loadSpecs = (root) => {
   const specs = new Map();
   const dir = path.join(root, "reference");
+
   for (const file of walk(dir).filter((entry) => path.dirname(entry) === dir)) {
     const name = path.basename(file);
+
     if (/\.json$/iu.test(name)) {
       try {
         specs.set(name, {
@@ -2790,6 +3226,7 @@ const loadSpecs = (root) => {
       specs.set(name, { data: null, file, yaml: true });
     }
   }
+
   return specs;
 };
 
@@ -2811,6 +3248,7 @@ const operationOf = (spec, operationId) => {
   if (!spec?.data) {
     return;
   }
+
   return (
     findOperation(spec.data.paths, operationId) ??
     findOperation(spec.data.webhooks ?? spec.data["x-webhooks"], operationId)
@@ -2822,8 +3260,10 @@ const operationOf = (spec, operationId) => {
 const bracketEnd = (text, from) => {
   let depth = 0;
   let quoted = false;
+
   for (let index = from; index < text.length; index += 1) {
     const char = text[index];
+
     if (quoted && char === "\\") {
       index += 1;
     } else if (char === '"') {
@@ -2832,53 +3272,65 @@ const bracketEnd = (text, from) => {
       depth += 1;
     } else if (!quoted && char === "]") {
       depth -= 1;
+
       if (depth === 0) {
         return index;
       }
     }
   }
+
   return -1;
 };
 
 const readGlossary = (file) => {
   const content = readFileSync(file, "utf-8");
+
   try {
     return JSON.parse(content);
   } catch {
     const start = content.indexOf('"glossaryTerms":');
     const from = start === -1 ? -1 : content.indexOf("[", start);
     const end = from === -1 ? -1 : bracketEnd(content, from);
+
     if (end === -1) {
       throw new Error(
         `${file} is neither JSON nor a hub page with glossaryTerms`
       );
     }
+
     return JSON.parse(content.slice(from, end + 1));
   }
 };
 
 const loadGlossary = (file) => {
   const glossary = new Map();
+
   if (!file) {
     return glossary;
   }
+
   const raw = readGlossary(file);
+
   const entries = Array.isArray(raw)
     ? raw.map((entry) => [recordOf(entry).term, recordOf(entry).definition])
     : Object.entries(recordOf(raw));
+
   for (const [term, definition] of entries) {
     if (textOf(term) !== undefined && textOf(definition) !== undefined) {
       glossary.set(textOf(term).toLowerCase(), textOf(definition));
     }
   }
+
   return glossary;
 };
 
 const loadBlocks = (root) => {
   const snippets = new Map();
   const components = new Set();
+
   for (const file of walk(path.join(root, "custom_blocks"))) {
     const name = path.basename(file).replace(/\.mdx?$/u, "");
+
     if (file.endsWith(".mdx")) {
       components.add(name);
     } else if (file.endsWith(".md")) {
@@ -2893,6 +3345,7 @@ const loadBlocks = (root) => {
       );
     }
   }
+
   return { components, snippets };
 };
 
@@ -2903,6 +3356,7 @@ const readPage = (root, dir, file) => {
   const eol = raw.includes("\r\n") ? "\r\n" : "\n";
   const source = raw.replaceAll("\r\n", "\n");
   const { body, raw: frontmatter } = splitFrontmatter(source);
+
   const page = {
     body,
     data: {},
@@ -2916,6 +3370,7 @@ const readPage = (root, dir, file) => {
     source,
     stem: path.basename(file).replace(/\.(?:mdx?|html)$/u, ""),
   };
+
   if (frontmatter !== null) {
     try {
       page.data = recordOf(parseYaml(frontmatter));
@@ -2923,11 +3378,13 @@ const readPage = (root, dir, file) => {
       page.parseError = error.message;
     }
   }
+
   return page;
 };
 
 const readPages = (root, sectionDirs) => {
   const pages = [];
+
   for (const dir of sectionDirs) {
     for (const file of walk(path.join(root, dir))) {
       if (/\.(?:mdx?|html)$/u.test(file)) {
@@ -2935,6 +3392,7 @@ const readPages = (root, sectionDirs) => {
       }
     }
   }
+
   return pages;
 };
 
@@ -2948,6 +3406,7 @@ const tagFolderOf = (page) =>
 
 const createProject = (root, options) => {
   const syncLayout = isSyncLayout(root);
+
   const inventory = readJson(path.join(root, INVENTORY), {
     endpoints: [],
     redirects: [],
@@ -2955,13 +3414,17 @@ const createProject = (root, options) => {
     tagFolders: [],
     urls: [],
   });
+
   const redirects = new Map(
     readJson(path.join(root, REDIRECTS), []).map((entry) => [entry.from, entry])
   );
+
   const sectionDirs = Object.keys(SECTIONS).filter((dir) =>
     existsSync(path.join(root, dir))
   );
+
   const blocks = loadBlocks(root);
+
   const project = {
     deletes: new Set(),
     handled: new Set(),
@@ -2976,6 +3439,7 @@ const createProject = (root, options) => {
     syncLayout,
     writes: new Map(),
   };
+
   project.context = {
     customComponents: blocks.components,
     glossary: loadGlossary(options.glossary),
@@ -2987,6 +3451,7 @@ const createProject = (root, options) => {
     knownUrls: project.context.knownUrls,
     sites: options.sites,
   });
+
   return project;
 };
 
@@ -3000,6 +3465,7 @@ const setKind = (project, url, kind) => {
   const entry = project.inventory.urls.find(
     (candidate) => candidate.url === url
   );
+
   if (entry) {
     entry.kind = kind;
   }
@@ -3008,6 +3474,7 @@ const setKind = (project, url, kind) => {
 const drop = (project, page, kind) => {
   project.deletes.add(page.file);
   project.handled.add(page.file);
+
   if (kind) {
     setKind(project, page.url, kind);
   }
@@ -3018,7 +3485,9 @@ const recordUrls = (project) => {
     if (!project.syncLayout || page.parseError) {
       continue;
     }
+
     page.url = readmeUrl(page.section, page.parts, page.stem);
+
     if (!project.knownUrls.has(page.url)) {
       project.knownUrls.add(page.url);
       project.inventory.urls.push({
@@ -3049,6 +3518,7 @@ const recordEndpoint = (project, page) => {
   const operationId = textOf(api.operationId);
   const spec = project.specs.get(specName);
   const found = operationOf(spec, operationId);
+
   if (!spec) {
     note(
       relative,
@@ -3062,23 +3532,28 @@ const recordEndpoint = (project, page) => {
   } else if (!found) {
     note(relative, `operationId ${operationId} isn't in ${specName}`);
   }
+
   const order =
     readOrder(
       path.join(project.root, tagFolderOf(page) ?? "reference", "_order.yaml")
     ) ?? [];
+
   const prose = proseOf(project, page);
+
   if (/<[A-Za-z]/u.test(prose)) {
     note(
       relative,
       "endpoint prose holds JSX or HTML, which the operation description escapes: rewrite it as Markdown in the overlay"
     );
   }
+
   if (page.data.hidden === true) {
     note(
       relative,
       "hidden endpoint: ReadMe hid this operation; remove it with an overlay (remove: true) if it should stay hidden"
     );
   }
+
   if (!project.inventory.endpoints.some((entry) => entry.oldUrl === page.url)) {
     project.inventory.endpoints.push({
       category: page.parts[0] ?? null,
@@ -3093,6 +3568,7 @@ const recordEndpoint = (project, page) => {
       tag: found?.tag ?? null,
     });
   }
+
   drop(project, page);
   count("endpoint page deleted (generated from the spec)");
 };
@@ -3101,9 +3577,11 @@ const recordTagPage = (project, page) => {
   const folder = tagFolderOf(page);
   const prose = proseOf(project, page, page.data.title);
   const order = readOrder(path.join(project.root, folder, "_order.yaml")) ?? [];
+
   const categoryOrder =
     readOrder(path.join(project.root, path.dirname(folder), "_order.yaml")) ??
     [];
+
   if (
     !project.inventory.tagFolders.some((entry) => entry.oldUrl === page.url)
   ) {
@@ -3116,6 +3594,7 @@ const recordTagPage = (project, page) => {
       title: textOf(page.data.title) ?? null,
     });
   }
+
   drop(project, page, "tag");
   count("tag page deleted");
 };
@@ -3123,6 +3602,7 @@ const recordTagPage = (project, page) => {
 const recordConfigPage = (project, page) => {
   const relative = path.relative(project.root, page.file);
   const kind = page.data.api_config;
+
   if (proseOf(project, page, page.data.title) === "") {
     drop(project, page, "config");
     todo(
@@ -3142,19 +3622,25 @@ const classifyReference = (project) => {
   const reference = project.pages.filter(
     (page) => page.dir === "reference" && !page.parseError
   );
+
   if (!project.syncLayout || reference.length === 0) {
     return;
   }
+
   const order = readOrder(path.join(project.root, "reference", "_order.yaml"));
+
   if (order && project.inventory.referenceOrder.length === 0) {
     project.inventory.referenceOrder = order;
   }
+
   const endpointFolders = new Set(
     reference.filter(isEndpoint).map(tagFolderOf)
   );
+
   for (const page of reference.filter(isEndpoint)) {
     recordEndpoint(project, page);
   }
+
   for (const page of reference) {
     if (page.stem === "index" && endpointFolders.has(tagFolderOf(page))) {
       recordTagPage(project, page);
@@ -3169,15 +3655,19 @@ const classifyReference = (project) => {
 const firstPageIn = (project, folder) => {
   const order = readOrder(path.join(folder, "_order.yaml")) ?? [];
   const live = project.pages.filter((page) => !project.handled.has(page.file));
+
   for (const entry of order) {
     const page = live.find(
       (candidate) =>
         path.dirname(candidate.file) === folder && candidate.stem === entry
     );
+
     if (page) {
       return page.url;
     }
+
     const sub = path.join(folder, entry);
+
     if (existsSync(sub)) {
       const index = live.find(
         (candidate) =>
@@ -3185,6 +3675,7 @@ const firstPageIn = (project, folder) => {
           candidate.stem === "index" &&
           candidate.body.trim() !== ""
       );
+
       return index?.url ?? firstPageIn(project, sub);
     }
   }
@@ -3202,8 +3693,10 @@ const isEmptyParent = (project, page) => {
   ) {
     return false;
   }
+
   const categorized = page.section === "docs" || page.section === "reference";
   const folder = path.dirname(page.file);
+
   return (
     page.parts.length > (categorized ? 1 : 0) &&
     project.pages.some(
@@ -3217,12 +3710,14 @@ const removeEmptyParents = (project) => {
   if (!project.syncLayout) {
     return;
   }
+
   for (const page of project.pages.filter((entry) =>
     isEmptyParent(project, entry)
   )) {
     const target = firstPageIn(project, path.dirname(page.file));
     drop(project, page, "parent");
     page.emptyParentTitle = textOf(page.data.title);
+
     if (target) {
       addRedirect(project, page.url, target, 302);
     } else {
@@ -3230,6 +3725,7 @@ const removeEmptyParents = (project) => {
         `${page.url}: empty parent page deleted, but its first child couldn't be found; add a redirect`
       );
     }
+
     count("empty parent page deleted (302 to its first child)");
   }
 };
@@ -3240,24 +3736,31 @@ const addSectionRedirects = (project) => {
   if (!project.syncLayout) {
     return;
   }
+
   const docs = path.join(project.root, "docs");
   const docsTarget = existsSync(docs) ? firstPageIn(project, docs) : undefined;
+
   if (docsTarget) {
     addRedirect(project, "/docs", docsTarget, 302);
   }
+
   const [firstCategory] = project.inventory.referenceOrder;
+
   const referenceTarget = firstCategory
     ? firstPageIn(project, path.join(project.root, "reference", firstCategory))
     : undefined;
+
   if (referenceTarget) {
     addRedirect(project, "/reference", referenceTarget, 302);
   }
+
   if (
     existsSync(path.join(project.root, "changelogs")) ||
     existsSync(path.join(project.root, "changelog"))
   ) {
     addRedirect(project, "/changelog.rss", "/changelog/rss.xml");
   }
+
   todo(
     "/ : ReadMe sent it to the landing page or the first section; add an index.mdx or a redirect"
   );
@@ -3269,6 +3772,7 @@ const destination = (project, absolute) => {
   const [top, ...rest] = path.relative(project.root, absolute).split(path.sep);
   const section = project.syncLayout ? (SECTIONS[top] ?? top) : top;
   const categorized = section === "docs" || section === "reference";
+
   if (
     project.syncLayout &&
     categorized &&
@@ -3277,6 +3781,7 @@ const destination = (project, absolute) => {
   ) {
     rest[0] = `(${rest[0]})`;
   }
+
   return path.join(project.root, section, ...rest);
 };
 
@@ -3288,43 +3793,55 @@ const slugPin = (project, page) => {
   if (!project.syncLayout || !page.url || page.moveTo) {
     return;
   }
+
   const categorized = page.section === "docs" || page.section === "reference";
   const nested = categorized ? page.parts.slice(1) : page.parts;
+
   const segments = [
     ...nested.filter((part) => !isGroup(part)),
     page.stem === "index" ? null : page.stem,
   ].filter(Boolean);
+
   const route = `/${[page.section, ...segments].join("/")}`;
   const digitLed = segments.some((segment) => /^\d/u.test(segment));
+
   return route !== page.url || digitLed ? page.url.slice(1) : undefined;
 };
 
 const pageOutput = (project, page, front, relative) => {
   const body = convertBody(page.body, relative, project.context, front.title);
+
   const header =
     Object.keys(front).length > 0 ? `---\n${emitYaml(front)}\n---\n\n` : "";
+
   const output = `${header}${body.trimEnd()}\n`;
+
   return page.eol === "\r\n" ? output.replaceAll("\n", "\r\n") : output;
 };
 
 const convertPage = (project, page) => {
   const relative = path.relative(project.root, page.file);
+
   if (page.file.endsWith(".html")) {
     note(
       relative,
       "HTML custom page: rebuild it as page/<slug>.mdx (HTML as JSX) or pages/page/<slug>.astro"
     );
     todo(`${relative}: HTML custom page left for you`);
+
     return;
   }
+
   if (page.parseError) {
     note(
       relative,
       `frontmatter not converted (${page.parseError}); the file was left as is`
     );
     todo(`${relative}: convert by hand (frontmatter didn't parse)`);
+
     return;
   }
+
   const info = {
     file: relative,
     legacyRdme:
@@ -3334,7 +3851,9 @@ const convertPage = (project, page) => {
     section: page.section,
     slug: slugPin(project, page),
   };
+
   const front = mapFrontmatter(page.data, info, project.context);
+
   if (info.linkUrl && page.url) {
     addRedirect(project, page.url, info.linkUrl, 302);
     drop(project, page, "link");
@@ -3342,28 +3861,36 @@ const convertPage = (project, page) => {
       `${page.url} was a link page: it now redirects to ${info.linkUrl}; add it to navigation.featured if it should stay in the sidebar`
     );
     count("link page → redirect");
+
     return;
   }
+
   if (info.linkUrl) {
     note(
       relative,
       `link page to ${info.linkUrl}: delete it and redirect its URL there`
     );
   }
+
   const target =
     page.moveTo ?? destination(project, page.file).replace(/\.md$/u, ".mdx");
+
   if (target !== page.file && existsSync(target)) {
     note(
       relative,
       `${path.relative(project.root, target)} already exists; left both in place`
     );
+
     return;
   }
+
   const output = pageOutput(project, page, front, relative);
+
   if (target !== page.file) {
     project.deletes.add(page.file);
     count(page.file.endsWith(".md") ? ".md → .mdx" : "file moved");
   }
+
   if (
     output !== page.source.replaceAll("\n", page.eol) ||
     target !== page.file
@@ -3377,26 +3904,33 @@ const convertSnippetFiles = (project) => {
     if (!file.endsWith(".md")) {
       continue;
     }
+
     const name = path.basename(file, ".md");
+
     const target = path.join(
       project.root,
       "_snippets",
       `${project.context.snippets.get(name)}.mdx`
     );
+
     if (existsSync(target)) {
       continue;
     }
+
     const { body } = splitFrontmatter(
       readFileSync(file, "utf-8").replaceAll("\r\n", "\n")
     );
+
     const converted = convertBody(
       body,
       path.relative(project.root, file),
       project.context
     );
+
     project.writes.set(target, `${converted.trimEnd()}\n`);
     count("reusable content → _snippets/");
   }
+
   for (const name of [...project.context.customComponents].toSorted()) {
     todo(
       `custom_blocks/${name}.mdx is a React component: move it to islands/${name}.tsx (export default) or replace its uses`
@@ -3416,40 +3950,53 @@ const orderFiles = (project) =>
 const metaFields = (project, dir, folder, remaining, order) => {
   const fields = {};
   const section = SECTIONS[dir];
+
   const parts = path
     .relative(path.join(project.root, dir), folder)
     .split(path.sep)
     .filter(Boolean);
+
   const isCategory =
     (section === "docs" || section === "reference") && parts.length === 1;
+
   const index = project.pages.find(
     (page) => path.dirname(page.file) === folder && page.stem === "index"
   );
+
   if (!isCategory && parts.length > 0 && index) {
     const title = index.emptyParentTitle ?? textOf(index.data.title);
+
     if (title) {
       fields.title = title;
     }
+
     fields.display = "group";
   }
+
   // Blume labels a group folder by its name, capitalized and with `-` and `_`
   // read as spaces: keep the category's own spelling where that differs.
   const [category] = parts;
+
   if (isCategory && /^\p{Ll}|[-_]|^\d+\./u.test(category)) {
     fields.title = category;
   }
+
   if (section === "reference" && isCategory) {
     const position = project.inventory.referenceOrder.indexOf(parts[0]);
+
     if (position !== -1) {
       fields.order = position;
     }
   }
+
   fields.pages = order.filter((entry) =>
     remaining.some((page) => {
       const [first] = path.relative(folder, page.file).split(path.sep);
+
       return first === entry || first.replace(/\.mdx?$/u, "") === entry;
     })
   );
+
   return fields;
 };
 
@@ -3457,43 +4004,55 @@ const writeMeta = (project, { dir, file }) => {
   if (project.deletes.has(file)) {
     return;
   }
+
   const folder = path.dirname(file);
   const section = SECTIONS[dir];
   let order;
+
   try {
     order = readOrder(file);
   } catch (error) {
     todo(
       `${path.relative(project.root, file)} didn't parse (${error.message}); write its meta.ts by hand`
     );
+
     return;
   }
+
   project.deletes.add(file);
+
   if (
     section === "page" ||
     (section === "reference" && folder === path.join(project.root, dir))
   ) {
     count("_order.yaml with no sidebar to order, deleted");
+
     return;
   }
+
   const remaining = project.pages.filter(
     (page) =>
       !project.handled.has(page.file) && page.file.startsWith(folder + path.sep)
   );
+
   if (remaining.length === 0) {
     return;
   }
+
   const target = path.join(
     destination(project, path.join(folder, "x")).replace(/[/\\]x$/u, ""),
     "meta.ts"
   );
+
   if (existsSync(target)) {
     note(
       path.relative(project.root, file),
       `${path.relative(project.root, target)} already exists; merge the order by hand`
     );
+
     return;
   }
+
   project.writes.set(
     target,
     metaModule(metaFields(project, dir, folder, remaining, order))
@@ -3505,27 +4064,34 @@ const writeMeta = (project, { dir, file }) => {
 
 const operationActions = (project, name, spec, describe) => {
   const actions = [];
+
   for (const [route, item] of Object.entries(recordOf(spec.data.paths))) {
     for (const [method, raw] of Object.entries(recordOf(item))) {
       const operation = recordOf(raw);
+
       if (!("responses" in operation || "operationId" in operation)) {
         continue;
       }
+
       const original = textOf(operation.description) ?? "";
       const converted = original === "" ? "" : describe(original);
+
       const prose = project.inventory.endpoints.find(
         (entry) =>
           entry.spec === name &&
           entry.operationId === operation.operationId &&
           entry.prose
       )?.prose;
+
       if (converted === original && !prose) {
         continue;
       }
+
       const reasons = [
         converted !== original && "ReadMe callouts as directives",
         prose && "the ReadMe endpoint page's prose",
       ].filter(Boolean);
+
       actions.push({
         description: `${reasons.join("; ")} (${operation.operationId ?? `${method.toUpperCase()} ${route}`})`,
         target: `$.paths['${route.replaceAll("'", String.raw`\'`)}'].${method}`,
@@ -3535,15 +4101,18 @@ const operationActions = (project, name, spec, describe) => {
       });
     }
   }
+
   return actions;
 };
 
 const tagActions = (project, name, spec, describe) => {
   const actions = [];
+
   for (const [position, raw] of listOf(spec.data.tags).entries()) {
     const tag = recordOf(raw);
     const original = textOf(tag.description) ?? "";
     const converted = original === "" ? "" : describe(original);
+
     const prose = project.inventory.tagFolders.find(
       (entry) =>
         entry.prose &&
@@ -3554,6 +4123,7 @@ const tagActions = (project, name, spec, describe) => {
             endpoint.folder === entry.oldUrl.split("/").pop()
         )
     )?.prose;
+
     if (converted !== original || prose) {
       actions.push({
         description: `tag ${tag.name}`,
@@ -3564,6 +4134,7 @@ const tagActions = (project, name, spec, describe) => {
       });
     }
   }
+
   return actions;
 };
 
@@ -3574,17 +4145,23 @@ const writeOverlays = (project) => {
         `reference/${name} is YAML: the overlay, redirect, and order steps read JSON only; convert it (npx @redocly/cli bundle reference/${name} --output reference/${name.replace(/\.ya?ml$/iu, ".json")}) and rerun`
       );
     }
+
     if (!spec.data) {
       continue;
     }
+
     const specFile = `reference/${name}`;
+
     const describe = (value) =>
       convertDescription(value, specFile, project.context);
+
     const actions = [
       ...operationActions(project, name, spec, describe),
       ...tagActions(project, name, spec, describe),
     ];
+
     const info = textOf(recordOf(spec.data.info).description);
+
     if (info !== undefined && describe(info) !== info) {
       actions.push({
         description: "info",
@@ -3592,9 +4169,11 @@ const writeOverlays = (project) => {
         update: { description: describe(info) },
       });
     }
+
     if (actions.length === 0) {
       continue;
     }
+
     const overlay = `reference/overlays/${name.replace(/\.json$/iu, "")}.overlay.json`;
     project.writes.set(
       path.join(project.root, overlay),
@@ -3607,11 +4186,13 @@ const writeOverlays = (project) => {
 
 const reportProject = (project) => {
   const specsByCategory = new Map();
+
   for (const endpoint of project.inventory.endpoints) {
     const set = specsByCategory.get(endpoint.category) ?? new Set();
     set.add(endpoint.spec);
     specsByCategory.set(endpoint.category, set);
   }
+
   for (const [category, set] of specsByCategory) {
     if (set.size > 1) {
       todo(
@@ -3619,6 +4200,7 @@ const reportProject = (project) => {
       );
     }
   }
+
   if (project.context.variables.size > 0) {
     todo(
       `define these in blume.config.ts variables (defaults from the hub): ${[...project.context.variables].toSorted().join(", ")}`
@@ -3634,20 +4216,25 @@ const convertProject = (root, options) => {
   recordUrls(project);
   classifyReference(project);
   removeEmptyParents(project);
+
   for (const page of project.pages.filter(
     (entry) => !project.handled.has(entry.file)
   )) {
     convertPage(project, page);
   }
+
   convertSnippetFiles(project);
+
   if (project.syncLayout) {
     for (const entry of orderFiles(project)) {
       writeMeta(project, entry);
     }
   }
+
   writeOverlays(project);
   addSectionRedirects(project);
   reportProject(project);
+
   if (project.syncLayout) {
     project.writes.set(
       path.join(root, INVENTORY),
@@ -3662,6 +4249,7 @@ const convertProject = (root, options) => {
       "not ReadMe's Git sync layout (no _order.yaml): only page content was converted; rebuild the tree from frontmatter as the reference describes"
     );
   }
+
   return { deletes: project.deletes, writes: project.writes };
 };
 
@@ -3669,24 +4257,31 @@ const convertProject = (root, options) => {
 
 const resolveRoute = (state, endpoint) => {
   const reference = state.bySpec.get(endpoint.spec);
+
   const byId =
     state.references[reference]?.operationIds?.[endpoint.operationId];
+
   if (byId) {
     return byId;
   }
+
   if (!(endpoint.method && endpoint.path)) {
     return;
   }
+
   const key = `${endpoint.method} ${endpoint.path}`;
+
   const candidates = Object.entries(state.references)
     .filter(([route]) => !reference || route === reference)
     .map(([, entry]) => entry.endpoints?.[key])
     .filter(Boolean);
+
   if (candidates.length > 1) {
     todo(
       `${endpoint.oldUrl}: ${key} is in several references; pass --spec to pick one`
     );
   }
+
   return candidates.length === 1 ? candidates[0] : undefined;
 };
 
@@ -3705,20 +4300,24 @@ const compareRanks = (inventory) => (a, b) => {
   const left = rankOf(inventory, a);
   const right = rankOf(inventory, b);
   const index = left.findIndex((value, position) => value !== right[position]);
+
   return index === -1 ? 0 : left[index] - right[index];
 };
 
 const redirectEndpoints = (state) => {
   for (const endpoint of state.inventory.endpoints) {
     const route = resolveRoute(state, endpoint);
+
     if (!route) {
       todo(
         `${endpoint.oldUrl} (${endpoint.spec} ${endpoint.operationId}) has no generated page in the routes file`
       );
       continue;
     }
+
     endpoint.route = route;
     state.moved.set(endpoint.oldUrl, route);
+
     if (
       state.taken.has(endpoint.oldUrl) ||
       state.pageUrls.has(endpoint.oldUrl)
@@ -3739,16 +4338,21 @@ const redirectTags = (state) => {
   const routed = state.inventory.endpoints
     .filter((endpoint) => endpoint.route)
     .toSorted(state.compare);
+
   for (const tag of state.inventory.tagFolders) {
     const folder = tag.oldUrl.split("/").pop();
     const first = routed.find((endpoint) => endpoint.folder === folder);
+
     if (!first) {
       continue;
     }
+
     state.moved.set(tag.oldUrl, first.route);
+
     const free = !(
       state.taken.has(tag.oldUrl) || state.pageUrls.has(tag.oldUrl)
     );
+
     if (free && !state.redirects.has(tag.oldUrl)) {
       state.redirects.set(tag.oldUrl, {
         from: tag.oldUrl,
@@ -3757,7 +4361,9 @@ const redirectTags = (state) => {
       });
     }
   }
+
   const [first] = routed;
+
   if (
     !state.redirects.has("/reference") &&
     !state.taken.has("/reference") &&
@@ -3788,6 +4394,7 @@ const dropShadowingRedirects = (state) => {
 
 const groupByDirectory = (endpoints) => {
   const byDirectory = new Map();
+
   for (const endpoint of endpoints) {
     const directory = endpoint.route.split("/").slice(0, -1).join("/");
     byDirectory.set(directory, [
@@ -3795,11 +4402,14 @@ const groupByDirectory = (endpoints) => {
       endpoint,
     ]);
   }
+
   const bySource = new Map();
+
   for (const [directory, list] of byDirectory) {
     const source = directory.split("/").slice(0, -1).join("/");
     bySource.set(source, [...(bySource.get(source) ?? []), [directory, list]]);
   }
+
   return bySource;
 };
 
@@ -3807,24 +4417,30 @@ const groupByDirectory = (endpoints) => {
 // differ from the spec's order, which the generated sidebar follows.
 const writeTagMetas = (state) => {
   const routed = state.inventory.endpoints.filter((endpoint) => endpoint.route);
+
   for (const [source, directories] of sortedEntries(groupByDirectory(routed))) {
     const sorted = directories
       .map(([directory, list]) => [directory, list.toSorted(state.compare)])
       .toSorted((a, b) => state.compare(a[1][0], b[1][0]));
+
     for (const [position, [directory, endpoints]] of sorted.entries()) {
       const [{ tag }] = endpoints;
+
       if (!tag) {
         todo(
           `${directory.slice(1)}: tag name unknown (YAML spec?); write its meta.ts by hand`
         );
         continue;
       }
+
       const target = path.join(state.root, directory.slice(1), "meta.ts");
+
       const content = metaModule({
         order: position,
         pages: endpoints.map((endpoint) => endpoint.route.split("/").pop()),
         title: tag,
       });
+
       if (existsSync(target) && readFileSync(target, "utf-8") !== content) {
         note(
           path.relative(state.root, target),
@@ -3835,6 +4451,7 @@ const writeTagMetas = (state) => {
         count("tag meta.ts written (ReadMe's endpoint order)");
       }
     }
+
     const [[, [{ category }]]] = sorted;
     const position = state.inventory.referenceOrder.indexOf(category);
     todo(
@@ -3847,13 +4464,16 @@ const rewriteMovedLinks = (state) => {
   if (state.moved.size === 0) {
     return;
   }
+
   const urls = [...state.moved.keys()]
     .toSorted((a, b) => b.length - a.length)
     .map(escapeRegExp);
+
   const pattern = new RegExp(
     String.raw`(?<=[\s("'\x60])(?<url>${urls.join("|")})(?<hash>#[^\s)"'\x60]*)?(?=[\s)"'\x60]|$)`,
     "gmu"
   );
+
   for (const dir of [
     "docs",
     "reference",
@@ -3866,22 +4486,26 @@ const rewriteMovedLinks = (state) => {
       entry.endsWith(".mdx")
     )) {
       const before = readFileSync(file, "utf-8");
+
       // Fenced code samples keep the URLs they show.
       const after = mapProse(before, (text) =>
         text.replaceAll(
           pattern,
           byGroups(({ hash, url }) => {
             count("link to an old endpoint or tag URL rewritten");
+
             if (hash) {
               note(
                 path.relative(state.root, file),
                 `anchor ${hash} dropped from a link to ${url}`
               );
             }
+
             return state.moved.get(url);
           })
         )
       );
+
       if (after !== before) {
         state.writes.set(file, after);
       }
@@ -3891,14 +4515,19 @@ const rewriteMovedLinks = (state) => {
 
 const applyRoutes = (root, options) => {
   const inventory = readJson(path.join(root, INVENTORY), null);
+
   if (!inventory) {
     throw new Error(`${INVENTORY} not found: run the convert pass first`);
   }
+
   const routes = readJson(options.routes, null);
+
   if (!routes?.references) {
     throw new Error(`${options.routes} isn't operation-routes.mjs output`);
   }
+
   const references = recordOf(routes.references);
+
   const state = {
     bySpec: new Map(
       options.specs.map(({ file, route }) => [path.basename(file), route])
@@ -3927,6 +4556,7 @@ const applyRoutes = (root, options) => {
     ]),
     writes: new Map(),
   };
+
   dropShadowingRedirects(state);
   redirectEndpoints(state);
   redirectTags(state);
@@ -3940,6 +4570,7 @@ const applyRoutes = (root, options) => {
     path.join(root, REDIRECTS),
     `${JSON.stringify(sortedRedirects(state.redirects), null, 2)}\n`
   );
+
   return { deletes: new Set(), writes: state.writes };
 };
 
@@ -3964,13 +4595,16 @@ const OPTION_HANDLERS = {
   },
   "--spec": (options, value) => {
     const split = value.indexOf("=");
+
     if (split <= 0) {
       throw new Error(`--spec takes <route>=<file>, got ${value}`);
     }
+
     const route = value.slice(0, split).replaceAll(/^\/+|\/+$/gu, "");
     options.specs.push({ file: value.slice(split + 1), route: `/${route}` });
   },
 };
+
 const FLAGS = {
   "--help": "help",
   "--json": "json",
@@ -3989,15 +4623,19 @@ const parseArgs = (argv) => {
     specs: [],
     write: false,
   };
+
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
+
     if (Object.hasOwn(FLAGS, arg)) {
       options[FLAGS[arg]] = true;
     } else if (Object.hasOwn(OPTION_HANDLERS, arg)) {
       index += 1;
+
       if (argv[index] === undefined) {
         throw new Error(`${arg} needs a value`);
       }
+
       OPTION_HANDLERS[arg](options, argv[index]);
     } else if (arg.startsWith("-")) {
       throw new Error(`unknown option ${arg}`);
@@ -4007,6 +4645,7 @@ const parseArgs = (argv) => {
       throw new Error("one project root only");
     }
   }
+
   return options;
 };
 
@@ -4014,9 +4653,11 @@ const removeEmptyDirs = (dir) => {
   if (!(existsSync(dir) && statSync(dir).isDirectory())) {
     return;
   }
+
   for (const name of readdirSync(dir)) {
     removeEmptyDirs(path.join(dir, name));
   }
+
   if (readdirSync(dir).length === 0) {
     rmdirSync(dir);
   }
@@ -4027,11 +4668,13 @@ const apply = (root, writes, deletes) => {
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, content, "utf-8");
   }
+
   for (const file of [...deletes].toSorted()) {
     if (!writes.has(file) && existsSync(file)) {
       rmSync(file);
     }
   }
+
   for (const dir of [
     "docs",
     "reference",
@@ -4047,13 +4690,13 @@ const apply = (root, writes, deletes) => {
 
 const summarize = (root, writes, deletes, write) => {
   const relative = (file) => path.relative(root, file);
+
   return {
     counts: Object.fromEntries(
       sortedEntries(report.counts).filter(([, value]) => value !== 0)
     ),
     deleted: [...deletes]
-      .filter((file) => existsSync(file) || write)
-      .map(relative)
+      .flatMap((file) => (existsSync(file) || write ? [relative(file)] : []))
       .toSorted(),
     files: Object.fromEntries(
       sortedEntries(report.files).map(([file, messages]) => [
@@ -4069,29 +4712,37 @@ const summarize = (root, writes, deletes, write) => {
 
 const printReport = (summary) => {
   const out = [];
+
   if (summary.written.length === 0 && summary.deleted.length === 0) {
     out.push("Nothing to change.");
   } else {
     out.push(
       summary.wrote ? "Applied:" : "Would apply (dry run; --write to apply):"
     );
+
     for (const [kind, value] of Object.entries(summary.counts)) {
       out.push(`  ${value}× ${kind}`);
     }
+
     out.push(
       `  ${summary.written.length} file(s) written, ${summary.deleted.length} deleted`
     );
   }
+
   const files = Object.entries(summary.files);
+
   if (files.length > 0) {
     out.push("", "Review, per file:");
+
     for (const [file, messages] of files) {
       out.push(`  ${file}`, ...messages.map((message) => `    - ${message}`));
     }
   }
+
   if (summary.todo.length > 0) {
     out.push("", "Left for you:", ...summary.todo.map((item) => `  - ${item}`));
   }
+
   process.stdout.write(`${out.join("\n")}\n`);
 };
 
@@ -4099,6 +4750,7 @@ const run = (options) => {
   const result = options.routes
     ? applyRoutes(options.root, options)
     : convertProject(options.root, options);
+
   // Skip writes that wouldn't change a byte, so a rerun reports nothing.
   const writes = new Map(
     [...result.writes].filter(
@@ -4106,29 +4758,37 @@ const run = (options) => {
         !(existsSync(file) && readFileSync(file, "utf-8") === content)
     )
   );
+
   const deletes = new Set(
     [...result.deletes].filter((file) => existsSync(file))
   );
+
   if (options.write) {
     apply(options.root, writes, deletes);
   }
+
   return summarize(options.root, writes, deletes, options.write);
 };
 
 const main = () => {
   let options;
   let summary;
+
   try {
     options = parseArgs(process.argv.slice(2));
+
     if (options.help || options.root === null) {
       process.stdout.write(`${HELP}\n`);
+
       return;
     }
+
     summary = run(options);
   } catch (error) {
     process.stderr.write(`readme-codemod: ${error.message}\n`);
     process.exit(1);
   }
+
   if (options.json) {
     process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
   } else {

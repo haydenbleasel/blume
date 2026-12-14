@@ -55,12 +55,15 @@ export const pirsch = (options: PirschOptions): PirschAdapter => ({
 export const pirschHead = (options: PirschOptions): HeadScript[] => {
   const { code, ...settings } = options;
   const attributes: HeadScript["attributes"] = {};
+
   for (const [setting, value] of Object.entries(settings)) {
     attributes[`data-${setting}`] = value;
   }
+
   attributes["data-code"] = code;
   attributes.defer = true;
   attributes.id = "pianjs";
   attributes.src = PIRSCH_SCRIPT_SRC;
+
   return [{ attributes, content: null }];
 };

@@ -60,6 +60,7 @@ describe("sidebar group paths", () => {
         ],
       }
     );
+
     expect(groupPaths(nav.sidebar)).toStrictEqual([["Guides", "/guides"]]);
 
     // The /guides tab scopes to the Guides folder — slugged page included —
@@ -84,6 +85,7 @@ describe("sidebar group paths", () => {
       ],
       { folderMeta: empty }
     );
+
     // The base and locale segments ahead of the slug stay in front; the
     // ordering prefix is dropped and the `(beta)` group adds no segment.
     expect(groupPaths(nav.sidebar)).toStrictEqual([
@@ -100,6 +102,7 @@ describe("sidebar group paths", () => {
       ],
       { folderMeta: empty }
     );
+
     // The unslugged page's route is the source of truth (a source may route
     // a folder differently from its name), and it wins in either order.
     expect(groupPaths(nav.sidebar)).toStrictEqual([["Guides", "/manuals"]]);

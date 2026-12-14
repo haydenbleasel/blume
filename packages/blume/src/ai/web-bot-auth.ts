@@ -23,8 +23,10 @@ export const buildSignaturesDirectory = (
   config: ResolvedConfig
 ): string | null => {
   const { keys } = config.agents.webBotAuth;
+
   if (keys.length === 0) {
     return null;
   }
+
   return `${JSON.stringify({ keys }, null, 2)}\n`;
 };

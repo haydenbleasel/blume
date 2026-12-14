@@ -28,6 +28,7 @@ afterAll(async () => {
 const distFixture = async (withAssets = true): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), "blume-budget-"));
   dirs.push(dir);
+
   if (withAssets) {
     await mkdir(join(dir, "_astro"), { recursive: true });
     await Promise.all([
@@ -35,6 +36,7 @@ const distFixture = async (withAssets = true): Promise<string> => {
       writeFile(join(dir, "_astro", "index.abc123.css"), "y".repeat(2048)),
     ]);
   }
+
   return dir;
 };
 
@@ -45,17 +47,20 @@ const runScript = async (
   // and would silence the budget/report lines this suite asserts on.
   const env = { ...process.env };
   delete env.NODE_ENV;
+
   const proc = Bun.spawn(["bun", "-e", script], {
     cwd: PKG_ROOT,
     env,
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [exitCode, stdout, stderr] = await Promise.all([
     proc.exited,
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
   ]);
+
   return { exitCode, output: stdout + stderr };
 };
 
@@ -91,10 +96,12 @@ describe("runClientAssetChecks", () => {
 
   it("passes budgets under the limit", async () => {
     const dist = await distFixture();
+
     const { exitCode, output } = await runGate(
       dist,
       `{ "budget-css": "100", "budget-js": "100" }`
     );
+
     expect(output).toContain("JavaScript budget: 2.0 kB / 100 kB");
     expect(output).toContain("CSS budget: 2.0 kB / 100 kB");
     expect(output).toContain("GATE_PASSED");

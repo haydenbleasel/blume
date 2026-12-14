@@ -15,12 +15,14 @@ import { envWith, pathWithBin, writeExecutable } from "./process-fixture.ts";
 const CLI = join(import.meta.dir, "..", "src", "cli", "index.ts");
 
 const dirs: string[] = [];
+
 /** A fake `npm` whose install "succeeds" without installing anything. */
 let bin: string;
 
 const tempDir = async (prefix: string): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), prefix));
   dirs.push(dir);
+
   return dir;
 };
 
@@ -52,6 +54,7 @@ const initEject = async (
   const env = envWith({ PATH: pathWithBin(bin) });
   // `bun test` sets NODE_ENV=test, which lowers consola's log level.
   delete env.NODE_ENV;
+
   const proc = Bun.spawn(
     [
       process.execPath,
@@ -66,11 +69,13 @@ const initEject = async (
     ],
     { cwd, env, stderr: "pipe", stdout: "pipe" }
   );
+
   const [exitCode, stdout, stderr] = await Promise.all([
     proc.exited,
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
   ]);
+
   return { exitCode, output: stdout + stderr };
 };
 

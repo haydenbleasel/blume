@@ -339,6 +339,7 @@ export interface NavSelectorItem {
 
 /** Context-partition selector kinds (a versioned/localized/multi-product site). */
 type NavSelectorContextKind = "product" | "version";
+
 /** What a top-level partition selector switches between. */
 type NavSelectorKind = "dropdown" | "language" | NavSelectorContextKind;
 

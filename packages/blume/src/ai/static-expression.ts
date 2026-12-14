@@ -101,12 +101,15 @@ const member = (base: EvaluatedValue, key: string): EvaluatedValue => {
   if (base === null || base === undefined) {
     return notStatic();
   }
+
   if (isText(base) || Array.isArray(base)) {
     if (key === "length") {
       return base.length;
     }
+
     return INDEX.test(key) ? base[Number(key)] : undefined;
   }
+
   return isValueMap(base) && Object.hasOwn(base, key) ? base[key] : undefined;
 };
 
@@ -137,15 +140,18 @@ class Reader {
   match(pattern: RegExp): string | undefined {
     pattern.lastIndex = this.pos;
     const found = pattern.exec(this.source)?.[0];
+
     if (found !== undefined) {
       this.pos += found.length;
     }
+
     return found;
   }
 
   /** Skip whitespace and comments. */
   space(): void {
     let skipped = this.match(SPACE);
+
     while (skipped !== undefined) {
       skipped = this.match(SPACE);
     }
@@ -154,71 +160,91 @@ class Reader {
   /** Consume `expected` (after any space), or stop. */
   expect(expected: string): void {
     this.space();
+
     if (!this.source.startsWith(expected, this.pos)) {
       notStatic();
     }
+
     this.pos += expected.length;
   }
 
   value(): EvaluatedValue {
     this.space();
     const { char } = this;
+
     if (char === "{") {
       return this.object();
     }
+
     if (char === "[") {
       return this.array();
     }
+
     if (char === '"' || char === "'") {
       return this.string(char);
     }
+
     if (char === "`") {
       return this.template();
     }
+
     if (char === "-") {
       this.pos += 1;
       // `--1` is a decrement, not two negations.
       const operand = this.char === "-" ? notStatic() : this.value();
+
       return isNumber(operand) ? -operand : notStatic();
     }
+
     return this.number() ?? this.name();
   }
 
   number(): number | undefined {
     const text = this.match(NUMBER);
+
     if (text === undefined) {
       return;
     }
+
     if (
       AFTER_NUMBER.test(this.char) ||
       (text === "0" && DIGIT.test(this.char))
     ) {
       return notStatic();
     }
+
     return Number(text.replaceAll("_", ""));
   }
 
   /** A keyword literal, or `frontmatter` and its member steps. */
   name(): EvaluatedValue {
     const name = this.match(IDENTIFIER);
+
     if (name === "true") {
       return true;
     }
+
     if (name === "false") {
       return false;
     }
+
     if (name === "null") {
       return null;
     }
+
     if (name === "undefined") {
       return undefined;
     }
+
     if (name !== "frontmatter") {
       return notStatic();
     }
+
     let current: EvaluatedValue = this.frontmatter;
+
     for (;;) {
       this.space();
+
       if (this.char === ".") {
         this.pos += 1;
         this.space();
@@ -240,16 +266,21 @@ class Reader {
   object(): EvaluatedValue {
     this.pos += 1;
     const out: { [key: string]: EvaluatedValue } = {};
+
     for (;;) {
       this.space();
+
       if (this.char === "}") {
         this.pos += 1;
+
         return out;
       }
+
       const key = this.key();
       this.expect(":");
       out[key] = this.value();
       this.space();
+
       if (this.char === ",") {
         this.pos += 1;
       } else if (this.char !== "}") {
@@ -262,6 +293,7 @@ class Reader {
   key(): string {
     const { char } = this;
     let key: string;
+
     if (char === '"' || char === "'") {
       key = this.string(char);
     } else {
@@ -271,6 +303,7 @@ class Reader {
           ? (this.match(IDENTIFIER) ?? notStatic())
           : String(number);
     }
+
     // `{ __proto__: … }` sets the prototype rather than a property.
     return key === PROTO_KEY ? notStatic() : key;
   }
@@ -278,14 +311,19 @@ class Reader {
   array(): EvaluatedValue[] {
     this.pos += 1;
     const out: EvaluatedValue[] = [];
+
     for (;;) {
       this.space();
+
       if (this.char === "]") {
         this.pos += 1;
+
         return out;
       }
+
       out.push(this.value());
       this.space();
+
       if (this.char === ",") {
         this.pos += 1;
       } else if (this.char !== "]") {
@@ -297,15 +335,20 @@ class Reader {
   string(quote: string): string {
     this.pos += 1;
     let out = "";
+
     for (;;) {
       const { char } = this;
+
       if (this.done || char === "\n" || char === "\r") {
         return notStatic();
       }
+
       this.pos += 1;
+
       if (char === quote) {
         return out;
       }
+
       out += char === "\\" ? this.escape() : char;
     }
   }
@@ -313,15 +356,19 @@ class Reader {
   template(): string {
     this.pos += 1;
     let out = "";
+
     for (;;) {
       if (this.done) {
         return notStatic();
       }
+
       const { char } = this;
       this.pos += 1;
+
       if (char === "`") {
         return out;
       }
+
       if (char === "\\") {
         out += this.escape();
       } else if (char === "$" && this.char === "{") {
@@ -333,6 +380,7 @@ class Reader {
         if (this.char === "\n") {
           this.pos += 1;
         }
+
         out += "\n";
       } else {
         out += char;
@@ -345,40 +393,51 @@ class Reader {
     if (this.done) {
       return notStatic();
     }
+
     const { char } = this;
     this.pos += 1;
+
     if (DIGIT.test(char)) {
       // `\0` is NUL; octal escapes, `\8`, and `\9` are errors in strict code.
       return char === "0" && !DIGIT.test(this.char) ? "\0" : notStatic();
     }
+
     if (char === "x") {
       return String.fromCodePoint(this.hex(2));
     }
+
     if (char === "u") {
       return String.fromCodePoint(
         this.char === "{" ? this.codePoint() : this.hex(4)
       );
     }
+
     if (char === "\r") {
       // A line continuation: `\` and the line break stand for nothing.
       if (this.char === "\n") {
         this.pos += 1;
       }
+
       return "";
     }
+
     if (char === "\n" || LINE_SEPARATORS.has(char)) {
       return "";
     }
+
     return SIMPLE_ESCAPES.get(char) ?? char;
   }
 
   /** Exactly `length` hex digits, as a code point. */
   hex(length: number): number {
     const digits = this.source.slice(this.pos, this.pos + length);
+
     if (digits.length !== length || !HEX_DIGITS.test(digits)) {
       return notStatic();
     }
+
     this.pos += length;
+
     return Number.parseInt(digits, 16);
   }
 
@@ -387,10 +446,13 @@ class Reader {
     const end = this.source.indexOf("}", this.pos);
     const digits = end === -1 ? "" : this.source.slice(this.pos + 1, end);
     const code = HEX_DIGITS.test(digits) ? Number.parseInt(digits, 16) : -1;
+
     if (code < 0 || code > MAX_CODE_POINT) {
       return notStatic();
     }
+
     this.pos = end + 1;
+
     return code;
   }
 }
@@ -405,9 +467,11 @@ export const readStaticExpression = (
   frontmatter?: Record<string, EvaluatedValue>
 ): StaticExpressionResult => {
   const reader = new Reader(raw, frontmatter);
+
   try {
     const value = reader.value();
     reader.space();
+
     return reader.done ? { ok: true, value } : { ok: false, value: undefined };
   } catch {
     // Not literal data (or nested past the stack): keep the JSX as written.

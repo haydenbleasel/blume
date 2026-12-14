@@ -23,11 +23,14 @@ process.env.BASE_URL = "/";
 
 let cells: unknown[] = [];
 let cursor = 0;
+
 /** What the mocked useEffect stores: an effect returning an optional cleanup. */
 type Effect = () => (() => void) | undefined;
+
 /** A queued effect and whether its deps (`[]`) limit it to the first render. */
 let effects: { effect: Effect; once: boolean }[] = [];
 let cleanups: (() => void)[] = [];
+
 /** Whether the current component has rendered (and run its mount effects). */
 let mounted = false;
 
@@ -50,9 +53,11 @@ mock.module("react", () => ({
   useState: <T>(initial: T | (() => T)) => {
     const index = cursor;
     cursor += 1;
+
     if (!(index in cells)) {
       cells[index] = isLazyInitial(initial) ? initial() : initial;
     }
+
     const set = (update: T | ((current: T) => T)) => {
       // SAFETY: cell `index` is owned by this useState call, so it always
       // holds that hook's T across renders.
@@ -60,6 +65,7 @@ mock.module("react", () => ({
         ? update(cells[index] as T)
         : update;
     };
+
     return [cells[index], set];
   },
 }));
@@ -78,6 +84,7 @@ type SearchOutcome = ReturnType<typeof hitFor>;
 // which order) each query's response lands.
 let searchImpl: (query: string) => SearchOutcome | Promise<SearchOutcome> =
   hitFor;
+
 mock.module("blume:search-client", () => ({
   createSearch: () => (query: string) => searchImpl(query),
 }));
@@ -87,6 +94,7 @@ const unmount = () => {
   for (const cleanup of cleanups) {
     cleanup();
   }
+
   cleanups = [];
 };
 
@@ -99,15 +107,19 @@ const render = <T>(hook: () => T): T => {
   cursor = 0;
   effects = [];
   const value = hook();
+
   for (const { effect, once } of effects) {
     if (!(once && mounted)) {
       const cleanup = effect();
+
       if (cleanup) {
         cleanups.push(cleanup);
       }
     }
   }
+
   mounted = true;
+
   return value;
 };
 
@@ -116,6 +128,7 @@ const freshRender = <T>(hook: () => T): T => {
   unmount();
   cells = [];
   mounted = false;
+
   return render(hook);
 };
 
@@ -143,6 +156,7 @@ const windowStub = {
     // SAFETY: `track()` is the only dispatcher here, and its detail is always
     // `{ event, props }`.
     dispatched.push(event.detail as Tracked);
+
     return true;
   },
   location: { pathname: "/guide" },
@@ -152,6 +166,7 @@ const windowStub = {
     },
   },
 };
+
 // SAFETY: installs a test-only window stub on the global; the hooks read only
 // `location.pathname` from it and the analytics helper only the stubs above.
 (globalThis as { window?: unknown }).window = windowStub;
@@ -171,6 +186,7 @@ afterAll(() => {
 // suites that test it).
 const captchaClient = await import("../src/captcha/client.ts");
 let captchaImpl = (): Promise<string> => Promise.resolve("token-1");
+
 mock.module("../src/captcha/client.ts", () => ({
   ...captchaClient,
   captchaToken: () => captchaImpl(),
@@ -182,12 +198,14 @@ const { useAssistant, useBlume, usePage, useSearch } = hooks;
 /** A streaming 200 response delivering `chunks` through a ReadableStream. */
 const streamResponse = (chunks: string[]): Response => {
   const encoder = new TextEncoder();
+
   return new Response(
     new ReadableStream({
       start(controller) {
         for (const chunk of chunks) {
           controller.enqueue(encoder.encode(chunk));
         }
+
         controller.close();
       },
     }),
@@ -302,6 +320,7 @@ describe("useBlume / usePage", () => {
     const api = snapshotFor("/api", "API", [
       { kind: "page", label: "API", pageId: "api", route: "/api" },
     ]);
+
     tag.textContent = JSON.stringify(api);
     freshRender(usePage);
     expect(render(usePage)).toStrictEqual(api.page);
@@ -363,6 +382,7 @@ describe("useSearch", () => {
     const a = Promise.withResolvers<SearchOutcome>();
     const ab = Promise.withResolvers<SearchOutcome>();
     searchImpl = (query) => (query === "a" ? a.promise : ab.promise);
+
     try {
       const { search } = freshRender(useSearch);
       const first = search("a");
@@ -389,6 +409,7 @@ describe("useSearch", () => {
     const a = Promise.withResolvers<SearchOutcome>();
     const ab = Promise.withResolvers<SearchOutcome>();
     searchImpl = (query) => (query === "a" ? a.promise : ab.promise);
+
     try {
       const { search } = freshRender(useSearch);
       const first = search("a");
@@ -433,6 +454,7 @@ describe("useAssistant", () => {
     const requests: { init?: RequestInit; url: string }[] = [];
     setFetch((url, init) => {
       requests.push({ init, url });
+
       return Promise.resolve(streamResponse(["Hello ", "world"]));
     });
     const { ask } = freshRender(useAssistant);
@@ -489,13 +511,16 @@ describe("useAssistant", () => {
     const answer = "x".repeat(10_000);
     setFetch((_url, init) => {
       sent.push(JSON.parse(String(init?.body)).messages);
+
       return Promise.resolve(streamResponse([answer]));
     });
     freshRender(useAssistant);
+
     for (const question of ["first?", "second?", "third?", "fourth?"]) {
       // oxlint-disable-next-line no-await-in-loop -- one question at a time, like a reader
       await render(useAssistant).ask(question);
     }
+
     // Three 10,000-character answers are over the route's 24,000: the
     // oldest turn goes, and its answer with it, so the kept ones open with a
     // question.
@@ -522,13 +547,16 @@ describe("useAssistant", () => {
     const sent: { content: string; role: string }[][] = [];
     setFetch((_url, init) => {
       sent.push(JSON.parse(String(init?.body)).messages);
+
       return Promise.resolve(streamResponse(["ok"]));
     });
     freshRender(useAssistant);
+
     for (let turn = 1; turn <= 21; turn += 1) {
       // oxlint-disable-next-line no-await-in-loop -- one question at a time, like a reader
       await render(useAssistant).ask(`question ${turn}?`);
     }
+
     const last = sent.at(-1) ?? [];
     expect(sent[19]).toHaveLength(39);
     expect(last).toHaveLength(39);
@@ -559,13 +587,16 @@ describe("useAssistant", () => {
     const bodies: string[] = [];
     setFetch((_url, init) => {
       bodies.push(String(init?.body));
+
       return Promise.resolve(streamResponse(["Hi."]));
     });
     let issued = 0;
     captchaImpl = () => {
       issued += 1;
+
       return Promise.resolve(`token-${issued}`);
     };
+
     const { ask } = freshRender(useCheckedAssistant);
     await ask("first?");
     await render(useCheckedAssistant).ask("second?");
@@ -579,6 +610,7 @@ describe("useAssistant", () => {
     let fetched = 0;
     setFetch(() => {
       fetched += 1;
+
       return Promise.resolve(
         new Response("Verification failed.", { status: 403 })
       );
@@ -696,10 +728,12 @@ describe("useAssistant", () => {
     const { pathname } = windowStub.location;
     process.env.BASE_URL = "/docs";
     windowStub.location.pathname = "/docs/guide";
+
     try {
       const requests: { init?: RequestInit }[] = [];
       setFetch((_url, init) => {
         requests.push({ init });
+
         return Promise.resolve(streamResponse(["ok"]));
       });
       const { ask } = freshRender(useAssistant);
@@ -737,6 +771,7 @@ describe("useAssistant", () => {
     let called = false;
     setFetch(() => {
       called = true;
+
       return Promise.resolve(streamResponse([]));
     });
     const { ask } = freshRender(useAssistant);

@@ -84,6 +84,7 @@ describe(copyableCode, () => {
       new URL("../src/components/layout/RootLayout.astro", import.meta.url),
       { encoding: "utf-8" }
     );
+
     expect(layout).toContain("copyText(copyableCode(codeText(pre), language))");
     expect(layout).toContain(
       "(pre.dataset.blumeLanguage ?? pre.dataset.language)"

@@ -27,6 +27,7 @@ const decoder = new TextDecoder();
 /** A tar header field: the bytes before the first NUL, whitespace trimmed. */
 const field = (bytes: Uint8Array): string => {
   const end = bytes.indexOf(0);
+
   return decoder.decode(end === -1 ? bytes : bytes.subarray(0, end)).trim();
 };
 
@@ -38,27 +39,35 @@ const readTarGz = (
   let offset = 0;
   // A PAX extended header's `path` overrides the next entry's ustar name.
   let paxPath: string | undefined;
+
   while (offset < tar.length) {
     const header = tar.subarray(offset, offset + 512);
     const name = field(header.subarray(0, 100));
+
     if (!name) {
       break;
     }
+
     const prefix = field(header.subarray(345, 500));
     const mode = Number.parseInt(field(header.subarray(100, 108)), 8);
     const size = Number.parseInt(field(header.subarray(124, 136)), 8);
     // Validate the checksum the way a tar reader does.
     let sum = 0;
+
     for (let index = 0; index < 512; index += 1) {
       const byte = header[index] ?? 0;
       sum += index >= 148 && index < 156 ? 0x20 : byte;
     }
+
     const stored = Number.parseInt(field(header.subarray(148, 156)), 8);
     expect(sum).toBe(stored);
+
     const content = decoder.decode(
       tar.subarray(offset + 512, offset + 512 + size)
     );
+
     offset += 512 + Math.ceil(size / 512) * 512;
+
     if (header[156] === 0x78) {
       const record = /^(?<length>\d+) path=(?<path>.*)\n$/su.exec(content);
       expect(Number(record?.groups?.length)).toBe(
@@ -67,10 +76,12 @@ const readTarGz = (
       paxPath = record?.groups?.path;
       continue;
     }
+
     const path = paxPath ?? (prefix ? `${prefix}/${name}` : name);
     paxPath = undefined;
     files.push({ content, mode, path });
   }
+
   return files;
 };
 
@@ -84,6 +95,7 @@ describe("buildTarGz", () => {
         path: "scripts/run.sh",
       },
     ];
+
     const first = buildTarGz(entries);
     expect(Buffer.from(first).equals(Buffer.from(buildTarGz(entries)))).toBe(
       true
@@ -114,9 +126,11 @@ describe("buildTarGz", () => {
         path: "scripts/run.sh",
       },
     ];
+
     const digest = createHash("sha256")
       .update(gunzipSync(buildTarGz(entries)))
       .digest("hex");
+
     expect(`sha256:${digest}`).toBe(
       "sha256:70642ad8d5a6f4db4153c9d7cf99a1026e134b3852ff04d0df28a54d06f32c75"
     );
@@ -158,6 +172,7 @@ describe("buildTarGz", () => {
       path: `${"文".repeat(30)}/${"文".repeat(30)}/${"文".repeat(30)}.md`,
     },
   ];
+
   const longArchive = (): Uint8Array =>
     buildTarGz(
       longEntries.map((entry) => ({
@@ -182,13 +197,16 @@ describe("buildTarGz", () => {
       const dir = join(root, "long-paths");
       await mkdir(join(dir, "out"), { recursive: true });
       await writeFile(join(dir, "skill.tar.gz"), longArchive());
+
       const result = spawnSync(
         "tar",
         ["-xzf", join(dir, "skill.tar.gz"), "-C", join(dir, "out")],
         { encoding: "utf-8" }
       );
+
       expect(result.stderr).toBe("");
       expect(result.status).toBe(0);
+
       for (const entry of longEntries) {
         const target = join(dir, "out", entry.path);
         expect(readFileSync(target, "utf-8")).toBe(entry.content);
@@ -228,9 +246,11 @@ describe("collectSkills", () => {
 
     const simple = skills.find((skill) => skill.name === "simple");
     expect(new TextDecoder().decode(simple?.content)).toBe(skillMd("simple"));
+
     const expected = createHash("sha256")
       .update(simple?.content ?? new Uint8Array())
       .digest("hex");
+
     expect(simple?.digest).toBe(`sha256:${expected}`);
 
     const bundled = skills.find((skill) => skill.name === "bundled");
@@ -311,9 +331,11 @@ describe("collectSkills", () => {
     expect(new TextDecoder().decode(skills[0]?.content)).toBe(
       skillMd("shared")
     );
+
     const expected = createHash("sha256")
       .update(skills[0]?.content ?? new Uint8Array())
       .digest("hex");
+
     expect(skills[0]?.digest).toBe(`sha256:${expected}`);
     expect(warnings).toEqual([
       'Skills "alpha" and "beta" both declare the name "shared"; publishing "alpha" and skipping "beta".',
@@ -327,12 +349,14 @@ describe("buildSkillsIndex", () => {
     await mkdir(join(dir, "simple"), { recursive: true });
     await writeFile(join(dir, "simple", "SKILL.md"), skillMd("simple"));
     const { skills } = await collectSkills(dir);
+
     // SAFETY: buildSkillsIndex reads only deployment.base off the config.
     const index = JSON.parse(
       buildSkillsIndex(skills, {
         deployment: { options: { base: "/base/" } },
       } as ResolvedConfig)
     );
+
     expect(index.$schema).toBe(
       "https://schemas.agentskills.io/discovery/0.2.0/schema.json"
     );

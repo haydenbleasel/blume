@@ -87,9 +87,11 @@ describe("buildAiCatalog", () => {
     expect(hasAiCatalog(configWith({ agents: { catalog: false } }))).toBe(
       false
     );
+
     const bare = configWith({
       agents: { api: false, llmsTxt: false, skillMd: false },
     });
+
     expect(hasAiCatalog(bare)).toBe(false);
     // The generated site skill alone is publishable.
     expect(
@@ -110,6 +112,7 @@ describe("buildAiCatalog", () => {
         },
       },
     });
+
     const [entry] = parse(config).entries;
     expect(entry).toStrictEqual({
       capabilities: ["search_docs", "get_page", "list_pages", "get_navigation"],
@@ -131,8 +134,10 @@ describe("buildAiCatalog", () => {
       agents: { mcp: { enabled: true } },
       title: "Acme Docs",
     });
+
     const entries: { displayName: string; representativeQueries: string[] }[] =
       parse(config).entries;
+
     const queries = entries.flatMap((entry) => entry.representativeQueries);
     expect(queries).toContain("search the Acme Docs");
     expect(queries).toContain("get a page of the Acme Docs as Markdown");
@@ -148,6 +153,7 @@ describe("buildAiCatalog", () => {
       agents: { api: false, llmsTxt: false, mcp: { enabled: true } },
       title: "文档",
     });
+
     const [entry] = parse(config).entries;
     expect(entry.identifier).toBe("urn:air:docs.example.com:mcp:docs");
     expect(entry.description).toBe(
@@ -159,10 +165,12 @@ describe("buildAiCatalog", () => {
     const config = configWith({
       agents: { api: false, llmsTxt: false, skills: "./skills" },
     });
+
     const { entries } = parse(config, [
       skill("blume"),
       skill("migrate", "archive"),
     ]);
+
     expect(entries).toStrictEqual([
       {
         description: "The blume skill.",
@@ -198,6 +206,7 @@ describe("buildAiCatalog", () => {
       deployment: { base: "/site", site: "https://docs.example.com" },
       reference: [openapi({ route: "/reference", spec: "./openapi.json" })],
     });
+
     const [entry] = parse(config).entries;
     expect(entry).toStrictEqual({
       description:
@@ -227,6 +236,7 @@ describe("buildAiCatalog", () => {
         }),
       ],
     });
+
     expect(parse(config).entries[0].url).toBe(
       "https://docs.example.com/reference"
     );
@@ -239,6 +249,7 @@ describe("buildAiCatalog", () => {
         llmsTxt: false,
       },
     });
+
     expect(parse(config).entries[0].representativeQueries).toStrictEqual([
       "read the Acme API",
     ]);

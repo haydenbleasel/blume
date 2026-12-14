@@ -44,6 +44,7 @@ const fixture = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -57,6 +58,7 @@ describe("fixture matrix", () => {
       "docs/guides/intro.md": page("Intro"),
       "docs/index.md": page("Home"),
     });
+
     const project = await scanProject(root, { mode: "build" });
 
     expect(project.diagnostics).toEqual([]);
@@ -71,12 +73,15 @@ describe("fixture matrix", () => {
     const root = await fixture({
       "docs/index.md": page("Home", "See [missing](/does-not-exist)."),
     });
+
     const project = await scanProject(root, { mode: "build" });
+
     const diagnostics = await validateLinks(project.graph, {
       checkExternal: false,
       publicDir: null,
       redirects: [],
     });
+
     expect(diagnostics.some((d) => d.code === "BLUME_BROKEN_LINK")).toBe(true);
   });
 
@@ -85,10 +90,13 @@ describe("fixture matrix", () => {
       "docs/bad.md": '---\ntitle: Bad\nseo:\n  noindex: "nope"\n---\n# Bad\n',
       "docs/index.md": page("Home"),
     });
+
     const project = await scanProject(root, { mode: "build" });
+
     const invalid = project.diagnostics.find(
       (d) => d.code === "BLUME_FRONTMATTER_INVALID"
     );
+
     expect(invalid).toBeDefined();
     expect(invalid?.line).toBeGreaterThan(0);
   });
@@ -100,10 +108,12 @@ describe("fixture matrix", () => {
         "export default function Counter() { return null; }\n",
       "pages/pricing.astro": "<h1>Pricing</h1>\n",
     });
+
     const [pages, islands] = await Promise.all([
       discoverPages(join(root, "pages")),
       discoverIslands(root),
     ]);
+
     expect(pages.map((p) => p.pattern)).toContain("/pricing");
     expect(islands.islands.map((i) => i.name)).toContain("Counter");
     expect(islands.islands[0]?.framework).toBe("react");
@@ -114,14 +124,17 @@ describe("fixture matrix", () => {
       "blume.config.ts": askConfig("{}"),
       "docs/index.md": page("Home"),
     });
+
     const serverRoot = await fixture({
       "blume.config.ts": askConfig(JSON.stringify(node())),
       "docs/index.md": page("Home"),
     });
+
     const [staticProject, serverProject] = await Promise.all([
       scanProject(staticRoot, { mode: "build" }),
       scanProject(serverRoot, { mode: "build" }),
     ]);
+
     // The assistant is a server feature: it can't ship in a static build.
     expect(serverFeatures(staticProject.config)).toContain("Assistant");
     expect(staticProject.config.deployment.options.output).toBe("static");

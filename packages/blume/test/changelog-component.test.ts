@@ -44,6 +44,7 @@ const scanFixture = async (
       await writeFile(abs, content);
     })
   );
+
   return await scanProject(root);
 };
 
@@ -67,6 +68,7 @@ describe("changelog list policy", () => {
       null,
       parseChangelogDate("2026-07-01"),
     ];
+
     expect(
       [...dates]
         .toSorted(compareChangelogDates)
@@ -91,6 +93,7 @@ describe("changelog list policy", () => {
       { year: "2025" },
       { year: null },
     ];
+
     expect(
       groupChangelogYears(rows, (row) => row.year).map((group) => [
         group.year,
@@ -167,12 +170,14 @@ describe("Changelog component", () => {
     // is meant to prevent.
     expect(source).toContain('route.version === ""');
     expect(source).toContain("!route.fallback");
+
     const mirror = await readFile(
       fileURLToPath(
         new URL("../src/ai/changelog-markdown.ts", import.meta.url)
       ),
       "utf-8"
     );
+
     expect(mirror).toContain('page.version === ""');
     expect(mirror).toContain("!page.fallback");
   });
@@ -256,10 +261,12 @@ describe("Changelog serializer", () => {
       "docs/changelog/v2.md": release("v2.0.0", "2026-07-01", "Features"),
       "docs/index.md": "---\ntitle: Home\n---\n\nHome.\n",
     });
+
     const markdown = downlevelComponents(
       "Prose above the list.\n\n<Changelog />\n",
       changelogComponentSerializers(project)
     );
+
     expect(markdown).toContain("Prose above the list.");
     // Without a serializer the tag would reach `/changelog.md`, llms-full.txt
     // and MCP `get_page` verbatim, and an agent would read no releases at all.
@@ -276,10 +283,12 @@ describe("Changelog serializer", () => {
       "docs/changelog/v1.md": release("v1.0.0", "2026-01-15"),
       "docs/index.md": "---\ntitle: Home\n---\n\nHome.\n",
     });
+
     const authored = downlevelComponents(
       "<Changelog />\n",
       changelogComponentSerializers(project)
     ).trim();
+
     const generated = buildChangelogIndexMarkdown(project);
     // The authored page brings its own heading, so the mirror of the generated
     // page is that same list under the translatable title and description.
@@ -293,10 +302,12 @@ describe("Changelog serializer", () => {
       "blume.config.ts": 'export default { title: "Acme" };',
       "docs/index.md": "---\ntitle: Home\n---\n\nHome.\n",
     });
+
     const markdown = downlevelComponents(
       "Prose above the list.\n\n<Changelog />\n",
       changelogComponentSerializers(project)
     );
+
     // The page's own prose is all an agent reads — no bare "## Undated", and
     // no literal tag, which is what a `null` from the serializer would leave
     // (a GitHub Releases fetch that degrades to empty lands here too).

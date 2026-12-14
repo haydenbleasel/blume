@@ -79,10 +79,12 @@ describe("template tags in .md", () => {
           "Rewrite what it produced as Markdown or a Blume component, or remove it. To show it as text, put it in inline code.",
       },
     ]);
+
     const [output] = syntaxDiagnostics(
       entry("Hello {{ site.title }}.\n"),
       "docs"
     );
+
     expect(output).toMatchObject({
       column: 7,
       message:
@@ -113,9 +115,11 @@ describe("template tags in .md", () => {
       "<!-- {% commented %}\n{{ out.put }} -->\n",
       `${String.raw`An escaped \{% tag %\} and \{{ a.b }}.`}\n`,
     ];
+
     for (const text of quiet) {
       expect(found(text)).toStrictEqual([]);
     }
+
     // `.mdx` fails to compile on the braces, with its own error.
     expect(found("{{ a.b }}\n", "mdx")).toStrictEqual([]);
   });
@@ -140,6 +144,7 @@ describe("wiki links", () => {
       indexPageNames(pages),
       "en"
     );
+
     expect(diagnostic).toMatchObject({
       code: "BLUME_WIKILINK_UNSUPPORTED",
       column: 5,
@@ -160,6 +165,7 @@ describe("wiki links", () => {
       indexPageNames(pages),
       "fr"
     ).map((diagnostic) => diagnostic.suggestion);
+
     expect(suggestions).toStrictEqual([
       "Rewrite it as a Markdown link: `[Read this](/getting-started)`.",
       "Rewrite it as a Markdown link: `[Read that](/getting-started)`.",
@@ -174,6 +180,7 @@ describe("wiki links", () => {
       indexPageNames(pages),
       "fr"
     );
+
     expect(diagnostic?.suggestion).toContain("(/fr/home)");
   });
 
@@ -182,6 +189,7 @@ describe("wiki links", () => {
       entry("[[Old docs|Retired Page]]\n"),
       "docs"
     );
+
     expect(diagnostic).toMatchObject({
       message:
         "`[[Old docs|Retired Page]]` is a wiki link, which Blume reads only in an Obsidian vault source, so the page shows it as written.",
@@ -198,6 +206,7 @@ describe("wiki links", () => {
       "`[[Home]]`\n",
       "```\n[[Home]]\n```\n",
     ];
+
     for (const text of quiet) {
       expect(found(text, "md", pages)).toStrictEqual([]);
     }
@@ -213,6 +222,7 @@ describe("Nuxt Content (MDC) syntax", () => {
       "",
       'Inline :badge[New]{color="primary"}, :icon{name="x"}, and :kbd[K].',
     ].join("\n");
+
     expect(found(text)).toStrictEqual([
       { code: "BLUME_MDC_SYNTAX", column: 1, line: 1 },
       { code: "BLUME_MDC_SYNTAX", column: 8, line: 5 },
@@ -252,6 +262,7 @@ describe("Nuxt Content (MDC) syntax", () => {
       "Call std::vector[0] or https://example.com/[x].\n",
       "`:badge[New]` and\n\n```\n::callout\n```\n",
     ];
+
     for (const text of quiet) {
       expect(found(text)).toStrictEqual([]);
     }
@@ -269,6 +280,7 @@ describe("attribute lists in .mdx", () => {
       "",
       "{ loading=lazy align=left }",
     ].join("\n");
+
     expect(found(text, "mdx")).toStrictEqual([
       { code: "BLUME_MDX_ATTRIBUTE_LIST", column: 21, line: 1 },
       { code: "BLUME_MDX_ATTRIBUTE_LIST", column: 9, line: 3 },
@@ -291,9 +303,11 @@ describe("attribute lists in .mdx", () => {
       "Half is {0.5}, or {.5}.\n",
       'Write `{ width="300" }` or {/* { .note } */} or \\{ .x }.\n',
     ];
+
     for (const text of quiet) {
       expect(found(text, "mdx")).toStrictEqual([]);
     }
+
     // A directive's own attributes are MDC syntax, not an expression.
     expect(found(':badge[New]{color="primary"}\n', "mdx")).toStrictEqual([
       { code: "BLUME_MDC_SYNTAX", column: 1, line: 1 },
@@ -317,13 +331,16 @@ $$
       String.raw`The sum $$\sum_{i=1}^{n} x_i$$ converges, as does $$$x_{k=0}$$$.
 `,
     ];
+
     for (const text of quiet) {
       expect(found(text, "mdx")).toStrictEqual([]);
     }
+
     // An escaped `$` opens no math, and a run of another length doesn't
     // close it.
     const text = String.raw`A \$$ { a=1 } $$ and $$$ { x=0 } $$ then { b=2 }.
 `;
+
     expect(found(text, "mdx")).toStrictEqual([
       { code: "BLUME_MDX_ATTRIBUTE_LIST", column: 7, line: 1 },
       { code: "BLUME_MDX_ATTRIBUTE_LIST", column: 42, line: 1 },
@@ -343,6 +360,7 @@ describe("attribute lists in .md", () => {
       "",
       "## Title { .wide }",
     ].join("\n");
+
     expect(found(text)).toStrictEqual([
       { code: "BLUME_MD_ATTRIBUTE_LIST", column: 1, line: 2 },
       { code: "BLUME_MD_ATTRIBUTE_LIST", column: 1, line: 4 },
@@ -367,6 +385,7 @@ describe("attribute lists in .md", () => {
       'Write `{: .note }`.\n\n```md\n{ width="300" }\n```\n\n    {: .note }\n',
       "Half is {0.5}, or {.5}, and \\{: .note }.\n",
     ];
+
     for (const text of quiet) {
       expect(
         found(text).filter(({ code }) => code === "BLUME_MD_ATTRIBUTE_LIST")
@@ -386,6 +405,7 @@ describe("unclosed void elements in .mdx", () => {
       '  src="c.png"',
       ">",
     ].join("\n");
+
     expect(found(text, "mdx")).toStrictEqual([
       { code: "BLUME_MDX_UNCLOSED_ELEMENT", column: 8, line: 1 },
       { code: "BLUME_MDX_UNCLOSED_ELEMENT", column: 5, line: 3 },
@@ -413,6 +433,7 @@ describe("unclosed void elements in .mdx", () => {
       }),
       "docs"
     );
+
     expect(diagnostic).toMatchObject({ file: "/docs/_part.md", line: 3 });
   });
 
@@ -423,9 +444,11 @@ describe("unclosed void elements in .mdx", () => {
       "`<br>` and {/* <br> */}\n\n```html\n<br>\n```\n",
       "An escaped \\<br> tag.\n",
     ];
+
     for (const text of quiet) {
       expect(found(text, "mdx")).toStrictEqual([]);
     }
+
     expect(found('<img src="a.png">\n', "md")).toStrictEqual([]);
   });
 
@@ -438,6 +461,7 @@ describe("unclosed void elements in .mdx", () => {
       "",
       "Then <br>.",
     ].join("\n");
+
     expect(found(text, "mdx")).toStrictEqual([
       { code: "BLUME_MDX_UNCLOSED_ELEMENT", column: 6, line: 5 },
     ]);
@@ -450,6 +474,7 @@ describe("syntaxDiagnostics", () => {
       entry("{% raw %}\n", "md", { bodyLineOffset: 3, sourcePath: undefined }),
       "cms"
     );
+
     expect(diagnostic).toMatchObject({ file: "cms:guide.md", line: 4 });
   });
 

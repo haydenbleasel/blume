@@ -24,6 +24,7 @@ const makeProject = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -39,11 +40,13 @@ const run = async (
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [exitCode, stdout, stderr] = await Promise.all([
     proc.exited,
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
   ]);
+
   return { exitCode, stderr, stdout };
 };
 
@@ -59,6 +62,7 @@ describe("blume version", () => {
 `,
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const result = await run(root, ["version"]);
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain("2.0 (current) — Latest");
@@ -69,6 +73,7 @@ describe("blume version", () => {
     const root = await makeProject({
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const result = await run(root, ["version"]);
     expect(result.exitCode).toBe(0);
     expect(`${result.stdout}${result.stderr}`).toContain(
@@ -84,6 +89,7 @@ describe("blume version", () => {
 `,
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const result = await run(root, ["version", "v1.0"]);
     expect(result.exitCode).toBe(0);
     expect(`${result.stdout}${result.stderr}`).toContain("Snapshot");
@@ -94,6 +100,7 @@ describe("blume version", () => {
       "blume.config.ts": 'export default {\n  title: "Docs",\n};\n',
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const result = await run(root, ["version", "v1.0"]);
     expect(result.exitCode).toBe(0);
     expect(`${result.stdout}${result.stderr}`).toContain(
@@ -109,6 +116,7 @@ describe("blume version", () => {
       "blume.config.ts": "const config = {};\nexport default config;\n",
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const result = await run(root, ["version", "v1.0"]);
     expect(result.exitCode).toBe(0);
     const output = `${result.stdout}${result.stderr}`;
@@ -123,6 +131,7 @@ describe("blume version", () => {
       "blume.config.ts": "export default {\n  title: 42,\n};\n",
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     for (const args of [["version"], ["version", "v1.0"]]) {
       // oxlint-disable-next-line no-await-in-loop -- two short CLI runs
       const result = await run(root, args);
@@ -141,6 +150,7 @@ describe("blume version", () => {
 `,
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const result = await run(root, ["version", "1.0"]);
     expect(result.exitCode).toBe(1);
     expect(`${result.stdout}${result.stderr}`).toContain(
@@ -152,6 +162,7 @@ describe("blume version", () => {
     const root = await makeProject({
       "blume.config.ts": "export default {};\n",
     });
+
     const result = await run(root, ["version", "v1.0"]);
     expect(result.exitCode).toBe(1);
     expect(`${result.stdout}${result.stderr}`).toContain(

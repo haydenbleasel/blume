@@ -67,6 +67,7 @@ describe("seo.metatags", () => {
     const result = blumeConfigSchema.safeParse({
       seo: { metatags: { "og:image": "/card.png", "theme-color": "#000" } },
     });
+
     expect(result.error?.issues).toMatchObject([
       {
         message:

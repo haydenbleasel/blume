@@ -13,6 +13,7 @@ const dirs: string[] = [];
 export const tempDir = async (prefix: string): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), `blume-${prefix}-`));
   dirs.push(dir);
+
   return dir;
 };
 
@@ -72,18 +73,22 @@ export const recordingFetch = (
   respond: (call: RecordedCall) => JsonValue | Response
 ): RecordingFetch => {
   const calls: RecordedCall[] = [];
+
   const fetchImpl = asFetch((input, init) => {
     const call = {
       headers: new Headers(init?.headers),
       signal: init?.signal ?? undefined,
       url: new URL(String(input)),
     };
+
     calls.push(call);
     const answer = respond(call);
+
     return Promise.resolve(
       answer instanceof Response ? answer : Response.json(answer)
     );
   });
+
   return { calls, fetchImpl };
 };
 
@@ -94,11 +99,13 @@ export const withEnv = async (
   fn: () => Promise<void>
 ): Promise<void> => {
   const saved = process.env[key];
+
   if (value === undefined) {
     Reflect.deleteProperty(process.env, key);
   } else {
     process.env[key] = value;
   }
+
   try {
     await fn();
   } finally {

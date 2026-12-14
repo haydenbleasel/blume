@@ -66,6 +66,7 @@ export const servesRoute = (routes: RouteSet, route: string): boolean =>
 const hasLocalePrefix = (path: string, i18n: LocaleRouting): boolean =>
   i18n.locales.some((locale) => {
     const prefix = localePrefix(locale.code, i18n);
+
     return prefix !== "" && (path === prefix || path.startsWith(`${prefix}/`));
   });
 
@@ -79,14 +80,19 @@ export const localizeLinkPath = (
   options: LocalizeLinkOptions
 ): string => {
   const { basePath, i18n, locale, routes } = options;
+
   if (localePrefix(locale, i18n) === "") {
     return path;
   }
+
   const rest = normalizePath(stripBasePath(basePath, path));
+
   if (hasLocalePrefix(rest, i18n)) {
     return path;
   }
+
   const localized = withBasePath(basePath, localizeRoute(rest, locale, i18n));
+
   // A browser-copied `/caf%C3%A9` must still find its translation, but the
   // emitted href keeps the author's encoding.
   return servesRoute(routes, localized) ? localized : path;
@@ -114,12 +120,15 @@ export const localizeHref = (
   if (!isInternalPath(href)) {
     return href;
   }
+
   const { path, suffix } = splitHref(href);
   const based = stripBasePath(options.deployBase, path);
   const localized = localizeLinkPath(based, options);
+
   if (localized === based) {
     return href;
   }
+
   // The base came off above, so it goes back on unconditionally: a localized
   // path that starts with the base's own name (`/ja/…` under base `/ja`) is
   // still served under it.
@@ -128,6 +137,7 @@ export const localizeHref = (
 
 /** Every `<a …>` opening tag; `\s` keeps `<abbr>`/`<astro-island>` out. */
 const ANCHOR_TAG = /<a\s[^>]*>/giu;
+
 /** The tag's `href` attribute, double- or single-quoted. */
 const HREF_ATTR = /(?<attr>\shref=)(?:"(?<dq>[^"]*)"|'(?<sq>[^']*)')/iu;
 
@@ -140,9 +150,10 @@ export const localizeContentLinks = (
   html: string,
   rewrite: (href: string) => string
 ): string =>
-  html.replace(ANCHOR_TAG, (tag) =>
+  html.replaceAll(ANCHOR_TAG, (tag) =>
     tag.replace(HREF_ATTR, (_match, attr: string, dq?: string, sq?: string) => {
       const quote = dq === undefined ? "'" : '"';
+
       return `${attr}${quote}${rewrite(dq ?? sq ?? "")}${quote}`;
     })
   );
@@ -157,10 +168,13 @@ export const routeSetFor = (
   routes: readonly { path: string }[]
 ): Set<string> => {
   const cached = routeSets.get(routes);
+
   if (cached) {
     return cached;
   }
+
   const built = new Set(routes.map((route) => route.path));
   routeSets.set(routes, built);
+
   return built;
 };

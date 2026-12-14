@@ -9,6 +9,7 @@ import { envWith, pathWithBin, writeExecutable } from "./process-fixture.ts";
 const CLI = join(import.meta.dir, "..", "src", "cli", "index.ts");
 
 const dirs: string[] = [];
+
 /** Directory holding a fake `npm` that records its cwd and exits as told. */
 let bin: string;
 
@@ -28,6 +29,7 @@ const boxLines = (...lines: string[]): RegExp =>
 const tempDir = async (prefix: string): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), prefix));
   dirs.push(dir);
+
   return dir;
 };
 
@@ -44,25 +46,27 @@ const runInit = async (
   // `bun test` sets NODE_ENV=test, which lowers consola's default log level
   // and silences the install progress and next-steps box asserted on below.
   delete childEnv.NODE_ENV;
+
   const proc = Bun.spawn([process.execPath, CLI, "init", ...args], {
     cwd,
     env: childEnv,
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [exitCode, stdout, stderr] = await Promise.all([
     proc.exited,
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
   ]);
+
   return { exitCode, stderr, stdout };
 };
 
 const exists = (path: string): Promise<boolean> =>
-  stat(path).then(
-    () => true,
-    () => false
-  );
+  stat(path)
+    .then(() => true)
+    .catch(() => false);
 
 beforeAll(async () => {
   bin = await tempDir("blume-init-command-bin-");

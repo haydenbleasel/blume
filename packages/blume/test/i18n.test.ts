@@ -54,9 +54,11 @@ const config = (i18nOver: I18nInput = {}): ResolvedConfig =>
 
 const i18nOf = (over: I18nInput = {}): ResolvedI18nConfig => {
   const value = config(over).i18n;
+
   if (!value) {
     throw new Error("expected i18n");
   }
+
   return value;
 };
 
@@ -107,16 +109,20 @@ const buildProject = async (
     i18n: resolved.i18n,
     include: resolveDocsCollection(resolved, contentRoot).include,
   });
+
   const pages = mapPages(discovered.pages);
+
   const graph = buildContentGraph(pages, {
     ...graphOptions,
     folderMeta: new Map<string, FolderMeta>(),
     i18n: resolved.i18n,
     navigation: resolved.navigation,
   });
+
   // SAFETY: buildManifest reads only contentRoot and root from the context.
   const context = { contentRoot, root } as ProjectContext;
   const manifest = buildManifest({ config: resolved, context, graph });
+
   return { graph, manifest, pages };
 };
 
@@ -132,6 +138,7 @@ const groupDisplayOf = (
       return node.display;
     }
   }
+
   return undefined;
 };
 
@@ -147,6 +154,7 @@ const tempContent = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return contentRoot;
 };
 
@@ -182,6 +190,7 @@ describe("i18n helpers", () => {
         { code: "pt-BR", label: "Português" },
       ],
     });
+
     expect(detectLocale(["pt-br", "x.mdx"], i18n)).toEqual({
       locale: "pt-BR",
       rest: ["x.mdx"],
@@ -261,6 +270,7 @@ describe("i18n helpers", () => {
         { code: "ar", dir: "rtl", label: "العربية" },
       ],
     });
+
     expect(localeDir("ar", i18n)).toBe("rtl");
     expect(localeDir("en", i18n)).toBe("ltr");
     // An unknown code falls back to ltr.
@@ -303,10 +313,12 @@ describe("case-insensitive locale folders", () => {
     // route — while the unconfigured-locale diagnostic (which compares
     // case-insensitively) stayed silent.
     const resolved = config({ locales: ptLocales });
+
     const contentRoot = await tempContent({
       "guides/quickstart.mdx": "# Quickstart\n",
       "pt-br/guides/quickstart.mdx": "# Início\n",
     });
+
     const { pages } = await discoverIn(contentRoot, resolved);
     const byId = new Map(pages.map((page) => [page.source.ref, page]));
 
@@ -339,11 +351,13 @@ describe("per-locale navigation", () => {
     // The schema refuses a defaultLocale outside i18n.locales; a resolved
     // config built by hand can still carry one.
     const { pages } = await buildProject(config());
+
     const graph = buildContentGraph(pages, {
       folderMeta: new Map<string, FolderMeta>(),
       i18n: { ...i18nOf(), defaultLocale: "de" },
       navigation: config().navigation,
     });
+
     expect(graph.navigation).toStrictEqual({
       featured: [],
       selectors: [],
@@ -358,15 +372,18 @@ describe("per-locale navigation", () => {
 
   it("fills a locale's sidebar with fallback pages for untranslated content", async () => {
     const { graph } = await buildProject(config());
+
     const guides = (graph.navigationByLocale.fr?.sidebar ?? []).find(
       (node) => node.kind === "group" && node.label === "Guides"
     );
+
     const routes =
       guides?.kind === "group"
         ? guides.children
             .filter((child) => child.kind === "page")
             .map((child) => (child.kind === "page" ? child.route : ""))
         : [];
+
     // The translated quickstart and the untranslated (fallback) only-en page
     // both appear, each at its /fr route.
     expect(routes.toSorted()).toEqual([
@@ -397,6 +414,7 @@ describe("per-locale navigation", () => {
         ],
       },
     });
+
     const { graph } = await buildProject(resolved);
 
     expect(
@@ -446,10 +464,12 @@ describe("per-locale navigation", () => {
         ],
       },
     });
+
     const { graph } = await buildProject(resolved);
 
     const labels = (locale: string): string[] =>
       (graph.navigationByLocale[locale]?.tabs ?? []).map((tab) => tab.label);
+
     expect(labels("en")).toEqual(["Docs", "CLI"]);
     expect(labels("fr")).toEqual(["Documentation", "CLI"]);
     // A locale missing from the map falls back to the default locale's label.
@@ -469,6 +489,7 @@ describe("per-locale navigation", () => {
         tabs: [{ label: { de: "Doku", en: "Docs" }, path: "/docs" }],
       },
     });
+
     const { graph } = await buildProject(resolved);
     expect(graph.navigation.tabs.map((tab) => tab.label)).toEqual(["Doku"]);
   });
@@ -482,6 +503,7 @@ describe("per-locale navigation", () => {
       },
       featured: [{ href: "/blog", label: { en: "Blog", fr: "Journal" } }],
     };
+
     const { graph } = await buildProject(
       blumeConfigSchema.parse({
         i18n: {
@@ -495,6 +517,7 @@ describe("per-locale navigation", () => {
         navigation,
       })
     );
+
     expect(headerLabels(graph.navigationByLocale.fr)).toEqual([
       "État",
       "S'inscrire",
@@ -529,12 +552,14 @@ describe("per-locale navigation", () => {
         ],
       },
     });
+
     const { graph } = await buildProject(resolved);
 
     const hrefs = (locale: string): string[] =>
       (graph.navigationByLocale[locale]?.featured ?? []).map(
         (link) => link.href
       );
+
     // A pinned internal link rendered on `/fr/…` pages stays inside the
     // reader's locale; external links pass through untouched.
     expect(hrefs("fr")).toEqual(["/fr/changelog", "https://blog.example.com"]);
@@ -563,12 +588,14 @@ describe("per-locale navigation", () => {
         ],
       },
     });
+
     // `/cli` is a custom page and `/changelog` the generated index: both are
     // served at their own path only, never under `/fr`.
     const { graph } = await buildProject(resolved, {
       brandHref: "/",
       extraRoutes: new Set(["/", "/changelog", "/cli"]),
     });
+
     const { fr } = graph.navigationByLocale;
     // A translated (or fallback-padded) section moves into the locale; a route
     // only the default locale serves stays put instead of 404ing.
@@ -598,6 +625,7 @@ describe("per-locale navigation", () => {
       { brandHref: "/", extraRoutes: new Set(["/"]) },
       (pages) => pages.filter((page) => page.translationKey !== "/")
     );
+
     expect(graph.navigationByLocale.fr?.brandHref).toBe("/");
   });
 
@@ -609,6 +637,7 @@ describe("per-locale navigation", () => {
           : page
       )
     );
+
     // A GitHub release publishes one language: no `/fr` copy is built, and the
     // French sidebar doesn't link to one.
     expect(
@@ -641,12 +670,14 @@ describe("per-locale navigation", () => {
         ],
       },
     });
+
     const { graph } = await buildProject(resolved);
 
     const itemPaths = (locale: string): string[] =>
       (graph.navigationByLocale[locale]?.tabs ?? []).flatMap((tab) =>
         (tab.items ?? []).map((item) => item.path)
       );
+
     // Internal dropdown items follow the tab into the locale; external ones
     // pass through untouched.
     expect(itemPaths("fr")).toEqual([
@@ -678,6 +709,7 @@ describe("i18n diagnostics", () => {
       i18n: resolved.i18n,
       include: resolveDocsCollection(resolved, contentRoot).include,
     });
+
     const diagnostics = i18nDiagnostics(pages, i18nOf());
     expect(diagnostics.map((d) => d.code)).toContain(
       "BLUME_I18N_UNCONFIGURED_LOCALE"
@@ -695,6 +727,7 @@ describe("i18n diagnostics", () => {
     // The tie lives in untranslated default-locale content, which is padded
     // into the fr tree as fallback — without dedup it would be reported twice.
     const resolved = config();
+
     const contentRoot = await tempContent({
       "guides/alpha.mdx":
         "---\ntitle: Alpha\nsidebar:\n  order: 1\n---\n# Alpha\n",
@@ -702,15 +735,19 @@ describe("i18n diagnostics", () => {
         "---\ntitle: Beta\nsidebar:\n  order: 1\n---\n# Beta\n",
       "index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const { pages } = await discoverIn(contentRoot, resolved);
+
     const graph = buildContentGraph(pages, {
       folderMeta: new Map<string, FolderMeta>(),
       i18n: resolved.i18n,
       navigation: resolved.navigation,
     });
+
     const duplicates = graph.diagnostics.filter(
       (d) => d.code === "BLUME_DUPLICATE_SIDEBAR_ORDER"
     );
+
     expect(duplicates).toHaveLength(1);
   });
 });
@@ -721,6 +758,7 @@ describe("dot parser and shared files", () => {
       "guides/quickstart.fr.mdx": "# Démarrage\n",
       "guides/quickstart.mdx": "# Quickstart\n",
     });
+
     const { pages } = await discoverIn(contentRoot, config({ parser: "dot" }));
     const byId = new Map(pages.map((page) => [page.source.ref, page]));
 
@@ -740,6 +778,7 @@ describe("dot parser and shared files", () => {
       "changelog.$.mdx": "# Changelog\n",
       "index.mdx": "# Home\n",
     });
+
     const { pages } = await discoverIn(contentRoot, config());
     const changelog = pages.filter((p) => p.translationKey === "/changelog");
 
@@ -755,13 +794,16 @@ describe("dot parser and shared files", () => {
 
   it("applies plain meta.ts to every locale under the dot parser", async () => {
     const resolved = config({ parser: "dot" });
+
     const contentRoot = await tempContent({
       "guides/intro.fr.mdx": "# Intro fr\n",
       "guides/intro.mdx": "# Intro\n",
       "guides/meta.ts": 'export default { title: "Custom Guides Title" };\n',
     });
+
     const { pages } = await discoverIn(contentRoot, resolved);
     const folderMeta = await discoverFolderMeta(contentRoot);
+
     const graph = buildContentGraph(pages, {
       folderMeta: folderMeta.meta,
       i18n: resolved.i18n,
@@ -782,13 +824,16 @@ describe("dot parser and shared files", () => {
 
   it("applies shared meta.$.ts to every locale's nav group", async () => {
     const resolved = config();
+
     const contentRoot = await tempContent({
       "fr/guides/intro.mdx": "# Intro fr\n",
       "guides/intro.mdx": "# Intro\n",
       "guides/meta.$.ts": 'export default { title: "Handbook" };\n',
     });
+
     const { pages } = await discoverIn(contentRoot, resolved);
     const folderMeta = await discoverFolderMeta(contentRoot);
+
     const graph = buildContentGraph(pages, {
       folderMeta: folderMeta.meta,
       i18n: resolved.i18n,
@@ -806,14 +851,17 @@ describe("dot parser and shared files", () => {
 
   it("resolves per-locale meta display independently", async () => {
     const resolved = config();
+
     const contentRoot = await tempContent({
       "fr/guides/intro.mdx": "# Intro fr\n",
       "fr/guides/meta.ts": 'export default { display: "group" };\n',
       "guides/intro.mdx": "# Intro\n",
       "guides/meta.ts": 'export default { display: "page" };\n',
     });
+
     const { pages } = await discoverIn(contentRoot, resolved);
     const folderMeta = await discoverFolderMeta(contentRoot);
+
     const graph = buildContentGraph(pages, {
       folderMeta: folderMeta.meta,
       i18n: resolved.i18n,
@@ -831,6 +879,7 @@ describe("dot parser and shared files", () => {
 
   it("ignores a fallback-filled index's display over the locale's own meta", async () => {
     const resolved = config();
+
     const contentRoot = await tempContent({
       "fr/guides/intro.mdx": "# Intro fr\n",
       "fr/guides/meta.ts": 'export default { display: "group" };\n',
@@ -838,8 +887,10 @@ describe("dot parser and shared files", () => {
         "---\ntitle: Guides\nsidebar:\n  display: page\n---\n# Guides\n",
       "guides/intro.mdx": "# Intro\n",
     });
+
     const { pages } = await discoverIn(contentRoot, resolved);
     const folderMeta = await discoverFolderMeta(contentRoot);
+
     const graph = buildContentGraph(pages, {
       folderMeta: folderMeta.meta,
       i18n: resolved.i18n,
@@ -860,13 +911,16 @@ describe("dot parser and shared files", () => {
 
   it("shares a meta.$.ts display with every locale", async () => {
     const resolved = config();
+
     const contentRoot = await tempContent({
       "fr/guides/intro.mdx": "# Intro fr\n",
       "guides/intro.mdx": "# Intro\n",
       "guides/meta.$.ts": 'export default { display: "page" };\n',
     });
+
     const { pages } = await discoverIn(contentRoot, resolved);
     const folderMeta = await discoverFolderMeta(contentRoot);
+
     const graph = buildContentGraph(pages, {
       folderMeta: folderMeta.meta,
       i18n: resolved.i18n,
@@ -887,6 +941,7 @@ describe("dot parser and shared files", () => {
     // untranslated index page pads every locale's tree as a fallback fill — a
     // single divergence must not repeat for each configured locale.
     const resolved = config({ parser: "dot" });
+
     const contentRoot = await tempContent({
       "guides/index.mdx":
         "---\ntitle: Guide Home\nsidebar:\n  hidden: true\n---\n# Guide Home\n",
@@ -894,8 +949,10 @@ describe("dot parser and shared files", () => {
       "guides/intro.mdx": "---\ntitle: Intro\n---\n# Intro\n",
       "guides/meta.ts": 'export default { title: "Guides" };\n',
     });
+
     const { pages } = await discoverIn(contentRoot, resolved);
     const folderMeta = await discoverFolderMeta(contentRoot);
+
     const graph = buildContentGraph(pages, {
       folderMeta: folderMeta.meta,
       i18n: resolved.i18n,
@@ -906,6 +963,7 @@ describe("dot parser and shared files", () => {
     const mismatches = graph.diagnostics.filter(
       (d) => d.code === "BLUME_NAV_INDEX_TITLE_MISMATCH"
     );
+
     expect(mismatches).toHaveLength(1);
     expect(mismatches[0]?.file).toContain("guides/index.mdx");
   });
@@ -916,14 +974,17 @@ describe("dot parser and shared files", () => {
     // the author to change the English frontmatter to the French title would
     // break the default locale.
     const resolved = config();
+
     const contentRoot = await tempContent({
       "fr/guides/meta.ts": 'export default { title: "Guides FR" };\n',
       "guides/index.mdx":
         "---\ntitle: Guides\nsidebar:\n  hidden: true\n---\n# Guides\n",
       "guides/meta.ts": 'export default { title: "Guides" };\n',
     });
+
     const { pages } = await discoverIn(contentRoot, resolved);
     const folderMeta = await discoverFolderMeta(contentRoot);
+
     const graph = buildContentGraph(pages, {
       folderMeta: folderMeta.meta,
       i18n: resolved.i18n,
@@ -938,6 +999,7 @@ describe("dot parser and shared files", () => {
 
   it("flags a translated index page drifting from its locale's meta", async () => {
     const resolved = config();
+
     const contentRoot = await tempContent({
       "fr/guides/index.mdx":
         "---\ntitle: Accueil\nsidebar:\n  hidden: true\n---\n# Accueil\n",
@@ -946,8 +1008,10 @@ describe("dot parser and shared files", () => {
         "---\ntitle: Guides\nsidebar:\n  hidden: true\n---\n# Guides\n",
       "guides/meta.ts": 'export default { title: "Guides" };\n',
     });
+
     const { pages } = await discoverIn(contentRoot, resolved);
     const folderMeta = await discoverFolderMeta(contentRoot);
+
     const graph = buildContentGraph(pages, {
       folderMeta: folderMeta.meta,
       i18n: resolved.i18n,
@@ -958,6 +1022,7 @@ describe("dot parser and shared files", () => {
     const mismatches = graph.diagnostics.filter(
       (d) => d.code === "BLUME_NAV_INDEX_TITLE_MISMATCH"
     );
+
     expect(mismatches).toHaveLength(1);
     // The drift is the French page's, and the diagnostic must say so.
     expect(mismatches[0]?.file).toContain("fr/guides/index.mdx");
@@ -1016,6 +1081,7 @@ describe("dot parser and shared files", () => {
       ],
       parser: "dot",
     });
+
     // The lowercase suffix matches the configured `pt-BR` and adopts its casing.
     expect(localePlacement("intro.pt-br.mdx", ".mdx", i18n)).toStrictEqual({
       locales: ["pt-BR"],
@@ -1063,6 +1129,7 @@ describe("dot parser and shared files", () => {
       ],
       parser: "dot",
     });
+
     expect(localeTargetPath("intro.EN.mdx", ".mdx", "pt-BR", i18n)).toBe(
       "intro.pt-BR.mdx"
     );
@@ -1076,10 +1143,12 @@ describe("dot parser and shared files", () => {
       "fr/guides/meta.ts": 'export default { title: "Guides FR" };\n',
       "guides/meta.ts": 'export default { title: "Guides" };\n',
     });
+
     const { meta } = await discoverFolderMeta(
       [{ prefix: "docs", root: contentRoot }],
       { localeDirs: ["fr"] }
     );
+
     // Navigation looks locale meta up as `<locale>/<prefixed group path>`, so
     // the on-disk `fr/guides` under a `docs` prefix must key to `fr/docs/guides`.
     expect(meta.get("fr/docs/guides")).toStrictEqual({ title: "Guides FR" });
@@ -1134,15 +1203,18 @@ describe("UI dictionaries", () => {
     // (empty search labels/aria-labels, empty skip link).
     const groups = Object.entries(EN_UI);
     expect(groups.length).toBeGreaterThan(0);
+
     for (const [group, values] of groups) {
       expect(
         Object.keys(values).length,
         `group "${group}" is empty`
       ).toBeGreaterThan(0);
+
       for (const [key, value] of Object.entries(values)) {
         expect(value, `${group}.${key} is blank`).toBeTruthy();
       }
     }
+
     expect(EN_UI.search.button).toBe("Search");
     expect(EN_UI.search.placeholder).toBe("Search documentation…");
     expect(EN_UI.page.skipToContent).toBe("Skip to content");
@@ -1175,6 +1247,7 @@ describe("UI dictionaries", () => {
     expect(EN_UI.banner.dismiss).toBe("Dismiss announcement");
     const de = resolveUIStrings("de", { defaultLocale: "en" });
     expect(de.banner.dismiss).toBe("Ankündigung schließen");
+
     for (const [code, pack] of Object.entries(UI_PACKS)) {
       expect(
         pack.banner?.dismiss,
@@ -1189,6 +1262,7 @@ describe("UI dictionaries", () => {
     expect(EN_UI.actions.copyFailed).toBe("Copy failed");
     const de = resolveUIStrings("de", { defaultLocale: "en" });
     expect(de.actions.copyFailed).toBe("Kopieren fehlgeschlagen");
+
     for (const [code, pack] of Object.entries(UI_PACKS)) {
       expect(
         pack.actions?.copyFailed,
@@ -1215,6 +1289,7 @@ describe("UI dictionaries", () => {
     expect(dict.changelog.empty).toBe(
       "Aucune entrée dans le journal des modifications pour le moment."
     );
+
     for (const [code, pack] of Object.entries(UI_PACKS)) {
       expect(pack.search?.all, `pack "${code}" misses search.all`).toBeTruthy();
       expect(
@@ -1249,14 +1324,17 @@ describe("UI dictionaries", () => {
     const de = resolveUIStrings("de", { defaultLocale: "en" });
     expect(de.narration.label).toBe("Diese Seite anhören");
     const keys = Object.keys(EN_UI.narration);
+
     for (const [code, pack] of Object.entries(UI_PACKS)) {
       expect(
         Object.keys(pack.narration ?? {}),
         `pack "${code}" narration keys differ from English`
       ).toEqual(keys);
+
       for (const [key, value] of Object.entries(pack.narration ?? {})) {
         expect(value, `pack "${code}" misses narration.${key}`).toBeTruthy();
       }
+
       expect(
         pack.narration?.cueStep,
         `pack "${code}" narration.cueStep misses {n}`
@@ -1277,6 +1355,7 @@ describe("UI dictionaries", () => {
     expect(EN_UI.nav.opensInNewTab).toBe("Opens in a new tab");
     const fr = resolveUIStrings("fr", { defaultLocale: "en" });
     expect(fr.nav.opensInNewTab).toBe("S'ouvre dans un nouvel onglet");
+
     for (const [code, pack] of Object.entries(UI_PACKS)) {
       expect(
         pack.nav?.opensInNewTab,
@@ -1298,6 +1377,7 @@ describe("UI dictionaries", () => {
     expect(ja.actions.openInChatPrompt).not.toBe(
       EN_UI.actions.openInChatPrompt
     );
+
     for (const [code, pack] of Object.entries(UI_PACKS)) {
       expect(
         pack.actions?.openInChatPrompt,
@@ -1328,6 +1408,7 @@ describe("UI dictionaries", () => {
       defaultLocale: "en",
       overrides: { fr: { search: { button: "Chercher" } } },
     });
+
     expect(dict.search.button).toBe("Chercher");
     // Untranslated keys still fall back to the pack, then English.
     expect(dict.page.next).toBe("Suivant");
@@ -1336,9 +1417,11 @@ describe("UI dictionaries", () => {
   it("ships packs for a broad set of locales", () => {
     // A representative spread across scripts/regions; not the whole list.
     const sample = ["de", "es", "ja", "zh", "zh-TW", "ar", "ru", "pt-BR"];
+
     for (const code of sample) {
       expect(UI_PACKS[code]).toBeDefined();
     }
+
     expect(Object.keys(UI_PACKS).length).toBeGreaterThan(20);
   });
 
@@ -1383,13 +1466,16 @@ describe("UI dictionaries", () => {
     // view only enables lookups by the arbitrary group names packs declare.
     const baseline = EN_UI as Record<string, Record<string, string>>;
     const violations: string[] = [];
+
     for (const [code, pack] of Object.entries(UI_PACKS)) {
       for (const [group, values] of Object.entries(pack)) {
         const known = baseline[group];
+
         if (!known) {
           violations.push(`${code}: unknown group "${group}"`);
           continue;
         }
+
         for (const key of Object.keys(values)) {
           if (!(key in known)) {
             violations.push(`${code}.${group}: unknown key "${key}"`);
@@ -1397,6 +1483,7 @@ describe("UI dictionaries", () => {
         }
       }
     }
+
     expect(violations).toEqual([]);
   });
 });

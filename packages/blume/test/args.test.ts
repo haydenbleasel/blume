@@ -46,6 +46,7 @@ describe("parseIgnoreFlag", () => {
       "https://api.acme.example/**",
       "--ignore=http://localhost:*/**",
     ]);
+
     expect(ignored("https://api.acme.example/v1/messages")).toBe(true);
     expect(ignored("https://api.acme.example/.well-known/x")).toBe(true);
     expect(ignored("http://localhost:3000/admin")).toBe(true);
@@ -62,9 +63,11 @@ describe("parseIgnoreFlag", () => {
     const errorSpy = spyOn(logger, "error").mockImplementation((() => {
       // Swallow the diagnostic so the test output stays clean.
     }) as never);
+
     const exit = spyOn(process, "exit").mockImplementation(() => {
       throw new Error("exit");
     });
+
     try {
       expect(() => parseIgnoreFlag(["--ignore"])).toThrow("exit");
       expect(() => parseIgnoreFlag(["--ignore="])).toThrow("exit");
@@ -96,13 +99,16 @@ describe("parsePort", () => {
     const errorSpy = spyOn(logger, "error").mockImplementation((() => {
       // Swallow the diagnostic so the test output stays clean.
     }) as never);
+
     const exit = spyOn(process, "exit").mockImplementation(() => {
       throw new Error("exit");
     });
+
     try {
       for (const invalid of ["abc", "0", "99999"]) {
         expect(() => parsePort(invalid)).toThrow("exit");
       }
+
       expect(exit).toHaveBeenCalledWith(1);
       expect(errorSpy).toHaveBeenCalled();
     } finally {

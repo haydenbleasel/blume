@@ -16,6 +16,7 @@ describe("analytics adapter factories", () => {
       cloudflare({ token: "tok" }),
       script({ src: "https://x.test/a.js" }),
     ];
+
     // JSON on purpose, not structuredClone: the descriptor is written to the
     // generated data.json and read back, so JSON's semantics are the contract.
     // oxlint-disable-next-line unicorn/prefer-structured-clone
@@ -57,6 +58,7 @@ describe("analytics adapter factories", () => {
         script({ src: "https://x.test/a.js" }),
       ],
     });
+
     expect(config.analytics).toHaveLength(4);
     expect(config.analytics[0]?.options).toMatchObject({
       persistence: "memory",
@@ -82,6 +84,7 @@ describe("analyticsConfigSchema", () => {
     const result = analyticsConfigSchema.safeParse([
       script({ content: "x", src: "https://x.test/a.js" }),
     ]);
+
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.message).toContain(
       "exactly one of `src` or `content`"
@@ -122,6 +125,7 @@ describe("analyticsConfigSchema", () => {
       cloudflare({ spa: false, token: "t" }),
       vercel({ endpoint: "https://va.example/api" }),
     ]);
+
     expect(result.success).toBe(true);
   });
 
@@ -132,13 +136,16 @@ describe("analyticsConfigSchema", () => {
       ["nan", Number.NaN],
       ["undefined", undefined],
     ] as const;
+
     for (const [name, value] of cases) {
       const result = analyticsConfigSchema.safeParse([
         { ...posthog({ key: "k" }), options: { key: "k", probe: value } },
       ]);
+
       expect(result.success, `${name} should be rejected`).toBe(false);
       expect(result.error?.issues[0]?.path).toEqual([0, "options", "probe"]);
     }
+
     expect(
       analyticsConfigSchema.safeParse([
         { ...vercel(), options: { beforeSend: () => null } },
@@ -177,12 +184,15 @@ describe("analyticsHead", () => {
     const nodes = analyticsHead([
       posthog({ key: "phc_test", persistence: "memory" }),
     ]);
+
     expect(nodes).toHaveLength(1);
     const [node] = nodes;
     expect(node?.type).toBe("script");
+
     if (node?.type !== "script") {
       throw new Error("expected a script node");
     }
+
     expect(node.attributes).toEqual({});
     expect(node.content).toContain("window.posthog=e");
     expect(node.content).toContain(
@@ -196,14 +206,17 @@ describe("analyticsHead", () => {
     const [eu] = analyticsHead([
       posthog({ host: "https://eu.i.posthog.com", key: "k" }),
     ]);
+
     expect(eu).toMatchObject({
       content: expect.stringContaining(
         '{"api_host":"https://eu.i.posthog.com"}'
       ),
     });
+
     const [raw] = analyticsHead([
       posthog({ api_host: "https://ph.example.com", key: "k" }),
     ]);
+
     expect(raw).toMatchObject({
       content: expect.stringContaining('{"api_host":"https://ph.example.com"}'),
     });
@@ -223,9 +236,11 @@ describe("analyticsHead", () => {
     const [node] = analyticsHead([
       posthog({ key: "</script><script>alert(1)</script>", probe: "<b>" }),
     ]);
+
     if (node?.type !== "script") {
       throw new Error("expected a script node");
     }
+
     expect(node.content).not.toContain("</script>");
     expect(node.content).toContain(
       'posthog.init("\\u003c/script>\\u003cscript>alert(1)\\u003c/script>"'
@@ -246,6 +261,7 @@ describe("analyticsHead", () => {
       script({ src: "https://x.test/after.js" }),
       vercel(),
     ]);
+
     expect(nodes.map((node) => node.type)).toEqual([
       "script",
       "vercel",
@@ -278,6 +294,7 @@ describe("analyticsHead", () => {
       script({ src: "https://x.test/a.js", strategy: "async" }),
       script({ src: "https://x.test/b.js" }),
     ]);
+
     expect(nodes).toEqual([
       {
         attributes: {
@@ -318,6 +335,7 @@ describe("analyticsHead", () => {
       new URL("../src/components/layout/Analytics.astro", import.meta.url),
       "utf-8"
     );
+
     expect(component).toContain("deployBase()");
   });
 
@@ -328,6 +346,7 @@ describe("analyticsHead", () => {
         src: "https://x.test/a.js",
       }),
     ]);
+
     expect(node).toMatchObject({ attributes: { src: "https://x.test/a.js" } });
   });
 
@@ -353,11 +372,13 @@ describe("analyticsHead", () => {
       posthog({ key: "k" }),
       script({ content: "last()" }),
     ]);
+
     expect(
       nodes.map((node) => {
         if (node.type === "vercel") {
           return "vercel";
         }
+
         return node.content?.includes("posthog.init(")
           ? "posthog"
           : (node.attributes.src ?? node.content);

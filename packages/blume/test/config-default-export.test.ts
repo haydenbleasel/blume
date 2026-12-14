@@ -22,6 +22,7 @@ const load = async (source: string, name = "blume.config.ts") => {
   const file = join(dir, name);
   await writeFile(file, source);
   const result = await loadConfig(dir).catch((error: Error) => error);
+
   return { file, result };
 };
 
@@ -35,6 +36,7 @@ describe("a config file without a default export", () => {
     const { file, result } = await load(
       `const defineConfig = (config: object) => config;\n${source}`
     );
+
     expect(result).toBeInstanceOf(BlumeError);
     // SAFETY: narrowed by the instanceof assertion above.
     const { diagnostic } = result as BlumeError;
@@ -49,10 +51,12 @@ describe("a config file without a default export", () => {
 
   it("still reads a default export, in ESM or CommonJS", async () => {
     const esm = await load('export default { title: "Esm" };\n');
+
     const cjs = await load(
       'module.exports = { title: "Cjs" };\n',
       "blume.config.js"
     );
+
     expect(esm.result).toMatchObject({ config: { title: "Esm" } });
     expect(cjs.result).toMatchObject({ config: { title: "Cjs" } });
   });

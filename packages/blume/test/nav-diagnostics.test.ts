@@ -32,6 +32,7 @@ describe("validateMcpClientIcons", () => {
       ],
       "en"
     );
+
     expect(result).toHaveLength(1);
     expect(result[0]?.code).toBe("BLUME_UNKNOWN_ICON");
     expect(result[0]?.message).toContain("not-a-real-icon");
@@ -67,6 +68,7 @@ describe("validateSearchPopularIcons", () => {
     const result = validateSearchPopularIcons([
       { icon: "not-a-real-icon", label: "Start" },
     ]);
+
     expect(result).toHaveLength(1);
     expect(result[0]?.code).toBe("BLUME_UNKNOWN_ICON");
     expect(result[0]?.message).toContain("not-a-real-icon");
@@ -96,6 +98,7 @@ describe("validateSearchPopularIcons", () => {
     const result = validateSearchPopularIcons([
       { icon: '<img src="/logo.svg">', label: "Logo" },
     ]);
+
     expect(result).toHaveLength(1);
     expect(result[0]?.code).toBe("BLUME_UNKNOWN_ICON");
     expect(result[0]?.message).toContain('<img src="/logo.svg">');
@@ -108,6 +111,7 @@ describe("validateNavIcons", () => {
     const result = validateNavIcons(
       nav({ tabs: [{ icon: "not-a-real-icon", label: "Home", path: "/" }] })
     );
+
     expect(result).toHaveLength(1);
     expect(result[0]?.code).toBe("BLUME_UNKNOWN_ICON");
     expect(result[0]?.message).toContain("not-a-real-icon");
@@ -149,6 +153,7 @@ describe("validateNavIcons", () => {
         ],
       })
     );
+
     expect(result).toEqual([]);
   });
 
@@ -171,6 +176,7 @@ describe("validateNavIcons", () => {
         ],
       })
     );
+
     const messages = result.map((d) => d.message).join(" ");
     expect(messages).toContain("bad-tab-item-icon");
     expect(messages).toContain("bad-selector-icon");
@@ -182,6 +188,7 @@ describe("validateNavIcons", () => {
         featured: [{ href: "/blog", icon: "bad-featured-icon", label: "Blog" }],
       })
     );
+
     expect(result).toHaveLength(1);
     expect(result[0]?.message).toContain("bad-featured-icon");
     expect(result[0]?.message).toContain('featured link "Blog"');
@@ -216,6 +223,7 @@ describe("validateNavIcons", () => {
         ],
       })
     );
+
     expect(result).toHaveLength(1);
   });
 });
@@ -230,6 +238,7 @@ describe("validateNavTargets", () => {
       nav({ tabs: [{ label: "Guides", path: "/guides" }] }),
       new Set(["/docs", "/docs/intro"])
     );
+
     expect(result.map((d) => d.code)).toContain("BLUME_NAV_MISSING_PAGE");
   });
 
@@ -238,6 +247,7 @@ describe("validateNavTargets", () => {
       nav({ tabs: [{ label: "Docs", path: "/docs" }] }),
       new Set(["/docs/intro"])
     );
+
     expect(result).toEqual([]);
   });
 
@@ -246,6 +256,7 @@ describe("validateNavTargets", () => {
       nav({ tabs: [{ label: "Home", path: "/" }] }),
       new Set(["/", "/docs/intro"])
     );
+
     expect(result).toEqual([]);
   });
 
@@ -258,10 +269,12 @@ describe("validateNavTargets", () => {
         new Set(["/welcome", "/guides/setup"])
       )
     ).toEqual([]);
+
     const result = validateNavTargets(
       nav({ tabs: [{ href: "/gone", label: "Docs", path: "/docs" }] }),
       new Set(["/docs/intro"])
     );
+
     expect(result.map((d) => d.message)).toEqual([
       expect.stringContaining("points to /gone"),
     ]);
@@ -280,6 +293,7 @@ describe("validateNavTargets", () => {
       }),
       new Set(["/v1"])
     );
+
     expect(result.map((d) => d.code)).toContain("BLUME_NAV_MISSING_PAGE");
   });
 
@@ -288,6 +302,7 @@ describe("validateNavTargets", () => {
       nav({ tabs: [{ label: "Blog", path: "https://x.dev/blog" }] }),
       new Set()
     );
+
     expect(result).toEqual([]);
   });
 
@@ -301,12 +316,14 @@ describe("validateNavTargets", () => {
       }),
       new Set(["/docs"])
     );
+
     expect(result).toHaveLength(1);
     expect(result[0]?.message).toContain("/missing");
   });
 
   it("accepts a featured link to a file the site serves beside its pages", () => {
     const served = new Set(["/spec.pdf", "/llms.txt"]);
+
     const result = validateNavTargets(
       nav({
         featured: [
@@ -318,6 +335,7 @@ describe("validateNavTargets", () => {
       new Set(["/docs"]),
       (path) => served.has(path)
     );
+
     expect(result.map((d) => d.message)).toStrictEqual([
       'Navigation entry "Gone" points to /gone.pdf, but no page matches it.',
     ]);
@@ -334,6 +352,7 @@ describe("validateNavTargets", () => {
       }),
       new Set(["/docs"])
     );
+
     expect(result.map((d) => d.message)).toEqual([
       expect.stringContaining("/missing-action"),
       expect.stringContaining("/missing-cta"),
@@ -351,6 +370,7 @@ describe("validateNavTargets", () => {
       }),
       new Set(["/docs"])
     );
+
     expect(result).toEqual([]);
   });
 });
@@ -366,6 +386,7 @@ describe("validateNavStructure", () => {
       }),
       []
     );
+
     expect(result.map((d) => d.code)).toContain("BLUME_NAV_DUPLICATE_LABEL");
   });
 
@@ -376,6 +397,7 @@ describe("validateNavStructure", () => {
       }),
       [page("s", true), page("v", false)]
     );
+
     expect(result.map((d) => d.code)).toContain("BLUME_NAV_HIDDEN_IN_SIDEBAR");
   });
 });

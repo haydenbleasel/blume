@@ -51,6 +51,7 @@ const DOCS: OramaDoc[] = [
 
 const routes = async (docs: OramaDoc[], term: string): Promise<string[]> => {
   const found = await queryOramaIndex(await buildOramaIndex(docs), term, 10);
+
   return found.map((doc) => doc.route);
 };
 
@@ -108,9 +109,11 @@ const topRoutes = async (
   terms: string[]
 ): Promise<(string | undefined)[]> => {
   const db = await buildOramaIndex(docs);
+
   const found = await Promise.all(
     terms.map((term) => queryOramaIndex(db, term, 1))
   );
+
   return found.map(([doc]) => doc?.route);
 };
 
@@ -142,11 +145,13 @@ describe("ranking in the Orama index", () => {
 
   it("keeps a phrase first while its last word is still being typed", async () => {
     const query = "memory for coding agents";
+
     // Every keystroke from the second word's first letter on.
     const typed = Array.from(
       { length: query.length - "memory ".length },
       (_, i) => query.slice(0, "memory f".length + i)
     );
+
     expect(await topRoutes(MEMORY_DOCS, typed)).toStrictEqual(
       typed.map(() => "/guide")
     );
@@ -161,6 +166,7 @@ describe("ranking in the Orama index", () => {
     const query = ["memory for coding agents"];
     const pages = MEMORY_DOCS.map((doc) => ({ ...doc }));
     expect(await topRoutes(pages, query)).toStrictEqual(["/guide"]);
+
     // Move the phrase to the other page in place, then index the same objects.
     for (const page of pages) {
       page.title =
@@ -168,6 +174,7 @@ describe("ranking in the Orama index", () => {
           ? "Memory operations for admins"
           : "Memory for coding agents across sessions";
     }
+
     expect(await topRoutes(pages, query)).toStrictEqual(["/reference"]);
   });
 
@@ -247,11 +254,13 @@ describe("boost and keywords in the indexes", () => {
   it("reach the search documents, the MCP server, and the assistant", async () => {
     const root = await mkdtemp(join(tmpdir(), "blume-search-ranking-"));
     dirs.push(root);
+
     const files = {
       "docs/index.md": "---\ntitle: Home\nsearch:\n  boost: 1\n---\n\nHome.\n",
       "docs/setup.md":
         "---\ntitle: Setup\nsearch:\n  boost: 3\n  keywords: [install]\n---\n\nSet it up.\n",
     };
+
     await Promise.all(
       Object.entries(files).map(async ([path, content]) => {
         await mkdir(dirname(join(root, path)), { recursive: true });

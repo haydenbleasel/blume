@@ -139,9 +139,11 @@ const failureSuggestion = (
   if (error instanceof SpecDependencyError) {
     return error.suggestion;
   }
+
   if (error instanceof InvalidSpecError) {
     return INVALID_SUGGESTIONS[kind];
   }
+
   return "Check the spec URL/path is reachable from the build environment; behind a proxy, set HTTP(S)_PROXY.";
 };
 
@@ -164,12 +166,16 @@ const unknownLanguageDiagnostics = (
   if (reference.kind === "asyncapi") {
     return [];
   }
+
   const unknown = unknownSampleLanguages(reference.display.codeSamples);
+
   if (unknown.length === 0) {
     return [];
   }
+
   const names = unknown.map((id) => `"${id}"`).join(", ");
   const one = unknown.length === 1;
+
   return [
     {
       code: `${CODE_PREFIXES[reference.kind]}_UNKNOWN_CODE_SAMPLE`,
@@ -182,6 +188,7 @@ const unknownLanguageDiagnostics = (
 
 const toEntry = (rendered: RenderedPage, ref: string): SourceEntry => {
   const raw = matter.stringify(`${rendered.body}\n`, rendered.data);
+
   return {
     body: { format: "mdx", text: rendered.body },
     // Spread so the named frontmatter shape satisfies the open metadata
@@ -206,6 +213,7 @@ const specEntries = (
       `${routeToRef(operation.route)}.mdx`
     )
   );
+
   // Overview last so an operation sets the section's routePath before the index
   // page is inserted (the group's routePath is derived from its first child).
   // A root-mounted reference refs `index.mdx`, not `/index.mdx`.
@@ -216,6 +224,7 @@ const specEntries = (
       base ? `${base}/index.mdx` : "index.mdx"
     )
   );
+
   return entries;
 };
 
@@ -243,24 +252,29 @@ const tagFolderMeta = (
   groupLabel: string | undefined
 ): Record<string, FolderMeta> => {
   const base = routeToRef(spec.route);
+
   const meta: Record<string, FolderMeta> = Object.fromEntries(
     tags.map((tag, order) => [
       base ? `${base}/${tag.slug}` : tag.slug,
       {
         order,
         pages: operations
+          .values()
           .filter((operation) => operation.tagSlug === tag.slug)
           .map((operation) =>
             stripOrderingPrefix(operation.route.split("/").at(-1) ?? "")
-          ),
+          )
+          .toArray(),
         title: tag.name,
       },
     ])
   );
+
   // A root-mounted reference has no group of its own to name.
   if (groupLabel !== undefined && base) {
     meta[base] = { title: groupLabel };
   }
+
   return meta;
 };
 
@@ -295,13 +309,16 @@ const parseReference = async (
   strings: UIStrings["reference"]
 ): Promise<ParsedReference> => {
   const options = { cacheDir: ctx.cacheDir, refresh: ctx.refresh };
+
   if (reference.kind === "asyncapi") {
     const { document, warnings } = await parseAsyncApiSpec(
       reference.spec,
       ctx.projectRoot,
       options
     );
+
     const extracted = extractAsyncApiOperations(document, reference.route);
+
     return {
       document,
       extractWarnings: extracted.warnings,
@@ -311,17 +328,20 @@ const parseReference = async (
       warnings,
     };
   }
+
   if (reference.kind === "graphql") {
     const { document, warnings } = await parseGraphqlSpec(
       reference.spec,
       ctx.projectRoot,
       options
     );
+
     const extracted = extractGraphqlOperations(
       document,
       reference.route,
       strings
     );
+
     return {
       document,
       extractWarnings: extracted.warnings,
@@ -331,12 +351,15 @@ const parseReference = async (
       warnings,
     };
   }
+
   const { document, issues, warnings } = await parseSpec(
     reference.spec,
     ctx.projectRoot,
     { ...options, overlays: reference.overlays }
   );
+
   const extracted = extractOperations(document, reference.route, strings);
+
   return {
     document,
     extractWarnings: extracted.warnings,
@@ -367,6 +390,7 @@ export const openApiSource = (
     // AsyncAPI failure never reads as an OpenAPI one.
     const kindLabel = KIND_LABELS[reference.kind];
     const codePrefix = CODE_PREFIXES[reference.kind];
+
     try {
       const {
         document,
@@ -377,6 +401,7 @@ export const openApiSource = (
         extractWarnings,
         issues,
       } = await parseReference(reference, ctx, strings);
+
       const info = document.info ?? { title: reference.label, version: "" };
       // The playground proxy resolves here, not client-side: `true` selects
       // the built-in `/_api-proxy` route (mounted under the site `basePath`,
@@ -385,11 +410,13 @@ export const openApiSource = (
       // means the Send button fetches the API directly.
       const { proxy: configuredProxy } = reference.display.playground;
       let proxy: string | false = false;
+
       if (configuredProxy === true) {
         proxy = withBasePath(reference.basePath, "/_api-proxy");
       } else if (configuredProxy !== false && configuredProxy !== "") {
         proxy = configuredProxy;
       }
+
       const spec: ApiSpecData = {
         codeSamples: reference.display.codeSamples,
         description: info.description ?? "",
@@ -417,15 +444,18 @@ export const openApiSource = (
         title: info.title ?? reference.label,
         version: info.version ?? "",
       };
+
       // Only GraphQL references carry a live endpoint and its auth (a schema
       // names no server); assigned separately so the keys stay absent
       // otherwise.
       if (reference.endpoint !== undefined) {
         spec.endpoint = reference.endpoint;
       }
+
       if (reference.auth !== undefined) {
         spec.auth = reference.auth;
       }
+
       return {
         diagnostics: [
           ...warnings.map((message) => ({
@@ -468,6 +498,7 @@ export const openApiSource = (
       // SAFETY: spec loading fails with Error instances (fetch, read, parse,
       // and missing-package errors alike).
       const failure = error as Error;
+
       return {
         code: `${codePrefix}_UNAVAILABLE`,
         message: `Could not load ${kindLabel} spec "${reference.spec}" for ${reference.route} (${failure.message}); its reference pages were skipped.`,
@@ -483,6 +514,7 @@ export const openApiSource = (
   const load = async (): Promise<SourceLoadResult> => {
     const results = await Promise.all(references.map(loadReference));
     const entries: SourceEntry[] = [];
+
     // Route collisions recorded while deduping (see `blumeReferences`): a
     // dropped source loses a whole spec's pages, so warn even when the kept
     // spec loads cleanly.
@@ -493,6 +525,7 @@ export const openApiSource = (
         severity: "warning" as const,
       }))
     );
+
     // Display options belong to the adapter, which every one of its sources
     // repeats: one warning per distinct message.
     const languageWarnings = new Map(
@@ -500,22 +533,27 @@ export const openApiSource = (
         .flatMap(unknownLanguageDiagnostics)
         .map((diagnostic) => [diagnostic.message, diagnostic])
     );
+
     diagnostics.push(...languageWarnings.values());
     const data: OpenApiData = {};
     const folderMeta: Record<string, FolderMeta> = {};
     const redirects: SourceRedirect[] = [];
+
     for (const result of results) {
       if ("severity" in result) {
         diagnostics.push(result);
         continue;
       }
+
       data[result.slug] = result.spec;
       entries.push(...result.entries);
       Object.assign(folderMeta, result.folderMeta);
       redirects.push(...result.redirects);
       diagnostics.push(...result.diagnostics);
     }
+
     parsed = data;
+
     return { diagnostics, entries, folderMeta, redirects };
   };
 

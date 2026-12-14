@@ -222,6 +222,7 @@ describe("catchAllPageTemplate", () => {
     expect(localeEnd).toBeGreaterThan(localeStart);
     expect(mountStart).toBeGreaterThan(localeEnd);
     expect(mountEnd).toBeGreaterThan(mountStart);
+
     const snippet = new Bun.Transpiler({ loader: "ts" }).transformSync(
       `const targetsFor = (i18n, data, route, locale, mountBasePath, stripBasePath) => {
 ${out.slice(localeStart, localeEnd)}
@@ -229,6 +230,7 @@ ${out.slice(mountStart, mountEnd)}
 return i18n.locales.map((l) => mountLocalized(logicalRoute, l.code));
 };`
     );
+
     type Targets = (
       i18n: {
         defaultLocale: string;
@@ -241,17 +243,20 @@ return i18n.locales.map((l) => mountLocalized(logicalRoute, l.code));
       mount: typeof mountBasePath,
       strip: typeof stripBasePath
     ) => string[];
+
     // SAFETY: the generated snippet wrapped above declares `targetsFor` with
     // exactly the parameter list and string[] return asserted by `Targets`.
     // oxlint-disable-next-line no-new-func -- evaluating our own generated output
     const targetsFor = new Function(
       `${snippet}\nreturn targetsFor;`
     )() as Targets;
+
     const i18n = {
       defaultLocale: "en",
       hideDefaultLocalePrefix: true,
       locales: [{ code: "en" }, { code: "ja" }, { code: "ko" }],
     };
+
     const under = (basePath: string, route: string, locale: string) =>
       targetsFor(
         i18n,
@@ -261,6 +266,7 @@ return i18n.locales.map((l) => mountLocalized(logicalRoute, l.code));
         mountBasePath,
         stripBasePath
       );
+
     // Regression: `route` carries the base path, locale prefixes do not. A page
     // with no `alternates` used to strip its locale from the based route (no
     // match) and then prepend the target locale, emitting `/ja/docs/ja/x` for a
@@ -309,6 +315,7 @@ return i18n.locales.map((l) => mountLocalized(logicalRoute, l.code));
     const switchStart = out.indexOf("const mountLocalized");
     const switchEnd = out.indexOf("// Version switcher");
     expect(switchEnd).toBeGreaterThan(switchStart);
+
     const snippet = new Bun.Transpiler({ loader: "ts" }).transformSync(
       `const switchFor = (i18n, data, route, locale, alternates, monolingual, mountBasePath, stripBasePath, routeSetFor, servesRoute) => {
 ${out.slice(localeStart, localeEnd)}
@@ -316,6 +323,7 @@ ${out.slice(switchStart, switchEnd)}
 return localeSwitch.map((option) => [option.code, option.href, option.untranslated]);
 };`
     );
+
     type Switch = (
       i18n: {
         defaultLocale: string;
@@ -332,10 +340,12 @@ return localeSwitch.map((option) => [option.code, option.href, option.untranslat
       routeSet: typeof routeSetFor,
       serves: typeof servesRoute
     ) => [string, string, boolean][];
+
     // SAFETY: the generated snippet wrapped above declares `switchFor` with
     // exactly the parameter list and return asserted by `Switch`.
     // oxlint-disable-next-line no-new-func -- evaluating our own generated output
     const switchFor = new Function(`${snippet}\nreturn switchFor;`)() as Switch;
+
     const i18n = {
       defaultLocale: "en",
       hideDefaultLocalePrefix: true,
@@ -345,6 +355,7 @@ return localeSwitch.map((option) => [option.code, option.href, option.untranslat
         { code: "ja", dir: "ltr", label: "日本語" },
       ],
     };
+
     const on = (routes: string[]) =>
       switchFor(
         i18n,
@@ -361,6 +372,7 @@ return localeSwitch.map((option) => [option.code, option.href, option.untranslat
         routeSetFor,
         servesRoute
       );
+
     // With fallbacks on, the missing Japanese page has a fallback copy to link.
     expect(on(["/guide", "/fr/guide", "/ja/guide"])).toEqual([
       ["en", "/guide", false],
@@ -400,11 +412,13 @@ return localeSwitch.map((option) => [option.code, option.href, option.untranslat
   it("serializes the island-hooks snapshot only when React is enabled", () => {
     const off = catchAllPageTemplate({ ...exportOpts, mathEnabled: false });
     expect(off).not.toContain("clientData=");
+
     const on = catchAllPageTemplate({
       ...exportOpts,
       mathEnabled: false,
       needsReact: true,
     });
+
     expect(on).toContain("clientData={{ config: data.config");
   });
 
@@ -435,6 +449,7 @@ return localeSwitch.map((option) => [option.code, option.href, option.untranslat
       mathEnabled: true,
       needsReact: false,
     });
+
     expect(out).toContain(
       'import Math from "blume/components/content/Math.astro"'
     );
@@ -490,6 +505,7 @@ describe("exampleWrapperTemplate", () => {
       // oxlint-disable-next-line sonarjs/no-undefined-assignment
       example({ client: undefined, framework: "astro", lang: "astro" })
     );
+
     expect(out).toContain("<Example {...Astro.props}><slot /></Example>");
     expect(out).not.toContain("client:");
   });
@@ -519,6 +535,7 @@ describe("exampleMapTemplate", () => {
       [example(), example({ lang: "astro", path: "forms/login" })],
       ""
     );
+
     expect(out).toContain('import E0 from "./examples/counter.astro"');
     expect(out).toContain('import E1 from "./examples/forms_2f_login.astro"');
     expect(out).toContain('"counter": { Component: E0,');
@@ -684,11 +701,13 @@ describe("changelogIndexTemplate", () => {
     // `<Changelog />` with it — an authored page gets the same wording
     // without copying it.
     expect(out).not.toContain("changelogEmpty");
+
     // The island-hooks snapshot reuses the same localized page title.
     const reactOut = changelogIndexTemplate({
       ...changelogOpts,
       needsReact: true,
     });
+
     expect(reactOut).toContain(
       'page: { route: "/changelog", title: pageTitle }'
     );
@@ -869,6 +888,7 @@ describe("JSON docs API templates", () => {
       expect(out).toContain('import data from "blume:mcp-data";');
       expect(out).toContain('from "blume/ai/api/handlers.ts"');
     }
+
     expect(apiPagesIndexTemplate()).toContain(
       "return pagesIndexResponse(data);"
     );
@@ -931,6 +951,7 @@ describe("runtimeDependencies", () => {
         }),
       ],
     });
+
     const deps = runtimeDependencies({ config: full, needsReact: true });
     expect(deps).toContain("@astrojs/react");
     expect(deps).toContain("@scalar/astro");
@@ -942,10 +963,12 @@ describe("runtimeDependencies", () => {
     expect(
       runtimeDependencies({ config: server, needsReact: false })
     ).toContain("@astrojs/vercel");
+
     // A static build on a host imports no adapter, so it declares none.
     const onHost = blumeConfigSchema.parse({
       deployment: vercel({ output: "static" }),
     });
+
     expect(
       runtimeDependencies({ config: onHost, needsReact: false })
     ).not.toContain("@astrojs/vercel");
@@ -963,6 +986,7 @@ describe("runtimeDependencies", () => {
         },
       ],
     });
+
     expect(
       runtimeDependencies({ config: withAnalytics, needsReact: false })
     ).toContain("probe-analytics-sdk");
@@ -1005,6 +1029,7 @@ describe("astroConfigTemplate", () => {
         { hooks: {}, name: "duplicate" },
       ],
     });
+
     const out = astroConfigTemplate({
       askPath: ASK_PATH,
       config: configured,
@@ -1057,6 +1082,7 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     expect(out).toContain('output: "static"');
     // One canonical URL per page; Astro and the adapters enforce it from here.
     expect(out).toContain('trailingSlash: "never"');
@@ -1189,6 +1215,7 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     expect(out).toContain(
       'options: { variants: [{"weight":400,"src":["/srv/fonts/brand-mono.woff2"]},{"weight":700,"src":["/p/fonts/brand-mono-bold.woff2"]}] }'
     );
@@ -1222,6 +1249,7 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     expect(out).toContain('import { defineConfig } from "astro/config";');
     expect(out).not.toContain("fontProviders");
     expect(out).not.toContain("fonts: [");
@@ -1237,6 +1265,7 @@ describe("astroConfigTemplate", () => {
       },
       redirects: [{ from: "/old", to: "/new" }],
     });
+
     const out = astroConfigTemplate({
       askPath: ASK_PATH,
       config: serverConfig,
@@ -1253,6 +1282,7 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     expect(out).toContain('import adapter from "@astrojs/node"');
     expect(out).toContain('adapter: adapter({"mode":"standalone"})');
     expect(out).toContain('site: "https://x.com"');
@@ -1299,6 +1329,7 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     // Behind a proxy, Astro reads the reader's address from X-Forwarded-For
     // only for a host `security.allowedDomains` lists.
     expect(out).toContain(
@@ -1317,6 +1348,7 @@ describe("astroConfigTemplate", () => {
         options: { allowedDomains: [{ host: "docs.example.com" }] },
       },
     });
+
     expect(result.error?.issues[0]?.path).toStrictEqual([
       "deployment",
       "options",
@@ -1331,6 +1363,7 @@ describe("astroConfigTemplate", () => {
       deployment: { base: "/docs" },
       redirects: [{ from: "/old", to: "/new" }],
     });
+
     const out = astroConfigTemplate({
       askPath: ASK_PATH,
       config: basedConfig,
@@ -1345,6 +1378,7 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     // Astro builds the `from` pattern with `base` applied, so `from` carries
     // only `basePath` — but it never prepends `base` to a destination, so `to`
     // carries the full stack or the redirect lands outside the site.
@@ -1358,6 +1392,7 @@ describe("astroConfigTemplate", () => {
       basePath: "/manual",
       redirects: [{ from: "/old", to: "/new" }],
     });
+
     const out = astroConfigTemplate({
       askPath: ASK_PATH,
       config: basedConfig,
@@ -1372,6 +1407,7 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     // Both processors learn the base so content links are rewritten under it.
     // `deployBase` stays a separate layer (empty here — no deployment.base) so
     // a hand-written basePath link isn't double-prefixed.
@@ -1399,6 +1435,7 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     expect(out).toContain(
       String.raw`react({ compiler: true, exclude: [/\/\.cache\/vite\//] })`
     );
@@ -1424,6 +1461,7 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     expect(out).toContain('import react from "@astrojs/react"');
     expect(out).toContain(
       String.raw`react({ exclude: [/\/\.cache\/vite\//] })`
@@ -1437,6 +1475,7 @@ describe("astroConfigTemplate", () => {
     const cloudflareConfig = blumeConfigSchema.parse({
       deployment: cloudflare(),
     });
+
     const out = astroConfigTemplate({
       askPath: ASK_PATH,
       config: cloudflareConfig,
@@ -1451,6 +1490,7 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     expect(out).toContain('import adapter from "@astrojs/cloudflare"');
     expect(out).toContain(
       'adapter: adapter({"imageService":"compile","prerenderEnvironment":"node"})'
@@ -1461,6 +1501,7 @@ describe("astroConfigTemplate", () => {
     const cloudflareConfig = blumeConfigSchema.parse({
       deployment: cloudflare(),
     });
+
     const out = astroConfigTemplate({
       askPath: ASK_PATH,
       config: cloudflareConfig,
@@ -1475,6 +1516,7 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     // Astro's opt-out keeps the adapter from declaring a SESSION KV binding
     // Blume never reads; no driver import is needed for it.
     expect(out).toContain(
@@ -1488,6 +1530,7 @@ describe("astroConfigTemplate", () => {
     const nodeConfig = blumeConfigSchema.parse({
       deployment: node(),
     });
+
     const out = astroConfigTemplate({
       askPath: ASK_PATH,
       config: nodeConfig,
@@ -1502,20 +1545,24 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     expect(out).not.toContain("sessionDrivers");
     expect(out).not.toContain("session:");
   });
 
   it("points the cloudflare adapter configPath at a project-root wrangler config so the dev workerd runtime picks up nodejs_compat", async () => {
     const root = await mkdtemp(join(tmpdir(), "blume-cf-"));
+
     try {
       await writeFile(
         join(root, "wrangler.toml"),
         'compatibility_flags = ["nodejs_compat"]\n'
       );
+
       const cloudflareConfig = blumeConfigSchema.parse({
         deployment: cloudflare(),
       });
+
       const out = astroConfigTemplate({
         askPath: ASK_PATH,
         config: cloudflareConfig,
@@ -1533,6 +1580,7 @@ describe("astroConfigTemplate", () => {
         searchClientPath: SEARCH_CLIENT_PATH,
         themePath: THEME_PATH,
       });
+
       expect(out).toContain(
         'adapter: adapter({"imageService":"compile","prerenderEnvironment":"node","configPath":"../wrangler.toml"})'
       );
@@ -1545,14 +1593,17 @@ describe("astroConfigTemplate", () => {
     // The theoretical sibling case: `relative()` yields a bare filename, which
     // must be normalized to an explicit `./` so it reads as a relative import.
     const root = await mkdtemp(join(tmpdir(), "blume-cf-sibling-"));
+
     try {
       await writeFile(
         join(root, "wrangler.toml"),
         'compatibility_flags = ["nodejs_compat"]\n'
       );
+
       const cloudflareConfig = blumeConfigSchema.parse({
         deployment: cloudflare(),
       });
+
       const out = astroConfigTemplate({
         askPath: ASK_PATH,
         config: cloudflareConfig,
@@ -1570,6 +1621,7 @@ describe("astroConfigTemplate", () => {
         searchClientPath: SEARCH_CLIENT_PATH,
         themePath: THEME_PATH,
       });
+
       expect(out).toContain('"configPath":"./wrangler.toml"');
     } finally {
       await rm(root, { force: true, recursive: true });
@@ -1580,6 +1632,7 @@ describe("astroConfigTemplate", () => {
     const vercelConfig = blumeConfigSchema.parse({
       deployment: vercel(),
     });
+
     const out = astroConfigTemplate({
       askPath: ASK_PATH,
       config: vercelConfig,
@@ -1594,6 +1647,7 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     expect(out).toContain('import adapter from "@astrojs/vercel"');
     expect(out).toContain('adapter: withAdapterRoot(adapter(), "/p"),');
     expect(out).not.toContain("configPath");
@@ -1620,6 +1674,7 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     // The root handed to the adapter is the one `outDir` implies (`/p/dist` ->
     // `/p`), never Astro's real root.
     expect(out).toContain('adapter: withAdapterRoot(adapter(), "/p"),');
@@ -1651,6 +1706,7 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     expect(out).toContain(
       'adapter: withAdapterRoot(adapter(), "/p/.blume-verify"),'
     );
@@ -1674,6 +1730,7 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     expect(out).toContain("adapter: adapter(),");
     expect(out).toContain('outDir: "./dist"');
     expect(out).not.toContain("withAdapterRoot");
@@ -1697,8 +1754,10 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     const dataFile =
       'dataFile: fileURLToPath(new URL("./src/generated/data.json", import.meta.url)) }';
+
     expect(out).toContain(`blumeMdxProcessor({ ...{`);
     expect(out.split(dataFile)).toHaveLength(3);
   });
@@ -1722,6 +1781,7 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     expect(out).toContain('"buildArtifactsRoot":"."');
     expect(out).toContain('"contentRoutes":["/guide"]');
     expect(out).not.toContain("homeLinkHeader");
@@ -1742,28 +1802,36 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     expect(out).toMatch(
       /^\/\/ Generated by Blume\. Do not edit; this file is recreated on each run\./u
     );
+
     // Run the emitted hook as a module: it must forward everything but that
     // one warning to Vite's handler.
     const hook =
       /rolldownOptions: \{\s*(?<body>onLog\(level, log, handler\) \{[\s\S]*?\n {8}\}),/u.exec(
         out
       )?.groups?.body;
+
     expect(hook).toBeDefined();
     const dir = await mkdtemp(join(tmpdir(), "blume-onlog-"));
+
     try {
       const file = join(dir, "on-log.mjs");
       await writeFile(file, `export default { ${hook} };\n`);
+
       // SAFETY: the module written above exports the emitted hook object.
       const { default: options } = (await import(file)) as {
         default: { onLog: OnLog };
       };
+
       const forwarded: RolldownLog[] = [];
+
       const handler = (_level: string, log: RolldownLog) => {
         forwarded.push(log);
       };
+
       options.onLog(
         "warn",
         {
@@ -1773,6 +1841,7 @@ describe("astroConfigTemplate", () => {
         },
         handler
       );
+
       const kept: RolldownLog[] = [
         {
           code: "MODULE_LEVEL_DIRECTIVE",
@@ -1780,9 +1849,11 @@ describe("astroConfigTemplate", () => {
         },
         { code: "CIRCULAR_DEPENDENCY", message: "use astro:head-inject" },
       ];
+
       for (const log of kept) {
         options.onLog("warn", log, handler);
       }
+
       expect(forwarded).toEqual(kept);
     } finally {
       await rm(dir, { force: true, recursive: true });
@@ -1808,6 +1879,7 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     expect(out).toContain('adapter: adapter({"mode":"standalone"}),');
     expect(out).not.toContain("withAdapterRoot");
   });
@@ -1828,6 +1900,7 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     expect(out).toContain('"@": "/proj/src"');
     expect(out).toContain('"@ui": "/proj/src/components/ui"');
     // A more specific prefix is matched before the broader one...
@@ -1852,6 +1925,7 @@ describe("astroConfigTemplate", () => {
       searchClientPath: SEARCH_CLIENT_PATH,
       themePath: THEME_PATH,
     });
+
     // User sources live outside the Vite root (`.blume/`), so without explicit
     // entries the scanner never crawls them and their deps are only discovered
     // mid-session — the re-optimization that duplicates React (#157). Alias
@@ -1881,6 +1955,7 @@ const fsAllowFor = (root: string): string => {
     searchClientPath: SEARCH_CLIENT_PATH,
     themePath: THEME_PATH,
   });
+
   return out;
 };
 
@@ -1890,6 +1965,7 @@ describe("astroConfigTemplate workspace root", () => {
   const makeRoot = async (): Promise<string> => {
     const root = await mkdtemp(join(tmpdir(), "blume-tpl-"));
     dirs.push(root);
+
     return root;
   };
 
@@ -1943,6 +2019,7 @@ describe("contentConfigTemplate", () => {
       context: context(),
       staged: true,
     });
+
     expect(out).toContain("const staged = defineCollection(");
     expect(out).toContain("export const collections = { docs, staged };");
   });
@@ -1954,6 +2031,7 @@ describe("contentConfigTemplate", () => {
       staged: true,
       stagedBase: "/custom/base",
     });
+
     // Absolute bases are emitted as `file://` URLs (Windows drive-letter safety).
     expect(out).toContain(JSON.stringify(pathToFileURL("/custom/base").href));
   });
@@ -1962,6 +2040,7 @@ describe("contentConfigTemplate", () => {
     // Astro compiles every `.mdx` file the collection holds, routed or not,
     // so a dropped page left in would still fail a `--no-strict` build.
     const ctx = context();
+
     const out = contentConfigTemplate({
       config,
       context: ctx,
@@ -1970,6 +2049,7 @@ describe("contentConfigTemplate", () => {
         "/elsewhere/outside.mdx",
       ],
     });
+
     expect(out).toContain(
       JSON.stringify(String.raw`!\(guides\)/broken \[1\].mdx`)
     );
@@ -1981,6 +2061,7 @@ describe("contentConfigTemplate", () => {
     // must skip the same never-content dirs the filesystem scan does — else it
     // re-ingests node_modules or a prior `dist/*.mdx` and breaks the module graph.
     const out = contentConfigTemplate({ config, context: context() });
+
     for (const dir of ["node_modules", "dist", ".vercel", ".git"]) {
       expect(out).toContain(`"!**/${dir}/**"`);
     }
@@ -1994,6 +2075,7 @@ describe("contentConfigTemplate", () => {
       context: context({ contentRoot: "/p", outDir: "/p/.blume" }),
       filesystem: true,
     });
+
     expect(out).toContain('"!.blume/**"');
   });
 
@@ -2014,6 +2096,7 @@ describe("contentConfigTemplate", () => {
       filesystem: false,
       staged: true,
     });
+
     expect(out).toContain("const docs = defineCollection(");
     expect(out).toContain("pattern: []");
     expect(out).not.toContain('"!**/node_modules/**"');
@@ -2082,6 +2165,7 @@ describe("askEndpointTemplate", () => {
     const out = askEndpointTemplate(resolveAskBackend(), {
       cors: ["https://www.example.com", "http://localhost:3000"],
     });
+
     expect(out).toContain(
       'import { preflightResponse, withCors } from "blume/ai/cors.ts";'
     );
@@ -2110,6 +2194,7 @@ describe("askEndpointTemplate", () => {
       const out = askEndpointTemplate(backendFor({ enabled: true, provider }), {
         cors: ["https://www.example.com"],
       });
+
       expect(out).toContain("withCors(ALLOWED_ORIGINS,");
       expect(out).toContain("export const OPTIONS");
     }
@@ -2134,6 +2219,7 @@ describe("askEndpointTemplate", () => {
         }),
       })
     );
+
     expect(out).toContain(
       'import { createGateway, createTextStreamResponse, streamText, toTextStream } from "ai";'
     );
@@ -2158,6 +2244,7 @@ describe("askEndpointTemplate", () => {
         provider: openrouter({ model: "x/y", reasoning: "none" }),
       })
     );
+
     expect(out).toContain(
       'import { createTextStreamResponse, streamText, toTextStream } from "ai";'
     );
@@ -2190,6 +2277,7 @@ describe("askEndpointTemplate", () => {
         provider: llmgateway({ model: "m", reasoning: "high" }),
       })
     );
+
     expect(out).toContain(
       'import { createTextStreamResponse, streamText, toTextStream } from "ai";'
     );
@@ -2214,6 +2302,7 @@ describe("askEndpointTemplate", () => {
         provider: inkeep({ model: "inkeep-qa-expert" }),
       })
     );
+
     expect(out).toContain(
       'const provider = createOpenAICompatible({\n  apiKey: getSecret("INKEEP_API_KEY"),\n  baseURL: "https://api.inkeep.com/v1",\n  name: "inkeep",\n});'
     );
@@ -2234,6 +2323,7 @@ describe("askEndpointTemplate", () => {
         provider: openai({ model: "gpt-5.5", reasoning: "low" }),
       })
     );
+
     expect(out).toContain('import { createOpenAI } from "@ai-sdk/openai";');
     expect(out).not.toContain("@ai-sdk/openai-compatible");
     expect(out).toContain(
@@ -2277,6 +2367,7 @@ describe("askEndpointTemplate", () => {
         }),
       })
     );
+
     expect(out).toContain(
       'const provider = createOpenAICompatible({\n  apiKey: getSecret("GW_KEY"),\n  baseURL: "https://api.example.com/v1",\n  name: "acme",\n});'
     );
@@ -2290,8 +2381,10 @@ describe("askEndpointTemplate", () => {
 
   it("forwards providerOptions verbatim to streamText on every adapter", () => {
     const providerOptions = { openai: { textVerbosity: "low" } };
+
     const expected =
       'providerOptions: {"openai":{"textVerbosity":"low"}},\n      onError({ error })';
+
     for (const provider of [
       gateway({ providerOptions }),
       openrouter({ model: "x/y", providerOptions, reasoning: "low" }),
@@ -2305,6 +2398,7 @@ describe("askEndpointTemplate", () => {
         askEndpointTemplate(backendFor({ enabled: true, provider }))
       ).toContain(expected);
     }
+
     // After the adapter's own call fields.
     expect(
       askEndpointTemplate(
@@ -2325,6 +2419,7 @@ describe("askEndpointTemplate", () => {
     const gw = askEndpointTemplate(
       backendFor({ enabled: true, provider: gateway({ headers }) })
     );
+
     expect(gw).toContain(
       `createGateway({\n  apiKey: getSecret("AI_GATEWAY_API_KEY"),\n${expected}\n});`
     );
@@ -2335,6 +2430,7 @@ describe("askEndpointTemplate", () => {
         provider: openrouter({ headers, model: "x/y" }),
       })
     );
+
     expect(router).toContain(
       `createOpenRouter({\n  apiKey: getSecret("OPENROUTER_API_KEY"),\n${expected}\n});`
     );
@@ -2345,6 +2441,7 @@ describe("askEndpointTemplate", () => {
         provider: openai({ ...COMPATIBLE, headers }),
       })
     );
+
     // Sits between the key and the name so the API key's `Authorization`
     // header is applied first and custom headers can't displace it.
     expect(compatible).toContain(
@@ -2359,6 +2456,7 @@ describe("askEndpointTemplate", () => {
         provider: openrouter({ headers: {}, model: "x/y" }),
       })
     );
+
     expect(out).toContain(
       'createOpenRouter({\n  apiKey: getSecret("OPENROUTER_API_KEY"),\n});'
     );
@@ -2369,6 +2467,7 @@ describe("askEndpointTemplate", () => {
     const out = askEndpointTemplate(resolveAskBackend(), {
       instructions: "Answer in French.",
     });
+
     expect(out).toContain(
       'createAskContext(askData, { instructions: "Answer in French." })'
     );
@@ -2381,6 +2480,7 @@ describe("askEndpointTemplate", () => {
     const out = askEndpointTemplate(resolveAskBackend(), {
       retrieval: { contextBudget: 2500, excerptChars: 1200, maxResults: 3 },
     });
+
     expect(out).toContain(
       'createAskContext(askData, { retrieval: {"contextBudget":2500,"excerptChars":1200,"maxResults":3} })'
     );
@@ -2391,6 +2491,7 @@ describe("askEndpointTemplate", () => {
       instructions: "Answer in French.",
       retrieval: { contextBudget: 2500 },
     });
+
     expect(out).toContain('instructions: "Answer in French."');
     expect(out).toContain('retrieval: {"contextBudget":2500}');
   });
@@ -2400,6 +2501,7 @@ describe("askEndpointTemplate", () => {
       backendFor({ enabled: true, provider: inkeep({ model: "m" }) }),
       { instructions: "Answer in French." }
     );
+
     expect(out).not.toContain("createAskContext");
     expect(out).toContain(
       "Answer using the project's documentation.\\n\\nAnswer in French."
@@ -2430,6 +2532,7 @@ describe("searchClientTemplate", () => {
     const out = searchClientTemplate(
       withProvider(algolia({ apiKey: "K", appId: "A", indexName: "I" }))
     );
+
     expect(out).toContain("search/algolia.ts");
     expect(out).toContain('"appId":"A"');
   });
@@ -2438,6 +2541,7 @@ describe("searchClientTemplate", () => {
     const out = searchClientTemplate(
       withProvider(oramaCloud({ apiKey: "K", endpoint: "https://e" }))
     );
+
     expect(out).toContain("search/orama-cloud.ts");
     expect(out).toContain('"endpoint":"https://e"');
   });
@@ -2446,6 +2550,7 @@ describe("searchClientTemplate", () => {
     const out = searchClientTemplate(
       withProvider(typesense({ apiKey: "K", collection: "c", host: "h" }))
     );
+
     expect(out).toContain("search/typesense.ts");
   });
 
@@ -2453,6 +2558,7 @@ describe("searchClientTemplate", () => {
     const out = searchClientTemplate(
       withProvider(mixedbread({ storeId: "s" }))
     );
+
     expect(out).toContain("search/endpoint.ts");
     expect(out).toContain("api/search");
   });
@@ -2476,6 +2582,7 @@ describe("scalarReferenceTemplate", () => {
       route: "/reference",
       title: "API",
     });
+
     expect(out).toContain("ScalarComponent");
     // The page data comes from the in-memory runtime module, whatever depth
     // the reference route sits at.
@@ -2492,6 +2599,7 @@ describe("scalarReferenceTemplate", () => {
       route: "/reference",
       title: "API",
     });
+
     expect(out).toContain("noindex={true}");
   });
 
@@ -2501,6 +2609,7 @@ describe("scalarReferenceTemplate", () => {
       route: "/reference",
       title: "API",
     });
+
     expect(out).toContain("ui={data.ui}");
   });
 
@@ -2510,6 +2619,7 @@ describe("scalarReferenceTemplate", () => {
       route: "/reference",
       title: "API",
     });
+
     // Mirrors the changelog index: default locale under i18n, English baseline
     // otherwise, so the reference no longer hardcodes lang="en" / dir="ltr".
     expect(out).toContain('const htmlLang = i18n ? i18n.defaultLocale : "en";');
@@ -2581,6 +2691,7 @@ describe("static endpoint templates", () => {
       },
       [["docs/index.md", { title: "Home", url: "/" }]]
     );
+
     expect(out).toContain('const STORE_ID = "store_42";');
     expect(out).toContain('const SEARCH_OPTIONS = {"top_k":3};');
     expect(out).toContain('const SEARCH_TUNING = {"rerank":true};');
@@ -2629,6 +2740,7 @@ describe("static endpoint templates", () => {
       mathEnabled: false,
       navFragments: true,
     });
+
     expect(withFragments).toContain(
       `navFragmentBase={withMountedBase(\`/blume-nav/\${version || "current"}/\${i18n && localePrefix(locale) ? locale : "default"}\`)}`
     );
@@ -2699,6 +2811,7 @@ describe("static endpoint templates", () => {
     const endpoint = ogEndpointTemplate([], {
       cache: { dir: "/p/node_modules/.cache/blume/og", version: "1.2.3" },
     });
+
     expect(endpoint).toContain(
       'const cache: OgCache | undefined = {"dir":"/p/node_modules/.cache/blume/og","version":"1.2.3"};'
     );
@@ -2737,6 +2850,7 @@ describe("static endpoint templates", () => {
         { name: "Custom", src: "/abs/fonts/custom.woff2" },
       ],
     });
+
     expect(endpoint).toContain(
       'const fonts: OgFont[] = [{"name":"Inter Tight","weight":[400,600]},{"name":"Custom","src":"/abs/fonts/custom.woff2"}]'
     );
@@ -2751,6 +2865,7 @@ describe("static endpoint templates", () => {
     const endpoint = ogEndpointTemplate([], {
       fallbacks: [{ name: "Noto Sans JP", weight: [400, 600] }],
     });
+
     expect(endpoint).toContain(
       'const fallbacks: OgGoogleFont[] = [{"name":"Noto Sans JP","weight":[400,600]}]'
     );
@@ -2781,14 +2896,17 @@ describe("package / tsconfig templates", () => {
       searchClientPath: "./src/generated/search-client.ts",
       themePath: "./src/generated/app.css",
     });
+
     // Each alias resolves against the config file when it loads: portable,
     // and the absolute target Vite expects (it warns on a relative one).
     expect(out).toContain('import { fileURLToPath } from "node:url";');
+
     for (const [id, file] of RUNTIME_MODULE_FILES) {
       expect(out).toContain(
         `${JSON.stringify(id)}: fileURLToPath(new URL(${JSON.stringify(`./src/generated/${file}`)}, import.meta.url))`
       );
     }
+
     expect(out).toContain(
       '"blume:theme": fileURLToPath(new URL("./src/generated/app.css", import.meta.url))'
     );
@@ -2852,6 +2970,7 @@ describe("astroConfigTemplate image config", () => {
         remotePatterns: [{ hostname: "**.example.com", protocol: "https" }],
       },
     });
+
     const out = render(configured);
     expect(out).toContain('"domains":["cdn.example.com"]');
     expect(out).toContain('"hostname":"**.example.com"');
@@ -2912,6 +3031,7 @@ describe(rateLimitTemplate, () => {
       );
       expect(shared.setup).toContain(", { secret: getSecret });");
     }
+
     const bound = rateLimitTemplate(cloudflareRateLimit(), "api-proxy");
     expect(bound.imports).toContain(
       'import { env } from "cloudflare:workers";'
@@ -2925,6 +3045,7 @@ describe(rateLimitTemplate, () => {
     const ask = askEndpointTemplate(resolveAskBackend(), {
       rateLimit: upstash(),
     });
+
     // One getSecret import serves the provider key and the limiter.
     expect(ask.match(/from "astro:env\/server"/gu)).toHaveLength(1);
     expect(ask).toContain(
@@ -2935,11 +3056,13 @@ describe(rateLimitTemplate, () => {
       'const limited = await rateLimited(limiter, context, "api-proxy");'
     );
     expect(proxy).toContain("return handler(context.request);");
+
     const search = mixedbreadSearchEndpointTemplate(
       { storeId: "s" },
       [],
       upstash()
     );
+
     expect(search.match(/from "astro:env\/server"/gu)).toHaveLength(1);
     expect(search).toContain(
       'const limited = await rateLimited(limiter, context, "search");'
@@ -2952,6 +3075,7 @@ describe("askEndpointTemplate bot check", () => {
     const out = askEndpointTemplate(resolveAskBackend(), {
       captcha: turnstile({ siteKey: "0x4" }),
     });
+
     expect(out).toContain(
       'import { verifyCaptcha } from "blume/captcha/verify.ts";'
     );

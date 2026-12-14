@@ -45,13 +45,16 @@ describe("diagnosticsFromZod", () => {
   it("anchors a path-scoped issue with code, file, and received type", () => {
     const result = z.object({ count: z.number() }).safeParse({ count: "x" });
     expect(result.success).toBe(false);
+
     if (result.success) {
       return;
     }
+
     const [diagnostic] = diagnosticsFromZod(result.error, {
       code: "BLUME_X",
       file: "/abs/a.md",
     });
+
     expect(diagnostic?.code).toBe("BLUME_X");
     expect(diagnostic?.file).toBe("/abs/a.md");
     expect(diagnostic?.severity).toBe("error");
@@ -63,9 +66,11 @@ describe("diagnosticsFromZod", () => {
 
   it("omits the schema path for a top-level issue", () => {
     const result = z.number().safeParse("nope");
+
     if (result.success) {
       throw new Error("expected a failure");
     }
+
     const [diagnostic] = diagnosticsFromZod(result.error, { code: "BLUME_Y" });
     expect(diagnostic?.schemaPath).toBeUndefined();
     expect(diagnostic?.message.startsWith(":")).toBe(false);
@@ -75,14 +80,17 @@ describe("diagnosticsFromZod", () => {
     const source = "title: Docs\nseo:\n  title: 123\n";
     const schema = z.object({ seo: z.object({ title: z.string() }) });
     const result = schema.safeParse({ seo: { title: 123 } });
+
     if (result.success) {
       throw new Error("expected a failure");
     }
+
     const [diagnostic] = diagnosticsFromZod(result.error, {
       code: "BLUME_FRONTMATTER_INVALID",
       file: "/a.md",
       source,
     });
+
     // Narrowed under `seo:` to the nested `title:` on line 3.
     expect(diagnostic?.line).toBe(3);
     expect(diagnostic?.column).toBe(3);
@@ -93,13 +101,16 @@ describe("diagnosticsFromZod", () => {
     const source = "subtitle: ok\ntitle: 123\n";
     const schema = z.object({ title: z.string() });
     const result = schema.safeParse({ title: 123 });
+
     if (result.success) {
       throw new Error("expected a failure");
     }
+
     const [diagnostic] = diagnosticsFromZod(result.error, {
       code: "BLUME_FRONTMATTER_INVALID",
       source,
     });
+
     expect(diagnostic?.line).toBe(2);
     expect(diagnostic?.column).toBe(1);
   });
@@ -110,22 +121,27 @@ describe("diagnosticsFromZod", () => {
     const source = "seo: {\n  note: it's here,\n  title: 123,\n  tag: 'a'\n}\n";
     const schema = z.object({ seo: z.object({ title: z.string() }) });
     const result = schema.safeParse({ seo: { title: 123 } });
+
     if (result.success) {
       throw new Error("expected a failure");
     }
+
     const [diagnostic] = diagnosticsFromZod(result.error, {
       code: "BLUME_X",
       source,
     });
+
     expect(diagnostic?.line).toBe(3);
     expect(diagnostic?.column).toBe(3);
   });
 
   it("leaves line/column unset when no source is given", () => {
     const result = z.object({ count: z.number() }).safeParse({ count: "x" });
+
     if (result.success) {
       throw new Error("expected a failure");
     }
+
     const [diagnostic] = diagnosticsFromZod(result.error, { code: "BLUME_X" });
     expect(diagnostic?.line).toBeUndefined();
     expect(diagnostic?.column).toBeUndefined();
@@ -161,6 +177,7 @@ describe("formatDiagnostic", () => {
       }),
       "/root"
     );
+
     expect(out).toContain("BLUME_TEST");
     expect(out).toContain("Something went wrong");
     expect(out).toContain("at docs/a.md:12:4");
@@ -210,6 +227,7 @@ describe("resolveDocsUrl / enrichDiagnostic", () => {
     const out = enrichDiagnostic(
       diag({ code: "BLUME_CONFIG_INVALID", docsUrl: "https://example.com" })
     );
+
     expect(out.docsUrl).toBe("https://example.com");
   });
 });

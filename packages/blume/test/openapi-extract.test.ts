@@ -65,6 +65,7 @@ describe("webhooks", () => {
       ),
       "/api"
     );
+
     expect(
       operations.map(({ key, path, route, tag, webhook }) => ({
         key,
@@ -111,11 +112,14 @@ describe("webhooks", () => {
       { newPet: { get: { summary: "a path, not the webhook" } } },
       { webhooks: { newPet: { post: { summary: "the webhook" } } } }
     );
+
     const { operations } = extractOperations(doc, "/api");
     const webhook = operations.find((operation) => operation.webhook);
+
     if (!webhook) {
       throw new Error("expected a webhook operation");
     }
+
     expect(
       operationObject(spec(operations, { document: doc }), webhook)?.summary
     ).toBe("the webhook");
@@ -126,9 +130,11 @@ describe("webhooks", () => {
       document({}, { webhooks: { newPet: { post: {} } } }),
       "/api"
     ).operations;
+
     if (!webhook) {
       throw new Error("expected a webhook operation");
     }
+
     const page = operationMdx(spec([webhook]), webhook);
     expect(page.data.seo?.description).toBe(
       "Reference for the POST newPet webhook in the API."
@@ -161,6 +167,7 @@ describe("tag order", () => {
       ),
       "/api"
     );
+
     expect(extracted.tags.map((tag) => tag.name)).toStrictEqual([
       "Aardvarks",
       "Zebras",
@@ -174,12 +181,15 @@ describe("tag order", () => {
       "/api/aardvarks/c",
       "/api/operations/d",
     ]);
+
     const { body } = overviewMdx(
       spec(extracted.operations, { tags: extracted.tags })
     );
+
     const headings = [...body.matchAll(/^## (?<name>.+)$/gmu)].map(
       (match) => match.groups?.name
     );
+
     expect(headings).toStrictEqual([
       "Aardvarks",
       "Zebras",
@@ -203,6 +213,7 @@ describe("descriptions with HTML lines", () => {
       tag: "Pets",
       tagSlug: "pets",
     };
+
     const { body } = operationMdx(spec([operation]), operation);
     expect(body).toContain("&lt;div>Pass `{id}` in the path.&lt;/div>");
     expect(body).toContain("&lt;p>Plain &#123;braces&#125; escape.&lt;/p>");

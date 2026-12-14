@@ -286,6 +286,7 @@ const petStore = (): OpenApiContentSource => {
     title: "Pet Store",
     version: "3.2.1",
   };
+
   return {
     kind: "openapi-source",
     load: () => Promise.resolve({ diagnostics: [], entries: [] }),
@@ -314,6 +315,7 @@ afterAll(async () => {
 /** A resolved config with the given facet names declared for `type: rfc`. */
 const configWithRfcFacets = (facets: string[]): ResolvedConfig => {
   const base = blumeConfigSchema.parse({});
+
   return {
     ...base,
     // Bypasses parse-time facet validation (which needs schema fixtures);
@@ -339,6 +341,7 @@ describe("pageFacets", () => {
       },
       configWithRfcFacets(["domain", "enforced", "revision", "absent"])
     );
+
     expect(facets).toStrictEqual({
       domain: "architecture",
       enforced: "true",
@@ -397,12 +400,14 @@ describe("buildSearchDocuments", () => {
       manifest: { routes: [route({ contentType: "rfc" })] },
       sources: NO_SOURCES,
     } as BlumeProject;
+
     const [doc] = await buildSearchDocuments(project);
     expect(doc?.facets).toStrictEqual({ status: "enforced" });
 
     const [plain] = await buildSearchDocuments(
       projectWith([page({ id: "a.md" })], [route({})])
     );
+
     expect(plain && "facets" in plain).toBe(false);
   });
 
@@ -417,6 +422,7 @@ describe("buildSearchDocuments", () => {
         ]
       )
     );
+
     expect(docs.map((doc) => doc.route)).toStrictEqual(["/a", "/c"]);
   });
 
@@ -424,6 +430,7 @@ describe("buildSearchDocuments", () => {
     const [doc] = await buildSearchDocuments(
       projectWith([page({ description: "Desc A", id: "a.md" })], [route({})])
     );
+
     const content = doc?.content ?? "";
     expect(doc?.title).toBe("A");
     expect(doc?.description).toBe("Desc A");
@@ -463,6 +470,7 @@ describe("buildSearchDocuments", () => {
     const [doc] = await buildSearchDocuments(
       projectWith([page({ description: "Desc A", id: "a.md" })], [route({})])
     );
+
     expect(doc?.content).not.toContain("Diagram alt that should not index");
     expect(doc?.content).not.toContain(
       "Reference image alt that should not index"
@@ -483,12 +491,14 @@ describe("buildSearchDocuments", () => {
         "",
       ].join("\n")
     );
+
     const [doc] = await buildSearchDocuments(
       projectWith(
         [page({ id: "markers.md" })],
         [route({ id: "markers.md", sourcePath: join(root, "markers.md") })]
       )
     );
+
     // Anchor metadata, not prose: the marker text must never be searchable.
     expect(doc?.content).toContain("Install");
     expect(doc?.content).toContain("Internals");
@@ -510,12 +520,14 @@ describe("buildSearchDocuments", () => {
         "",
       ].join("\n")
     );
+
     const [doc] = await buildSearchDocuments(
       projectWith(
         [page({ id: "literal.md" })],
         [route({ id: "literal.md", sourcePath: join(root, "literal.md") })]
       )
     );
+
     // Mirroring the renderer: a marker only counts when it ends the heading's
     // final plain-text child, so inline code stays searchable, and a
     // marker-only heading renders (and indexes) literally.
@@ -528,6 +540,7 @@ describe("buildSearchDocuments", () => {
       projectWith([page({ description: "Desc A", id: "a.md" })], [route({})]),
       { content: "markdown" }
     );
+
     // The fenced example the plain extraction drops is kept for assistant grounding…
     expect(doc?.content).toContain("const secret = 1;");
     expect(doc?.content).toContain("```js");
@@ -582,6 +595,7 @@ describe("buildSearchDocuments", () => {
       // the project's OpenAPI source the components downlevel to nothing and
       // the endpoint — the term a search for it wants — is never indexed.
       const ids = ["operation.mdx", "overview.mdx"];
+
       const [operation, overview] = await buildSearchDocuments(
         projectWith(
           ids.map((id) => page({ id })),
@@ -592,6 +606,7 @@ describe("buildSearchDocuments", () => {
           [petStore()]
         )
       );
+
       expect(operation?.content).toContain("Lists every pet in the store.");
       expect(operation?.content).toContain("GET /pets");
       expect(operation?.content).not.toContain("<Operation");
@@ -619,6 +634,7 @@ describe("buildSearchDocuments", () => {
           search: { indexing: { includeCodeBlocks: true } },
         })
       );
+
       expect(doc?.content).toContain("export const retryPolicy = 1;");
       // The rendered title is searchable; the language, `lineNumbers`, and
       // fence markers are not.
@@ -662,6 +678,7 @@ describe("buildSearchDocuments", () => {
         route({ id: "a.md", path: "/guides/setup", title: "Setup" }),
       ]
     );
+
     project.graph.navigation = {
       featured: [],
       selectors: [],
@@ -694,6 +711,7 @@ describe("buildSearchDocuments", () => {
     const [doc] = await buildSearchDocuments(
       projectWith([], [route({ id: "missing.md", path: "/c", title: "C" })])
     );
+
     expect(doc?.content).toBe("");
     expect(doc?.description).toBe("");
   });
@@ -724,6 +742,7 @@ describe("buildSearchDocuments — <Visibility> audiences", () => {
     const [doc] = await buildSearchDocuments(visProject(), {
       audience: "agents",
     });
+
     expect(doc?.content).toContain("Agentonly note.");
     expect(doc?.content).not.toContain("Webonly note.");
   });
@@ -733,6 +752,7 @@ describe("buildSearchDocuments — <Visibility> audiences", () => {
       audience: "agents",
       content: "markdown",
     });
+
     expect(doc?.content).toContain(
       '<Visibility for="agents">Fenced sample.</Visibility>'
     );
@@ -779,6 +799,7 @@ describe("buildSearchDocuments with includeWhenDisabled", () => {
     const docs = await buildSearchDocuments(projectNoSearch(), {
       includeWhenDisabled: true,
     });
+
     expect(docs.map((doc) => doc.route)).toStrictEqual(["/a"]);
   });
 
@@ -787,6 +808,7 @@ describe("buildSearchDocuments with includeWhenDisabled", () => {
       projectNoSearch({ search: { exclude: true } }),
       { includeWhenDisabled: true }
     );
+
     expect(docs).toHaveLength(0);
   });
 
@@ -795,9 +817,11 @@ describe("buildSearchDocuments with includeWhenDisabled", () => {
     project.manifest.routes.push(
       route({ fallback: true, id: "a.md", indexable: false, path: "/de/a" })
     );
+
     const docs = await buildSearchDocuments(project, {
       includeWhenDisabled: true,
     });
+
     expect(docs.map((doc) => doc.route)).toStrictEqual(["/a"]);
   });
 });

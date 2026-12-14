@@ -120,10 +120,13 @@ const queryTokens = (query: string): string[] =>
  */
 export const highlight = (text: string, query: string): string => {
   const tokens = queryTokens(query);
+
   if (tokens.length === 0) {
     return escape(text);
   }
+
   const pattern = new RegExp(`(${tokens.join("|")})`, "giu");
+
   return text
     .split(pattern)
     .map((segment, index) =>
@@ -160,6 +163,7 @@ export const sanitizeExcerpt = (html: string): string =>
       if (index % 2 === 0 || BARE_MARK.test(part)) {
         return part;
       }
+
       return part === "<" ? "&lt;" : "";
     })
     .join("");
@@ -170,9 +174,11 @@ export const sanitizeExcerpt = (html: string): string =>
  */
 const matchIndex = (text: string, query: string): number => {
   const tokens = queryTokens(query);
+
   if (tokens.length === 0) {
     return -1;
   }
+
   return text.search(new RegExp(tokens.join("|"), "iu"));
 };
 
@@ -186,13 +192,17 @@ export const matchSnippet = (
   radius: number
 ): string => {
   const index = matchIndex(text, query);
+
   if (index < 0) {
     const head = text.slice(0, radius).trim();
+
     return head.length < text.length ? `${head}…` : head;
   }
+
   const start = Math.max(0, index - Math.floor(radius / 3));
   const end = Math.min(text.length, start + radius);
   const slice = text.slice(start, end).trim();
+
   return `${start > 0 ? "…" : ""}${slice}${end < text.length ? "…" : ""}`;
 };
 
@@ -205,21 +215,26 @@ export const excerptFor = (
   if (query && matchIndex(content, query) >= 0) {
     return matchSnippet(content, query, 160);
   }
+
   if (description) {
     return description;
   }
+
   const head = content.slice(0, 140);
+
   return head.length < content.length ? `${head}…` : head;
 };
 
 /** Tally how many matches fall into each section, in first-seen order. */
 const countSections = (docs: IndexedDocument[]): SectionCount[] => {
   const counts = new Map<string, number>();
+
   for (const doc of docs) {
     if (doc.section) {
       counts.set(doc.section, (counts.get(doc.section) ?? 0) + 1);
     }
   }
+
   return [...counts].map(([label, count]) => ({ count, label }));
 };
 
@@ -234,9 +249,11 @@ export const buildResult = (
   section?: string
 ): SearchResult => {
   const sections = countSections(docs);
+
   const filtered = section
     ? docs.filter((doc) => doc.section === section)
     : docs;
+
   const hits = filtered.slice(0, SEARCH_LIMIT).map((doc) => ({
     breadcrumb: doc.breadcrumb ?? [],
     content: doc.content,
@@ -246,5 +263,6 @@ export const buildResult = (
     url: doc.route,
     version: doc.version,
   }));
+
   return { hits, sections };
 };

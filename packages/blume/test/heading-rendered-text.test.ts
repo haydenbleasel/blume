@@ -24,9 +24,11 @@ const renderedSlugs = async (
   source: string
 ): Promise<string[]> => {
   const renderer = await processor.createRenderer({});
+
   const { metadata } = await renderer.render(source, {
     frontmatter: { title: "Page" },
   });
+
   return metadata.headings
     .map((heading: { slug: string }) => heading.slug)
     .filter((slug: string) => slug !== "footnote-label");
@@ -43,9 +45,11 @@ const pageFor = (text: string): PageRecord => {
     { body: { format: "md", text }, data: {}, ref: "guide.md" },
     { defaultType: "doc", source: { name: "s", staged: false } }
   ).pages;
+
   if (!page) {
     throw new Error("expected a page");
   }
+
   return page;
 };
 
@@ -72,6 +76,7 @@ const HEADINGS = [
   "## Overview [toc]",
   "## Footnote-free [^missing] brackets",
 ];
+
 const DEFINITIONS = "\n\n[r]: /ref\n";
 
 describe("heading anchors match the renderer", () => {
@@ -95,14 +100,17 @@ describe("heading anchors match the renderer", () => {
       "## Html comment <!-- c --> gone",
       "## Text <kbd>Ctrl</kbd>+<kbd>C</kbd>",
     ].join("\n\n");
+
     expect(scannedSlugs(md)).toStrictEqual(
       await renderedSlugs(blumeMarkdownProcessor({}), md)
     );
+
     const mdx = [
       "## Hello <span>world</span>",
       "## <Badge>New</Badge> Feature",
       "## a<br/>b",
     ].join("\n\n");
+
     expect(scannedSlugs(mdx)).toStrictEqual(
       await renderedSlugs(blumeMdxProcessor({}), mdx)
     );
@@ -118,6 +126,7 @@ describe("heading anchors match the renderer", () => {
       "break",
       "---",
     ].join("\n");
+
     const scanned = scannedSlugs(source);
     expect(scanned).toStrictEqual(
       await renderedSlugs(blumeMarkdownProcessor({}), source)
@@ -163,6 +172,7 @@ describe("heading anchors match the renderer", () => {
       "[^note]: Case-insensitive.",
       "[^c]: C.",
     ].join("\n");
+
     const scanned = scannedSlugs(source);
     expect(scanned).toStrictEqual(
       await renderedSlugs(blumeMarkdownProcessor({}), source)
@@ -233,6 +243,7 @@ describe("heading text", () => {
     const page = pageFor(
       "# Using [Astro](https://astro.build) with **Blume**\n\nBody."
     );
+
     expect(page.title).toBe("Using Astro with Blume");
   });
 
@@ -240,6 +251,7 @@ describe("heading text", () => {
     const page = pageFor(
       "# Title\n\n## See [the docs](/guide)\n\nJump to [it](#see-the-docs).\n"
     );
+
     const graph = {
       diagnostics: [],
       navigation: { featured: [], selectors: [], sidebar: [], tabs: [] },
@@ -248,11 +260,13 @@ describe("heading text", () => {
       pages: [page],
       routes: new Map([[page.route, page.id]]),
     };
+
     // SAFETY: link validation reads only pages and routes; the empty nav
     // shells stand in for the graph fields it never touches.
     const diagnostics = await validateLinks(graph as ContentGraph, {
       publicDir: null,
     });
+
     expect(diagnostics).toStrictEqual([]);
   });
 });
@@ -271,10 +285,12 @@ describe("wikilinks to a heading that holds a link", () => {
     await writeFile(join(root, "Links.md"), "Go to [[Notes#See Other]].\n");
     await writeFile(join(root, "Notes.md"), "## See [[Other]]\n\nText.\n");
     await writeFile(join(root, "Other.md"), "# Other\n");
+
     const source = obsidianSource(
       { name: "obsidian", vault: "." },
       { cacheDir: join(root, ".cache"), mode: "build", projectRoot: root }
     );
+
     const { entries } = await source.load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     // The heading renders as `See <a>Other</a>`, so its id is `see-other`
@@ -290,24 +306,30 @@ describe("wikilinks to a heading that holds a link", () => {
     // in its heading is first rewritten without `Other`'s anchor.
     await writeFile(join(root, "Notes.md"), "## See [[Other#Section]]\n");
     await writeFile(join(root, "Other.md"), "## Section\n");
+
     const source = obsidianSource(
       { name: "obsidian", vault: "." },
       { cacheDir: join(root, ".cache"), mode: "build", projectRoot: root }
     );
+
     const { diagnostics, entries } = await source.load();
     const byRef = new Map(entries.map((entry) => [entry.ref, entry]));
     const notes = byRef.get("Notes.md");
+
     if (!notes) {
       throw new Error("expected the Notes entry");
     }
+
     // The staged heading ships with the anchor it links to...
     expect(notes.body.text).toBe("## See [Section](/other#section)");
     // ...and the wikilink lands on the id the page manifest records for it.
     expect(byRef.get("Links.md")?.body.text).toContain("(/notes#see-section)");
+
     const [page] = normalizeEntry(notes, {
       defaultType: "doc",
       source: { name: "obsidian", staged: true },
     }).pages;
+
     expect(page?.headings.map((heading) => heading.slug)).toStrictEqual([
       "see-section",
     ]);

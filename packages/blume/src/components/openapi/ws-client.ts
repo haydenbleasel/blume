@@ -83,19 +83,24 @@ export interface WsClient {
  */
 const defaultCreate = (url: string): SocketLike => {
   const socket = new WebSocket(url);
+
   return {
     addEventListener: (type, listener) => {
       socket.addEventListener(type, (event) => {
         const reduced: SocketEvent = {};
+
         if ("code" in event && isNumber(event.code)) {
           reduced.code = event.code;
         }
+
         if ("data" in event) {
           reduced.data = event.data;
         }
+
         if ("reason" in event && isString(event.reason)) {
           reduced.reason = event.reason;
         }
+
         listener(reduced);
       });
     },
@@ -127,8 +132,10 @@ export const createWsClient = (options: WsClientOptions): WsClient => {
     if (state === "connecting" || state === "open") {
       return;
     }
+
     transition("connecting");
     let next: SocketLike;
+
     try {
       next = create(url);
     } catch (error) {
@@ -140,8 +147,10 @@ export const createWsClient = (options: WsClientOptions): WsClient => {
         "error",
         error instanceof Error ? error.message : String(error)
       );
+
       return;
     }
+
     socket = next;
     // Every listener below is scoped to the socket it was wired for: a browser
     // can deliver a discarded socket's error/close/message after `disconnect`
@@ -152,12 +161,14 @@ export const createWsClient = (options: WsClientOptions): WsClient => {
       if (stale()) {
         return;
       }
+
       transition("open");
     });
     next.addEventListener("message", (event) => {
       if (stale()) {
         return;
       }
+
       options.onFrame({
         at: now(),
         direction: "received",
@@ -170,6 +181,7 @@ export const createWsClient = (options: WsClientOptions): WsClient => {
       if (stale()) {
         return;
       }
+
       transition("error");
     });
     next.addEventListener("close", (event) => {
@@ -179,11 +191,13 @@ export const createWsClient = (options: WsClientOptions): WsClient => {
       if (stale() || state === "error" || state === "closed") {
         return;
       }
+
       // Code plus the reason when the server bothered to send one; a bare
       // close stays blank so the UI says just "closed", not a meaningless "0".
       const detail = [event.code, event.reason].filter(
         (part) => part !== undefined && part !== ""
       );
+
       transition("closed", detail.length > 0 ? detail.join(" ") : undefined);
     });
   };
@@ -192,6 +206,7 @@ export const createWsClient = (options: WsClientOptions): WsClient => {
     if (!socket) {
       return;
     }
+
     socket.close();
     socket = null;
     transition("closed");
@@ -201,8 +216,10 @@ export const createWsClient = (options: WsClientOptions): WsClient => {
     if (state !== "open") {
       return false;
     }
+
     socket?.send(text);
     options.onFrame({ at: now(), direction: "sent", text });
+
     return true;
   };
 

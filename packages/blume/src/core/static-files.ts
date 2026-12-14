@@ -16,17 +16,22 @@ export const staticFileResolver = (
   generated: Iterable<string> = []
 ): ((path: string) => boolean) => {
   const files = new Set(generated);
+
   return (path) => {
     const folder = path.endsWith("/");
     const trimmed = folder ? path.slice(0, -1) : path;
+
     if (files.has(trimmed)) {
       return true;
     }
+
     if (publicDir === null) {
       return false;
     }
+
     const target = join(publicDir, trimmed);
     const stat = statSync(target, { throwIfNoEntry: false });
+
     if (stat?.isDirectory()) {
       return (
         statSync(join(target, "index.html"), {
@@ -34,6 +39,7 @@ export const staticFileResolver = (
         })?.isFile() === true
       );
     }
+
     // A host answers `/spec.pdf/` with a 404: only a folder takes the slash.
     return !folder && stat?.isFile() === true;
   };

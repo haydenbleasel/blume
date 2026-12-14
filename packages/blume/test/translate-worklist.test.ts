@@ -63,6 +63,7 @@ const fixture = async (
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -98,6 +99,7 @@ describe("computeWorkList", () => {
       // A frozen snapshot with a missing French translation: still not work.
       "docs/v1.0/guides/install.mdx": "---\ntitle: Install v1\n---\n# Old\n",
     });
+
     const project = await scan(root);
     const workList = await computeWorkList(project, emptyLedger());
     const sources = pageItems(workList.items).map((item) => item.sourceRel);
@@ -170,12 +172,15 @@ describe("computeWorkList", () => {
     const root = await fixture();
     const project = await scan(root);
     const ledger = emptyLedger();
+
     const indexHash = hashSource(
       await readFile(join(root, "docs/index.mdx"), "utf-8")
     );
+
     const metaHash = hashSource(
       await readFile(join(root, "docs/guides/meta.ts"), "utf-8")
     );
+
     stampLedger(ledger, "docs/index.mdx", "fr", indexHash);
     stampLedger(ledger, "docs/guides/meta.ts", "fr", metaHash);
 
@@ -185,9 +190,11 @@ describe("computeWorkList", () => {
 
     stampLedger(ledger, "docs/index.mdx", "fr", "0000000000000000");
     const drifted = await computeWorkList(project, ledger);
+
     const stale = pageItems(drifted.items).find(
       (item) => item.sourceRel === "docs/index.mdx" && item.locale === "fr"
     );
+
     expect(stale?.status).toBe("stale");
     expect(stale?.targetRel).toBe("docs/fr/index.mdx");
     expect(drifted.upToDate).toBe(1);
@@ -197,14 +204,17 @@ describe("computeWorkList", () => {
     const root = await fixture();
     const project = await scan(root);
     const ledger = emptyLedger();
+
     const indexHash = hashSource(
       await readFile(join(root, "docs/index.mdx"), "utf-8")
     );
+
     stampLedger(ledger, "docs/index.mdx", "fr", indexHash);
 
     const narrowed = await computeWorkList(project, ledger, {
       locales: ["fr"],
     });
+
     expect(narrowed.targetLocales).toEqual(["fr"]);
     expect(narrowed.items.every((item) => item.locale === "fr")).toBe(true);
     expect(narrowed.upToDate).toBe(1);
@@ -214,9 +224,11 @@ describe("computeWorkList", () => {
     // missing.
     expect(forced.untracked).toEqual([]);
     expect(forced.upToDate).toBe(0);
+
     const index = pageItems(forced.items).filter(
       (item) => item.sourceRel === "docs/index.mdx"
     );
+
     expect(index.map((item) => [item.locale, item.status])).toEqual([
       ["de", "missing"],
       ["fr", "stale"],
@@ -234,11 +246,13 @@ describe("computeWorkList", () => {
     stampLedger(ledger, "docs/guides/meta.ts", "fr", "0000000000000000");
 
     const forced = await computeWorkList(project, ledger, { force: true });
+
     // The hand-authored fr/index.mdx has no ledger stamp; under --force it is
     // retranslated as stale instead of being adopted as untracked.
     const index = pageItems(forced.items).find(
       (item) => item.sourceRel === "docs/index.mdx" && item.locale === "fr"
     );
+
     expect(index?.status).toBe("stale");
     expect(forced.untracked).toEqual([]);
     const meta = metaItems(forced.items).find((item) => item.locale === "fr");
@@ -255,6 +269,7 @@ describe("computeWorkList", () => {
       "docs/intro.fr.mdx": "---\ntitle: Intro FR\n---\n# Intro FR\n",
       "docs/intro.mdx": "---\ntitle: Intro\n---\n# Intro\n",
     });
+
     const project = await scan(root);
     const workList = await computeWorkList(project, emptyLedger());
 
@@ -285,11 +300,14 @@ describe("computeWorkList", () => {
       ].join("\n"),
       "docs/other.mdx": "---\ntitle: Other\n---\n# Other\n",
     });
+
     const project = await scan(root);
     const workList = await computeWorkList(project, emptyLedger());
+
     const partials = pageItems(workList.items).filter((item) =>
       item.sourceRel.includes("_snippets")
     );
+
     // Markdown partials translate; the code embed copies verbatim — both must
     // exist in each locale tree or the translated pages' includes break.
     expect(
@@ -320,6 +338,7 @@ describe("computeWorkList", () => {
 
   it("adopts, counts, and re-queues existing partial translations", async () => {
     const tip = "Shared tip.\n";
+
     const root = await fixture({
       "blume.config.ts": CONFIG,
       "docs/_snippets/tip.mdx": tip,
@@ -328,6 +347,7 @@ describe("computeWorkList", () => {
       "docs/guide.mdx":
         "---\ntitle: Guide\n---\n<include>./_snippets/tip.mdx</include>\n",
     });
+
     const project = await scan(root);
     const ledger = emptyLedger();
     const hash = hashSource(tip);
@@ -387,6 +407,7 @@ describe("computeWorkList", () => {
       "docs/guide.mdx":
         "---\ntitle: Guide\n---\n<include>./_snippets/tip.mdx</include>\n",
     });
+
     const project = await scan(root);
     const workList = await computeWorkList(project, emptyLedger());
     // A dot-parser translation sits beside its source, so the shared partial
@@ -404,6 +425,7 @@ describe("computeWorkList", () => {
       "blume.config.ts": 'export default { title: "Test" };\n',
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const project = await scan(root);
     const workList = await computeWorkList(project, emptyLedger());
     expect(workList.items).toEqual([]);
@@ -416,6 +438,7 @@ describe("computeWorkList", () => {
     const project = await scan(root);
     const txtPath = join(root, "docs/raw.txt");
     await writeFile(txtPath, "not markdown");
+
     // SAFETY: a real scanned project with extra hand-built page records; only
     // the provenance fields `computeWorkList` filters on differ from the real
     // records they spread.
@@ -459,10 +482,13 @@ describe("computeWorkList", () => {
         },
       ],
     } as BlumeProject;
+
     const workList = await computeWorkList(doctored, emptyLedger());
+
     const rels = new Set(
       pageItems(workList.items).map((item) => item.sourceRel)
     );
+
     expect(rels).toEqual(
       new Set(["docs/index.mdx", "docs/guides/install.mdx"])
     );
@@ -476,6 +502,7 @@ describe("discoverTranslatableMeta", () => {
       "docs/guides/meta.ts": 'export default { title: "Guides" };\n',
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const project = await scan(root);
     expect(await discoverTranslatableMeta(project)).toEqual({
       diagnostics: [],
@@ -488,6 +515,7 @@ describe("discoverTranslatableMeta", () => {
       ...FILES,
       "docs/broken/meta.ts": 'export default { title: 42, bogus: "x" };\n',
     });
+
     const project = await scan(root);
     const { metas } = await discoverTranslatableMeta(project);
     expect(metas.map((meta) => meta.sourceRel)).toEqual([
@@ -510,6 +538,7 @@ describe("generateMetaModule", () => {
       },
       "Guides FR"
     );
+
     expect(module_).toBe(
       [
         "// Generated by `blume translate` — edit the default locale's meta file",

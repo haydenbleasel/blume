@@ -53,10 +53,13 @@ export const stepsFromManifest = (
 ): NarrationStep[] =>
   manifest.segments.map((segment) => {
     const audio = `${audioBase}${segment.audio}`;
+
     if ("text" in segment) {
       return { audio, block: -1, end: 0, start: 0, text: segment.text };
     }
+
     const text = manifest.blocks[segment.block] ?? "";
+
     return {
       audio,
       block: aligned[segment.block] ?? -1,
@@ -69,6 +72,7 @@ export const stepsFromManifest = (
 /** A speed read back from storage, or `1` when it isn't one the player offers. */
 export const parseSpeed = (value: string | null): number => {
   const speed = Number(value);
+
   return NARRATION_SPEEDS.find((offered) => offered === speed) ?? 1;
 };
 
@@ -98,10 +102,12 @@ export const pickVoice = <Voice extends VoiceChoice>(
 ): Voice | null => {
   const wanted = normalizeLang(lang);
   const exact = voices.filter((voice) => normalizeLang(voice.lang) === wanted);
+
   const pool =
     exact.length > 0
       ? exact
       : voices.filter((voice) => primaryTag(voice.lang) === primaryTag(wanted));
+
   return (
     pool.find((voice) => voice.default) ??
     pool.find((voice) => voice.localService) ??
@@ -127,10 +133,13 @@ export const followScroll = (
   viewport: number
 ): number => {
   const margin = 24;
+
   if (rect.top >= inset + margin && rect.bottom <= viewport - margin) {
     return 0;
   }
+
   const target = inset + (viewport - inset) * 0.25;
+
   return Math.round(rect.top - target);
 };
 
@@ -145,6 +154,7 @@ export const isInView = (
 export const formatClock = (seconds: number): string => {
   const whole = Math.max(0, Math.round(seconds));
   const minutes = Math.floor(whole / 60);
+
   return `${minutes}:${String(whole % 60).padStart(2, "0")}`;
 };
 
@@ -166,6 +176,7 @@ export const progressAt = (
   fraction: number
 ): number => {
   const current = steps[index]?.text.length ?? 0;
+
   return (
     progressTotal(steps.slice(0, Math.max(0, index))) +
     current * Math.min(1, Math.max(0, fraction))
@@ -178,12 +189,15 @@ export const stepAtProgress = (
   position: number
 ): number => {
   let end = 0;
+
   for (const [index, step] of steps.entries()) {
     end += step.text.length;
+
     if (position < end) {
       return index;
     }
   }
+
   return Math.max(0, steps.length - 1);
 };
 
@@ -218,6 +232,7 @@ export const seekKeyTarget = (
 ): number | null => {
   const forward = rtl ? "ArrowLeft" : "ArrowRight";
   const back = rtl ? "ArrowRight" : "ArrowLeft";
+
   const targets = new Map([
     ["ArrowDown", index - 1],
     ["ArrowUp", index + 1],
@@ -226,7 +241,9 @@ export const seekKeyTarget = (
     [back, index - 1],
     [forward, index + 1],
   ]);
+
   const target = targets.get(key);
+
   return target === undefined
     ? null
     : Math.min(Math.max(0, count - 1), Math.max(0, target));
@@ -245,5 +262,6 @@ export const progressLabel = (
   lang: string
 ): string => {
   const rate = narrationCharsPerSecond(lang) * speed;
+
   return `${formatClock(position / rate)} / ${formatClock(progressTotal(steps) / rate)}`;
 };

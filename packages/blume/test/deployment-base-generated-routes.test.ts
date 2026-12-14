@@ -74,6 +74,7 @@ const scanFixture = async (
       await writeFile(abs, content);
     })
   );
+
   return await scanProject(root);
 };
 
@@ -132,6 +133,7 @@ describe("generated pages render their routes under the base", () => {
       mathEnabled: false,
       needsReact: false,
     });
+
     expect(out).toContain("const basedRoute = withMountedBase(route);");
     expect(out).toContain(
       "const absolute = (path: string) => base + withMountedBase(path);"
@@ -145,6 +147,7 @@ describe("generated pages render their routes under the base", () => {
 describe("rendered relative links under a base named like a content folder", () => {
   // An absolute path on this platform, as the processors receive from the CLI.
   const root = `${normalize(path.resolve("/site"))}/docs`;
+
   const snapshot = JSON.stringify({
     config: { i18n: null },
     routes: [
@@ -167,13 +170,17 @@ describe("rendered relative links under a base named like a content folder", () 
   ): Promise<string> => {
     // Publishing replaces the whole module set; put back whatever was there.
     const saved = new Map<RuntimeModuleId, string>();
+
     for (const id of RUNTIME_MODULE_FILES.keys()) {
       const text = readRuntimeModule(id);
+
       if (text !== undefined) {
         saved.set(id, text);
       }
     }
+
     publishRuntimeModules(new Map([...saved, ["blume:data", snapshot]]));
+
     try {
       return await compile();
     } finally {
@@ -184,12 +191,15 @@ describe("rendered relative links under a base named like a content folder", () 
   it("links a sibling page at its served URL", async () => {
     const html = await withSnapshot(async () => {
       const renderer = await blumeMarkdownProcessor(options).createRenderer({});
+
       const result = await renderer.render(
         "[Setup](./setup)\n\n[Hand-based](/guides/setup)",
         { fileURL: pathToFileURL(`${root}/guides/index.md`) }
       );
+
       return result.code;
     });
+
     expect(html).toContain('href="/guides/guides/setup"');
     // A root-relative link already under the base is authored: left alone.
     expect(html).toContain('href="/guides/setup"');
@@ -199,20 +209,25 @@ describe("rendered relative links under a base named like a content folder", () 
     const compiled = await withSnapshot(async () => {
       // JSX elements are only visited on the MDX compile path.
       const processor = blumeMdxProcessor(options);
+
       if (!processor.createMdxRenderer) {
         throw new Error("The satteri processor has no MDX renderer.");
       }
+
       const renderer = await processor.createMdxRenderer(
         {},
         { optimize: false }
       );
+
       const { code } = await renderer.process(
         '<Card href="./setup" title="Setup" />',
         `${root}/guides/index.mdx`,
         {}
       );
+
       return String(code);
     });
+
     expect(compiled).toContain('href: "/guides/guides/setup"');
   });
 });
@@ -242,14 +257,17 @@ describe("agent surfaces under a base named like a content folder", () => {
     expect(urlFor("/guides/setup", data)).toBe(
       "https://example.com/guides/guides/setup"
     );
+
     const setup = buildPagesIndex(data).pages.find(
       (entry) => entry.route === "/guides/setup"
     );
+
     expect(setup?.url).toBe("https://example.com/guides/guides/setup");
 
     // Without a site, a resource URI carries the based route, and reading it
     // back strips the base once to find the page.
     const handler = createMcpFetchHandler({ ...data, site: null });
+
     const rpc = async (method: string, params?: { uri: string }) => {
       const response = await handler(
         new Request("https://example.com/guides/mcp", {
@@ -261,20 +279,25 @@ describe("agent surfaces under a base named like a content folder", () => {
           method: "POST",
         })
       );
+
       const body: {
         result?: {
           contents?: { text?: string; uri: string }[];
           resources?: { uri: string }[];
         };
       } = await response.json();
+
       return body.result;
     };
+
     const listed = await rpc("resources/list");
     const uris = (listed?.resources ?? []).map((resource) => resource.uri);
     expect(uris).toContain("blume:/guides/guides/setup");
+
     const read = await rpc("resources/read", {
       uri: "blume:/guides/guides/setup",
     });
+
     expect(read?.contents?.[0]?.text).toContain("Setup.");
   }, 30_000);
 
@@ -286,6 +309,7 @@ describe("agent surfaces under a base named like a content folder", () => {
       site: "https://example.com",
       version: "1.0.0",
     });
+
     expect(discovery.servers[0]?.url).toBe("https://example.com/mcp/mcp");
   });
 
@@ -297,6 +321,7 @@ describe("agent surfaces under a base named like a content folder", () => {
         "---\ntitle: v1.0.0\ntype: changelog\ndate: 2026-01-15\n---\n\nFirst.\n",
       "docs/index.md": page("Home"),
     });
+
     expect(buildChangelogIndexMarkdown(project)).toContain(
       "- [v1.0.0](https://example.com/changelog/changelog/v1)"
     );
@@ -308,14 +333,17 @@ describe("agent surfaces under a base named like a content folder", () => {
         'export default { deployment: { base: "/api", site: "https://example.com" } };',
       "docs/index.md": page("Home"),
     });
+
     const manifest = buildAgentReadability(project);
     expect(manifest?.artifacts.api?.pages).toBe(
       "https://example.com/api/api/docs/pages.json"
     );
     const data = await buildMcpData(project);
+
     const home = buildPagesIndex(data).pages.find(
       (entry) => entry.route === "/"
     );
+
     expect(home?.json).toBe(
       "https://example.com/api/api/docs/pages/index.json"
     );
@@ -327,15 +355,19 @@ describe("agent surfaces under a base named like a content folder", () => {
       reference: [openapi({ route: "/reference", spec: "./openapi.json" })],
       title: "Acme",
     });
+
     const catalog: { entries: { url: string }[] } = JSON.parse(
       buildAiCatalog(config, []) ?? "null"
     );
+
     expect(catalog.entries.map((entry) => entry.url)).toContain(
       "https://docs.example.com/reference/reference"
     );
+
     const linkset: { linkset: { anchor: string }[] } = JSON.parse(
       buildApiCatalog(config) ?? "null"
     );
+
     expect(linkset.linkset.map((entry) => entry.anchor)).toContain(
       "https://docs.example.com/reference/reference"
     );
@@ -370,6 +402,7 @@ describe("agent surfaces under a base named like a content folder", () => {
       title: "Pets",
       version: "1",
     };
+
     const source = '<ApiTagOperations source="api" tag="pets" />\n';
     expect(
       downlevelComponents(
@@ -394,6 +427,7 @@ describe("JSON-LD under a base named like a content folder", () => {
       siteUrl: "https://example.com",
       title: "Setup",
     });
+
     // SAFETY: buildStructuredData always emits `@graph` as the node array.
     const graph = (data?.["@graph"] ?? []) as JsonLdNode[];
     const article = graph.find((node) => node["@type"] === "TechArticle");
@@ -415,6 +449,7 @@ describe("localized content links under a base named like a locale", () => {
       hideDefaultLocalePrefix: true,
       locales: [{ code: "en" }, { code: "ja" }],
     };
+
     // Rendered under `deployment.base: "/ja"`, the English link `/guide`
     // arrives as `/ja/guide`; its Japanese copy is served at `/ja/ja/guide`.
     expect(

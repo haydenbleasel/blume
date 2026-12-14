@@ -20,6 +20,7 @@ export const deployOutputDir = (
   context: ProjectContext
 ): string => {
   const { deployment } = config;
+
   return deployment.options.output === "server"
     ? deployPlatform(deployment).serverOutputDir(context)
     : distDir(context);
@@ -39,6 +40,7 @@ export const deployStaticDir = (
   context: ProjectContext
 ): string => {
   const { deployment } = config;
+
   return deployment.options.output === "server"
     ? deployPlatform(deployment).serverStaticDir(
         context,
@@ -77,20 +79,27 @@ export const surfaceAdapterOutput = async (
   context: ProjectContext
 ): Promise<SurfaceResult> => {
   const { deployment } = config;
+
   if (deployment.options.output !== "server") {
     return { moved: false };
   }
+
   const rel = deployPlatform(deployment).hiddenRuntime.surfacePath;
+
   if (!rel) {
     return { moved: false };
   }
+
   const from = join(context.outDir, rel);
   const to = join(context.root, rel);
+
   if (!existsSync(from)) {
     return { moved: false };
   }
+
   await mkdir(dirname(to), { recursive: true });
   await rm(to, { force: true, recursive: true });
+
   // `verbatimSymlinks` keeps each symlink's target text as written. Without it,
   // `cp` resolves every relative target against the *source*, rewriting it to an
   // absolute path under `.blume` — which this function then deletes. Adapters
@@ -109,6 +118,7 @@ export const surfaceAdapterOutput = async (
     if ((error as NodeJS.ErrnoException).code !== "EPERM") {
       throw error;
     }
+
     // `EPERM` is Windows refusing to create a symlink without Developer Mode
     // or admin rights (the same answer `symlinkDir` handles for the deps
     // link). Copy through the links instead: each becomes an ordinary
@@ -116,6 +126,8 @@ export const surfaceAdapterOutput = async (
     await rm(to, { force: true, recursive: true });
     await cp(from, to, { dereference: true, recursive: true });
   }
+
   await rm(from, { force: true, recursive: true });
+
   return { from, moved: true, to };
 };

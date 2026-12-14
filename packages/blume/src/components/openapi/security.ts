@@ -80,12 +80,15 @@ export const resolveSecurity = (
 ): OperationSecurity => {
   const alternatives: ResolvedScheme[][] = [];
   let optional = false;
+
   for (const requirement of requirements) {
     const entries = Object.entries(requirement ?? {});
+
     if (entries.length === 0) {
       optional = true;
       continue;
     }
+
     alternatives.push(
       entries.map(([key, scopes]) => ({
         key,
@@ -96,6 +99,7 @@ export const resolveSecurity = (
       }))
     );
   }
+
   return { alternatives, optional };
 };
 
@@ -139,10 +143,12 @@ export const resolveAsyncApiSecurity = (
   schemes: Record<string, SecuritySchemeLike> | undefined
 ): OperationSecurity => {
   const alternatives: ResolvedScheme[][] = [];
+
   for (const entry of entries) {
     if (!isSecurityEntryObject(entry)) {
       continue;
     }
+
     const pointer = SECURITY_SCHEME_REF.exec(entry.$ref ?? "")?.groups?.name;
     const name = pointer === undefined ? undefined : unescapePointer(pointer);
     const inline = name === undefined && !isSpecString(entry.$ref);
@@ -164,6 +170,7 @@ export const resolveAsyncApiSecurity = (
       },
     ]);
   }
+
   return { alternatives, optional: false };
 };
 
@@ -212,18 +219,23 @@ export const schemeLabel = (
   strings: SchemeStrings
 ): string => {
   const { scheme } = resolved;
+
   if (scheme?.type === "http") {
     const kind = (scheme.scheme ?? "").toLowerCase();
+
     if (kind === "bearer") {
       return scheme.bearerFormat
         ? `${strings.bearerToken} (${scheme.bearerFormat})`
         : strings.bearerToken;
     }
+
     if (kind === "basic") {
       return strings.basicAuth;
     }
+
     return kind ? `HTTP ${kind}` : strings.httpAuth;
   }
+
   // Unknown scheme ref: the component name is the best label available.
   return typeLabels(strings).get(scheme?.type ?? "") ?? resolved.key;
 };
@@ -237,16 +249,19 @@ export const schemeCarrier = (
   resolved: ResolvedScheme
 ): { name: string; in: string } | undefined => {
   const { scheme } = resolved;
+
   switch (scheme?.type) {
     case "http":
     case "oauth2":
     case "openIdConnect": {
       return { in: "header", name: "Authorization" };
     }
+
     case "apiKey":
     case "httpApiKey": {
       return { in: scheme.in ?? "header", name: scheme.name ?? resolved.key };
     }
+
     default: {
       return undefined;
     }

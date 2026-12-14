@@ -35,15 +35,20 @@ export const cachedNavSubtree = (
   if (!enabled) {
     return render();
   }
+
   let byVariant = cache.get(node);
+
   if (!byVariant) {
     byVariant = new Map();
     cache.set(node, byVariant);
   }
+
   let html = byVariant.get(variant);
+
   if (!html) {
     html = render();
     byVariant.set(variant, html);
   }
+
   return html;
 };

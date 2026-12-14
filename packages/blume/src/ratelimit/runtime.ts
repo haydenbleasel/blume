@@ -67,8 +67,10 @@ export const memoryLimiter = (
   now: () => number = Date.now
 ): Limiter => {
   const entries = new Map<string, MemoryEntry>();
+
   return (key) => {
     const time = now();
+
     if (entries.size >= MEMORY_SWEEP_AT) {
       for (const [tracked, entry] of entries) {
         if (entry.resetAt <= time) {
@@ -76,12 +78,16 @@ export const memoryLimiter = (
         }
       }
     }
+
     let entry = entries.get(key);
+
     if (!entry || entry.resetAt <= time) {
       entry = { count: 0, resetAt: time + window * 1000 };
       entries.set(key, entry);
     }
+
     entry.count += 1;
+
     return Promise.resolve({
       allowed: entry.count <= requests,
       retryAfter: Math.ceil((entry.resetAt - time) / 1000),
@@ -124,6 +130,7 @@ export const upstashLimiter = (
   fetchImpl: typeof fetch = fetch
 ): Limiter => {
   const url = endpoint.replace(/\/+$/u, "");
+
   return async (key) => {
     const response = await fetchImpl(url, {
       body: JSON.stringify([
@@ -139,18 +146,22 @@ export const upstashLimiter = (
       },
       method: "POST",
     });
+
     if (!response.ok) {
       throw new Error(`Upstash answered ${response.status}.`);
     }
+
     // SAFETY: Upstash's REST API answers a command with `{ result }`, here
     // the script's `{count, ttl}`; a missing or failed reply reads as `NaN`
     // below.
     const reply = (await response.json()) as UpstashReply;
     const count = Number(reply.result?.[0] ?? Number.NaN);
     const ttl = Number(reply.result?.[1]);
+
     if (Number.isNaN(count)) {
       throw new TypeError("Upstash sent no count.");
     }
+
     return { allowed: count <= requests, retryAfter: ttl > 0 ? ttl : window };
   };
 };
@@ -204,13 +215,16 @@ export const unkeyLimiter =
       method: "POST",
       signal: AbortSignal.timeout(UNKEY_TIMEOUT),
     });
+
     if (!response.ok) {
       await response.body?.cancel();
       throw new Error(`Unkey answered ${response.status}.`);
     }
+
     const { data } = unkeyReplySchema.parse(await response.json());
     const seconds = Math.ceil((data.reset - now()) / 1000);
     const longest = data.overrideId ? UNKEY_MAX_WINDOW : window;
+
     return {
       allowed: data.success,
       retryAfter: Math.min(longest, Math.max(1, seconds)),
@@ -222,6 +236,7 @@ export const bindingLimiter =
   (binding: RateLimitBinding, window: number): Limiter =>
   async (key) => {
     const { success } = await binding.limit({ key });
+
     return { allowed: success, retryAfter: window };
   };
 
@@ -249,10 +264,13 @@ export const createLimiter = (
   if (!adapter) {
     return null;
   }
+
   const { requests, window } = limitOf(adapter);
+
   if (adapter.kind === "unkey") {
     const [secret] = unkeySecrets(adapter.options);
     const rootKey = runtime.secret?.(secret);
+
     if (rootKey) {
       return unkeyLimiter(
         requests,
@@ -262,28 +280,35 @@ export const createLimiter = (
         runtime
       );
     }
+
     console.warn(
       `Rate limiting counts in memory: set ${secret} to share the count through Unkey.`
     );
   }
+
   if (adapter.kind === "cloudflare") {
     if (runtime.binding) {
       return bindingLimiter(runtime.binding, window);
     }
+
     console.warn(
       `Rate limiting counts in memory: the Worker has no ${RATE_LIMIT_BINDING} binding.`
     );
   }
+
   if (adapter.kind === "upstash") {
     const secrets = upstashSecrets(adapter.options);
     const [endpoint, token] = secrets.map((name) => runtime.secret?.(name));
+
     if (endpoint && token) {
       return upstashLimiter(requests, window, endpoint, token, runtime.fetch);
     }
+
     console.warn(
       `Rate limiting counts in memory: set ${secrets.join(" and ")} to share the count through Upstash.`
     );
   }
+
   return memoryLimiter(requests, window, runtime.now);
 };
 
@@ -300,21 +325,27 @@ export const rateLimited = async (
   scope: string
 ): Promise<Response | null> => {
   const address = limiter ? clientAddressOf(context) : undefined;
+
   if (!(limiter && address)) {
     return null;
   }
+
   // The host keeps two sites on one shared store apart.
   const key = `blume:${new URL(context.request.url).host}:${scope}:${address}`;
   let result: RateLimitResult;
+
   try {
     result = await limiter(key);
   } catch (error) {
     console.error("Rate limiting failed; letting the request through:", error);
+
     return null;
   }
+
   if (result.allowed) {
     return null;
   }
+
   return new Response(
     `Too many requests: try again in ${result.retryAfter} seconds.`,
     {

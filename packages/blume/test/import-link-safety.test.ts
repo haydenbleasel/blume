@@ -46,11 +46,13 @@ describe("isSafeHref: Markdown decoding", () => {
   it("keeps an escaped reference and invalid code points literal", () => {
     // `\&` is a literal ampersand, so `&#115;` is never decoded after it.
     expect(isSafeHref(String.raw`java\&#115;cript:x`)).toBe(true);
+
     // NUL, surrogates, and out-of-range references become U+FFFD, which no
     // scheme contains.
     for (const href of ["&#0;x:y", "&#xD800;x:y", "&#x110000;x:y"]) {
       expect(isSafeHref(href)).toBe(true);
     }
+
     expect(isSafeHref("https://x.dev/?a=1&#38;b=2")).toBe(true);
   });
 });
@@ -116,6 +118,7 @@ describe("documentEntry: Markdown string bodies", () => {
       body: "See [docs](https://x.dev) and [evil](javascript:alert(1)).\n\n[ref]: javascript:alert(2)",
       slug: "guide",
     };
+
     const entry = documentEntry(doc, fields, "1", () => "");
     expect(entry.body.format).toBe("md");
     expect(entry.body.text).toBe("See [docs](https://x.dev) and evil.\n\n\n");
@@ -155,6 +158,7 @@ describe("portableTextToMarkdown: links", () => {
         style: "normal",
       },
     ]);
+
     expect(md).toBe("[go](https://b.dev)\n");
   });
 });

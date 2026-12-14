@@ -55,22 +55,27 @@ const SEVERITY_ORDER = {
  */
 const worstSeverity = (findings: Diagnostic[]): DiagnosticSeverity => {
   let worst: DiagnosticSeverity = "info";
+
   for (const finding of findings) {
     if (SEVERITY_ORDER[finding.severity] < SEVERITY_ORDER[worst]) {
       worst = finding.severity;
     }
   }
+
   return worst;
 };
 
 /** The first finding per affected URL, in report order. */
 const firstPerPage = (findings: Diagnostic[]): Diagnostic[] => {
   const seen = new Set<string | undefined>();
+
   return findings.filter((finding) => {
     if (seen.has(finding.url)) {
       return false;
     }
+
     seen.add(finding.url);
+
     return true;
   });
 };
@@ -82,8 +87,10 @@ const firstPerPage = (findings: Diagnostic[]): Diagnostic[] => {
  */
 export const rollup = (diagnostics: Diagnostic[]): CheckRollup[] => {
   const groups = new Map<string, Diagnostic[]>();
+
   for (const diagnostic of diagnostics) {
     const group = groups.get(diagnostic.code);
+
     if (group) {
       group.push(diagnostic);
     } else {
@@ -96,6 +103,7 @@ export const rollup = (diagnostics: Diagnostic[]): CheckRollup[] => {
     // codes are the check catalog's ids.
     const checkId = id as CheckId;
     const { category, title } = checkMeta(checkId);
+
     return {
       category,
       count: findings.length,
@@ -111,6 +119,7 @@ export const rollup = (diagnostics: Diagnostic[]): CheckRollup[] => {
   // attention lead. Sorting on severity alone would interleave the categories
   // and print "content" three separate times.
   const worst = new Map<AuditCategory, number>();
+
   for (const check of checks) {
     const rank = SEVERITY_ORDER[check.severity];
     worst.set(
@@ -135,6 +144,7 @@ const skippedTiers = (result: AuditResult): string[] =>
     const count = CHECKS.filter(
       (check) => check.tier === tier && checkSelected(check.id, result)
     ).length;
+
     return result.tiers[tier] || count === 0
       ? []
       : [
@@ -173,6 +183,7 @@ const summaryLine = (
 /** One affected page: the URL, and the source file that fixes it. */
 const findingLine = (diagnostic: Diagnostic, root: string): string => {
   const url = diagnostic.url ?? "";
+
   const source = diagnostic.file
     ? colors.dim(
         `${relative(root, diagnostic.file)}${
@@ -180,6 +191,7 @@ const findingLine = (diagnostic: Diagnostic, root: string): string => {
         }`
       )
     : "";
+
   // padEnd alone yields no gap once the URL reaches the column width.
   return `      ${url.padEnd(34)} ${source}`.trimEnd();
 };
@@ -200,6 +212,7 @@ export const formatReport = (
   const where = result.origin
     ? `${relative(root, result.staticDir) || "dist"} + ${result.origin}`
     : `${relative(root, result.staticDir) || "dist"} · offline`;
+
   lines.push(
     "",
     `  ${colors.bold("blume audit")}  ${colors.dim(`${result.pages} pages · ${where}`)}`,
@@ -212,8 +225,10 @@ export const formatReport = (
   }
 
   let category: AuditCategory | null = null;
+
   for (const group of groups) {
     const { category: next } = group;
+
     if (next !== category) {
       category = next;
       lines.push(`  ${colors.bold(category)}`, "");
@@ -230,15 +245,19 @@ export const formatReport = (
     const shown = options.verbose
       ? group.findings
       : firstPerPage(group.findings).slice(0, PREVIEW);
+
     for (const diagnostic of shown) {
       lines.push(findingLine(diagnostic, root));
+
       // The message names the specifics the rolled-up line can't — which target
       // is broken, what the duplicate is — so --verbose prints it per finding.
       if (options.verbose) {
         lines.push(`        ${colors.dim(diagnostic.message)}`);
       }
     }
+
     const hidden = options.verbose ? 0 : group.pages - shown.length;
+
     if (hidden > 0) {
       lines.push(`      ${colors.dim(`… and ${hidden} more (--verbose)`)}`);
     }
@@ -251,13 +270,16 @@ export const formatReport = (
         finding.suggestion ? [finding.suggestion] : []
       )
     );
+
     for (const fix of fixes) {
       lines.push(`      ${colors.cyan(`fix: ${fix}`)}`);
     }
+
     lines.push("");
   }
 
   const skipped = skippedTiers(result);
+
   if (skipped.length > 0) {
     lines.push(...skipped, "");
   }
@@ -276,6 +298,7 @@ export const reportJson = (result: AuditResult, root: string): string => {
       ? { ...diagnostic, file: relative(root, diagnostic.file) }
       : diagnostic
   );
+
   return `${JSON.stringify(
     {
       audit: {
@@ -304,20 +327,26 @@ export const reportJson = (result: AuditResult, root: string): string => {
 export const formatCatalog = (): string => {
   const lines: string[] = [""];
   let category: AuditCategory | null = null;
+
   for (const check of [...CHECKS].toSorted((a, b) =>
     a.category.localeCompare(b.category)
   )) {
     const { category: next } = check;
+
     if (next !== category) {
       category = next;
       lines.push(`  ${colors.bold(category)}`);
     }
+
     const tier =
       check.tier === "static" ? "" : ` ${colors.dim(`[${check.tier}]`)}`;
+
     lines.push(
       `    ${SEVERITY_COLOR[check.severity](GLYPH[check.severity])} ${check.id.replace("BLUME_AUDIT_", "").toLowerCase().padEnd(34)} ${colors.dim(check.title)}${tier}`
     );
   }
+
   lines.push("", `  ${CHECKS.length} checks.`, "");
+
   return lines.join("\n");
 };

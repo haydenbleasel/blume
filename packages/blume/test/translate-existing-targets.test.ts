@@ -50,6 +50,7 @@ const fixture = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -80,6 +81,7 @@ const replyWith =
     options: { prompt: string }
   ): Promise<HeadlessResult> => {
     prompts.push(options.prompt);
+
     return Promise.resolve({
       code: 0,
       stderr: "",
@@ -99,22 +101,27 @@ describe("a stale translation at a non-canonical name", () => {
       "docs/guide.mdx": SOURCE,
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     // The hand-written page was adopted at an older source.
     const ledger = emptyLedger();
     stampLedger(ledger, "docs/guide.mdx", "fr", hashSource("older source"));
 
     const project = await scanForTranslation(root);
+
     const workList = await computeWorkList(project, ledger, {
       locales: ["fr"],
     });
+
     const item = pageItems(workList.items).find(
       (entry) => entry.sourceRel === "docs/guide.mdx"
     );
+
     expect(item?.status).toBe("stale");
     expect(item?.targetPath).toBe(join(root, "docs/fr/guide.md"));
     expect(item?.targetRel).toBe("docs/fr/guide.md");
 
     const prompts: string[] = [];
+
     const result = await runTranslate({
       agent: "claude",
       ledger,
@@ -125,6 +132,7 @@ describe("a stale translation at a non-canonical name", () => {
       ),
       workList: { ...workList, items: item ? [item] : [] },
     });
+
     expect(result.counts.translated).toBe(1);
     // The hand-written page was the style precedent, and is what changed.
     expect(prompts[0]).toContain("Écrit à la main.");
@@ -151,16 +159,20 @@ describe("a stale translation at a non-canonical name", () => {
       "docs/guide.mdx": SOURCE,
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const ledger = emptyLedger();
     stampLedger(ledger, "docs/guide.mdx", "fr", hashSource("older source"));
 
     const project = await scanForTranslation(root);
+
     const workList = await computeWorkList(project, ledger, {
       locales: ["fr"],
     });
+
     const items = pageItems(workList.items).filter(
       (entry) => entry.sourceRel === "docs/guide.mdx"
     );
+
     expect(items.map((entry) => [entry.status, entry.targetRel])).toEqual([
       ["stale", "docs/fr/guide.md"],
     ]);
@@ -172,6 +184,7 @@ describe("a stale translation at a non-canonical name", () => {
       "docs/guide.mdx": SOURCE,
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const project = await scanForTranslation(root);
     const workList = await computeWorkList(project, emptyLedger());
     expect(pageItems(workList.items).map((entry) => entry.targetRel)).toContain(
@@ -189,6 +202,7 @@ describe("a stale hand-written meta.js", () => {
       "docs/guides/meta.ts": 'export default { order: 1, title: "Guides" };\n',
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const ledger = emptyLedger();
     stampLedger(ledger, "docs/guides/meta.ts", "fr", hashSource("older"));
 
@@ -222,6 +236,7 @@ describe("a locale folder authored in another casing", () => {
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
       "docs/pt-br/index.mdx": "---\ntitle: Início\n---\n# Início\n",
     });
+
     const project = await scanForTranslation(root);
     const workList = await computeWorkList(project, emptyLedger());
 
@@ -254,6 +269,7 @@ describe("meta discovery scope", () => {
       "src/lib/meta.ts":
         'import { title } from "./does-not-exist";\nexport default { title };\n',
     });
+
     const project = await scanForTranslation(root);
     const { metas } = await discoverTranslatableMeta(project);
     expect(metas.map((meta) => meta.sourceRel)).toEqual(["guides/meta.ts"]);
@@ -266,6 +282,7 @@ describe("meta discovery scope", () => {
       "notes/meta.ts": 'throw new Error("broken meta");\n',
       "notes/page.md": "---\ntitle: Notes\n---\n# Notes\n",
     });
+
     const project = await scanForTranslation(root);
     expect(project.diagnostics.map((diagnostic) => diagnostic.code)).toContain(
       "BLUME_META_LOAD_FAILED"

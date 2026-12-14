@@ -32,6 +32,7 @@ const scan = async (files: Record<string, string>) => {
       await writeFile(target, content, "utf-8");
     })
   );
+
   return await scanProject(root);
 };
 
@@ -39,6 +40,7 @@ const sectionOf = async (
   files: Record<string, string>
 ): Promise<Record<string, string | undefined>> => {
   const documents = await buildSearchDocuments(await scan(files));
+
   return Object.fromEntries(
     documents.map((document) => [document.route, document.section])
   );
@@ -61,12 +63,14 @@ describe("the catch-all search section", () => {
       ],
       ui: { fr: { search: { docs: "Guides" } } },
     };
+
     const sections = await sectionOf({
       "blume.config.ts": `export default { i18n: ${JSON.stringify(i18n)} };\n`,
       "docs/fr/intro.md": "# Intro\n",
       "docs/intro.md": "# Intro\n",
       "docs/ja/intro.md": "# はじめに\n",
     });
+
     expect(sections["/intro"]).toBe("Docs");
     expect(sections["/ja/intro"]).toBe(UI_PACKS.ja?.search?.docs);
     expect(sections["/fr/intro"]).toBe("Guides");

@@ -22,6 +22,7 @@ afterAll(async () => {
 const tempDir = async (prefix: string): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), prefix));
   dirs.push(dir);
+
   return dir;
 };
 
@@ -38,11 +39,13 @@ describe("scalar reference builder", () => {
       ],
       theme: { mode: "dark" },
     });
+
     const { files } = await buildReferenceFiles({
       config,
       contentRoutes: new Set(),
       root: "/r",
     });
+
     expect(files[0]?.content).toContain('"customCss"');
     expect(files[0]?.content).not.toContain("darkMode");
   });
@@ -56,11 +59,13 @@ describe("scalar reference builder", () => {
         }),
       ],
     });
+
     const { files } = await buildReferenceFiles({
       config,
       contentRoutes: new Set(),
       root: "/r",
     });
+
     // An override wins, so no accent/customCss is layered on.
     expect(files[0]?.content).toContain('"theme": "purple"');
     expect(files[0]?.content).not.toContain("--scalar-color-accent");
@@ -72,6 +77,7 @@ describe("scalar reference builder", () => {
       join(root, "openapi.json"),
       '{"openapi":"3.1.0","info":{"title":"Local"}}'
     );
+
     const config = blumeConfigSchema.parse({
       reference: [
         scalar({
@@ -82,6 +88,7 @@ describe("scalar reference builder", () => {
         }),
       ],
     });
+
     const { files, warnings } = await buildReferenceFiles({
       config,
       contentRoutes: new Set(),
@@ -108,11 +115,13 @@ describe("scalar reference builder", () => {
         }),
       ],
     });
+
     const { files } = await buildReferenceFiles({
       config,
       contentRoutes: new Set(),
       root: "/r",
     });
+
     expect(files.map((file) => file.pagePath).toSorted()).toStrictEqual([
       "reference/admin-api.astro",
       "reference/public-api.astro",
@@ -127,11 +136,13 @@ describe("scalar reference builder", () => {
         }),
       ],
     });
+
     const { files, warnings } = await buildReferenceFiles({
       config,
       contentRoutes: new Set(["/reference"]),
       root: "/r",
     });
+
     expect(files).toStrictEqual([]);
     expect(
       warnings.some((w) => w.includes("collides with a content page"))
@@ -149,11 +160,13 @@ describe("scalar reference builder", () => {
         }),
       ],
     });
+
     const { files, warnings } = await buildReferenceFiles({
       config,
       contentRoutes: new Set(),
       root: "/r",
     });
+
     expect(files).toHaveLength(1);
     expect(warnings.some((w) => w.includes("resolve to /dup"))).toBe(true);
   });
@@ -191,6 +204,7 @@ describe("server features", () => {
       ai: { assistant: { enabled: true } },
       search: mixedbread({ storeId: "store-1" }),
     });
+
     expect(serverFeatures(config)).toStrictEqual([
       "Assistant",
       "MCP server",
@@ -211,6 +225,7 @@ describe("i18n schema validation", () => {
         locales: [{ code: "en", label: "English" }],
       },
     });
+
     expect(result.success).toBe(false);
     expect(
       result.success ? [] : result.error.issues.map((issue) => issue.message)
@@ -225,6 +240,7 @@ describe("i18n schema validation", () => {
         locales: [{ code: "en", label: "English" }],
       },
     });
+
     expect(result.success).toBe(false);
     expect(
       result.success ? [] : result.error.issues.map((issue) => issue.message)
@@ -239,6 +255,7 @@ describe("config schema validators", () => {
         sidebar: ["intro", { items: ["a", "b"], label: "Group" }],
       },
     });
+
     expect(config.navigation.sidebar.items).toHaveLength(2);
   });
 
@@ -246,6 +263,7 @@ describe("config schema validators", () => {
     const result = blumeConfigSchema.safeParse({
       theme: { fonts: { body: "definitely-not-a-real-font" } },
     });
+
     expect(result.success).toBe(false);
   });
 
@@ -258,6 +276,7 @@ describe("config schema validators", () => {
         options: { apiKey: "k", indexName: "i" },
       },
     });
+
     expect(result.success).toBe(false);
     expect(
       result.success ? [] : result.error.issues.map((issue) => issue.path)
@@ -278,6 +297,7 @@ describe("config schema validators", () => {
         },
       },
     });
+
     expect(result.success).toBe(false);
     expect(
       result.success
@@ -299,6 +319,7 @@ describe("config schema validators", () => {
         ],
       },
     });
+
     expect(result.success).toBe(true);
   });
 });

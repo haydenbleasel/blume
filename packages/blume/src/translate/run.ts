@@ -108,11 +108,13 @@ const invokeAgent = async (
   index: number
 ): Promise<AgentOutput> => {
   const messagePath = join(context.dir, `message-${index}.txt`);
+
   const result = await context.run(
     context.bin,
     translateAgentArgs(context.kind, messagePath),
     { cwd: context.dir, prompt, timeoutMs: context.timeoutMs }
   );
+
   return await readAgentOutput(context.kind, result, messagePath);
 };
 
@@ -123,6 +125,7 @@ const runPageItem = async (
   ledger: TranslationLedger
 ): Promise<TranslateItemResult> => {
   const started = performance.now();
+
   const done = (
     status: TranslateItemStatus,
     detail?: string,
@@ -136,36 +139,46 @@ const runPageItem = async (
   });
 
   const sourceText = await readFile(item.sourcePath, "utf-8");
+
   if (item.verbatim) {
     // A non-markdown include partial (code embed) has no prose to translate;
     // it's copied unchanged so the locale tree's relative includes resolve.
     await writeTextAtomic(item.targetPath, sourceText);
     stampLedger(ledger, item.sourceRel, item.locale, hashSource(sourceText));
+
     return done("translated");
   }
+
   // SAFETY: `targets` maps every configured locale, and work items only carry
   // configured locale codes.
   const target = context.targets.get(item.locale) as LocaleConfig;
+
   // A stale item's target is the existing translation's own file, even at a
   // non-canonical name (see `PageWorkItem.targetPath`), so it's the style
   // precedent and the file rewritten; a missing item has nothing to read.
   const previousTranslation = existsSync(item.targetPath)
     ? await readFile(item.targetPath, "utf-8")
     : undefined;
+
   const output = await invokeAgent(
     context,
     pagePrompt(sourceText, target, context.source, previousTranslation),
     index
   );
+
   if (output.isError) {
     return done("failed", output.detail ?? "agent failed", output.costUsd);
   }
+
   const validated = validateTranslation(sourceText, output.text);
+
   if (!validated.ok) {
     return done("failed", validated.reason, output.costUsd);
   }
+
   await writeTextAtomic(item.targetPath, validated.text);
   stampLedger(ledger, item.sourceRel, item.locale, hashSource(sourceText));
+
   return done("translated", undefined, output.costUsd);
 };
 
@@ -176,6 +189,7 @@ const runMetaItem = async (
   ledger: TranslationLedger
 ): Promise<TranslateItemResult> => {
   const started = performance.now();
+
   const done = (
     status: TranslateItemStatus,
     detail?: string,
@@ -191,24 +205,30 @@ const runMetaItem = async (
   const titles = Object.fromEntries(
     item.entries.map((entry) => [metaKey(entry.meta), entry.meta.title])
   );
+
   // SAFETY: `targets` maps every configured locale, and work items only carry
   // configured locale codes.
   const target = context.targets.get(item.locale) as LocaleConfig;
+
   const output = await invokeAgent(
     context,
     metaPrompt(titles, target, context.source),
     index
   );
+
   if (output.isError) {
     return done("failed", output.detail ?? "agent failed", output.costUsd);
   }
 
   const parsed = parseMetaTitles(output.text, Object.keys(titles));
+
   for (const entry of item.entries) {
     const translated = parsed.titles[metaKey(entry.meta)];
+
     if (translated === undefined) {
       continue;
     }
+
     // Each entry writes and stamps independently, so a partially usable reply
     // still lands the titles it did translate.
     // oxlint-disable-next-line no-await-in-loop
@@ -227,6 +247,7 @@ const runMetaItem = async (
   if (parsed.missing.length === item.entries.length) {
     return done("failed", "reply contained no usable titles", output.costUsd);
   }
+
   if (parsed.missing.length > 0) {
     return done(
       "partial",
@@ -234,11 +255,13 @@ const runMetaItem = async (
       output.costUsd
     );
   }
+
   return done("translated", undefined, output.costUsd);
 };
 
 const itemDiagnostic = (result: TranslateItemResult): Diagnostic => {
   const { item } = result;
+
   const site =
     item.kind === "page"
       ? { file: item.sourcePath, subject: item.sourceRel }
@@ -246,6 +269,7 @@ const itemDiagnostic = (result: TranslateItemResult): Diagnostic => {
           file: item.entries[0]?.meta.file,
           subject: `meta titles (${item.entries.length})`,
         };
+
   return {
     code:
       result.status === "partial"
@@ -272,9 +296,11 @@ export const runTranslate = async (
 ): Promise<TranslateResult> => {
   const started = performance.now();
   const { i18n } = options.project.config;
+
   if (!i18n) {
     throw new Error("blume translate requires i18n to be configured");
   }
+
   // SAFETY: the config schema requires `defaultLocale` to be one of `locales`.
   const source = i18n.locales.find(
     (locale) => locale.code === i18n.defaultLocale
@@ -291,6 +317,7 @@ export const runTranslate = async (
   };
 
   const { items } = options.workList;
+
   const concurrency = Math.max(
     1,
     Math.min(options.concurrency ?? 1, items.length || 1)
@@ -299,6 +326,7 @@ export const runTranslate = async (
   // The persist mutex: ledger flushes from concurrent lanes are serialized so
   // two lanes never write the ledger file at the same time.
   const persistLimit = pLimit(1);
+
   const persist = (): Promise<boolean | undefined> =>
     persistLimit(() => options.persistLedger?.());
 
@@ -311,9 +339,11 @@ export const runTranslate = async (
         kind: "item-start",
         total: items.length,
       });
+
       const result = await (item.kind === "page"
         ? runPageItem(item, index, context, options.ledger)
         : runMetaItem(item, index, context, options.ledger));
+
       // Flush this item's stamps before the slot frees for the next item, so
       // a kill loses at most the in-flight items.
       await persist();
@@ -323,12 +353,14 @@ export const runTranslate = async (
         result,
         total: items.length,
       });
+
       return result;
     },
     { concurrency }
   );
 
   const diagnostics: Diagnostic[] = [];
+
   for (const result of results) {
     if (result.status !== "translated") {
       diagnostics.push(itemDiagnostic(result));
@@ -340,9 +372,11 @@ export const runTranslate = async (
     partial: 0,
     translated: 0,
   } satisfies Record<TranslateItemStatus, number>;
+
   for (const result of results) {
     counts[result.status] += 1;
   }
+
   const costs = results.flatMap((result) =>
     result.costUsd === undefined ? [] : [result.costUsd]
   );

@@ -28,7 +28,9 @@ export const referenceStrings = (
     data.config.i18n && currentLocale
       ? (data.uiByLocale[currentLocale] ?? data.ui)
       : data.ui;
+
   let strings = merged.get(dictionary);
+
   if (!strings) {
     strings = {
       ...EN_UI.reference,
@@ -37,6 +39,7 @@ export const referenceStrings = (
     };
     merged.set(dictionary, strings);
   }
+
   return strings;
 };
 
@@ -50,6 +53,7 @@ export const aroundPlaceholder = (
   placeholder: string
 ): [string, string] => {
   const at = template.indexOf(placeholder);
+
   return at === -1
     ? [template, ""]
     : [template.slice(0, at), template.slice(at + placeholder.length)];

@@ -19,6 +19,7 @@ const pumpFrame = (): void => {
 beforeAll(() => {
   globalThis.requestAnimationFrame = (frame: FrameRequestCallback) => {
     frames.push(frame);
+
     return frames.length;
   };
 });
@@ -30,6 +31,7 @@ afterAll(() => {
 describe("rafThrottle", () => {
   it("coalesces a burst of calls into one run on the next frame", () => {
     let runs = 0;
+
     const handler = rafThrottle(() => {
       runs += 1;
     });
@@ -45,6 +47,7 @@ describe("rafThrottle", () => {
 
   it("accepts new work after the pending frame runs", () => {
     let runs = 0;
+
     const handler = rafThrottle(() => {
       runs += 1;
     });

@@ -9,6 +9,7 @@ const post = (body?: BodyInit, headers?: HeadersInit): Request =>
 const streamed = (chunk: string, count: number) => {
   let sent = 0;
   let cancelled = false;
+
   const stream = new ReadableStream<Uint8Array>({
     cancel() {
       cancelled = true;
@@ -16,15 +17,19 @@ const streamed = (chunk: string, count: number) => {
     pull(controller) {
       if (sent === count) {
         controller.close();
+
         return;
       }
+
       sent += 1;
       controller.enqueue(new TextEncoder().encode(chunk));
     },
   });
+
   // SAFETY: Bun's RequestInit types omit `duplex`, which a streamed request
   // body needs.
   const init = { body: stream, duplex: "half", method: "POST" } as RequestInit;
+
   return {
     get cancelled() {
       return cancelled;

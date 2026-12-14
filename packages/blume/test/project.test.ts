@@ -19,6 +19,7 @@ const makeDir = async (files: string[]): Promise<string> => {
         : writeFile(join(dir, rel), "")
     )
   );
+
   return dir;
 };
 
@@ -55,6 +56,7 @@ describe("resolveProjectContext", () => {
       "pages/",
       "theme.css",
     ]);
+
     const ctx = resolveProjectContext(dir, defaults);
 
     expect(ctx.root).toBe(dir);
@@ -69,9 +71,11 @@ describe("resolveProjectContext", () => {
 
   it("relocates the runtime and its dist under a runtimeDir override", async () => {
     const dir = await makeDir([]);
+
     const ctx = resolveProjectContext(dir, defaults, {
       runtimeDir: ".blume-verify",
     });
+
     expect(ctx.outDir).toBe(join(dir, ".blume-verify"));
     expect(ctx.distDir).toBe(join(dir, ".blume-verify", "dist"));
     // Everything else stays anchored at the real project root.
@@ -81,9 +85,11 @@ describe("resolveProjectContext", () => {
 
   it("keeps an absolute runtimeDir override unchanged", async () => {
     const dir = await makeDir([]);
+
     const ctx = resolveProjectContext(dir, defaults, {
       runtimeDir: "/abs/.blume-verify",
     });
+
     expect(ctx.outDir).toBe("/abs/.blume-verify");
     expect(ctx.distDir).toBe(join("/abs/.blume-verify", "dist"));
   });
@@ -99,9 +105,11 @@ describe("resolveProjectContext", () => {
 
   it("keeps an absolute content root unchanged", async () => {
     const dir = await makeDir([]);
+
     const config = blumeConfigSchema.parse({
       content: { root: "/abs/content" },
     });
+
     expect(resolveProjectContext(dir, config).contentRoot).toBe("/abs/content");
   });
 });

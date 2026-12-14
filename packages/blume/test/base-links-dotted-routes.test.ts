@@ -20,8 +20,10 @@ import { blumeMarkdownProcessor } from "../src/markdown/index.ts";
 // Publishing replaces the whole snapshot set; keep whatever another suite left
 // so this file can't leak into (or out of) the rest of the process.
 const saved = new Map<RuntimeModuleId, string>();
+
 for (const id of RUNTIME_MODULE_FILES.keys()) {
   const text = readRuntimeModule(id);
+
   if (text !== undefined) {
     saved.set(id, text);
   }
@@ -29,17 +31,20 @@ for (const id of RUNTIME_MODULE_FILES.keys()) {
 
 const publishData = (text: string | null): void => {
   const modules = new Map(saved);
+
   if (text === null) {
     modules.delete("blume:data");
   } else {
     modules.set("blume:data", text);
   }
+
   publishRuntimeModules(modules);
 };
 
 afterEach(() => publishRuntimeModules(saved));
 
 const dirs: string[] = [];
+
 afterAll(async () => {
   await Promise.all(
     dirs.map((dir) => rm(dir, { force: true, recursive: true }))
@@ -64,6 +69,7 @@ const render = async (
 ): Promise<string> => {
   const renderer = await blumeMarkdownProcessor(options).createRenderer({});
   const result = await renderer.render(source);
+
   return result.code;
 };
 

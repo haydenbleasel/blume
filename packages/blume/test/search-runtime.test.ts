@@ -31,6 +31,7 @@ interface AlgoliaSearchParams {
     query: string;
   }[];
 }
+
 /** A hosted search record as the mock responses hand it back to a loader. */
 interface HostedRecord {
   content: string;
@@ -39,6 +40,7 @@ interface HostedRecord {
   url: string;
   version?: string;
 }
+
 interface SaveObjectsArgs {
   indexName: string;
   maxRetries?: number;
@@ -51,6 +53,7 @@ interface SaveObjectsArgs {
     url: string;
   }[];
 }
+
 /** The slice of an Algolia index's settings the sync reads and writes. */
 interface AlgoliaSettings {
   attributeForDistinct?: string | null;
@@ -58,12 +61,14 @@ interface AlgoliaSettings {
   customRanking?: string[] | null;
   distinct?: boolean;
 }
+
 /** One `setSettings` call the Algolia sync made, and whether it was awaited. */
 interface AlgoliaSettingsWrite {
   indexName: string;
   indexSettings: AlgoliaSettings;
   waited?: boolean;
 }
+
 interface TypesenseSearchParams {
   filter_by?: string;
   per_page: number;
@@ -71,6 +76,7 @@ interface TypesenseSearchParams {
   query_by: string;
   sort_by?: string;
 }
+
 interface TypesenseCollectionSchema {
   fields: {
     facet?: boolean;
@@ -81,11 +87,13 @@ interface TypesenseCollectionSchema {
   }[];
   name: string;
 }
+
 interface OramaCloudSearchParams {
   limit: number;
   term: string;
   where?: Record<string, string>;
 }
+
 /** The subset of an uploaded sync record the assertions read back. */
 interface SyncedRecord {
   boost?: number;
@@ -99,25 +107,31 @@ interface SyncedRecord {
   url: string;
   version?: string;
 }
+
 /** Mutable holder a mock implementation writes the captured call into. */
 interface Captured<T> {
   value?: T;
 }
+
 interface CapturedRequest {
   body?: string;
   url?: Parameters<typeof globalThis.fetch>[0];
 }
+
 interface CapturedOramaSync {
   deployed?: boolean;
   snapshot?: SyncedRecord[];
 }
+
 /** The options a hosted SDK client was last constructed with. */
 type ClientConfig = Record<string, JsonValue>;
+
 interface ConstructedClients {
   algolia?: [appId: string, apiKey: string, options?: ClientConfig];
   oramaCloud?: ClientConfig;
   typesense?: ClientConfig;
 }
+
 /** What the mocked Typesense server holds, and what the sync did to it. */
 interface TypesenseServer {
   /** The alias's collection, or the error looking it up fails with. */
@@ -134,27 +148,37 @@ interface TypesenseServer {
 
 // --- Mutable SDK behaviors the module mocks delegate to (set per test) ---
 const constructed: ConstructedClients = {};
+
 let algoliaSearch: (
   params: AlgoliaSearchParams
 ) => Promise<{ results: { hits: HostedRecord[] }[] }>;
+
 let algoliaSave: (args: SaveObjectsArgs) => Promise<void>;
 let algoliaSettings: AlgoliaSettings = {};
 const algoliaSettingsWrites: AlgoliaSettingsWrite[] = [];
+
 /** The index doesn't exist: reading its settings fails with the SDK's 404. */
 let algoliaIndexMissing = false;
+
 /** Reading the settings fails for another reason (an unreachable host). */
 let algoliaSettingsError: Error | undefined;
+
 /** Each Algolia call the sync made, in order, with the retries it allowed. */
 const algoliaCalls: string[] = [];
+
 let oramaCloudSearch: (
   query: OramaCloudSearchParams
 ) => Promise<{ hits: { document: HostedRecord }[] }>;
+
 let cloudSnapshot: (data: SyncedRecord[]) => Promise<boolean>;
 let cloudDeploy: () => Promise<boolean>;
+
 let typesenseSearch: (
   params: TypesenseSearchParams
 ) => Promise<{ hits: { document: HostedRecord }[] }>;
+
 let typesenseServer: TypesenseServer = { calls: [] };
+
 /** The SDK's 404, which the sync reads as "no such alias". */
 class TypesenseNotFoundError extends Error {
   override name = "TypesenseNotFoundError";
@@ -169,6 +193,7 @@ const asConstructor = <T extends object>(
   const construct = function construct(config: ClientConfig) {
     return make(config);
   };
+
   // SAFETY: `new construct()` returns the object `make` builds, so the
   // callable behaves exactly as the `new () => T` constructor it is used as.
   return construct as never;
@@ -179,6 +204,7 @@ const asConstructor = <T extends object>(
 // CommonJS build rather than the ESM entry a bare `mock.module` specifier maps
 // to, so each synced SDK is mocked under both.
 const resolveRequired = createRequire(import.meta.url).resolve;
+
 const mockSdk = (
   specifier: string,
   factory: Parameters<typeof mock.module>[1]
@@ -190,39 +216,47 @@ const mockSdk = (
 mock.module("algoliasearch/lite", () => ({
   liteClient: (appId: string, apiKey: string, options?: ClientConfig) => {
     constructed.algolia = [appId, apiKey, options];
+
     return {
       search: (params: AlgoliaSearchParams) => algoliaSearch(params),
     };
   },
 }));
+
 mockSdk("algoliasearch", () => ({
   algoliasearch: () => ({
     getSettings: () => {
       algoliaCalls.push("getSettings");
+
       if (algoliaIndexMissing) {
         return Promise.reject(new Error("Index docs does not exist"));
       }
+
       return algoliaSettingsError
         ? Promise.reject(algoliaSettingsError)
         : Promise.resolve(algoliaSettings);
     },
     indexExists: () => {
       algoliaCalls.push("indexExists");
+
       return Promise.resolve(!algoliaIndexMissing);
     },
     replaceAllObjects: (args: SaveObjectsArgs) => {
       algoliaCalls.push(`replaceAllObjects ${args.maxRetries}`);
+
       return algoliaSave(args);
     },
     saveObjects: (args: SaveObjectsArgs) => {
       algoliaCalls.push(
         `saveObjects ${args.maxRetries} waitForTasks=${args.waitForTasks}`
       );
+
       return algoliaSave(args);
     },
     setSettings: (args: AlgoliaSettingsWrite) => {
       algoliaCalls.push("setSettings");
       algoliaSettingsWrites.push(args);
+
       return Promise.resolve({ taskID: algoliaSettingsWrites.length });
     },
     waitForTask: ({
@@ -234,13 +268,16 @@ mockSdk("algoliasearch", () => ({
     }) => {
       algoliaCalls.push(`waitForTask ${maxRetries}`);
       const write = algoliaSettingsWrites[taskID - 1];
+
       if (write) {
         write.waited = true;
       }
+
       return Promise.resolve({ status: "published" });
     },
   }),
 }));
+
 mockSdk("@oramacloud/client", () => ({
   CloudManager: asConstructor(() => ({
     index: () => ({
@@ -250,11 +287,13 @@ mockSdk("@oramacloud/client", () => ({
   })),
   OramaClient: asConstructor((config) => {
     constructed.oramaCloud = config;
+
     return {
       search: (query: OramaCloudSearchParams) => oramaCloudSearch(query),
     };
   }),
 }));
+
 // Hoisted out of the mock factory so its inner methods don't nest past the
 // four-level depth limit (mock.module → constructor → collections → documents).
 const typesenseDocuments = (name?: string) => ({
@@ -262,20 +301,24 @@ const typesenseDocuments = (name?: string) => ({
     typesenseServer.calls.push(`import ${name}`);
     typesenseServer.docs = docs;
     typesenseServer.options = options;
+
     return typesenseServer.importError
       ? Promise.reject(typesenseServer.importError)
       : Promise.resolve([{ success: true }]);
   },
   search: (params: TypesenseSearchParams) => typesenseSearch(params),
 });
+
 const typesenseCollection = (name?: string) => ({
   create: (schema: TypesenseCollectionSchema) => {
     typesenseServer.calls.push(`create ${schema.name}`);
     typesenseServer.schema = schema;
+
     return Promise.resolve(schema);
   },
   delete: () => {
     typesenseServer.calls.push(`delete ${name}`);
+
     return Promise.resolve({ name });
   },
   documents: () => typesenseDocuments(name),
@@ -284,24 +327,30 @@ const typesenseCollection = (name?: string) => ({
       ? Promise.resolve({ name })
       : Promise.reject(new TypesenseNotFoundError()),
 });
+
 const typesenseAliases = (name?: string) => ({
   retrieve: () => {
     const { alias } = typesenseServer;
+
     if (alias instanceof Error) {
       return Promise.reject(alias);
     }
+
     return alias === undefined
       ? Promise.reject(new TypesenseNotFoundError())
       : Promise.resolve({ collection_name: alias, name });
   },
   upsert: (alias: string, mapping: { collection_name: string }) => {
     typesenseServer.calls.push(`alias ${alias} ${mapping.collection_name}`);
+
     return Promise.resolve({ ...mapping, name: alias });
   },
 });
+
 mockSdk("typesense", () => ({
   Client: asConstructor((config) => {
     constructed.typesense = config;
+
     return { aliases: typesenseAliases, collections: typesenseCollection };
   }),
   Errors: { ObjectNotFound: TypesenseNotFoundError },
@@ -313,6 +362,7 @@ const INDEX = [
 ];
 
 let originalFetch: typeof globalThis.fetch;
+
 const stubFetch = (
   impl: (...args: Parameters<typeof globalThis.fetch>) => Promise<Response>
 ): void => {
@@ -341,8 +391,10 @@ const cloudHit = (url: string, score: number, boost?: number) => ({
 describe("client loaders", () => {
   it("orama builds an index from the JSON and ranks title matches", async () => {
     stubFetch(() => Promise.resolve(Response.json(INDEX)));
+
     const { createSearch } =
       await import("../src/components/layout/search/orama.ts");
+
     const search = await createSearch({ indexUrl: "/blume-search.json" });
     const { hits } = await search("alpha");
     expect(hits[0]?.url).toBe("/a");
@@ -352,8 +404,10 @@ describe("client loaders", () => {
 
   it("flexsearch indexes the JSON and finds the matching page", async () => {
     stubFetch(() => Promise.resolve(Response.json(INDEX)));
+
     const { createSearch } =
       await import("../src/components/layout/search/flexsearch.ts");
+
     const search = await createSearch({ indexUrl: "/blume-search.json" });
     const { hits } = await search("beta");
     expect(hits.map((hit) => hit.url)).toContain("/b");
@@ -381,8 +435,10 @@ describe("client loaders", () => {
         ])
       )
     );
+
     const { createSearch } =
       await import("../src/components/layout/search/flexsearch.ts");
+
     const search = await createSearch({ indexUrl: "/blume-search.json" });
     const widget = await search("widget");
     expect(widget.hits.map((hit) => hit.url)).toStrictEqual(["/b", "/a"]);
@@ -420,13 +476,18 @@ describe("client loaders", () => {
         ])
       )
     );
+
     const { createSearch } =
       await import("../src/components/layout/search/flexsearch.ts");
+
     const search = await createSearch({ indexUrl: "/blume-search.json" });
+
     const urls = async (options?: { locale?: string; version?: string }) => {
       const { hits } = await search("widget", options);
+
       return hits.map((hit) => hit.url).toSorted();
     };
+
     expect(await urls()).toStrictEqual(["/a", "/fr/a", "/v1.0/a"]);
     expect(await urls({ version: "" })).toStrictEqual(["/a", "/fr/a"]);
     expect(await urls({ version: "v1.0" })).toStrictEqual(["/v1.0/a"]);
@@ -439,12 +500,15 @@ describe("client loaders", () => {
       // SAFETY: the endpoint loader always POSTs a JSON string body.
       captured.body = init?.body as string;
       captured.url = url;
+
       return Promise.resolve(
         Response.json([{ excerpt: "e", title: "X", url: "/x" }])
       );
     });
+
     const { createSearch } =
       await import("../src/components/layout/search/endpoint.ts");
+
     const { hits } = await createSearch({ api: "/api/search" })("hello");
     expect(captured.url).toBe("/api/search");
     expect(JSON.parse(captured.body ?? "{}").query).toBe("hello");
@@ -455,6 +519,7 @@ describe("client loaders", () => {
     const captured: Captured<AlgoliaSearchParams> = {};
     algoliaSearch = (params) => {
       captured.value = params;
+
       return Promise.resolve({
         results: [
           {
@@ -489,13 +554,16 @@ describe("client loaders", () => {
         ],
       });
     };
+
     const { createSearch } =
       await import("../src/components/layout/search/algolia.ts");
+
     const search = createSearch({
       apiKey: "key",
       appId: "app",
       indexName: "docs",
     });
+
     const { hits } = await search("q");
     expect(captured.value?.requests[0]?.indexName).toBe("docs");
     // No locale option means no facet filter — every language matches.
@@ -530,6 +598,7 @@ describe("client loaders", () => {
     const captured: Captured<OramaCloudSearchParams> = {};
     oramaCloudSearch = (query) => {
       captured.value = query;
+
       return Promise.resolve({
         hits: [
           {
@@ -538,8 +607,10 @@ describe("client loaders", () => {
         ],
       });
     };
+
     const { createSearch } =
       await import("../src/components/layout/search/orama-cloud.ts");
+
     const search = createSearch({ apiKey: "k", endpoint: "https://x" });
     const { hits } = await search("q");
     expect(captured.value?.term).toBe("q");
@@ -555,15 +626,19 @@ describe("client loaders", () => {
     const captured: Captured<OramaCloudSearchParams> = {};
     oramaCloudSearch = (query) => {
       captured.value = query;
+
       return Promise.resolve({
         hits: [cloudHit("/a", 3), cloudHit("/b", 2, 2), cloudHit("/c", 1)],
       });
     };
+
     const { createSearch } =
       await import("../src/components/layout/search/orama-cloud.ts");
+
     const { hits } = await createSearch({ apiKey: "k", endpoint: "https://x" })(
       "q"
     );
+
     // /b's 2 × 2 beats /a's 3: the pool is fetched past the visible limit.
     expect(hits.map((each) => each.url)).toStrictEqual(["/b", "/a", "/c"]);
     expect(captured.value?.limit).toBeGreaterThan(12);
@@ -573,6 +648,7 @@ describe("client loaders", () => {
     const captured: Captured<TypesenseSearchParams> = {};
     typesenseSearch = (params) => {
       captured.value = params;
+
       return Promise.resolve({
         hits: [
           {
@@ -596,13 +672,16 @@ describe("client loaders", () => {
         ],
       });
     };
+
     const { createSearch } =
       await import("../src/components/layout/search/typesense.ts");
+
     const search = createSearch({
       apiKey: "k",
       collection: "docs",
       host: "h",
     });
+
     const result = await search("q");
     expect(captured.value?.q).toBe("q");
     expect(captured.value?.query_by).toBe("title,keywords,description,content");
@@ -630,6 +709,7 @@ describe("client loaders", () => {
   it("hosted clients hand the options Blume doesn't read to their SDK", async () => {
     const algoliaClient =
       await import("../src/components/layout/search/algolia.ts");
+
     algoliaClient.createSearch({
       apiKey: "key",
       appId: "app",
@@ -644,6 +724,7 @@ describe("client loaders", () => {
 
     const oramaCloudClient =
       await import("../src/components/layout/search/orama-cloud.ts");
+
     oramaCloudClient.createSearch({
       apiKey: "k",
       endpoint: "https://x",
@@ -659,6 +740,7 @@ describe("client loaders", () => {
 
     const typesenseClient =
       await import("../src/components/layout/search/typesense.ts");
+
     typesenseClient.createSearch({
       apiKey: "k",
       collection: "docs",
@@ -686,6 +768,7 @@ const algoliaBytes = (object: SaveObjectsArgs["objects"][number]): number =>
 /** A project with no pages, configured with `search`. */
 const syncProject = (search: BlumeConfigInput["search"]): BlumeProject => {
   const config = blumeConfigSchema.parse({ search });
+
   return {
     config,
     context: {
@@ -727,8 +810,10 @@ const captureAlgolia = (): Captured<SaveObjectsArgs> => {
   const captured: Captured<SaveObjectsArgs> = {};
   algoliaSave = (args) => {
     captured.value = args;
+
     return Promise.resolve();
   };
+
   return captured;
 };
 
@@ -749,6 +834,7 @@ describe("hosted sync uploads", () => {
     url: "/a",
     version: "current",
   };
+
   const records = [page];
 
   it("algolia uploads objects keyed by objectID", async () => {
@@ -756,8 +842,10 @@ describe("hosted sync uploads", () => {
     const captured: Captured<SaveObjectsArgs> = {};
     algoliaSave = (args) => {
       captured.value = args;
+
       return Promise.resolve();
     };
+
     algoliaSettings = {};
     const { syncAlgolia } = await import("../src/search/sync/algolia.ts");
     await syncAlgolia(records, { appId: "app", indexName: "docs" });
@@ -820,12 +908,14 @@ describe("hosted sync uploads", () => {
     algoliaSettings = DECLARED;
     algoliaSettingsWrites.length = 0;
     const words = Array.from({ length: 4000 }, (_, index) => `word${index}`);
+
     const long = {
       ...page,
       _id: "/long",
       content: words.join(" "),
       url: "/long",
     };
+
     const { syncAlgolia } = await import("../src/search/sync/algolia.ts");
     await syncAlgolia([page, long], { appId: "app", indexName: "docs" });
     const objects = captured.value?.objects ?? [];
@@ -836,12 +926,14 @@ describe("hosted sync uploads", () => {
     expect(pieces.map((piece) => piece.objectID)).toStrictEqual(
       pieces.map((_, index) => (index === 0 ? "/long" : `/long#${index}`))
     );
+
     // Each piece fits Algolia's cap and carries the page's own fields, and
     // the body is cut between words.
     for (const piece of pieces) {
       expect(algoliaBytes(piece)).toBeLessThanOrEqual(10_000);
       expect(piece).toMatchObject({ locale: "en", title: "A", url: "/long" });
     }
+
     expect(pieces.map((piece) => piece.content).join(" ")).toBe(long.content);
     expect(algoliaSettingsWrites[0]?.indexSettings).toStrictEqual({
       ...DECLARED,
@@ -863,9 +955,11 @@ describe("hosted sync uploads", () => {
     });
     const objects = captured.value?.objects ?? [];
     expect(objects).toHaveLength(2);
+
     for (const piece of objects) {
       expect(algoliaBytes(piece)).toBeLessThanOrEqual(10_000);
     }
+
     expect(objects.map((piece) => piece.content).join("")).toBe(content);
   });
 
@@ -984,14 +1078,19 @@ describe("hosted sync uploads", () => {
     const captured: CapturedOramaSync = {};
     cloudSnapshot = (data) => {
       captured.snapshot = data;
+
       return Promise.resolve(true);
     };
+
     cloudDeploy = () => {
       captured.deployed = true;
+
       return Promise.resolve(true);
     };
+
     const { syncOramaCloud } =
       await import("../src/search/sync/orama-cloud.ts");
+
     await syncOramaCloud(records, { indexId: "idx" });
     const first = captured.snapshot?.[0];
     expect(first?.id).toBe("/a");
@@ -1038,6 +1137,7 @@ describe("hosted sync uploads", () => {
       url: "/b",
       version: "current",
     };
+
     await syncTypesense([bare], { collection: "docs", host: "h" });
     expect(typesenseServer.docs?.[0]?.keywords).toStrictEqual([]);
     // No locale: every field keeps Typesense's default tokenizer.
@@ -1055,9 +1155,11 @@ describe("hosted sync uploads", () => {
       host: "h",
       locale: "ja",
     });
+
     const localized = typesenseServer.schema?.fields
       .filter((field) => field.locale === "ja")
       .map((field) => field.name);
+
     expect(localized).toStrictEqual([
       "title",
       "description",
@@ -1131,8 +1233,10 @@ describe("hosted sync uploads", () => {
     const captured: Captured<SaveObjectsArgs> = {};
     algoliaSave = (args) => {
       captured.value = args;
+
       return Promise.resolve();
     };
+
     const messages: string[] = [];
     await syncSearchProvider(
       syncProject(algolia({ apiKey: "k", appId: "app", indexName: "docs" })),
@@ -1182,6 +1286,7 @@ describe("hosted sync uploads", () => {
       process.env[env] = "admin";
       fail();
       const warnings: string[] = [];
+
       try {
         await expect(
           syncSearchProvider(syncProject(search), {
@@ -1199,6 +1304,7 @@ describe("hosted sync uploads", () => {
       } finally {
         Reflect.deleteProperty(process.env, env);
       }
+
       expect(warnings).toStrictEqual([]);
     });
   }

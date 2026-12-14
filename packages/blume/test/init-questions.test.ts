@@ -20,17 +20,21 @@ interface Fake {
 const fakePrompter = (answers: FakeAnswers): Fake => {
   const asked: string[] = [];
   const textOpts: Parameters<Prompter["text"]>[0][] = [];
+
   const dequeue = <T>(
     queue: (T | symbol)[] | undefined,
     message: string
   ): T | symbol => {
     asked.push(message);
     const value = queue?.shift();
+
     if (value === undefined) {
       throw new Error(`No scripted answer for: ${message}`);
     }
+
     return value;
   };
+
   return {
     asked,
     prompter: {
@@ -42,6 +46,7 @@ const fakePrompter = (answers: FakeAnswers): Fake => {
         Promise.resolve(dequeue<Template>(answers.select, opts.message)),
       text: (opts) => {
         textOpts.push(opts);
+
         return Promise.resolve(dequeue(answers.text, opts.message));
       },
     },
@@ -57,6 +62,7 @@ const collect = (
   defaults = DEFAULTS
 ) => {
   const fake = fakePrompter(answers);
+
   return {
     ...fake,
     result: collectAnswers(fake.prompter, flags, defaults),
@@ -74,6 +80,7 @@ describe("collectAnswers", () => {
       {},
       { cwd: "/work/site", userAgent: "pnpm/9.1.0 npm/? node/v20.0.0" }
     );
+
     expect(await result).toEqual({
       contentDir: "content",
       directory: "./my-docs",
@@ -97,6 +104,7 @@ describe("collectAnswers", () => {
       select: ["docs"],
       text: [".", "Docs", "docs"],
     });
+
     const answers = await result;
     expect(answers?.sources).toEqual(["filesystem"]);
   });
@@ -107,6 +115,7 @@ describe("collectAnswers", () => {
       select: ["docs"],
       text: [".", "Docs"],
     });
+
     const answers = await result;
     expect(answers?.contentDir).toBe("docs");
     expect(answers?.sources).toEqual(["notion"]);
@@ -126,6 +135,7 @@ describe("collectAnswers", () => {
         template: "sdk",
       }
     );
+
     expect(await result).toEqual({
       contentDir: "content",
       directory: "site",
@@ -146,6 +156,7 @@ describe("collectAnswers", () => {
       select: ["docs"],
       text: ["./acme-api", "Acme Api", "docs"],
     });
+
     await result;
     expect(textOpts[1]?.initialValue).toBe("Acme Api");
   });
@@ -156,6 +167,7 @@ describe("collectAnswers", () => {
       select: ["docs"],
       text: [".", "Docs", "docs"],
     });
+
     await result;
     const [, title, contentDir] = textOpts;
     expect(title?.validate?.("  ")).toBeDefined();
@@ -167,6 +179,7 @@ describe("collectAnswers", () => {
 
   it("returns null when any prompt is cancelled", async () => {
     const cancel = Symbol("cancel");
+
     const flows: FakeAnswers[] = [
       { text: [cancel] },
       { text: [".", cancel] },
@@ -178,9 +191,11 @@ describe("collectAnswers", () => {
         text: [".", "Docs", cancel],
       },
     ];
+
     const results = await Promise.all(
       flows.map((flow) => collect(flow).result)
     );
+
     for (const result of results) {
       expect(result).toBeNull();
     }
@@ -192,6 +207,7 @@ describe("collectAnswers", () => {
       select: ["docs"],
       text: [".", "Docs", "docs"],
     });
+
     const answers = await result;
     expect(answers?.packageManager).toBe("npm");
   });

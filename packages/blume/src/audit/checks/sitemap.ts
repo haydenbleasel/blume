@@ -29,6 +29,7 @@ const sitemapPaths = (
   deployBase: string
 ): Map<string, string> => {
   const paths = new Map<string, string>();
+
   for (const loc of context.sitemap?.urls ?? []) {
     try {
       paths.set(
@@ -41,6 +42,7 @@ const sitemapPaths = (
       // A malformed <loc> is reported by SITEMAP_INVALID, not here.
     }
   }
+
   return paths;
 };
 
@@ -72,6 +74,7 @@ const checkListedUrl = (
   deployBase: string
 ): Diagnostic[] => {
   let parsed: URL;
+
   try {
     parsed = new URL(loc);
   } catch {
@@ -99,9 +102,12 @@ const checkListedUrl = (
   const path = normalizePath(
     stripBasePath(deployBase, decodePath(parsed.pathname))
   );
+
   const page = context.byUrl.get(path);
+
   if (!page) {
     const redirect = redirectAt(context.redirects, path);
+
     return [
       finding(
         "BLUME_AUDIT_SITEMAP_BAD_URL",
@@ -114,6 +120,7 @@ const checkListedUrl = (
   }
 
   const found: Diagnostic[] = [];
+
   if (!page.indexable) {
     found.push(
       finding(
@@ -125,6 +132,7 @@ const checkListedUrl = (
   }
 
   const canonical = page.canonical && canonicalPath(page.canonical, deployBase);
+
   if (canonical && canonical !== path) {
     found.push(
       finding(
@@ -134,6 +142,7 @@ const checkListedUrl = (
       )
     );
   }
+
   return found;
 };
 
@@ -153,6 +162,7 @@ const unlistedPages = (
     const canonical = page.canonical
       ? canonicalPath(page.canonical, deployBase)
       : null;
+
     if (
       !page.indexable ||
       page.route?.fallback ||
@@ -162,6 +172,7 @@ const unlistedPages = (
     ) {
       return [];
     }
+
     return [
       finding(
         "BLUME_AUDIT_INDEXABLE_PAGE_NOT_IN_SITEMAP",
@@ -203,6 +214,7 @@ export const sitemapChecks: CheckModule = {
     }
 
     const found: Diagnostic[] = [];
+
     if (sitemap.error) {
       found.push(
         finding(
@@ -211,6 +223,7 @@ export const sitemapChecks: CheckModule = {
           `sitemap.xml is not a valid urlset or sitemap index: ${sitemap.error}`
         )
       );
+
       return found;
     }
 
@@ -224,6 +237,7 @@ export const sitemapChecks: CheckModule = {
         urls: sitemap.urls.length,
       },
     ];
+
     for (const part of parts) {
       if (part.bytes > MAX_SITEMAP_BYTES || part.urls > MAX_SITEMAP_URLS) {
         found.push(
@@ -241,6 +255,7 @@ export const sitemapChecks: CheckModule = {
     // the recrawl-priority signal the field exists to provide.
     for (const [loc, lastmod] of sitemap.lastmod ?? []) {
       const time = Date.parse(lastmod);
+
       if (Number.isNaN(time)) {
         found.push(
           finding(
@@ -261,9 +276,11 @@ export const sitemapChecks: CheckModule = {
     }
 
     const origin = siteOrigin(site);
+
     const deployBase = normalizeBasePath(
       context.project.config.deployment.options.base
     );
+
     const listed = sitemapPaths(context, deployBase);
 
     for (const loc of sitemap.urls) {
@@ -273,6 +290,7 @@ export const sitemapChecks: CheckModule = {
     }
 
     found.push(...unlistedPages(context, listed, deployBase));
+
     return found;
   },
   tier: "static",

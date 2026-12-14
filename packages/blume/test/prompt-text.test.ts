@@ -47,20 +47,24 @@ const at = (start: number, end: number) => ({
 
 describe(promptTextPlugin, () => {
   const source = `<Prompt>Say "hi"</Prompt> "x"`;
+
   const run = (node: TestNode): [string | undefined, string][] => {
     const writes: [string | undefined, string][] = [];
     const visitor = promptTextPlugin();
+
     const ctx = {
       setProperty: (target: TestNode, _key: "value", value: string) => {
         writes.push([target.value, value]);
       },
       source,
     };
+
     visitor[
       node.type === "mdxJsxFlowElement"
         ? "mdxJsxFlowElement"
         : "mdxJsxTextElement"
     ](node, ctx);
+
     return writes;
   };
 
@@ -130,6 +134,7 @@ describe("Prompt bodies compiled as MDX", () => {
         mdastPlugins: [asMdastPlugin(promptTextPlugin())],
       }
     );
+
     expect(code).toContain("“hi” – here");
     // The JSX string escapes the quotes it now holds straight.
     expect(code).toContain(String.raw`Use lang=\"ts\" -- it's done...`);

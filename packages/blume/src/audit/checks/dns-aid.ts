@@ -32,6 +32,7 @@ const DOH_RESOLVERS = [
 
 const resolvers = (): string[] => {
   const override = process.env.BLUME_DOH_URL;
+
   return override ? [override] : DOH_RESOLVERS;
 };
 
@@ -65,9 +66,11 @@ const fetchDohJson = async (
         signal: AbortSignal.timeout(DOH_TIMEOUT_MS),
       }
     );
+
     if (!response.ok) {
       return null;
     }
+
     // SAFETY: the resolver answered a dns-json query, whose response schema
     // DohResponse models with every field optional; a malformed body that
     // fails to parse rejects into the catch below.
@@ -85,10 +88,12 @@ const queryDoh = async (
   for (const base of resolvers()) {
     // oxlint-disable-next-line no-await-in-loop -- fallback chain: the next resolver is only tried when this one fails
     const response = await fetchDohJson(base, name, type, fetchFn);
+
     if (response) {
       return response;
     }
   }
+
   return null;
 };
 
@@ -107,22 +112,28 @@ export const lookupDnsAid = async (
   let answered = false;
   let found = false;
   let authenticated = true;
+
   const responses = await Promise.all(
     [RR_HTTPS, RR_SVCB].map((type) => queryDoh(name, type, fetchFn))
   );
+
   for (const response of responses) {
     if (!response) {
       continue;
     }
+
     answered = true;
+
     const records = (response.Answer ?? []).filter(
       (answer) => answer.type === RR_SVCB || answer.type === RR_HTTPS
     );
+
     if (records.length > 0) {
       found = true;
       authenticated &&= response.AD === true;
     }
   }
+
   return answered ? { authenticated, found } : null;
 };
 
@@ -141,6 +152,7 @@ export const dnsAidFindings = (
       ),
     ];
   }
+
   if (!result.authenticated) {
     return [
       finding(
@@ -150,6 +162,7 @@ export const dnsAidFindings = (
       ),
     ];
   }
+
   return [];
 };
 
@@ -158,12 +171,15 @@ export const dnsAidHost = (site?: string): string | null => {
   if (!site) {
     return null;
   }
+
   let hostname: string;
+
   try {
     ({ hostname } = new URL(site));
   } catch {
     return null;
   }
+
   // A local or dotless host has no public zone to query.
   if (
     hostname === "localhost" ||
@@ -172,6 +188,7 @@ export const dnsAidHost = (site?: string): string | null => {
   ) {
     return null;
   }
+
   return hostname;
 };
 
@@ -181,11 +198,15 @@ export const dnsAidChecks: CheckModule = {
     if (!context.origin) {
       return [];
     }
+
     const host = dnsAidHost(context.project.config.deployment.options.site);
+
     if (!host) {
       return [];
     }
+
     const result = await lookupDnsAid(host);
+
     // No resolver answered: report nothing rather than guess.
     return result ? dnsAidFindings(host, result) : [];
   },

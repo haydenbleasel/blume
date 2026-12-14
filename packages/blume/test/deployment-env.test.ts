@@ -28,6 +28,7 @@ describe("applyDeploymentEnv", () => {
       resolve(),
       env({ VERCEL: "1", VERCEL_PROJECT_PRODUCTION_URL: "docs.example.com" })
     );
+
     expect(result.deployment.options.site).toBe("https://docs.example.com");
     // A static build stays static: only the site was filled in.
     expect(result.deployment.kind).toBe("static");
@@ -43,6 +44,7 @@ describe("applyDeploymentEnv", () => {
         VERCEL_URL: "preview-abc123.vercel.app",
       })
     );
+
     expect(result.deployment.options.site).toBe("https://docs.example.com");
   });
 
@@ -51,6 +53,7 @@ describe("applyDeploymentEnv", () => {
       resolve(),
       env({ VERCEL: "1", VERCEL_URL: "my-app.vercel.app" })
     );
+
     expect(result.deployment.options.site).toBe("https://my-app.vercel.app");
   });
 
@@ -65,6 +68,7 @@ describe("applyDeploymentEnv", () => {
         VERCEL_URL: "my-app.vercel.app",
       })
     );
+
     expect(result.deployment.options.site).toBe("https://my-app.vercel.app");
   });
 
@@ -78,6 +82,7 @@ describe("applyDeploymentEnv", () => {
         URL: "",
       })
     );
+
     expect(result.deployment.options.site).toBe(
       "https://deploy-123.netlify.app"
     );
@@ -88,6 +93,7 @@ describe("applyDeploymentEnv", () => {
       resolve(vercel()),
       env({ VERCEL: "1", VERCEL_URL: "my-app.vercel.app" })
     );
+
     expect(result.deployment.kind).toBe("vercel");
     expect(result.deployment.options.output).toBe("server");
     expect(result.deployment.options.site).toBe("https://my-app.vercel.app");
@@ -104,6 +110,7 @@ describe("applyDeploymentEnv", () => {
         VERCEL_URL: "my-app.vercel.app",
       })
     );
+
     expect(result.deployment.options.site).toBe("https://example.netlify.app");
   });
 
@@ -114,15 +121,18 @@ describe("applyDeploymentEnv", () => {
       resolve(node()),
       env({ NETLIFY: "true", URL: "https://example.netlify.app" })
     );
+
     expect(result.deployment.options.site).toBe("https://example.netlify.app");
   });
 
   it("never overrides an explicitly configured site", () => {
     const config = resolve({ site: "https://canonical.example.com" });
+
     const result = applyDeploymentEnv(
       config,
       env({ VERCEL: "1", VERCEL_URL: "my-app.vercel.app" })
     );
+
     expect(result).toBe(config);
     expect(result.deployment.options.site).toBe(
       "https://canonical.example.com"
@@ -138,6 +148,7 @@ describe("applyDeploymentEnv", () => {
         URL: "https://example.netlify.app",
       })
     );
+
     expect(result.deployment.options.site).toBe("https://example.netlify.app");
   });
 
@@ -146,15 +157,18 @@ describe("applyDeploymentEnv", () => {
       resolve(cloudflare()),
       env({ CF_PAGES: "1", CF_PAGES_URL: "https://example.pages.dev" })
     );
+
     expect(result.deployment.options.site).toBe("https://example.pages.dev");
   });
 
   it("ignores blank env values", () => {
     const config = resolve();
+
     const result = applyDeploymentEnv(
       config,
       env({ VERCEL: "1", VERCEL_URL: "   " })
     );
+
     expect(result).toBe(config);
     expect(result.deployment.options.site).toBeUndefined();
   });

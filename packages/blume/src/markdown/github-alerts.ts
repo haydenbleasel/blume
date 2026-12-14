@@ -28,6 +28,7 @@ export interface AlertMarker {
 export const alertMarkerOf = (text: string): AlertMarker | undefined => {
   const match = ALERT_MARKER.exec(text);
   const callout = ALERT_CALLOUTS.get(match?.groups?.kind?.toLowerCase() ?? "");
+
   return match && callout ? { callout, marker: match[0] } : undefined;
 };
 
@@ -50,6 +51,7 @@ const textOf = (node: MdastNode | undefined): string | undefined =>
 const startOffset = (node: MdastNode): number | undefined => {
   // SAFETY: Satteri positions carry numeric offsets.
   const position = node.position as { start?: { offset?: number } } | undefined;
+
   return position?.start?.offset;
 };
 
@@ -68,17 +70,21 @@ const alertOf = (node: MdastNode, source: string): Alert | undefined => {
   const [paragraph] = childrenOf(node);
   const first = childrenOf(paragraph).at(0);
   const text = textOf(first);
+
   if (paragraph?.type !== "paragraph" || first === undefined || !text) {
     return undefined;
   }
+
   const marker = alertMarkerOf(text);
   const offset = startOffset(first);
+
   if (
     marker === undefined ||
     (offset !== undefined && source[offset] === "\\")
   ) {
     return undefined;
   }
+
   return { paragraph, type: marker.callout };
 };
 
@@ -92,20 +98,25 @@ interface Lines {
 const splitFirstLine = (nodes: readonly MdastNode[]): Lines => {
   for (const [index, node] of nodes.entries()) {
     const after = nodes.slice(index + 1);
+
     if (node.type === "break") {
       return { first: nodes.slice(0, index), rest: after };
     }
+
     const newline = textOf(node)?.indexOf("\n") ?? -1;
+
     if (newline !== -1) {
       const value = String(node.value);
       const head = value.slice(0, newline);
       const tail = value.slice(newline + 1);
+
       return {
         first: [...nodes.slice(0, index), { type: "text", value: head }],
         rest: tail === "" ? after : [{ type: "text", value: tail }, ...after],
       };
     }
   }
+
   return { first: [...nodes], rest: [] };
 };
 
@@ -120,12 +131,15 @@ const alertCallout = ({ paragraph, type }: Alert, quote: MdastNode) => {
   const lines = splitFirstLine([{ type: "text", value: opening }, ...phrasing]);
   const title = phrasingMarkdown({ children: lines.first, type: "paragraph" });
   const attributes = [jsxAttribute("type", type)];
+
   if (title.trim() !== "") {
     attributes.push(jsxAttribute("title", title.trim()));
   }
+
   const body = lines.rest.length
     ? [{ children: lines.rest, type: "paragraph" }]
     : [];
+
   return jsxFlowElement("Callout", attributes, [
     ...body,
     ...childrenOf(quote).slice(1),
@@ -146,6 +160,7 @@ const insideAlert = (node: MdastNode, ctx: AlertVisitorContext): boolean => {
       return true;
     }
   }
+
   return false;
 };
 
@@ -160,9 +175,11 @@ const insideAlert = (node: MdastNode, ctx: AlertVisitorContext): boolean => {
 export const githubAlertsPlugin = () => ({
   blockquote(node: MdastNode, ctx: AlertVisitorContext) {
     const alert = alertOf(node, ctx.source ?? "");
+
     if (alert === undefined || insideAlert(node, ctx)) {
       return;
     }
+
     ctx.replaceNode(node, alertCallout(alert, node));
   },
   name: "blume-github-alerts",

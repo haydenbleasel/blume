@@ -48,12 +48,15 @@ interface FakeDocument {
 
 const matchesSimple = (element: FakeElement, selector: string): boolean => {
   const parts = SIMPLE.exec(selector)?.groups;
+
   if (!parts) {
     throw new Error(`fake DOM can't parse ${selector}`);
   }
+
   if (parts.tag && parts.tag !== element.tag) {
     return false;
   }
+
   return [...(parts.attrs ?? "").matchAll(ATTR)].every(({ groups }) =>
     element.hasAttribute(groups?.name ?? "")
   );
@@ -62,14 +65,17 @@ const matchesSimple = (element: FakeElement, selector: string): boolean => {
 const fakeDocument = (): FakeDocument => {
   const handlers = new Map<string, Handler[]>();
   let active: FakeElement | null = null;
+
   const element = (tag: string, attrs: string[] = []): FakeElement => {
     const attributes = new Map(attrs.map((name) => [name, ""]));
+
     const node: FakeElement = {
       append: (...children) => {
         for (const child of children) {
           child.parentElement = node;
           node.children.push(child);
         }
+
         return node;
       },
       children: [],
@@ -79,6 +85,7 @@ const fakeDocument = (): FakeDocument => {
             return true;
           }
         }
+
         return false;
       },
       descendants: () =>
@@ -102,31 +109,39 @@ const fakeDocument = (): FakeDocument => {
       },
       tag,
     };
+
     return node;
   };
+
   const documentElement = element("html");
   const body = element("body");
   documentElement.append(body);
   active = body;
+
   const querySelectorAll = (selector: string): FakeElement[] => {
     const [ancestor, target] = selector.includes(" ")
       ? selector.split(" ")
       : [undefined, selector];
+
     return documentElement.descendants().filter((candidate) => {
       if (!candidate.matches(target ?? "")) {
         return false;
       }
+
       if (ancestor === undefined) {
         return true;
       }
+
       for (let at = candidate.parentElement; at; at = at.parentElement) {
         if (at.matches(ancestor)) {
           return true;
         }
       }
+
       return false;
     });
   };
+
   return {
     get activeElement() {
       return active;
@@ -161,18 +176,21 @@ const page = (options: { drawer?: boolean } = {}) => {
   const main = el("main");
   const toc = el("aside");
   const sidebarScript = el("script");
+
   const grid = el("div").append(
     ...(options.drawer === false ? [] : [drawer]),
     sidebarScript,
     main,
     toc
   );
+
   const banner = el("div");
   // Inert for its own reasons: the drawer must neither mark nor restore it.
   const alreadyInert = el("div", ["inert"]);
   const overlay = el("button", ["data-blume-nav-toggle"]);
   const dialog = el("dialog");
   doc.body.append(banner, header, grid, alreadyInert, overlay, dialog);
+
   return {
     alreadyInert,
     banner,
@@ -195,6 +213,7 @@ const install = (doc: FakeDocument, desktop = false) => {
   const media = { matches: desktop };
   let onMediaChange: (() => void) | undefined;
   const observers: (() => void)[] = [];
+
   class FakeMutationObserver {
     readonly onMutate: () => void;
     constructor(onMutate: () => void) {
@@ -204,6 +223,7 @@ const install = (doc: FakeDocument, desktop = false) => {
       observers.push(this.onMutate);
     }
   }
+
   Object.assign(globalThis, {
     MutationObserver: FakeMutationObserver,
     document: doc,
@@ -219,20 +239,24 @@ const install = (doc: FakeDocument, desktop = false) => {
     },
   });
   syncDrawerInert();
+
   const setOpen = (open: boolean) => {
     if (open) {
       doc.documentElement.setAttribute(OPEN, "");
     } else {
       doc.documentElement.removeAttribute(OPEN);
     }
+
     for (const observer of observers) {
       observer();
     }
   };
+
   const crossBreakpoint = (matches: boolean) => {
     media.matches = matches;
     onMediaChange?.();
   };
+
   return { crossBreakpoint, setOpen };
 };
 
@@ -258,9 +282,11 @@ describe("syncDrawerInert", () => {
     expect(parts.drawer.inert).toBe(false);
     expect(parts.drawer.hasAttribute("aria-hidden")).toBe(false);
     expect(parts.toggle.getAttribute("aria-expanded")).toBe("true");
+
     for (const behind of [parts.main, parts.toc, parts.banner, parts.dialog]) {
       expect(behind.hasAttribute("inert")).toBe(true);
     }
+
     for (const live of [
       parts.header,
       parts.overlay,
@@ -270,6 +296,7 @@ describe("syncDrawerInert", () => {
     ]) {
       expect(live.hasAttribute("inert")).toBe(false);
     }
+
     // Inert before the drawer opened: left alone, and left unmarked.
     expect(parts.alreadyInert.hasAttribute(BACKDROP)).toBe(false);
   });

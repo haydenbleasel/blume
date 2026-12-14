@@ -27,6 +27,7 @@ const makeProject = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -40,11 +41,13 @@ const doctor = async (
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [exitCode, stderr, stdout] = await Promise.all([
     proc.exited,
     new Response(proc.stderr).text(),
     new Response(proc.stdout).text(),
   ]);
+
   return { exitCode, stderr, stdout };
 };
 
@@ -68,6 +71,7 @@ export default {
 };
 `,
     });
+
     const { exitCode, stderr } = await doctor(root);
     expect(exitCode).toBe(1);
     expect(stderr).toContain("BLUME_COMPONENTS_INVALID");
@@ -80,6 +84,7 @@ export default {
       ...HOME,
       "components.ts": "export default { mdx: { Callout: () => null } };\n",
     });
+
     const { exitCode, stdout } = await doctor(root, "--json");
     expect(exitCode).toBe(1);
     const report = JSON.parse(stdout);
@@ -112,8 +117,10 @@ export default {
       "docs/guides/setup.mdx": "---\ntitle: Setup\n---\n# Setup\n",
       "pages/custom.astro": "<h1>Custom</h1>\n",
     });
+
     const { exitCode, stderr } = await doctor(root);
     expect(exitCode).toBe(0);
+
     for (const [label, path] of [
       ["Gone", "/gone"],
       ["SDK", "/sdk"],
@@ -123,6 +130,7 @@ export default {
         `Navigation entry "${label}" points to ${path}, but no page matches it.`
       );
     }
+
     expect(stderr).not.toContain('"Guides" points');
     expect(stderr).not.toContain('"Custom" points');
   });
@@ -141,6 +149,7 @@ export default {
       ].join("\n"),
       "examples/counter.astro": "<p>Counter</p>\n",
     });
+
     const { exitCode, stderr } = await doctor(root);
     expect(exitCode).toBe(0);
     expect(stderr).toContain("BLUME_EXAMPLE_NOT_FOUND");
@@ -159,6 +168,7 @@ export default { mdx: { Component } };
       "docs/index.mdx":
         '---\ntitle: Home\n---\n# Home\n\n<Component path="anything" />\n',
     });
+
     const { exitCode, stderr, stdout } = await doctor(root);
     expect(exitCode).toBe(0);
     expect(`${stdout}${stderr}`).toContain("No problems found.");
@@ -169,6 +179,7 @@ export default { mdx: { Component } };
       ...HOME,
       "docs/v1.0/index.mdx": "---\ntitle: Old\n---\n# Old\n",
     });
+
     const { exitCode, stderr } = await doctor(root);
     expect(exitCode).toBe(0);
     expect(stderr).toContain("BLUME_VERSIONS_UNCONFIGURED_VERSION");
@@ -188,17 +199,21 @@ export default { mdx: { Component } };
 };
 `,
     });
+
     const { NOTION_TOKEN: _unset, ...env } = process.env;
+
     const proc = Bun.spawn([process.execPath, CLI, "doctor", "--json"], {
       cwd: root,
       env,
       stderr: "pipe",
       stdout: "pipe",
     });
+
     const [exitCode, stdout] = await Promise.all([
       proc.exited,
       new Response(proc.stdout).text(),
     ]);
+
     expect(exitCode).toBe(1);
     const report = JSON.parse(stdout);
     // The warning is collected before the scan, and the source stops before

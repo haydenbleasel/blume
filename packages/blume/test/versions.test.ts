@@ -92,9 +92,11 @@ const config = (
 
 const versionsOf = (over: VersionsOverrides = {}): ResolvedVersionsConfig => {
   const value = config(over).versions;
+
   if (!value) {
     throw new Error("expected versions");
   }
+
   return value;
 };
 
@@ -123,6 +125,7 @@ const tempContent = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return contentRoot;
 };
 
@@ -138,11 +141,13 @@ const discoverIn = (contentRoot: string, resolved: ResolvedConfig) =>
 
 const page = (pages: PageRecord[], route: string): PageRecord => {
   const found = pages.find((candidate) => candidate.route === route);
+
   if (!found) {
     throw new Error(
       `no page at ${route}; got ${pages.map((p) => p.route).join(", ")}`
     );
   }
+
   return found;
 };
 
@@ -157,6 +162,7 @@ const I18N = {
 /** Discover content + folder meta and build the graph, like scanProject does. */
 const graphIn = async (contentRoot: string, resolved: ResolvedConfig) => {
   const { pages } = await discoverIn(contentRoot, resolved);
+
   const folderMeta = await discoverFolderMeta(contentRoot, {
     localeDirs:
       resolved.i18n && resolved.i18n.parser === "dir"
@@ -166,6 +172,7 @@ const graphIn = async (contentRoot: string, resolved: ResolvedConfig) => {
         : undefined,
     versionDirs: resolved.versions?.archived.map((version) => version.id),
   });
+
   return buildContentGraph(pages, {
     folderMeta: folderMeta.meta,
     i18n: resolved.i18n,
@@ -201,6 +208,7 @@ describe("versions config schema", () => {
         },
       ],
     });
+
     expect(versions.archived[0]).toMatchObject({
       banner: "Old docs — here be dragons.",
       canonical: "self",
@@ -220,7 +228,9 @@ describe("versions config schema", () => {
         current: { label: "v2.0" },
       },
     });
+
     expect(parsed.success).toBe(false);
+
     if (!parsed.success) {
       expect(parsed.error.issues[0]?.message).toContain(
         "must start with a letter"
@@ -235,6 +245,7 @@ describe("versions config schema", () => {
         current: { label: "v2.0" },
       },
     });
+
     expect(parsed.success).toBe(false);
   });
 
@@ -245,7 +256,9 @@ describe("versions config schema", () => {
         current: { label: "v2.0" },
       },
     });
+
     expect(parsed.success).toBe(false);
+
     if (!parsed.success) {
       expect(parsed.error.issues[0]?.message).toContain("more than once");
     }
@@ -265,7 +278,9 @@ describe("versions config schema", () => {
         current: { label: "v2.0" },
       },
     });
+
     expect(parsed.success).toBe(false);
+
     if (!parsed.success) {
       expect(parsed.error.issues[0]?.message).toContain(
         "also a configured locale code"
@@ -374,6 +389,7 @@ describe("versionRoot", () => {
     if (!i18n) {
       throw new Error("expected i18n");
     }
+
     expect(versionRoot("v1.0", "fr", i18n)).toBe("/fr/v1.0");
     expect(versionRoot("", "fr", i18n)).toBe("/fr");
     expect(versionRoot("v1.0", "en", i18n)).toBe("/v1.0");
@@ -396,10 +412,12 @@ describe("detectVersionRef", () => {
 describe("normalizeEntry with versions", () => {
   it("routes snapshot pages under the version with a version-agnostic key", async () => {
     const resolved = config();
+
     const contentRoot = await tempContent({
       "guides/x.mdx": "---\ntitle: X\n---\n# X\n",
       "v1.0/guides/x.mdx": "---\ntitle: X v1\n---\n# X v1\n",
     });
+
     const { pages } = await discoverIn(contentRoot, resolved);
 
     const current = page(pages, "/guides/x");
@@ -417,10 +435,12 @@ describe("normalizeEntry with versions", () => {
 
   it("keeps the locale prefix outermost under the dir parser", async () => {
     const resolved = config({}, { i18n: I18N });
+
     const contentRoot = await tempContent({
       "v1.0/fr/guides/x.mdx": "---\ntitle: X v1 fr\n---\n# X\n",
       "v1.0/guides/x.mdx": "---\ntitle: X v1\n---\n# X\n",
     });
+
     const { pages } = await discoverIn(contentRoot, resolved);
 
     const english = page(pages, "/v1.0/guides/x");
@@ -443,10 +463,12 @@ describe("normalizeEntry with versions", () => {
 
   it("resolves dot-parser locale suffixes inside a snapshot", async () => {
     const resolved = config({}, { i18n: { ...I18N, parser: "dot" } });
+
     const contentRoot = await tempContent({
       "v1.0/guides/x.fr.mdx": "---\ntitle: X v1 fr\n---\n# X\n",
       "v1.0/guides/x.mdx": "---\ntitle: X v1\n---\n# X\n",
     });
+
     const { pages } = await discoverIn(contentRoot, resolved);
 
     expect(page(pages, "/fr/v1.0/guides/x")).toMatchObject({
@@ -459,14 +481,17 @@ describe("normalizeEntry with versions", () => {
 
   it("fans a shared `$` file inside a snapshot out to every locale", async () => {
     const resolved = config({}, { i18n: I18N });
+
     const contentRoot = await tempContent({
       "v1.0/changelog.$.mdx": "---\ntitle: Changelog\n---\n# Changelog\n",
     });
+
     const { pages } = await discoverIn(contentRoot, resolved);
 
     expect(page(pages, "/v1.0/changelog").locale).toBe("en");
     expect(page(pages, "/fr/v1.0/changelog").locale).toBe("fr");
     expect(pages).toHaveLength(2);
+
     for (const record of pages) {
       expect(record.version).toBe("v1.0");
       expect(record.versionKey).toBe("/changelog");
@@ -475,10 +500,12 @@ describe("normalizeEntry with versions", () => {
 
   it("versionizes a frontmatter slug so snapshots cannot shadow live pages", async () => {
     const resolved = config();
+
     const contentRoot = await tempContent({
       "custom.mdx": "---\ntitle: Custom\nslug: custom\n---\n# Custom\n",
       "v1.0/custom.mdx": "---\ntitle: Old\nslug: custom\n---\n# Old\n",
     });
+
     const { pages } = await discoverIn(contentRoot, resolved);
 
     expect(page(pages, "/custom").version).toBe("");
@@ -490,9 +517,11 @@ describe("normalizeEntry with versions", () => {
 
   it("maps a snapshot index to the bare version route", async () => {
     const resolved = config();
+
     const contentRoot = await tempContent({
       "v1.0/index.mdx": "---\ntitle: Home v1\n---\n# Home\n",
     });
+
     const { pages } = await discoverIn(contentRoot, resolved);
 
     expect(page(pages, "/v1.0")).toMatchObject({
@@ -503,9 +532,11 @@ describe("normalizeEntry with versions", () => {
 
   it("strips numeric ordering prefixes inside snapshots, not the version dir", async () => {
     const resolved = config();
+
     const contentRoot = await tempContent({
       "v1.0/01-intro.mdx": "---\ntitle: Intro\n---\n# Intro\n",
     });
+
     const { pages } = await discoverIn(contentRoot, resolved);
 
     expect(page(pages, "/v1.0/intro").version).toBe("v1.0");
@@ -515,12 +546,14 @@ describe("normalizeEntry with versions", () => {
 describe("buildContentGraph with versions", () => {
   it("partitions pages into current and per-version trees", async () => {
     const resolved = config();
+
     const contentRoot = await tempContent({
       "guides/x.mdx": "---\ntitle: X v2\n---\n# X\n",
       "index.mdx": "---\ntitle: Home\n---\n# Home\n",
       "v1.0/guides/x.mdx": "---\ntitle: X v1\n---\n# X\n",
       "v1.0/old-only.mdx": "---\ntitle: Old Only\n---\n# Old\n",
     });
+
     const graph = await graphIn(contentRoot, resolved);
 
     // The current sidebar holds only current pages — no `v1.0` group, no
@@ -541,12 +574,14 @@ describe("buildContentGraph with versions", () => {
 
   it("builds per-locale trees inside a snapshot with fallback padding", async () => {
     const resolved = config({}, { i18n: I18N });
+
     const contentRoot = await tempContent({
       "guides/x.mdx": "---\ntitle: X v2\n---\n# X\n",
       "v1.0/fr/guides/x.mdx": "---\ntitle: X v1 fr\n---\n# X\n",
       "v1.0/guides/only-en.mdx": "---\ntitle: Only EN v1\n---\n# Only\n",
       "v1.0/guides/x.mdx": "---\ntitle: X v1\n---\n# X\n",
     });
+
     const graph = await graphIn(contentRoot, resolved);
 
     const french = graph.navigationByVersion["v1.0"]?.fr;
@@ -557,10 +592,12 @@ describe("buildContentGraph with versions", () => {
     // The untranslated snapshot page is padded from the fallback locale at a
     // version-correct route.
     expect(childLabels).toContain("Only EN v1");
+
     const padded =
       group?.kind === "group"
         ? group.children.find((node) => node.label === "Only EN v1")
         : undefined;
+
     expect(padded?.kind === "page" ? padded.route : undefined).toBe(
       "/fr/v1.0/guides/only-en"
     );
@@ -568,6 +605,7 @@ describe("buildContentGraph with versions", () => {
 
   it("applies snapshot folder meta through the version-hoisted keys", async () => {
     const resolved = config({}, { i18n: I18N });
+
     const contentRoot = await tempContent({
       "guides/meta.ts": 'export default { title: "Current Guides" };\n',
       "guides/x.mdx": "---\ntitle: X v2\n---\n# X\n",
@@ -577,6 +615,7 @@ describe("buildContentGraph with versions", () => {
         'export default { title: "Shared v1 Guides" };\n',
       "v1.0/guides/x.mdx": "---\ntitle: X v1\n---\n# X\n",
     });
+
     const graph = await graphIn(contentRoot, resolved);
 
     // Current tree: its own meta, untouched by the snapshot's.
@@ -603,19 +642,23 @@ describe("buildContentGraph with versions", () => {
         current: { label: "v2.0" },
       },
     });
+
     const contentRoot = await tempContent({
       "guides/x.mdx": "---\ntitle: X v2\n---\n# X\n",
       "hidden-from-config.mdx": "---\ntitle: Unlisted\n---\n# U\n",
       "v1.0/guides/x.mdx": "---\ntitle: X v1\n---\n# X\n",
     });
+
     const graph = await graphIn(contentRoot, resolved);
 
     // The configured sidebar drives the current tree…
     expect(labelsOf(graph.navigation.sidebar)).not.toContain("Unlisted");
+
     // …while the snapshot falls back to its own filesystem structure.
     const archivedGroup = graph.navigationByVersion["v1.0"]?.[""]?.sidebar.find(
       (node) => node.kind === "group"
     );
+
     expect(
       archivedGroup?.kind === "group" ? labelsOf(archivedGroup.children) : []
     ).toContain("X v1");
@@ -624,6 +667,7 @@ describe("buildContentGraph with versions", () => {
 
 const manifestIn = async (contentRoot: string, resolved: ResolvedConfig) => {
   const graph = await graphIn(contentRoot, resolved);
+
   return buildManifest({
     config: resolved,
     // SAFETY: buildManifest reads only `contentRoot` and `root` from the
@@ -635,23 +679,27 @@ const manifestIn = async (contentRoot: string, resolved: ResolvedConfig) => {
 
 const routeAt = (manifest: BlumeManifest, path: string): RouteManifestEntry => {
   const route = manifest.routes.find((candidate) => candidate.path === path);
+
   if (!route) {
     throw new Error(
       `no route at ${path}; got ${manifest.routes.map((r) => r.path).join(", ")}`
     );
   }
+
   return route;
 };
 
 describe("buildManifest with versions", () => {
   it("links the same logical page across versions, current first", async () => {
     const resolved = config();
+
     const contentRoot = await tempContent({
       "guides/x.mdx": "---\ntitle: X v2\n---\n# X\n",
       "v0.9/guides/x.mdx": "---\ntitle: X v0.9\n---\n# X\n",
       "v1.0/guides/x.mdx": "---\ntitle: X v1\n---\n# X\n",
       "v1.0/old-only.mdx": "---\ntitle: Old Only\n---\n# Old\n",
     });
+
     const manifest = await manifestIn(contentRoot, resolved);
 
     const current = routeAt(manifest, "/guides/x");
@@ -673,11 +721,13 @@ describe("buildManifest with versions", () => {
 
   it("keeps version alternates locale-scoped and includes fallback routes", async () => {
     const resolved = config({ archived: [{ id: "v1.0" }] }, { i18n: I18N });
+
     const contentRoot = await tempContent({
       "fr/guides/x.mdx": "---\ntitle: X v2 fr\n---\n# X\n",
       "guides/x.mdx": "---\ntitle: X v2\n---\n# X\n",
       "v1.0/guides/x.mdx": "---\ntitle: X v1\n---\n# X\n",
     });
+
     const manifest = await manifestIn(contentRoot, resolved);
 
     // French current page: its v1.0 sibling is a fallback-materialized route,
@@ -698,12 +748,15 @@ describe("buildManifest with versions", () => {
 
   it("emits empty version alternates when versioning is off", async () => {
     const resolved = blumeConfigSchema.parse({ i18n: I18N });
+
     const contentRoot = await tempContent({
       "fr/guides/x.mdx": "---\ntitle: X fr\n---\n# X\n",
       "guides/x.mdx": "---\ntitle: X\n---\n# X\n",
       "guides/y.mdx": "---\ntitle: Y\n---\n# Y\n",
     });
+
     const manifest = await manifestIn(contentRoot, resolved);
+
     for (const route of manifest.routes) {
       expect(route.version).toBe("");
       expect(route.versionAlternates).toEqual([]);
@@ -719,6 +772,7 @@ describe("scanProject with versions", () => {
       "v1.0/guides/x.mdx": "---\ntitle: X v1\n---\n# X\n",
       "v3/stray.mdx": "---\ntitle: Stray\n---\n# Stray\n",
     });
+
     const root = dirname(contentRoot);
     await writeFile(
       join(root, "blume.config.ts"),
@@ -752,6 +806,7 @@ describe("runtime data with versions", () => {
       "guides/x.mdx": "---\ntitle: X v2\n---\n# X\n",
       "v1.0/guides/x.mdx": "---\ntitle: X v1\n---\n# X\n",
     });
+
     const root = dirname(contentRoot);
     await writeFile(
       join(root, "blume.config.ts"),
@@ -779,6 +834,7 @@ describe("runtime data with versions", () => {
     const archivedRoute = data.routes.find(
       (route: { path: string }) => route.path === "/v1.0/guides/x"
     );
+
     expect(archivedRoute.version).toBe("v1.0");
     expect(archivedRoute.versionAlternates).toEqual([
       { path: "/guides/x", version: "" },
@@ -790,6 +846,7 @@ describe("runtime data with versions", () => {
     const contentRoot = await tempContent({
       "index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const project = await scanProject(dirname(contentRoot), { mode: "build" });
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.versions).toBeNull();
@@ -805,6 +862,7 @@ describe("catch-all template with versions", () => {
       mathEnabled: false,
       needsReact: false,
     });
+
     // getStaticPaths forwards the route's version identity…
     expect(template).toContain("version: route.version");
     expect(template).toContain("versionAlternates: route.versionAlternates");
@@ -825,6 +883,7 @@ describe("version-scoped search", () => {
       "v1.0/guides/x.mdx":
         "---\ntitle: X v1\n---\n# X\n\nWidget frobnication.\n",
     });
+
     const root = dirname(contentRoot);
     await writeFile(
       join(root, "blume.config.ts"),
@@ -848,9 +907,11 @@ describe("version-scoped search", () => {
     const db = await buildOramaIndex(documents);
     const current = await queryOramaIndex(db, "widget", 10, { version: "" });
     expect(current.map((doc) => doc.route)).toEqual(["/guides/x"]);
+
     const archived = await queryOramaIndex(db, "widget", 10, {
       version: "v1.0",
     });
+
     expect(archived.map((doc) => doc.route)).toEqual(["/v1.0/guides/x"]);
     const all = await queryOramaIndex(db, "widget", 10);
     expect(all.map((doc) => doc.route).toSorted()).toEqual([
@@ -866,6 +927,7 @@ const versionedProject = async () => {
     "v1.0/guides/x.mdx": "---\ntitle: X v1\n---\n# X\n\nOld guide.\n",
     "v1.0/old-only.mdx": "---\ntitle: Old Only\n---\n# Old\n\nLegacy.\n",
   });
+
   const root = dirname(contentRoot);
   await writeFile(
     join(root, "blume.config.ts"),
@@ -877,6 +939,7 @@ const versionedProject = async () => {
       },
     };\n`
   );
+
   return await scanProject(root, { mode: "build" });
 };
 
@@ -906,12 +969,15 @@ describe("agent surfaces with versions", () => {
 
   it("keeps an archived page whose own seo.canonical names itself", async () => {
     const project = await versionedProject();
+
     const archived = project.graph.pages.find(
       (entry) => entry.route === "/v1.0/guides/x"
     );
+
     if (!archived) {
       throw new Error("expected the archived guide");
     }
+
     // The page head prefers `seo.canonical` over the version default, so the
     // sitemap follows it.
     archived.meta.seo.canonical = "https://example.com/v1.0/guides/x";
@@ -927,6 +993,7 @@ describe("agent surfaces with versions", () => {
     expect(data.navigationByVersion?.["v1.0"]).toBeDefined();
 
     const handler = createMcpFetchHandler(data);
+
     const callToolRaw = async (name: string, args?: ToolArgs) => {
       const response = await handler(
         new Request("https://example.com/mcp", {
@@ -943,14 +1010,17 @@ describe("agent surfaces with versions", () => {
           method: "POST",
         })
       );
+
       // SAFETY: the MCP handler always answers tools/call with a JSON-RPC
       // envelope carrying a `result` of this shape.
       return (await response.json()) as {
         result?: { content?: { text: string }[]; isError?: boolean };
       };
     };
+
     const callTool = async (name: string, args?: ToolArgs) => {
       const body = await callToolRaw(name, args);
+
       return body.result?.content?.[0]?.text ?? "";
     };
 
@@ -959,21 +1029,26 @@ describe("agent surfaces with versions", () => {
     const current = JSON.parse(await callTool("list_pages")) as {
       route: string;
     }[];
+
     expect(current.map((route) => route.route)).toEqual(["/guides/x"]);
+
     // SAFETY: list_pages returns a JSON array of page entries with `route`.
     const all = JSON.parse(
       await callTool("list_pages", { version: "all" })
     ) as { route: string }[];
+
     expect(all.map((route) => route.route).toSorted()).toEqual([
       "/guides/x",
       "/v1.0/guides/x",
       "/v1.0/old-only",
     ]);
+
     // SAFETY: archived list_pages entries also carry the `version` they
     // belong to.
     const archived = JSON.parse(
       await callTool("list_pages", { version: "v1.0" })
     ) as { route: string; version: string }[];
+
     expect(archived.map((route) => route.route).toSorted()).toEqual([
       "/v1.0/guides/x",
       "/v1.0/old-only",
@@ -985,11 +1060,14 @@ describe("agent surfaces with versions", () => {
     const hits = JSON.parse(
       await callTool("search_docs", { query: "guide" })
     ) as { route: string }[];
+
     expect(hits.map((hit) => hit.route)).toEqual(["/guides/x"]);
+
     // SAFETY: search_docs returns a JSON array of hits with `route`.
     const archivedHits = JSON.parse(
       await callTool("search_docs", { query: "guide", version: "v1.0" })
     ) as { route: string }[];
+
     expect(archivedHits.map((hit) => hit.route)).toEqual(["/v1.0/guides/x"]);
 
     // get_navigation returns the snapshot's tree for a version id.
@@ -998,6 +1076,7 @@ describe("agent surfaces with versions", () => {
     const nav = JSON.parse(
       await callTool("get_navigation", { version: "v1.0" })
     ) as { root?: string };
+
     expect(nav.root).toBe("/v1.0");
 
     // An unknown version id is an error — never the current tree posing as
@@ -1017,6 +1096,7 @@ describe("agent surfaces with versions and i18n", () => {
       "v1.0/fr/guides/x.mdx": "---\ntitle: X v1 fr\n---\n# X\n\nVieux.\n",
       "v1.0/guides/x.mdx": "---\ntitle: X v1\n---\n# X\n\nOld guide.\n",
     });
+
     const root = dirname(contentRoot);
     await writeFile(
       join(root, "blume.config.ts"),
@@ -1049,6 +1129,7 @@ describe("agent surfaces with versions and i18n", () => {
     // get_navigation resolves a locale (with and without a version).
     const data = await buildMcpData(project);
     const handler = createMcpFetchHandler(data);
+
     const navFor = async (args: ToolArgs) => {
       const response = await handler(
         new Request("https://example.com/mcp", {
@@ -1065,17 +1146,20 @@ describe("agent surfaces with versions and i18n", () => {
           method: "POST",
         })
       );
+
       // SAFETY: the MCP handler always answers tools/call with a JSON-RPC
       // envelope carrying a `result` of this shape.
       const body = (await response.json()) as {
         result?: { content?: { text: string }[] };
       };
+
       // SAFETY: get_navigation returns a JSON navigation object rooted at
       // `root`.
       return JSON.parse(body.result?.content?.[0]?.text ?? "{}") as {
         root?: string;
       };
     };
+
     const french = await navFor({ locale: "fr" });
     expect(french.root).toBe("/fr");
     const frenchArchived = await navFor({ locale: "fr", version: "v1.0" });
@@ -1092,15 +1176,19 @@ describe("i18nDiagnostics with versions", () => {
       pageWithRef("v1.0/fr/x.mdx"),
       pageWithRef("fr/x.mdx"),
     ];
+
     const resolved = config({}, { i18n: I18N });
+
     if (!resolved.i18n) {
       throw new Error("expected i18n");
     }
+
     const diagnostics = i18nDiagnostics(
       pages,
       resolved.i18n,
       resolved.versions
     );
+
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]?.message).toContain('"pt/"');
   });
@@ -1114,6 +1202,7 @@ describe("versionsDiagnostics", () => {
       pageWithRef("v1.0/intro.mdx"),
       pageWithRef("guides/x.mdx"),
     ];
+
     const diagnostics = versionsDiagnostics(pages, versionsOf());
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]).toMatchObject({
@@ -1130,6 +1219,7 @@ describe("versionsDiagnostics", () => {
       [pageWithRef("V1.0/intro.mdx")],
       versionsOf()
     );
+
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]?.message).toContain('"V1.0/"');
   });
@@ -1141,6 +1231,7 @@ describe("versionsDiagnostics", () => {
       pageWithRef("guides/x.mdx"),
       pageWithRef("index.mdx"),
     ];
+
     expect(versionsDiagnostics(pages, versionsOf())).toEqual([]);
   });
 });

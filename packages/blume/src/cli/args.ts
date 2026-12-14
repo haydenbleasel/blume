@@ -14,13 +14,16 @@ export const parsePort = (value?: string): number | undefined => {
   if (value === undefined) {
     return;
   }
+
   const port = Number(value);
+
   if (!(Number.isInteger(port) && port >= 1 && port <= MAX_PORT)) {
     logger.error(
       `Invalid --port "${value}" (expected an integer 1-${MAX_PORT}).`
     );
     process.exit(1);
   }
+
   return port;
 };
 
@@ -38,11 +41,14 @@ export const repeatedFlag = (
 ): string[] => {
   const flag = `--${name}`;
   const values: string[] = [];
+
   for (let index = 0; index < rawArgs.length; index += 1) {
     const arg = rawArgs[index];
+
     if (arg === "--") {
       break;
     }
+
     if (arg === flag) {
       values.push(rawArgs[index + 1] ?? "");
       index += 1;
@@ -50,6 +56,7 @@ export const repeatedFlag = (
       values.push(arg.slice(flag.length + 1));
     }
   }
+
   return values;
 };
 
@@ -64,12 +71,14 @@ export const parseIgnoreFlag = (
   rawArgs: readonly string[]
 ): ((url: string) => boolean) => {
   const globs = repeatedFlag(rawArgs, "ignore");
+
   if (globs.includes("")) {
     logger.error(
       'Invalid --ignore "": pass a glob for the URLs to skip (e.g. --ignore "https://example.com/**").'
     );
     process.exit(1);
   }
+
   return picomatch(globs, { dot: true });
 };
 
@@ -91,16 +100,20 @@ export const parseTimeoutSeconds = (
   if (value === undefined) {
     return fallback;
   }
+
   const timeout = Number(value);
+
   if (!Number.isInteger(timeout) || timeout <= 0) {
     logger.error(`Invalid --timeout "${value}" (whole seconds).`);
     process.exit(1);
   }
+
   if (timeout > MAX_TIMEOUT_S) {
     logger.error(
       `Invalid --timeout "${value}" (at most ${MAX_TIMEOUT_S} seconds, about 24 days).`
     );
     process.exit(1);
   }
+
   return timeout;
 };

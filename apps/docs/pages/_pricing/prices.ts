@@ -79,6 +79,7 @@ const count = (n: number): string => n.toLocaleString("en-US");
 
 const money = (n: number): string => {
   const whole = Number.isInteger(n) || n >= 1000;
+
   return `$${n.toLocaleString("en-US", {
     maximumFractionDigits: whole ? 0 : 2,
     minimumFractionDigits: whole ? 0 : 2,
@@ -103,34 +104,43 @@ const receipt = (bill: Bill): Receipt => ({
  */
 const mintlifyBill = (input: PricingInput, p: Prices): Bill => {
   const m = p.mintlify;
+
   const hosting = {
     amount: "Included",
     label: "Hosting and search",
     note: input.mcp ? "MCP server included" : "",
   };
+
   const credits =
     input.answers * m.creditsPerAnswer + input.narrated * m.creditsPerNarration;
+
   if (input.editors <= m.starterEditors && credits === 0) {
     const starter = {
       amount: "$0",
       label: "Starter plan",
       note: `Up to ${m.starterEditors} editors, no AI features`,
     };
+
     return { lines: [starter, hosting], total: 0 };
   }
+
   const extra = Math.max(0, credits - m.creditsIncluded);
+
   let cover = {
     cost: cents(extra * m.overagePerCredit),
     note: `${count(extra)} at $0.01 each`,
   };
+
   for (const pack of m.packs) {
     const rest = Math.max(0, extra - pack.credits);
     const cost = cents(pack.price + rest * m.overagePerCredit);
+
     if (cost < cover.cost) {
       const overage = rest > 0 ? ` + ${count(rest)} at $0.01` : "";
       cover = { cost, note: `${count(pack.credits)}-credit add-on${overage}` };
     }
   }
+
   const lines = [
     {
       amount: money(m.proAnnual),
@@ -138,6 +148,7 @@ const mintlifyBill = (input: PricingInput, p: Prices): Bill => {
       note: `Unlimited editors, billed annually (${money(m.proMonthly)} month to month)`,
     },
   ];
+
   if (credits > 0) {
     const used = `${count(credits)} used, ${count(m.creditsIncluded)} included`;
     lines.push({
@@ -146,7 +157,9 @@ const mintlifyBill = (input: PricingInput, p: Prices): Bill => {
       note: extra > 0 ? `${used}; ${cover.note}` : used,
     });
   }
+
   lines.push(hosting);
+
   return { lines, total: cents(m.proAnnual + cover.cost) };
 };
 
@@ -163,16 +176,20 @@ interface Hosting {
 const cloudflareHosting = (input: PricingInput, p: Prices): Hosting => {
   const c = p.cloudflare;
   const requests = input.views + input.answers;
+
   if (!(input.mcp || input.answers > 0)) {
     return { amount: 0, note: "Static files, with unlimited requests" };
   }
+
   if (requests <= c.freeRequestsPerDay * 30) {
     return {
       amount: 0,
       note: "Workers free plan, up to 100,000 requests a day",
     };
   }
+
   const over = Math.max(0, requests - c.paidIncludedRequests);
+
   return {
     amount: cents(c.paidBase + (over / 1_000_000) * c.paidPerMillion),
     note: "Workers Paid: 10 million requests, then $0.30 a million",
@@ -183,6 +200,7 @@ const cloudflareHosting = (input: PricingInput, p: Prices): Hosting => {
 const blumeBill = (input: PricingInput, p: Prices): Bill => {
   const hosting = cloudflareHosting(input, p);
   const editors = `${count(input.editors)} ${input.editors === 1 ? "editor" : "editors"}`;
+
   const lines = [
     { amount: "$0", label: "Blume", note: `MIT license, ${editors} in Git` },
     {
@@ -191,12 +209,15 @@ const blumeBill = (input: PricingInput, p: Prices): Bill => {
       note: hosting.note,
     },
   ];
+
   let total = hosting.amount;
+
   if (input.answers > 0) {
     const perThousand =
       (p.answer.inputTokens * p.model.input +
         p.answer.outputTokens * p.model.output) /
       1000;
+
     const cost = cents((input.answers * perThousand) / 1000);
     total += cost;
     lines.push({
@@ -205,11 +226,14 @@ const blumeBill = (input: PricingInput, p: Prices): Bill => {
       note: `${count(input.answers)} answers on ${p.model.id}, about ${money(cents(perThousand))} per 1,000`,
     });
   }
+
   if (input.narrated > 0) {
     const n = p.narration;
+
     const cost = cents(
       (input.narrated * n.charsPerPage * n.perMillionChars) / 1_000_000
     );
+
     total += cost;
     lines.push({
       amount: money(cost),
@@ -217,11 +241,13 @@ const blumeBill = (input: PricingInput, p: Prices): Bill => {
       note: `${count(input.narrated)} pages on ${n.model}, or $0 with browser voices`,
     });
   }
+
   lines.push({
     amount: "$0",
     label: input.mcp ? "Search and MCP server" : "Search",
     note: "Built into your site",
   });
+
   return { lines, total: cents(total) };
 };
 
@@ -231,11 +257,13 @@ export const estimate = (input: PricingInput, p: Prices): Estimate => {
   const mintlify = mintlifyBill(input, p);
   const gap = money(cents(Math.abs(mintlify.total - blume.total) * 12));
   let difference = "The same price: at this size, both are free.";
+
   if (blume.total < mintlify.total) {
     difference = `Blume costs ${gap} less a year.`;
   } else if (blume.total > mintlify.total) {
     difference = `Mintlify costs ${gap} less a year.`;
   }
+
   return {
     blume: receipt(blume),
     difference,

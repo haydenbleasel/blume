@@ -72,9 +72,11 @@ const POSTHOG_SPA_PAGEVIEWS = spaPageviews(
  */
 const capturesNavigations = (init: Record<string, JsonValue>): boolean => {
   const setting = init.capture_pageview;
+
   if (setting === undefined) {
     return init.defaults === undefined || init.defaults === "unset";
   }
+
   return setting !== false && setting !== "history_change";
 };
 
@@ -87,6 +89,7 @@ export const posthogHead = (options: PosthogOptions): HeadScript[] => {
   const { host, key, ...init } = options;
   const initOptions = { api_host: host ?? POSTHOG_DEFAULT_HOST, ...init };
   const pageviews = capturesNavigations(init) ? POSTHOG_SPA_PAGEVIEWS : "";
+
   return [
     {
       attributes: {},

@@ -52,6 +52,7 @@ describe("icon sprite registry", () => {
   it("lists the sprite symbols a fragment references, deduped", () => {
     const html =
       '<a><svg><use href="#blume-i-chevron-right"></use></svg></a><svg><use href="#blume-i-chevron-right"/></svg><svg><use href="#blume-i-book"/></svg><a href="#not-a-symbol">x</a>';
+
     expect(referencedIconSymbols(html)).toEqual([
       "blume-i-chevron-right",
       "blume-i-book",

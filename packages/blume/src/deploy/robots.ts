@@ -22,9 +22,11 @@ const contentSignalLine = (signals: ContentSignals): string | null => {
   if (!signals) {
     return null;
   }
+
   const tokens = SIGNAL_TOKENS.map(
     ([key, token]) => `${token}=${signals[key] ? "yes" : "no"}`
   );
+
   return `Content-Signal: ${tokens.join(", ")}`;
 };
 
@@ -36,24 +38,30 @@ const contentSignalLine = (signals: ContentSignals): string | null => {
  */
 export const buildRobots = (project: BlumeProject): string | null => {
   const { config } = project;
+
   if (!config.seo.robots) {
     return null;
   }
 
   const lines = ["User-agent: *"];
   const signal = contentSignalLine(config.agents.contentSignals);
+
   if (signal) {
     lines.push(signal);
   }
+
   lines.push("Allow: /");
 
   const { site } = config.deployment.options;
+
   if (site && config.seo.sitemap) {
     const sitemapPath = mountBasePath(
       normalizeBasePath(config.deployment.options.base),
       "/sitemap.xml"
     );
+
     lines.push("", `Sitemap: ${absoluteUrl(site, sitemapPath)}`);
   }
+
   return `${lines.join("\n")}\n`;
 };

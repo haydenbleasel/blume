@@ -121,6 +121,7 @@ const DOCS_PATHS = new Map(
 /** The docs URL that explains a diagnostic code, if one is mapped. */
 export const resolveDocsUrl = (code: string): string | undefined => {
   const path = DOCS_PATHS.get(code);
+
   return path ? `${DOCS_BASE}${path}` : undefined;
 };
 
@@ -131,6 +132,7 @@ export const enrichDiagnostic = (diagnostic: Diagnostic): Diagnostic =>
     : { ...diagnostic, docsUrl: resolveDocsUrl(diagnostic.code) };
 
 const REGEXP_SPECIAL = /[$()*+.?[\\\]^{|}]/gu;
+
 const escapeRegExp = (value: string): string =>
   value.replaceAll(REGEXP_SPECIAL, String.raw`\$&`);
 
@@ -170,12 +172,16 @@ const WHITESPACE = /\s/u;
 const skipComment = (source: string, index: number): number => {
   if (source.startsWith("//", index) && source.charAt(index - 1) !== ":") {
     const end = source.indexOf("\n", index);
+
     return end === -1 ? source.length : end;
   }
+
   if (source.startsWith("/*", index)) {
     const end = source.indexOf("*/", index + 2);
+
     return end === -1 ? source.length : end + 2;
   }
+
   return index;
 };
 
@@ -186,20 +192,27 @@ const skipComment = (source: string, index: number): number => {
  */
 const skipString = (source: string, index: number): number => {
   const quote = source.charAt(index);
+
   if (!QUOTES.has(quote)) {
     return index;
   }
+
   let cursor = index + 1;
+
   while (cursor < source.length) {
     const char = source.charAt(cursor);
+
     if (char === quote) {
       return cursor + 1;
     }
+
     if (char === "\n" && quote !== "`") {
       return index;
     }
+
     cursor += char === "\\" ? 2 : 1;
   }
+
   return index;
 };
 
@@ -220,25 +233,32 @@ const scanLiteral = (source: string, open: number): LiteralScan => {
   let depth = 0;
   let pending = true;
   let index = open + 1;
+
   while (index < source.length) {
     const afterComment = skipComment(source, index);
     const char = source.charAt(index);
+
     if (afterComment !== index || WHITESPACE.test(char)) {
       index = Math.max(afterComment, index + 1);
       continue;
     }
+
     if (depth === 0 && CLOSERS.has(char)) {
       return { end: index, entries };
     }
+
     if (depth === 0 && pending) {
       entries.push(index);
       pending = false;
     }
+
     const afterString = skipString(source, index);
+
     if (afterString !== index) {
       index = afterString;
       continue;
     }
+
     if (OPENERS.has(char)) {
       depth += 1;
     } else if (CLOSERS.has(char)) {
@@ -246,8 +266,10 @@ const scanLiteral = (source: string, open: number): LiteralScan => {
     } else if (char === "," && depth === 0) {
       pending = true;
     }
+
     index += 1;
   }
+
   return { end: source.length, entries };
 };
 
@@ -264,15 +286,19 @@ const indentedBlock = (
   const lineEnd = source.indexOf("\n", anchor);
   const start = lineEnd === -1 ? limit : Math.min(lineEnd + 1, limit);
   let end = start;
+
   while (end < limit) {
     const next = source.indexOf("\n", end);
     const after = next === -1 || next >= limit ? limit : next + 1;
     const line = source.slice(end, after);
+
     if (line.trim() !== "" && line.length - line.trimStart().length <= column) {
       break;
     }
+
     end = after;
   }
+
   return { end, entries: [], kind: "block", start };
 };
 
@@ -291,8 +317,10 @@ const valueScope = (source: string, step: Step, limit: number): Scope => {
   VALUE_LEAD.exec(source);
   const open = VALUE_LEAD.lastIndex;
   const char = source.charAt(open);
+
   if (open < limit && (char === "{" || char === "[")) {
     const literal = scanLiteral(source, open);
+
     return {
       end: literal.end,
       entries: literal.entries,
@@ -300,6 +328,7 @@ const valueScope = (source: string, step: Step, limit: number): Scope => {
       start: open,
     };
   }
+
   return indentedBlock(source, step.index, limit);
 };
 
@@ -315,28 +344,35 @@ const findKey = (
 ): Step | undefined => {
   const key = escapeRegExp(segment);
   const pattern = `(?<![\\w$])(?:${key}|"${key}"|'${key}')\\s*[:=]`;
+
   if (scope.kind === "block") {
     const matcher = new RegExp(pattern, "gu");
     matcher.lastIndex = scope.start;
     const match = matcher.exec(source);
+
     return match && match.index < scope.end
       ? { index: match.index, next: matcher.lastIndex }
       : undefined;
   }
+
   // Sticky: the key must start exactly where the entry does.
   const matcher = new RegExp(pattern, "uy");
+
   for (const entry of scope.kind === "object" ? scope.entries : []) {
     matcher.lastIndex = entry;
+
     if (matcher.test(source)) {
       return { index: entry, next: matcher.lastIndex };
     }
   }
+
   return undefined;
 };
 
 /** The element at `position` of an array literal; a block can't be indexed. */
 const findElement = (scope: Scope, position: number): Step | undefined => {
   const index = scope.kind === "array" ? scope.entries[position] : undefined;
+
   return index === undefined ? undefined : { index, next: index };
 };
 
@@ -360,22 +396,29 @@ export const locatePath = (
     kind: "block",
     start: 0,
   };
+
   let found = -1;
+
   for (const segment of path) {
     const step = isKeySegment(segment)
       ? findKey(source, scope, segment)
       : findElement(scope, segment);
+
     if (!step) {
       break;
     }
+
     found = step.index;
     scope = valueScope(source, step, scope.end);
   }
+
   if (found < 0) {
     return;
   }
+
   const before = source.slice(0, found);
   const lastNewline = before.lastIndexOf("\n");
+
   return { column: found - lastNewline, line: before.split("\n").length };
 };
 
@@ -394,12 +437,15 @@ export const locateFrontmatterKey = (
   path: readonly (string | number)[]
 ): { column: number; line: number } | undefined => {
   const block = FRONTMATTER.exec(source);
+
   if (!block) {
     return;
   }
+
   // `locatePath` reports lines 1-based within the text it was given, and the
   // front matter body starts one line below the opening `---`.
   const position = locatePath(block.groups?.body ?? "", path);
+
   return position && { column: position.column, line: position.line + 1 };
 };
 
@@ -416,9 +462,11 @@ export const diagnosticsFromIssues = (
 ): Diagnostic[] =>
   issues.map((issue) => {
     const schemaPath = issue.path.join(".");
+
     const position = options.source
       ? locatePath(options.source, issue.path)
       : undefined;
+
     return {
       code: options.code,
       column: position?.column,
@@ -451,9 +499,11 @@ const severityColor = (severity: Diagnostic["severity"]) => {
   if (severity === "error") {
     return colors.red;
   }
+
   if (severity === "warning") {
     return colors.yellow;
   }
+
   return colors.blue;
 };
 
@@ -463,6 +513,7 @@ export const formatDiagnostic = (
   root?: string
 ): string => {
   const color = severityColor(diagnostic.severity);
+
   const lines: string[] = [
     `${color(colors.bold(diagnostic.code))} ${diagnostic.message}`,
   ];
@@ -473,12 +524,16 @@ export const formatDiagnostic = (
   if (diagnostic.url) {
     lines.push(`  ${colors.dim(`at ${diagnostic.url}`)}`);
   }
+
   if (diagnostic.file) {
     const location = root ? relative(root, diagnostic.file) : diagnostic.file;
+
     const column =
       diagnostic.column === undefined ? "" : `:${diagnostic.column}`;
+
     const position =
       diagnostic.line === undefined ? "" : `:${diagnostic.line}${column}`;
+
     const label = diagnostic.url ? "in" : "at";
     lines.push(`  ${colors.dim(`${label} ${location}${position}`)}`);
   }
@@ -502,8 +557,10 @@ export const countBySeverity = (diagnostics: Diagnostic[]) => {
     Diagnostic["severity"],
     number
   >;
+
   for (const diagnostic of diagnostics) {
     counts[diagnostic.severity] += 1;
   }
+
   return counts;
 };

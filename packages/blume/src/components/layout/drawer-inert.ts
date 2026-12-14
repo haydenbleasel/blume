@@ -45,14 +45,17 @@ const headerToggle = (): HTMLElement | null =>
 const backdropOf = (drawer: Element): Element[] => {
   const backdrop: Element[] = [];
   let node = drawer;
+
   while (node !== document.body && node.parentElement) {
     for (const sibling of node.parentElement.children) {
       if (sibling !== node && !sibling.matches(KEEP_LIVE)) {
         backdrop.push(sibling);
       }
     }
+
     node = node.parentElement;
   }
+
   return backdrop;
 };
 
@@ -75,31 +78,39 @@ const inertBackdrop = (drawer: Element): void => {
 
 export const syncDrawerInert = (): void => {
   const desktop = window.matchMedia("(min-width: 64rem)");
+
   const isOpen = () =>
     !desktop.matches && document.documentElement.hasAttribute(OPEN_ATTRIBUTE);
+
   let wasOpen = false;
 
   const sync = () => {
     const open = isOpen();
     headerToggle()?.setAttribute("aria-expanded", open ? "true" : "false");
     const drawer = drawerElement();
+
     if (!drawer) {
       restoreBackdrop();
       wasOpen = open;
+
       return;
     }
+
     const hidden = !(desktop.matches || open);
     drawer.inert = hidden;
+
     if (hidden) {
       drawer.setAttribute("aria-hidden", "true");
     } else {
       drawer.removeAttribute("aria-hidden");
     }
+
     if (open) {
       inertBackdrop(drawer);
     } else {
       restoreBackdrop();
       const active = document.activeElement;
+
       if (
         wasOpen &&
         !desktop.matches &&
@@ -109,6 +120,7 @@ export const syncDrawerInert = (): void => {
         headerToggle()?.focus();
       }
     }
+
     wasOpen = open;
   };
 
@@ -127,6 +139,7 @@ export const syncDrawerInert = (): void => {
     ) {
       return;
     }
+
     document.documentElement.removeAttribute(OPEN_ATTRIBUTE);
     sync();
     headerToggle()?.focus();

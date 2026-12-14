@@ -50,8 +50,10 @@ type FallbackLocale = ReturnType<typeof resolveFallbackLocale>;
 const collectRoutes = (pages: PageRecord[]) => {
   const routes = new Map<string, string>();
   const diagnostics: Diagnostic[] = [];
+
   for (const page of pages) {
     const existing = routes.get(page.route);
+
     if (existing) {
       diagnostics.push({
         code: "BLUME_DUPLICATE_ROUTE",
@@ -62,8 +64,10 @@ const collectRoutes = (pages: PageRecord[]) => {
       });
       continue;
     }
+
     routes.set(page.route, page.id);
   }
+
   return { diagnostics, routes };
 };
 
@@ -83,8 +87,10 @@ const localePagesFor = (
   if (!(fallback && code !== fallback)) {
     return real;
   }
+
   const present = new Set(real.map((page) => page.translationKey));
   const filled: PageRecord[] = [];
+
   for (const [key, source] of fallbackByKey) {
     if (!present.has(key)) {
       filled.push({
@@ -95,6 +101,7 @@ const localePagesFor = (
       });
     }
   }
+
   return [...real, ...filled];
 };
 
@@ -110,13 +117,17 @@ const localizeSidebarHrefs = (
     if (isPageRef(item)) {
       return item;
     }
+
     const localized = { ...item };
+
     if (item.href !== undefined) {
       localized.href = localize(item.href);
     }
+
     if (item.items) {
       localized.items = localizeSidebarHrefs(item.items, localize);
     }
+
     return localized;
   });
 
@@ -190,6 +201,7 @@ const buildLocaleNavigation = (
 ): Navigation => {
   const basePath = options.basePath ?? "";
   const real = pages.filter((page) => page.locale === code);
+
   const localePages = localePagesFor(
     code,
     real,
@@ -198,13 +210,16 @@ const buildLocaleNavigation = (
     i18n,
     basePath
   );
+
   // Every route the build serves: each locale's pages (this locale's fallback
   // copies included) plus the routes outside the content tree — custom pages
   // and the generated changelog index, which mount outside `basePath`.
   const pageRoutes = [
     ...new Set([...pages, ...localePages].map((page) => page.route)),
   ];
+
   const extraRoutes = options.extraRoutes ?? new Set<string>();
+
   // Whether `path` (authored at root, like a tab path) is served — exactly, or
   // with `section`, as the prefix of a served page (a tab resolves to its
   // section's first page, a plain link doesn't).
@@ -212,12 +227,15 @@ const buildLocaleNavigation = (
     if (extraRoutes.has(path)) {
       return true;
     }
+
     const based = withBasePath(basePath, path);
     const prefix = based === "/" ? "/" : `${based}/`;
+
     return pageRoutes.some(
       (route) => route === based || (section && route.startsWith(prefix))
     );
   };
+
   // Localize an internal link so it points to its in-locale route (e.g. `/docs`
   // -> `/fr/docs`); external paths pass through. A route this locale doesn't
   // serve while the default one does — a custom page, the generated changelog
@@ -229,13 +247,16 @@ const buildLocaleNavigation = (
   // logo and the tabs beside it always agree on the reader's locale.
   const localizeServed = (path: string, section: boolean): string => {
     const localized = localizeInternalPath(path, code, i18n);
+
     return localized === path ||
       serves(localized, section) ||
       !serves(path, section)
       ? localized
       : path;
   };
+
   const localizePath = (path: string): string => localizeServed(path, true);
+
   const tabs = resolveTabLabels(
     options.navigation.tabs,
     code,
@@ -249,11 +270,14 @@ const buildLocaleNavigation = (
       })),
       path: localizePath(tab.path),
     };
+
     if (localized.href) {
       localized.href = localizeServed(localized.href, false);
     }
+
     return localized;
   });
+
   // Meta files live in locale directories only under the `dir` parser
   // (`fr/guides/meta.ts` -> key `fr/guides`). Under `dot`, translations sit
   // next to the originals and `guides/meta.ts` applies to every locale —
@@ -261,13 +285,16 @@ const buildLocaleNavigation = (
   // version dir is hoisted in front (`v1.0/fr`), matching `discoverFolderMeta`.
   const localeDirOf = (locale: string): string =>
     i18n.parser === "dir" && locale !== i18n.defaultLocale ? locale : "";
+
   const localeDir = localeDirOf(code);
+
   // A locale padded from the fallback locale mirrors that locale's folder meta
   // for any folder it has no meta of its own for.
   const fallbackMetaPrefix =
     fallback && code !== fallback
       ? [version, localeDirOf(fallback)].filter(Boolean).join("/")
       : undefined;
+
   // Internal featured and header hrefs are localized like tab paths — a pinned
   // `/changelog` link rendered on `/fr/…` pages must stay inside the reader's
   // locale, not kick them back to the default one.
@@ -275,11 +302,13 @@ const buildLocaleNavigation = (
     ...item,
     href: localizeServed(item.href, false),
   });
+
   const { actions, cta, featured } = resolveHeaderLinks(
     options.navigation,
     code,
     i18n.defaultLocale
   );
+
   const sidebarItems = options.navigation.sidebar.items;
 
   const navigation = buildNavigation(localePages, {
@@ -318,17 +347,21 @@ const buildLocaleNavigation = (
     tabRoot: localizeRoute("/", code, i18n),
     tabs,
   });
+
   // `serves` checked the localized brand link against based routes, and
   // unlike tab and header links it isn't rebased later, so a localized one
   // takes the base here (`/fr` is served at `/docs/fr`).
   const localizedBrand = (href: string): string => {
     const localized = localizeServed(href, false);
+
     return localized === href ? localized : withBasePath(basePath, localized);
   };
+
   const branded =
     options.brandHref === undefined
       ? navigation
       : { ...navigation, brandHref: localizedBrand(options.brandHref) };
+
   // The banner link is authored like a featured href — in the default
   // locale's path space, as if mounted at root — so it is localized the same
   // way before it is mounted.
@@ -362,6 +395,7 @@ const buildI18nNavigation = (
   // Monolingual pages (GitHub releases) are left out: they aren't served at the
   // other locales' URLs (see the route manifest), so no sidebar may link there.
   const fallbackByKey = new Map<string, PageRecord>();
+
   if (fallback) {
     for (const page of pages) {
       if (page.locale === fallback && !page.monolingual) {
@@ -377,6 +411,7 @@ const buildI18nNavigation = (
   // locale-specific tie names its own translated files/labels and survives.
   const navigationByLocale: Record<string, Navigation> = {};
   const seen = new Set<string>();
+
   for (const { code } of i18n.locales) {
     const localeDiagnostics: Diagnostic[] = [];
     navigationByLocale[code] = buildLocaleNavigation(
@@ -389,20 +424,24 @@ const buildI18nNavigation = (
       localeDiagnostics,
       version
     );
+
     for (const diagnostic of localeDiagnostics) {
       const key = `${diagnostic.code}\n${diagnostic.file ?? ""}\n${diagnostic.message}`;
+
       if (!seen.has(key)) {
         seen.add(key);
         diagnostics.push(diagnostic);
       }
     }
   }
+
   const navigation: Navigation = navigationByLocale[i18n.defaultLocale] ?? {
     featured: [],
     selectors: [],
     sidebar: [],
     tabs: [],
   };
+
   return { navigation, navigationByLocale };
 };
 
@@ -414,10 +453,12 @@ const buildVersionNavigation = (
   diagnostics: Diagnostic[]
 ) => {
   const { i18n } = options;
+
   if (i18n) {
     return buildI18nNavigation(versionPages, options, i18n, diagnostics, id)
       .navigationByLocale;
   }
+
   return {
     "": buildNavigation(versionPages, {
       ...resolveHeaderLinks(options.navigation, ""),
@@ -459,6 +500,7 @@ export const buildContentGraph = (
   // navigationByLocale.
   let navigationByLocale: Record<string, Navigation> = {};
   let navigation: Navigation;
+
   if (i18n) {
     ({ navigation, navigationByLocale } = buildI18nNavigation(
       currentPages,
@@ -483,6 +525,7 @@ export const buildContentGraph = (
       // entry on a single-locale site.
       tabs: resolveTabLabels(options.navigation.tabs, ""),
     });
+
     if (options.bannerHref !== undefined) {
       navigation = {
         ...navigation,
@@ -496,6 +539,7 @@ export const buildContentGraph = (
   }
 
   const navigationByVersion: Record<string, Record<string, Navigation>> = {};
+
   for (const { id } of options.versions?.archived ?? []) {
     navigationByVersion[id] = buildVersionNavigation(
       id,
@@ -515,12 +559,14 @@ export const buildContentGraph = (
   // Checked once against every locale's pages, not per locale tree: a page
   // missing from one locale's sidebar is an untranslated page, not a typo.
   const sidebarItems = options.navigation.sidebar.items;
+
   if (sidebarItems) {
     const byRef = pagesByRef(
       currentPages,
       options.basePath ?? "",
       Boolean(i18n)
     );
+
     const extraRoutes = options.extraRoutes ?? new Set<string>();
     diagnostics.push(
       ...validateSidebarItems(

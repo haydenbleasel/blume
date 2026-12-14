@@ -23,12 +23,15 @@ const configWith = (
 ): ResolvedConfig => {
   const base = blumeConfigSchema.parse({});
   const options = { ...base.deployment.options };
+
   if (overrides.base) {
     options.base = overrides.base;
   }
+
   if (overrides.site) {
     options.site = overrides.site;
   }
+
   return {
     ...base,
     agents: {
@@ -90,6 +93,7 @@ describe("buildNetlifyHeaders", () => {
     const out = buildNetlifyHeaders(
       configWith({ base: "/base", basePath: "/docs" })
     );
+
     // The section home's mirror (`/base/docs.md`) and the synthesized
     // `/base/index.md`, `/base/changelog.md`, and `/base/404.md` sit outside
     // basePath, and the glob spans segments, so one rule at the base covers
@@ -127,11 +131,13 @@ describe("buildNetlifyHeaders", () => {
     expect(buildNetlifyHeaders(configWith({ api: false }), link)).toContain(
       `\n/\n  Link: ${link}\n`
     );
+
     // The homepage rule sits at the deployment base, not under basePath.
     const based = buildNetlifyHeaders(
       configWith({ base: "/base", basePath: "/docs" }),
       link
     );
+
     expect(based).toContain(`/base/\n  Link: ${link}`);
   });
 
@@ -144,6 +150,7 @@ describe("buildNetlifyHeaders", () => {
     const out = buildNetlifyHeaders(
       configWith({ api: false, base: "/base", mcp: true })
     );
+
     expect(out).toContain(
       '/base/.well-known/api-catalog\n  Content-Type: application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"'
     );
@@ -158,6 +165,7 @@ describe("buildNetlifyHeaders", () => {
     const out = buildNetlifyHeaders(
       configWith({ base: "/base", mcp: true, site: "https://example.com" })
     );
+
     for (const path of [
       "/base/.well-known/ai-catalog.json",
       "/base/.well-known/ard.json",
@@ -167,6 +175,7 @@ describe("buildNetlifyHeaders", () => {
     ]) {
       expect(out).toContain(`${path}\n  Access-Control-Allow-Origin: *`);
     }
+
     // No site, no catalog; no APIs, no CORS rule at all.
     expect(buildNetlifyHeaders(configWith({}))).not.toContain("ai-catalog");
     expect(buildNetlifyHeaders(configWith({ api: false }))).not.toContain(
@@ -178,6 +187,7 @@ describe("buildNetlifyHeaders", () => {
     const out = buildNetlifyHeaders(
       configWith({ base: "/base", skills: "./skills" })
     );
+
     expect(out).toContain(
       "/base/.well-known/agent-skills/*.md\n  Content-Type: text/markdown; charset=utf-8"
     );
@@ -191,6 +201,7 @@ describe("buildNetlifyHeaders", () => {
     const out = buildNetlifyHeaders(
       configWith({ base: "/base", webBotAuthKeys: [{ kty: "OKP" }] })
     );
+
     expect(out).toContain(
       "/base/.well-known/http-message-signatures-directory\n  Content-Type: application/http-message-signatures-directory+json"
     );
@@ -206,13 +217,16 @@ describe("buildVercelHeaders", () => {
       configWith({ base: "/docs", basePath: "/guide" }),
       '</llms.txt>; rel="describedby"'
     );
+
     const bySource = new Map<string, { key: string; value: string }[]>();
+
     for (const entry of sources) {
       bySource.set(entry.source, [
         ...(bySource.get(entry.source) ?? []),
         ...entry.headers,
       ]);
     }
+
     // A `*` glob becomes the segment-spanning `(.*)` group.
     expect(bySource.get("/docs/(.*).md")).toStrictEqual([
       { key: "Content-Type", value: "text/markdown; charset=utf-8" },
@@ -244,6 +258,7 @@ describe("buildVercelHeaders", () => {
       configWith({ api: false, base: "/v:1" }),
       "<x>"
     ).map((entry) => entry.source);
+
     expect(sources).toContain(String.raw`/v\:1`);
     expect(
       buildVercelHeaders(configWith({ api: false }), "<x>").map(

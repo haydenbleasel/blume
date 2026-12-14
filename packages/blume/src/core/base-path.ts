@@ -33,10 +33,12 @@ export const normalizeBasePath = (input?: string): string => {
   if (!input) {
     return "";
   }
+
   // Splitting on "/" and dropping the empty parts trims the edges and collapses
   // inner runs in one linear pass; the regex spellings of both are quadratic on
   // a long run of slashes (see `core/trim.ts`).
   const trimmed = input.trim().split("/").filter(Boolean).join("/");
+
   return trimmed === "" ? "" : `/${trimmed}`;
 };
 
@@ -46,6 +48,7 @@ export const normalizeBasePath = (input?: string): string => {
  */
 export const normalizePath = (path: string): string => {
   const trimmed = trimEnd(path, "/");
+
   return trimmed === "" ? "/" : trimmed;
 };
 
@@ -72,9 +75,11 @@ export const decodedPath = (path: string): string => {
  */
 export const normalizeRoute = (input: string): string => {
   const trimmed = trimEnd(input.trim(), "/");
+
   if (trimmed === "") {
     return "/";
   }
+
   return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
 };
 
@@ -103,6 +108,7 @@ export const isExternalUrl = (target: string): boolean =>
  */
 export const splitHref = (href: string): { path: string; suffix: string } => {
   const at = href.search(/[#?]/u);
+
   return at === -1
     ? { path: href, suffix: "" }
     : { path: href.slice(0, at), suffix: href.slice(at) };
@@ -115,6 +121,7 @@ export const splitHref = (href: string): { path: string; suffix: string } => {
  */
 const isUnderBase = (base: string, route: string): boolean => {
   const { path } = splitHref(route);
+
   return path === base || path.startsWith(`${base}/`);
 };
 
@@ -128,6 +135,7 @@ export const withBasePath = (basePath: string, route: string): string => {
   if (!basePath || !isInternalPath(route) || isUnderBase(basePath, route)) {
     return route;
   }
+
   return route === "/" ? basePath : `${basePath}${route}`;
 };
 
@@ -144,6 +152,7 @@ export const mountBasePath = (basePath: string, route: string): string => {
   if (!basePath) {
     return route;
   }
+
   return route === "/" ? basePath : `${basePath}${route}`;
 };
 
@@ -161,9 +170,11 @@ export const withComposedBasePath = (
   route: string
 ): string => {
   const composed = `${deployBase}${basePath}`;
+
   if (composed && isInternalPath(route) && isUnderBase(composed, route)) {
     return route;
   }
+
   return withBasePath(deployBase, withBasePath(basePath, route));
 };
 
@@ -193,7 +204,9 @@ export const withAuthoredBasePath = (
   if (!isInternalPath(target)) {
     return target;
   }
+
   const { path } = splitHref(target);
+
   return DOTTED_PATH.test(path) && !servesPage(withBasePath(basePath, path))
     ? withBasePath(deployBase, target)
     : withComposedBasePath(deployBase, basePath, target);
@@ -209,9 +222,11 @@ export const stripBasePath = (basePath: string, route: string): string => {
   if (!basePath) {
     return route;
   }
+
   if (route === basePath) {
     return "/";
   }
+
   return route.startsWith(`${basePath}/`)
     ? route.slice(basePath.length)
     : route;

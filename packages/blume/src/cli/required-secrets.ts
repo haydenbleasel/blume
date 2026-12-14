@@ -18,6 +18,7 @@ interface SecretOwner {
 const adapterSecretOwners = (config: ResolvedConfig): SecretOwner[] => {
   const { consent, deployment, rateLimit } = config;
   const { provider } = config.search;
+
   const owners: SecretOwner[] = [
     // Each search adapter declares the secrets its generated runtime reads.
     { feature: `Search (${provider.kind})`, secrets: provider.requiredSecrets },
@@ -39,12 +40,14 @@ const adapterSecretOwners = (config: ResolvedConfig): SecretOwner[] => {
       secrets: deployment.requiredSecrets,
     },
   ];
+
   if (consent) {
     owners.push({
       feature: `Consent (${consent.kind})`,
       secrets: consent.requiredSecrets,
     });
   }
+
   if (rateLimit) {
     owners.push({
       feature: `Rate limiting (${rateLimit.kind})`,
@@ -52,6 +55,7 @@ const adapterSecretOwners = (config: ResolvedConfig): SecretOwner[] => {
       secrets: rateLimit.requiredSecrets,
     });
   }
+
   return owners;
 };
 
@@ -64,10 +68,12 @@ const adapterSecretOwners = (config: ResolvedConfig): SecretOwner[] => {
  */
 export const checkRequiredSecrets = (config: ResolvedConfig): Diagnostic[] => {
   const diagnostics: Diagnostic[] = [];
+
   const requireSecret = (feature: string, env: string, note?: string): void => {
     if (process.env[env]) {
       return;
     }
+
     const noteSuffix = note ? ` (${note})` : "";
     diagnostics.push({
       code: "BLUME_MISSING_SECRET",
@@ -81,9 +87,11 @@ export const checkRequiredSecrets = (config: ResolvedConfig): Diagnostic[] => {
     // The adapter descriptor names the env vars its route reads.
     const { captcha, provider } = config.ai.assistant;
     const backend = resolveAskBackend(provider);
+
     for (const env of provider.requiredSecrets) {
       requireSecret(`Assistant (${backend.label})`, env, backend.secretNote);
     }
+
     // The bot check's secret key, which the route verifies tokens with.
     for (const env of captcha?.requiredSecrets ?? []) {
       requireSecret(`Assistant bot check (${captcha?.kind})`, env);
@@ -94,6 +102,7 @@ export const checkRequiredSecrets = (config: ResolvedConfig): Diagnostic[] => {
   // build skips the audio and pages read with browser voices. `openai()` with
   // a `baseUrl` requires only a key it names (see `narrationProviderSchema`).
   const { narration } = config;
+
   if (narration.enabled && narration.provider) {
     for (const env of narration.provider.requiredSecrets) {
       requireSecret(

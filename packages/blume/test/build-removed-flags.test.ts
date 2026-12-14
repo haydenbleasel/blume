@@ -32,6 +32,7 @@ const fixture = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -42,17 +43,20 @@ const build = async (
   // `bun test` sets NODE_ENV=test, which lowers consola's log level.
   const env = { ...process.env };
   delete env.NODE_ENV;
+
   const proc = Bun.spawn([process.execPath, CLI, "build", ...args], {
     cwd,
     env,
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [exitCode, stdout, stderr] = await Promise.all([
     proc.exited,
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
   ]);
+
   return { exitCode, output: stdout + stderr };
 };
 
@@ -62,6 +66,7 @@ const MCP_CONFIG = (deployment: string) =>
 describe("blume build", () => {
   it("refuses the Blume 1 deployment flags instead of ignoring them", async () => {
     const root = await fixture({ "docs/index.md": "# Home\n" });
+
     const { exitCode, output } = await build(
       root,
       "--adapter",
@@ -70,6 +75,7 @@ describe("blume build", () => {
       "--base",
       "/docs"
     );
+
     expect(exitCode).toBe(1);
     expect(output).toContain(
       "blume build no longer takes --adapter, --output, --base."
@@ -84,6 +90,7 @@ describe("blume build", () => {
       "blume.config.ts": MCP_CONFIG(""),
       "docs/index.md": "# Home\n",
     });
+
     const { exitCode, output } = await build(root);
     expect(exitCode).toBe(1);
     expect(output).toContain(
@@ -103,6 +110,7 @@ describe("blume build", () => {
       ),
       "docs/index.md": "# Home\n",
     });
+
     const { exitCode, output } = await build(root);
     expect(exitCode).toBe(1);
     expect(output).toContain(

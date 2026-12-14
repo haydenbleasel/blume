@@ -38,6 +38,7 @@ const sidebarDiagnostics = (
   extraRoutes: string[] = []
 ): Diagnostic[] => {
   const config = blumeConfigSchema.parse(input);
+
   return buildContentGraph(pages, {
     basePath: config.basePath,
     extraRoutes: new Set(extraRoutes),
@@ -70,6 +71,7 @@ describe("explicit sidebar diagnostics", () => {
       [page("intro.md", "/intro")],
       ["/playground"]
     );
+
     expect(diagnostics.map(({ code, message }) => [code, message])).toEqual([
       [
         "BLUME_NAV_MISSING_PAGE",
@@ -121,6 +123,7 @@ describe("explicit sidebar diagnostics", () => {
       // untranslated page rather than a typo.
       [page("intro.md", "/intro", { locale: "en" })]
     );
+
     expect(diagnostics.map((diagnostic) => diagnostic.message)).toStrictEqual([
       'Sidebar entry "/nowhere" matches no page, so it\'s left out of the sidebar.',
     ]);

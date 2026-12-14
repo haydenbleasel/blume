@@ -56,9 +56,11 @@ describe("installDependencies", () => {
 
   it("streams output when not quiet", async () => {
     process.env.PATH = pathWithBin(bin);
+
     const outcome = await installDependencies(project, "npm", {
       quiet: false,
     });
+
     expect(outcome).toEqual({ command: "npm install" });
   });
 

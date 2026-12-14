@@ -37,6 +37,7 @@ const SEARCH_ROUTE = "src/pages/api/search.ts";
 const project = async (): Promise<string> => {
   const root = await mkdtemp(join(tmpdir(), "blume-route-limit-"));
   dirs.push(root);
+
   const files = {
     // The descriptors are plain data, so the config inlines their JSON.
     "blume.config.ts": `export default {
@@ -54,6 +55,7 @@ const project = async (): Promise<string> => {
       servers: [{ url: "https://api.example.com" }],
     }),
   };
+
   await Promise.all(
     Object.entries(files).map(async ([rel, content]) => {
       const abs = join(root, rel);
@@ -61,6 +63,7 @@ const project = async (): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -75,6 +78,7 @@ const routes = async (
   await generateRuntime(scanned);
   const ejected = await project();
   await eject(ejected);
+
   return {
     ejected: readFileSync(join(ejected, path), "utf-8"),
     generated: readFileSync(join(scanned.context.outDir, path), "utf-8"),
@@ -118,9 +122,11 @@ const loadRoute = async (source: string, method: string): Promise<Route> => {
   // SAFETY: the generated route exports its handler under the method's name.
   const route = (await import(file)) as Record<string, Route>;
   const handler = route[method];
+
   if (!handler) {
     throw new Error(`The generated route exports no ${method} handler.`);
   }
+
   return handler;
 };
 
@@ -131,6 +137,7 @@ const statuses = async (
   count: number
 ): Promise<number[]> => {
   const results: number[] = [];
+
   for (let sent = 0; sent < count; sent += 1) {
     // oxlint-disable-next-line no-await-in-loop -- one at a time, so the counts land in order
     const response = await route({
@@ -140,8 +147,10 @@ const statuses = async (
         method: "POST",
       }),
     });
+
     results.push(response.status);
   }
+
   return results;
 };
 

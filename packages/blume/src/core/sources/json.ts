@@ -31,6 +31,7 @@ export const getPath = (
   path: string
 ): JsonValue | undefined => {
   let current: JsonValue | undefined = doc;
+
   for (const key of path.split(".")) {
     if (isJsonObject(current)) {
       current = current[key];
@@ -38,6 +39,7 @@ export const getPath = (
       return;
     }
   }
+
   return current;
 };
 
@@ -67,5 +69,6 @@ export const asNumber = (value: JsonValue | undefined): number | undefined =>
 export const objectsIn = (value: JsonValue | undefined): JsonObject[] =>
   asArray(value).flatMap((item) => {
     const object = asObject(item);
+
     return object ? [object] : [];
   });

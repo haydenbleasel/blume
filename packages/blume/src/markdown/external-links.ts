@@ -53,6 +53,7 @@ export const externalLinksPlugin = (): ExternalLinksPlugin => ({
     filter: ["a"],
     visit(node, ctx) {
       const href = node.properties?.href;
+
       if (isHref(href) && isExternalUrl(href)) {
         ctx.setProperty(node, "target", "_blank");
         ctx.setProperty(node, "rel", ["noreferrer"]);

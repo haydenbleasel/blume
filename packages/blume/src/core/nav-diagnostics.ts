@@ -29,31 +29,39 @@ const collectIcons = (
   navigation: Navigation
 ): { icon: string; where: string }[] => {
   const icons: { icon: string; where: string }[] = [];
+
   const push = (icon: string | undefined, where: string): void => {
     if (icon) {
       icons.push({ icon, where });
     }
   };
+
   for (const tab of navigation.tabs) {
     push(tab.icon, `tab "${tab.label}"`);
+
     for (const item of tab.items ?? []) {
       push(item.icon, `tab item "${item.label}"`);
     }
   }
+
   for (const selector of navigation.selectors) {
     for (const item of selector.items) {
       push(item.icon, `selector "${item.label}"`);
     }
   }
+
   for (const link of navigation.featured) {
     push(link.icon, `featured link "${link.label}"`);
   }
+
   const sidebars = [navigation.sidebar];
+
   for (const sidebar of sidebars) {
     for (const node of flattenNodes(sidebar)) {
       push(node.icon, `"${node.label}"`);
     }
   }
+
   return icons;
 };
 
@@ -64,16 +72,20 @@ const unknownIconDiagnostics = (
 ): Diagnostic[] => {
   const seen = new Set<string>();
   const diagnostics: Diagnostic[] = [];
+
   for (const { icon, where } of icons) {
     if (isAssetIcon(icon) || hasIcon(icon) || seen.has(icon)) {
       continue;
     }
+
     seen.add(icon);
+
     // Markup that isn't a complete <svg> element (an <img> tag, a truncated
     // svg) is a shape problem, not a set-name typo — say so.
     const message = icon.trimStart().startsWith("<")
       ? `Icon markup "${icon}" (${where}) isn't a complete inline <svg> element, so it won't render.`
       : `Unknown icon "${icon}" (${where}) — it isn't in Blume's icon set.`;
+
     diagnostics.push({
       code: "BLUME_UNKNOWN_ICON",
       message,
@@ -81,6 +93,7 @@ const unknownIconDiagnostics = (
       suggestion,
     });
   }
+
   return diagnostics;
 };
 
@@ -100,6 +113,7 @@ export const validateSearchPopularIcons = (
       ? [{ icon: link.icon, where: `popular link "${link.label}"` }]
       : []
   );
+
   return unknownIconDiagnostics(icons, ICON_FORMAT_HINT);
 };
 
@@ -122,6 +136,7 @@ export const validateMcpClientIcons = (
         ]
       : []
   );
+
   return unknownIconDiagnostics(icons, ICON_FORMAT_HINT);
 };
 
@@ -167,17 +182,21 @@ export const validateNavTargets = (
       ? [{ label: navigation.cta.label, path: navigation.cta.href }]
       : []),
   ];
+
   const diagnostics: Diagnostic[] = [];
   const seen = new Set<string>();
+
   for (const { label, path } of targets) {
     // Only internal, non-anchor paths can be checked against routes. A
     // protocol-relative `//host/path` is external despite its leading slash.
     if (!isInternalPath(path) || path.startsWith("/#") || seen.has(path)) {
       continue;
     }
+
     // A query or fragment (`/guides?tab=cli`) rides on the route; only the
     // path names a page.
     const bare = path.split(/[?#]/u)[0] ?? path;
+
     if (!(resolvesToPages(routes, bare) || servesFile(bare))) {
       seen.add(path);
       diagnostics.push({
@@ -188,6 +207,7 @@ export const validateNavTargets = (
       });
     }
   }
+
   return diagnostics;
 };
 
@@ -204,6 +224,7 @@ export const validateSidebarItems = (
   resolves: (route: string) => boolean
 ): Diagnostic[] => {
   const diagnostics: Diagnostic[] = [];
+
   const walk = (list: SidebarItemConfig[]): void => {
     for (const item of list) {
       if (isPageRef(item)) {
@@ -215,8 +236,10 @@ export const validateSidebarItems = (
             suggestion: "Fix the route, or add a page at it.",
           });
         }
+
         continue;
       }
+
       if (item.root && !resolves(normalizeRef(item.root))) {
         diagnostics.push({
           code: "BLUME_NAV_MISSING_PAGE",
@@ -225,6 +248,7 @@ export const validateSidebarItems = (
           suggestion: "Fix the root, or add a page at that route.",
         });
       }
+
       if (item.items) {
         walk(item.items);
       } else if (!(item.root || item.href)) {
@@ -238,18 +262,23 @@ export const validateSidebarItems = (
       }
     }
   };
+
   walk(items);
+
   return diagnostics;
 };
 
 /** Warn about two nav items sharing a label at the same sidebar level. */
 const duplicateLabelDiagnostics = (navigation: Navigation): Diagnostic[] => {
   const diagnostics: Diagnostic[] = [];
+
   const checkLevel = (nodes: NavNode[], where: string): void => {
     const counts = new Map<string, number>();
+
     for (const node of nodes) {
       counts.set(node.label, (counts.get(node.label) ?? 0) + 1);
     }
+
     for (const [label, count] of counts) {
       if (count > 1) {
         diagnostics.push({
@@ -260,18 +289,22 @@ const duplicateLabelDiagnostics = (navigation: Navigation): Diagnostic[] => {
         });
       }
     }
+
     for (const node of nodes) {
       if (node.kind === "group") {
         checkLevel(node.children, `under "${node.label}"`);
       }
     }
   };
+
   const sidebars: { nodes: NavNode[]; where: string }[] = [
     { nodes: navigation.sidebar, where: "at the top level" },
   ];
+
   for (const { nodes, where } of sidebars) {
     checkLevel(nodes, where);
   }
+
   return diagnostics;
 };
 
@@ -283,12 +316,15 @@ const hiddenInSidebarDiagnostics = (
   const hidden = new Set(
     pages.flatMap((page) => (page.meta.sidebar.hidden ? [page.id] : []))
   );
+
   if (hidden.size === 0) {
     return [];
   }
+
   const sidebars = [navigation.sidebar];
   const diagnostics: Diagnostic[] = [];
   const seen = new Set<string>();
+
   for (const sidebar of sidebars) {
     for (const node of flattenNodes(sidebar)) {
       if (
@@ -307,6 +343,7 @@ const hiddenInSidebarDiagnostics = (
       }
     }
   }
+
   return diagnostics;
 };
 

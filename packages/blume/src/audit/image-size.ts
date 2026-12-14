@@ -18,6 +18,7 @@ export interface ImageSize {
 export const imageSize = async (bytes: Buffer): Promise<ImageSize | null> => {
   try {
     const { width, height } = await sharp(bytes).metadata();
+
     return width > 0 && height > 0 ? { height, width } : null;
   } catch {
     return null;

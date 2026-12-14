@@ -24,9 +24,11 @@ export type GithubTarget = NonNullable<ResolvedConfig["github"]>;
 
 /** The public instance every `host` defaults to. */
 export const PUBLIC_HOST_URL = "https://github.com";
+
 /** The public instance's REST base. */
 export const PUBLIC_API_URL = "https://api.github.com";
 const PUBLIC_HOSTNAME = "github.com";
+
 /** Enterprise Cloud with data residency: `<tenant>.ghe.com`. */
 const DATA_RESIDENCY_SUFFIX = ".ghe.com";
 
@@ -54,19 +56,24 @@ export const apiUrl = (github: Pick<GithubTarget, "api" | "host">): string => {
   if (github.api) {
     return github.api;
   }
+
   const url = new URL(github.host);
   const { hostname } = url;
+
   if (
     hostname === PUBLIC_HOSTNAME ||
     hostname.endsWith(`.${PUBLIC_HOSTNAME}`)
   ) {
     return PUBLIC_API_URL;
   }
+
   if (hostname.endsWith(DATA_RESIDENCY_SUFFIX)) {
     // Rebuilt through the URL so a non-default port survives alongside the
     // subdomain rather than being dropped from the API base alone.
     url.hostname = `api.${hostname}`;
+
     return url.origin;
   }
+
   return `${github.host}/api/v3`;
 };

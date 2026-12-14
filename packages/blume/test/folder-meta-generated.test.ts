@@ -27,6 +27,7 @@ const makeTree = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -53,10 +54,13 @@ describe("generated folder meta beneath user meta files", () => {
       "docs/index.md": "# Home\n",
       "openapi.json": SPEC,
     });
+
     const project = await scanProject(root);
+
     const api = project.graph.navigation.sidebar.find(
       (node) => node.kind === "group" && node.path === "/api"
     );
+
     expect(
       api?.kind === "group" ? groupLabels(api.children) : []
     ).toStrictEqual(["Zebras", "Mango Ops", "Apples"]);
@@ -67,6 +71,7 @@ describe("generated folder meta beneath user meta files", () => {
       ["api/pets", { order: 2, title: "Pets" }],
       ["api/stores", { order: 3, title: "Stores" }],
     ]);
+
     const merged = withGeneratedFolderMeta(
       {
         meta: new Map<string, FolderMeta>([
@@ -80,6 +85,7 @@ describe("generated folder meta beneath user meta files", () => {
       generated,
       ["fr"]
     );
+
     expect(Object.fromEntries(merged.meta)).toStrictEqual({
       "api/pets": { icon: "dog", order: 2, title: "Pets" },
       "fr/api/pets": { order: 2, title: "Animaux" },

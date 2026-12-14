@@ -7,6 +7,7 @@ import { node, vercel } from "../src/deploy/adapters/index.ts";
 /** The `path: message` of every issue `input` fails validation with. */
 const issues = (input: BlumeConfig): string[] => {
   const result = blumeConfigSchema.safeParse(input);
+
   return result.success
     ? []
     : result.error.issues.map(
@@ -98,6 +99,7 @@ describe("navigation tab paths", () => {
         ],
       },
     });
+
     expect(navigation.tabs.map((tab) => tab.path)).toEqual([
       "/guides",
       "/api",

@@ -63,20 +63,26 @@ export const isRelativeImageTarget = (target: string): boolean =>
  */
 const existsAsWritten = (abs: string, segments: number): boolean => {
   let current = abs;
+
   for (let i = 0; i < segments; i += 1) {
     const parent = dirname(current);
     let entries: string[];
+
     try {
       entries = readdirSync(parent);
     } catch {
       return false;
     }
+
     if (!entries.includes(basename(current))) {
       return false;
     }
+
     current = parent;
   }
+
   const stat = statSync(abs, { throwIfNoEntry: false });
+
   return stat !== undefined && stat.isFile();
 };
 
@@ -90,7 +96,9 @@ const fileAsWritten = (sourceDir: string, path: string): string | null => {
   const segments = normalize(path)
     .split("/")
     .filter((part) => part !== "" && part !== "..").length;
+
   const abs = resolve(sourceDir, path);
+
   return existsAsWritten(abs, segments) ? abs : null;
 };
 
@@ -131,6 +139,7 @@ export const resolveRelativeFile = (
   const at = target.search(/[?#]/u);
   const path = decodeTarget(at === -1 ? target : target.slice(0, at));
   const extension = extname(path).toLowerCase();
+
   if (
     !isRelativeTarget(target) ||
     extension === "" ||
@@ -138,7 +147,9 @@ export const resolveRelativeFile = (
   ) {
     return null;
   }
+
   const file = fileAsWritten(sourceDir, path);
+
   return file === null
     ? null
     : { path: file, suffix: at === -1 ? "" : target.slice(at) };

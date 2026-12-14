@@ -32,6 +32,7 @@ describe("extractComponentTags", () => {
       "inline `<AlsoCode />` here",
       'a note "<InQuotes /> integration"',
     ].join("\n");
+
     expect(extractComponentTags(body)).toEqual([]);
   });
 
@@ -52,6 +53,7 @@ describe("extractComponentTags", () => {
       String.raw`An even run \\<EvenRun /> is a real tag.`,
       String.raw`Mixed \<Text> then <Unknown /> on one line.`,
     ].join("\n");
+
     expect(extractComponentTags(body).toSorted()).toEqual([
       "EvenRun",
       "Unknown",
@@ -66,6 +68,7 @@ describe("validateUsedComponents", () => {
       new Set(["Counter"]),
       new Set()
     );
+
     expect(result).toHaveLength(1);
     expect(result[0]?.code).toBe("BLUME_UNKNOWN_COMPONENT");
     expect(result[0]?.message).toContain("Bogus");
@@ -78,6 +81,7 @@ describe("validateUsedComponents", () => {
       new Set(),
       new Set(["pagination"])
     );
+
     expect(result[0]?.suggestion).toContain("blume add pagination");
   });
 
@@ -96,6 +100,7 @@ describe("validateUsedComponents", () => {
       new Set(),
       new Set()
     );
+
     expect(result).toHaveLength(1);
     expect(result[0]?.message).toBe(
       "<Bogus> is used on 3 pages but isn't a known component: /a, /b, and /d."
@@ -109,6 +114,7 @@ describe("validateUsedComponents", () => {
       new Set(),
       new Set()
     );
+
     expect(diagnostic?.message).toBe(
       "<Bogus> is used in /a but isn't a known component."
     );
@@ -131,6 +137,7 @@ describe("extractExampleUses", () => {
       "```",
       '<ComponentGroup path="other" />',
     ].join("\n");
+
     expect(extractExampleUses(body, 3)).toStrictEqual([
       { column: 24, line: 4, path: "counter" },
       { column: 9, line: 7, path: "forms/login" },
@@ -142,6 +149,7 @@ describe("extractExampleUses", () => {
       String.raw`Write \<Component path="escaped" /> to embed one.`,
       String.raw`\\<Component path="after-backslash" />`,
     ].join("\n");
+
     expect(extractExampleUses(body)).toStrictEqual([
       { column: 20, line: 2, path: "after-backslash" },
     ]);
@@ -158,6 +166,7 @@ describe("missingExampleDiagnostics", () => {
       { column: 18, line: 6, path: "counter" },
       { column: 18, line: 8, path: "forms/missing" },
     ];
+
     const result = missingExampleDiagnostics(
       [
         page({
@@ -183,6 +192,7 @@ describe("missingExampleDiagnostics", () => {
       "/site",
       new Set(["Counter"])
     );
+
     expect(
       result.map((diagnostic) => [
         diagnostic.code,
@@ -219,6 +229,7 @@ describe("missingExampleDiagnostics", () => {
       "/site",
       new Set(["Component"])
     );
+
     expect(result).toStrictEqual([]);
   });
 });
@@ -251,6 +262,7 @@ describe("unknownPropDiagnostics", () => {
       ],
       new Set()
     );
+
     expect(result).toStrictEqual([
       {
         code: "BLUME_UNKNOWN_PROP",
@@ -285,10 +297,12 @@ describe("unknownPropDiagnostics", () => {
       props: ["text"],
       tag: "Badge",
     };
+
     const pages = [
       page({ id: "a", route: "/a", unknownProps: [use] }),
       page({ id: "a", route: "/fr/a", unknownProps: [use] }),
     ];
+
     expect(unknownPropDiagnostics(pages, new Set())).toHaveLength(1);
     expect(unknownPropDiagnostics(pages, new Set(["Badge"]))).toStrictEqual([]);
   });

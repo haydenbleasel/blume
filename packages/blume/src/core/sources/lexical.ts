@@ -47,6 +47,7 @@ const hasFlag = (format: number, flag: number): boolean =>
 
 const marksOf = (node: JsonObject): InlineMarks => {
   const format = asNumber(node.format) ?? 0;
+
   return {
     bold: hasFlag(format, IS_BOLD),
     code: hasFlag(format, IS_CODE),
@@ -60,6 +61,7 @@ const children = (node: JsonObject): JsonObject[] => objectsIn(node.children);
 /** The comment for a node with no Markdown, reported to `onUnsupported`. */
 const leftOut = (what: string, options: LexicalOptions): string => {
   options.onUnsupported?.(what);
+
   return unsupported(what, writesMdx(options.serializers));
 };
 
@@ -69,9 +71,11 @@ const customBlock = (node: JsonObject, options: LexicalOptions): string => {
   const fields = asObject(node.fields);
   const blockType = fields ? asString(fields.blockType) : undefined;
   const serializer = blockType ? options.serializers?.[blockType] : undefined;
+
   if (fields && serializer) {
     return serializer(fields);
   }
+
   return leftOut(`Lexical block${blockType ? `: ${blockType}` : ""}`, options);
 };
 
@@ -90,12 +94,15 @@ const inlineNodeParts = (
     case "text": {
       return [{ marks: marksOf(node), text: asString(node.text) ?? "" }];
     }
+
     case "linebreak": {
       return [{ markdown: "\n" }];
     }
+
     case "tab": {
       return [{ markdown: "\t" }];
     }
+
     case "link":
     case "autolink": {
       // `fields.url` on Payload 3; `url` on older Lexical payloads. An
@@ -106,9 +113,11 @@ const inlineNodeParts = (
         asString(getPath(node, "fields.url")) ?? asString(node.url)
       );
     }
+
     case "inlineBlock": {
       return [{ markdown: customBlock(node, options) }];
     }
+
     default: {
       return inlineParts(children(node), options);
     }
@@ -126,13 +135,16 @@ const blockText = (node: JsonObject, options: LexicalOptions): string =>
 const renderUpload = (node: JsonObject, options: LexicalOptions): string => {
   const value = asObject(node.value);
   const url = value ? asString(value.url) : undefined;
+
   if (!(value && url)) {
     return leftOut(
       "Lexical upload (fetch with depth 1 to populate it)",
       options
     );
   }
+
   const alt = asString(value.alt) ?? asString(value.filename) ?? "";
+
   return image(alt, absoluteUrl(url, options.baseUrl));
 };
 
@@ -142,26 +154,32 @@ const renderList = (node: JsonObject, options: LexicalOptions): string => {
   const items: string[] = [];
   let lastMarker = "-";
   let index = 0;
+
   for (const item of children(node)) {
     const kids = children(item);
     const nested = kids.filter((kid) => typeOf(kid) === "list");
     const inline = kids.filter((kid) => typeOf(kid) !== "list");
     const sub = nested.map((list) => renderList(list, options)).join("\n");
+
     if (inline.length === 0 && nested.length > 0) {
       // Lexical nests a sub-list as its own item holding only the list; it
       // hangs under the item before it, or stands alone when there is none.
       items.push(items.length > 0 ? indent(sub, lastMarker.length + 1) : sub);
       continue;
     }
+
     lastMarker = listType === "number" ? `${start + index}.` : "-";
     let check = "";
+
     if (listType === "check") {
       check = item.checked === true ? "[x] " : "[ ] ";
     }
+
     const line = `${check}${inlineText(inline, options)}`;
     items.push(listItem(lastMarker, sub ? `${line}\n${sub}` : line));
     index += 1;
   }
+
   return items.join("\n");
 };
 
@@ -170,25 +188,33 @@ const renderBlock = (node: JsonObject, options: LexicalOptions): string => {
     case "paragraph": {
       return blockText(node, options);
     }
+
     case "heading": {
       const level = Number((asString(node.tag) ?? "h1").slice(1));
+
       return `${headingPrefix(level)}${blockText(node, options)}`;
     }
+
     case "quote": {
       return blockquote(blockText(node, options));
     }
+
     case "list": {
       return renderList(node, options);
     }
+
     case "horizontalrule": {
       return "---";
     }
+
     case "upload": {
       return renderUpload(node, options);
     }
+
     case "block": {
       return customBlock(node, options);
     }
+
     default: {
       return leftOut(`Lexical node: ${typeOf(node)}`, options);
     }
@@ -204,6 +230,7 @@ export const lexicalToMarkdown = (
   options: LexicalOptions = {}
 ): string => {
   const root = asObject(state.root) ?? state;
+
   return markdownDocument(
     children(root).map((node) => renderBlock(node, options))
   );

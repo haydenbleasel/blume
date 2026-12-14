@@ -73,10 +73,12 @@ const UNESCAPED = String.raw`(?<=(?:^|[^\\])(?:\\\\)*)`;
 
 // Liquid and Markdoc tags, and Liquid output, on one line.
 const TEMPLATE_TAG = new RegExp(String.raw`${UNESCAPED}\{%[^\n]*?%\}`, "gu");
+
 const TEMPLATE_OUTPUT = new RegExp(
   String.raw`${UNESCAPED}\{\{(?<expression>[^\n{}]*)\}\}`,
   "gu"
 );
+
 // What a Blume variable reference holds (see `variables.ts`).
 const VARIABLE_REFERENCE = /^\s*[\w-]+\s*$/u;
 
@@ -88,6 +90,7 @@ const WIKILINK = /(?<![!\\[])\[\[(?<inner>[^[\]\n]+)\]\](?![([:])/gu;
 // optional `[slot]` and `{props}`. Three colons is a `:::` container.
 const MDC_BLOCK =
   /^[\t ]*(?<written>::(?<name>[a-z][\w-]*)(?:\[[^\]\n]*\])?(?:\{[^}\n]*\})?)[\t ]*$/gimu;
+
 // An inline MDC component: a colon and a name, then a `[slot]`, `{props}`,
 // or both. A word character before the colon (`og:image`, `16:9`) is prose.
 // Two colons is a block opener that shares its line with text, which no
@@ -101,6 +104,7 @@ const ATTRIBUTE_LIST = new RegExp(
   String.raw`(?<![=\\])\{:?[\t ]*${ATTRIBUTE}(?:[\t ]+${ATTRIBUTE})*[\t ]*\}`,
   "gu"
 );
+
 // A directive's `{attributes}` (`:::note{title="x"}`, `::name{a="b"}`), which
 // the directive parser reads before MDX can.
 const DIRECTIVE_ATTRIBUTES = /:+[a-z][\w-]*(?:\[[^\]\n]*\])?\{[^}\n]*\}/giu;
@@ -144,9 +148,11 @@ const blank = (text: string): string => text.replaceAll(/[^\n]/gu, " ");
  */
 const maskMarkdown = (text: string): string => {
   const ranges: [number, number][] = [];
+
   const walk = (node: Nodes): void => {
     const start = node.position?.start.offset ?? 0;
     const end = node.position?.end.offset ?? start;
+
     if (
       node.type === "code" ||
       node.type === "inlineCode" ||
@@ -159,6 +165,7 @@ const maskMarkdown = (text: string): string => {
       }
     }
   };
+
   walk(
     markdownToMdast(text, {
       features: { ...MARKDOWN_BODY_FEATURES, gfm: true },
@@ -166,10 +173,12 @@ const maskMarkdown = (text: string): string => {
   );
   let masked = "";
   let cursor = 0;
+
   for (const [start, end] of ranges) {
     masked += text.slice(cursor, start) + blank(text.slice(start, end));
     cursor = end;
   }
+
   return masked + text.slice(cursor);
 };
 
@@ -181,12 +190,14 @@ const maskMarkdown = (text: string): string => {
  */
 const maskMdx = (text: string): string => {
   let fence: FenceState = null;
+
   return text
     .split("\n")
     .map((line) => {
       const next = nextFenceState(line, fence, true);
       const inFence = fence !== null || next !== null;
       fence = next;
+
       return inFence
         ? blank(line)
         : line.replaceAll(INLINE_CODE_OR_MATH, blank);
@@ -200,6 +211,7 @@ const maskMdx = (text: string): string => {
 /** Where each line of `text` starts. */
 const lineStartsOf = (text: string): number[] => {
   const starts = [0];
+
   for (
     let index = text.indexOf("\n");
     index !== -1;
@@ -207,12 +219,14 @@ const lineStartsOf = (text: string): number[] => {
   ) {
     starts.push(index + 1);
   }
+
   return starts;
 };
 
 /** The 1-based line and column of offset `at`. */
 const siteOf = (starts: readonly number[], at: number): Site => {
   const line = starts.findLastIndex((start) => start <= at);
+
   return { column: at - (starts[line] ?? 0) + 1, line: line + 1 };
 };
 
@@ -224,7 +238,8 @@ const templateFindings = ({ starts, text }: Scan): Finding[] => [
     suggestion:
       "Rewrite what it produced as Markdown or a Blume component, or remove it. To show it as text, put it in inline code.",
   })),
-  ...[...text.matchAll(TEMPLATE_OUTPUT)]
+  ...text
+    .matchAll(TEMPLATE_OUTPUT)
     .filter((match) => !VARIABLE_REFERENCE.test(match.groups?.expression ?? ""))
     .map((match) => ({
       ...siteOf(starts, match.index),
@@ -248,13 +263,16 @@ const wikiKey = (name: string): string =>
 /** Index pages by file name and title, for {@link syntaxDiagnostics}. */
 export const indexPageNames = (pages: readonly PageRecord[]): PageNameIndex => {
   const index = new Map<string, PageRecord[]>();
+
   for (const page of pages) {
     const stem = (page.source.ref.split("/").at(-1) ?? "").replace(
       /\.mdx?$/iu,
       ""
     );
+
     for (const key of new Set([wikiKey(stem), wikiKey(page.title)])) {
       const named = index.get(key);
+
       if (named) {
         named.push(page);
       } else {
@@ -262,6 +280,7 @@ export const indexPageNames = (pages: readonly PageRecord[]): PageNameIndex => {
       }
     }
   }
+
   return index;
 };
 
@@ -275,6 +294,7 @@ interface WikiPart {
 const partRoute = (text: string, pageRoute: PageRoute): string | undefined => {
   const [name = "", heading] = text.split("#", 2);
   const route = pageRoute(name);
+
   return route && heading ? `${route}#${slug(heading)}` : route;
 };
 
@@ -286,11 +306,15 @@ const wikilinkFindings = ({ pageRoute, starts, text }: Scan): Finding[] =>
         route: partRoute(part, pageRoute),
         text: part.trim(),
       }));
+
     const target = parts.find((part) => part.route !== undefined);
+
     if (!target && parts.length === 1) {
       return [];
     }
+
     const label = parts.find((part) => part !== target) ?? target;
+
     return [
       {
         ...siteOf(starts, match.index),
@@ -308,7 +332,9 @@ const mdcFindings = ({ starts, text }: Scan): Finding[] => {
     at: match.index + match[0].indexOf("::"),
     written: match.groups?.written,
   }));
+
   const opened = new Set(blocks.map(({ at }) => at));
+
   return [
     ...blocks.map(({ at, written }) => ({
       ...siteOf(starts, at),
@@ -317,7 +343,8 @@ const mdcFindings = ({ starts, text }: Scan): Finding[] => {
       suggestion:
         "Rewrite the block as the matching Blume component (`<Callout>`, `<Card>`, `<Tabs>`, …) or a `:::` callout.",
     })),
-    ...[...text.matchAll(MDC_INLINE)]
+    ...text
+      .matchAll(MDC_INLINE)
       .filter((match) => !opened.has(match.index))
       .map((match) => ({
         ...siteOf(starts, match.index),
@@ -342,9 +369,12 @@ const isHeadingMarker = (
   format: "md" | "mdx"
 ): boolean => {
   const line = lines[site.line - 1] ?? "";
+
   const heading =
     ATX_HEADING.test(line) || SETEXT_UNDERLINE.test(lines[site.line] ?? "");
+
   const marker = trailingCurlyMarker(line);
+
   return (
     heading &&
     marker?.marker === written &&
@@ -378,11 +408,15 @@ const attributeListFindings =
   (format: "md" | "mdx") =>
   ({ starts, text }: Scan): Finding[] => {
     const { code, effect, suggestion } = ATTRIBUTE_LIST_PROBLEMS[format];
+
     const scanned = text
       .replaceAll(DIRECTIVE_ATTRIBUTES, blank)
       .replaceAll(TEMPLATE_OUTPUT, blank);
+
     const lines = text.split("\n");
-    return [...scanned.matchAll(ATTRIBUTE_LIST)]
+
+    return scanned
+      .matchAll(ATTRIBUTE_LIST)
       .map((match) => ({
         site: siteOf(starts, match.index),
         written: match[0],
@@ -395,14 +429,16 @@ const attributeListFindings =
         code,
         message: `\`${written}\` is an attribute list, ${effect}.`,
         suggestion,
-      }));
+      }))
+      .toArray();
   };
 
 // An attribute list's opening brace and first attribute.
 const SUSPECT_ATTRIBUTE_LIST = /\{:?[\t ]*(?:[#.][A-Za-z_-]|[\w-]+=)/u;
 
 const voidElementFindings = ({ starts, text }: Scan): Finding[] =>
-  [...text.matchAll(VOID_ELEMENT)]
+  text
+    .matchAll(VOID_ELEMENT)
     .filter(
       (match) =>
         !text
@@ -415,7 +451,8 @@ const voidElementFindings = ({ starts, text }: Scan): Finding[] =>
       code: "BLUME_MDX_UNCLOSED_ELEMENT",
       message: `\`<${match.groups?.tag}>\` isn't closed. MDX reads HTML as JSX, where it needs \`/>\`: unclosed, it fails the page, or in an included file it takes in everything after it.`,
       suggestion: `Close it: \`<${match.groups?.tag} … />\`.`,
-    }));
+    }))
+    .toArray();
 
 /** A scan over masked text, and the cheap check that says it's worth running. */
 interface Check {
@@ -454,11 +491,14 @@ const syntaxFindings = (
   pageRoute: PageRoute
 ): Finding[] => {
   const checks = CHECKS[format].filter((check) => check.suspect.test(text));
+
   if (checks.length === 0) {
     return [];
   }
+
   const masked = format === "mdx" ? maskMdx(text) : maskMarkdown(text);
   const scan = { pageRoute, starts: lineStartsOf(masked), text: masked };
+
   return checks
     .flatMap((check) => check.find(scan))
     .toSorted((a, b) => a.line - b.line || a.column - b.column);
@@ -478,19 +518,24 @@ export const syntaxDiagnostics = (
   locale = ""
 ): Diagnostic[] => {
   const page = entry.sourcePath ?? `${sourceName}:${entry.ref}`;
+
   const offset =
     entry.bodyLineOffset ?? strippedLineOffset(entry.raw, entry.body.text);
+
   const pageRoute = (name: string): string | undefined => {
     const named = pages.get(wikiKey(name));
+
     return (named?.find((other) => other.locale === locale) ?? named?.[0])
       ?.route;
   };
+
   return syntaxFindings(
     entry.expanded?.text ?? entry.body.text,
     entry.body.format,
     pageRoute
   ).map(({ line, ...finding }) => {
     const origin = entry.expanded?.origins[line - 1];
+
     return {
       ...finding,
       file: origin?.file ?? page,

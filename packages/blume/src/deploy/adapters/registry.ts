@@ -101,15 +101,19 @@ export const resolvedDeploymentSchema = deploymentInputSchema.transform(
       case "cloudflare": {
         return resolveHost(cloudflare(value.options));
       }
+
       case "netlify": {
         return resolveHost(netlify(value.options));
       }
+
       case "node": {
         return resolveHost(node(value.options));
       }
+
       case "vercel": {
         return resolveHost(vercel(value.options));
       }
+
       default: {
         // The static form (`kind` unset or "static") is resolved after the
         // switch rather than in this block: Bun 1.4.0's line coverage never
@@ -117,13 +121,17 @@ export const resolvedDeploymentSchema = deploymentInputSchema.transform(
         break;
       }
     }
+
     const options: ResolvedDeployOptions = { output: "static" };
+
     if (value.base !== undefined) {
       options.base = value.base;
     }
+
     if (value.site !== undefined) {
       options.site = value.site;
     }
+
     return { kind: "static", options, requiredSecrets: [], runtimeDeps: [] };
   }
 );

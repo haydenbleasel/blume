@@ -36,28 +36,34 @@ const searchSync = (provider: ResolvedSearchAdapter): HostedSync | null => {
   switch (provider.kind) {
     case "algolia": {
       const key = "ALGOLIA_ADMIN_API_KEY";
+
       return {
         key,
         ready: Boolean(process.env[key]),
         run: (records) => syncAlgolia(records, provider.options),
       };
     }
+
     case "orama-cloud": {
       const key = "ORAMA_PRIVATE_API_KEY";
+
       return {
         key,
         ready: Boolean(process.env[key] && provider.options.indexId),
         run: (records) => syncOramaCloud(records, provider.options),
       };
     }
+
     case "typesense": {
       const key = "TYPESENSE_ADMIN_API_KEY";
+
       return {
         key,
         ready: Boolean(process.env[key]),
         run: (records) => syncTypesense(records, provider.options),
       };
     }
+
     default: {
       return null;
     }
@@ -78,6 +84,7 @@ export const syncSearchProvider = async (
 ): Promise<void> => {
   const { provider } = project.config.search;
   const sync = searchSync(provider);
+
   if (!sync) {
     return;
   }
@@ -92,10 +99,13 @@ export const syncSearchProvider = async (
     // SAFETY: the three sync clients surface network/auth failures as Error
     // instances; the message is read only to annotate the warning or error.
     const { message } = error as Error;
+
     if (!sync.ready) {
       reporter.warn(`Search sync skipped: ${message}`);
+
       return;
     }
+
     throw new BlumeError({
       code: "BLUME_SEARCH_SYNC_FAILED",
       message: `Search sync to ${provider.kind} failed: ${message}`,

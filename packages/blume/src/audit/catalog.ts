@@ -835,9 +835,11 @@ const BY_ID = new Map<string, CheckMeta>(
 
 export const checkMeta = (id: CheckId): CheckMeta => {
   const meta = BY_ID.get(id);
+
   if (!meta) {
     throw new Error(`Unknown audit check: ${id}`);
   }
+
   return meta;
 };
 
@@ -867,6 +869,7 @@ export const finding = (
   fix?: string
 ): Diagnostic => {
   const meta = checkMeta(id);
+
   return {
     code: id,
     column: site.column,

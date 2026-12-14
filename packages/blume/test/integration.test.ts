@@ -85,6 +85,7 @@ const serverSetup = (
     refreshContent,
     server: { environments: {}, middlewares: { stack }, ...server },
   } as never);
+
   return stack;
 };
 
@@ -117,6 +118,7 @@ const projectFixture = async (
   );
   const dist = join(root, "dist");
   await mkdir(dist, { recursive: true });
+
   return { dist, root };
 };
 
@@ -138,6 +140,7 @@ const buildDone = async (
   configured = true
 ): Promise<HookLog> => {
   const integration = blumeIntegration({ pages: [], ...options });
+
   if (configured) {
     // SAFETY: the done hook only reads `config.root`/`config.srcDir` and
     // calls `injectTypes`, all provided by the fixture.
@@ -149,6 +152,7 @@ const buildDone = async (
       injectTypes: () => pathToFileURL(`${root}/.astro/x.d.ts`),
     } as never);
   }
+
   const log: HookLog = { info: [], warn: [] };
   // SAFETY: the build hook only reads `dir` and logs through `logger`.
   await integration.hooks["astro:build:done"]?.({
@@ -158,6 +162,7 @@ const buildDone = async (
       warn: (message: string) => log.warn.push(message),
     },
   } as never);
+
   return log;
 };
 
@@ -184,6 +189,7 @@ describe("blumeIntegration astro:build:done", () => {
         'export default { deployment: { site: "https://docs.example.com" } };\n',
       "docs/index.md": HOME,
     });
+
     const log = await buildDone({ buildArtifactsRoot: "." }, root, dist);
     expect(existsSync(join(dist, "sitemap.xml"))).toBe(true);
     expect(existsSync(join(dist, "robots.txt"))).toBe(true);
@@ -208,6 +214,7 @@ describe("blumeIntegration astro:build:done", () => {
       "docs/bad.md": "---\ntitle: [1, 2]\n---\n# Bad\n",
       "docs/index.md": HOME,
     });
+
     const log = await buildDone({ buildArtifactsRoot: "." }, root, dist);
     expect(log.warn.some((line) => line.startsWith("[BLUME_"))).toBe(true);
     expect(existsSync(join(dist, "robots.txt"))).toBe(true);
@@ -262,6 +269,7 @@ const runHandle = (
       // The middleware always chains; nothing to observe here.
     }
   );
+
   return headers;
 };
 
@@ -292,6 +300,7 @@ interface InjectedTypes {
 const CONFIG_ROOT = pathToFileURL(
   `${join(tmpdir(), "blume-integration-project")}${nodePath.sep}`
 ).href;
+
 const CODEGEN_DIR = new URL(".astro/integrations/blume/", CONFIG_ROOT);
 
 /**
@@ -301,6 +310,7 @@ const CODEGEN_DIR = new URL(".astro/integrations/blume/", CONFIG_ROOT);
  */
 const configDone = (withSetup: boolean): InjectedTypes | undefined => {
   const integration = blumeIntegration({ contentRoutes: [], pages: [] });
+
   if (withSetup) {
     // SAFETY: the setup hook only reads `config.base` and calls
     // `addMiddleware`, `createCodegenDir`, `injectRoute`, and `updateConfig`,
@@ -319,6 +329,7 @@ const configDone = (withSetup: boolean): InjectedTypes | undefined => {
       },
     } as never);
   }
+
   let injected: InjectedTypes | undefined;
   // SAFETY: the done hook only reads `config.root`/`config.srcDir` and calls
   // `injectTypes`, all of which the fixture provides.
@@ -329,9 +340,11 @@ const configDone = (withSetup: boolean): InjectedTypes | undefined => {
     },
     injectTypes: (types: InjectedTypes) => {
       injected = types;
+
       return new URL(types.filename, CODEGEN_DIR);
     },
   } as never);
+
   return injected;
 };
 
@@ -471,6 +484,7 @@ describe("blumeIntegration powered-by header in dev", () => {
       poweredBy: undefined,
       redirects: compileRedirects([{ from: "/old", status: 302, to: "/new" }]),
     });
+
     // X-Powered-By, then the redirects, then Markdown negotiation.
     expect(stack).toHaveLength(3);
     const headers: Record<string, string> = {};
@@ -498,11 +512,13 @@ describe("blumeIntegration powered-by header in dev", () => {
 describe("blumeIntegration markdown negotiation", () => {
   it("rewrites a content route to its .md variant when markdown is preferred", () => {
     const handle = markdownHandle(["/guide"]);
+
     const req: DevRequest = {
       headers: { accept: "text/markdown" },
       method: "GET",
       url: "/guide",
     };
+
     const headers: CollectedHeaders = {};
     let nexted = false;
     handle(
@@ -524,11 +540,13 @@ describe("blumeIntegration markdown negotiation", () => {
 
   it("leaves the request untouched when the path is not a content route", () => {
     const handle = markdownHandle(["/guide"]);
+
     const req: DevRequest = {
       headers: { accept: "text/markdown" },
       method: "GET",
       url: "/not-a-page",
     };
+
     let headerSet = false;
     let nexted = false;
     handle(
@@ -550,11 +568,13 @@ describe("blumeIntegration markdown negotiation", () => {
 
   it("serves HTML, varying on Accept, when the client does not prefer markdown", () => {
     const handle = markdownHandle(["/guide"]);
+
     const req: DevRequest = {
       headers: { accept: "text/html" },
       method: "GET",
       url: "/guide",
     };
+
     const headers: CollectedHeaders = {};
     let nexted = false;
     handle(
@@ -623,19 +643,23 @@ describe("publishDevNegotiation", () => {
       contentRoutes: ["/", "/new"],
       homeLinkHeader: '</llms.txt>; rel="describedby"',
     });
+
     const req: DevRequest = {
       headers: { accept: "text/markdown" },
       method: "GET",
       url: "/new",
     };
+
     handle(req, { setHeader: () => {} }, () => {});
     expect(req.url).toBe("/new.md");
     expect(runHandle(handle, "/").Link).toBe('</llms.txt>; rel="describedby"');
+
     const stale: DevRequest = {
       headers: { accept: "text/markdown" },
       method: "GET",
       url: "/old",
     };
+
     handle(stale, { setHeader: () => {} }, () => {});
     expect(stale.url).toBe("/old");
   });
@@ -646,11 +670,13 @@ describe("publishDevNegotiation", () => {
     const handle = handleOf(serverSetup({ contentRoutes: ["/guide"] }));
     publishDevNegotiation({ contentRoutes: [] });
     publishDevNegotiation(null);
+
     const req: DevRequest = {
       headers: { accept: "text/markdown" },
       method: "GET",
       url: "/guide",
     };
+
     handle(req, { setHeader: () => {} }, () => {});
     expect(req.url).toBe("/guide.md");
   });
@@ -661,6 +687,7 @@ describe("refreshBlumeContent", () => {
     let calls = 0;
     serverSetup({}, {}, () => {
       calls += 1;
+
       return Promise.resolve();
     });
     expect(await refreshBlumeContent()).toBe(true);
@@ -768,6 +795,7 @@ describe("showBlumeErrorOverlay", () => {
 
   it("is a no-op when the dev server exposes no HMR channel", () => {
     serverSetup();
+
     const diagnostics: Diagnostic[] = [
       { code: "BLUME_UNMAPPED", message: "boom", severity: "error" },
     ];
@@ -784,13 +812,16 @@ describe("showBlumeErrorOverlay", () => {
         // Presence is what matters here, not the payload.
       },
     };
+
     serverSetup({}, { hot: channel });
     const key = Symbol.for("blume.integration");
+
     // SAFETY: the registry lives on globalThis under that symbol; the
     // intersection only names the slot the test inspects.
     const host = globalThis as typeof globalThis & {
       [key]?: { overlay: DevServerStub | null };
     };
+
     expect(host[key]?.overlay?.hot).toBe(channel);
   });
 });
@@ -803,10 +834,12 @@ const devServer = async (poweredBy?: boolean) => {
   const { root } = await projectFixture({
     "public/demo/index.html": "<p>Demo</p>",
   });
+
   const http = createServer((request, response) => {
     response.writeHead(200, { "content-type": "text/plain" });
     response.end(request.url);
   });
+
   http.listen(0, "127.0.0.1");
   await once(http, "listening");
   const integration = blumeIntegration({ pages: [], poweredBy });
@@ -832,17 +865,20 @@ const devServer = async (poweredBy?: boolean) => {
   } as never);
   // SAFETY: a server listening on a TCP port reports an AddressInfo.
   const { port } = http.address() as AddressInfo;
+
   const get = (path: string) =>
     fetch(`http://127.0.0.1:${port}${path}`, {
       redirect: "manual",
       signal: AbortSignal.timeout(10_000),
     });
+
   return { get, http };
 };
 
 describe("trailing slashes in dev", () => {
   it("answers a trailing slash ahead of Astro's middleware", async () => {
     const { get, http } = await devServer();
+
     try {
       const page = await get("/docs/guide/?tab=1");
       expect(page.status).toBe(301);
@@ -861,6 +897,7 @@ describe("trailing slashes in dev", () => {
 
   it("leaves Blume's name off the redirect with poweredBy off", async () => {
     const { get, http } = await devServer(false);
+
     try {
       const page = await get("/docs/guide/");
       expect(page.status).toBe(301);
@@ -878,11 +915,13 @@ describe("pattern redirects in dev", () => {
         { from: "/beta/:slug*", status: 302, to: "/v2/:slug*" },
       ]),
     });
+
     // The pattern middleware, then Markdown negotiation.
     expect(stack).toHaveLength(2);
     const handle = handleOf(stack);
     const answers: [number, Record<string, string>][] = [];
     const passed: (string | undefined)[] = [];
+
     for (const url of ["/beta/a%20b?x=1", "/guide", undefined]) {
       handle(
         { headers: {}, method: "GET", url },
@@ -898,6 +937,7 @@ describe("pattern redirects in dev", () => {
         }
       );
     }
+
     expect(answers).toStrictEqual([[302, { Location: "/v2/a%20b" }]]);
     expect(passed).toStrictEqual(["/guide", undefined]);
   });

@@ -29,6 +29,7 @@ import type { McpData } from "./data.ts";
 /** Default and maximum number of hits returned by a search. */
 export const DEFAULT_SEARCH_LIMIT = 8;
 export const MAX_SEARCH_LIMIT = 20;
+
 /** Excerpt length when a page has no description. */
 const EXCERPT_LENGTH = 200;
 
@@ -49,6 +50,7 @@ const contentTypesField = z.preprocess((value) => {
   const list = (Array.isArray(value) ? value : [value]).filter(
     (entry): entry is string => typeof entry === "string"
   );
+
   return list.length > 0 ? list : undefined;
 }, z.array(z.string()).optional().describe('Only include pages of these content types (frontmatter `type`, e.g. `["doc", "rfc"]`). `list_pages` shows each page\'s type. Omit to include every type.'));
 
@@ -68,13 +70,17 @@ const facetFilterValue = z
 
 const filtersField = z.preprocess((value) => {
   const candidate = looseFacetObject.safeParse(value);
+
   if (!candidate.success) {
     return;
   }
+
   const entries = Object.entries(candidate.data).flatMap(([key, entry]) => {
     const parsed = facetFilterValue.safeParse(entry);
+
     return parsed.success ? [[key, parsed.data] as const] : [];
   });
+
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }, z.record(z.string(), z.string()).optional().describe('Only include pages matching every facet, key → required value (e.g. `{"status": "enforced"}`). Facets are metadata the site declares per content type; `list_pages` shows each page\'s facet values. Omit for no facet filtering.'));
 
@@ -84,6 +90,7 @@ const limitField = z.preprocess(
     // `Number` is the identity on numbers, so one conversion covers both the
     // well-typed call and a numeric string.
     const num = Number(value);
+
     return Number.isFinite(num)
       ? Math.min(Math.max(Math.trunc(num), 1), MAX_SEARCH_LIMIT)
       : undefined;
@@ -100,6 +107,7 @@ const limitField = z.preprocess(
 const textField = (description: string) =>
   z.preprocess((value) => {
     const parsed = z.string().safeParse(value);
+
     return parsed.success ? parsed.data : "";
   }, z.string().describe(description));
 
@@ -108,6 +116,7 @@ const optionalTextField = (description: string) =>
   z.preprocess((value) => {
     const parsed = z.string().safeParse(value);
     const trimmed = parsed.success ? parsed.data.trim() : "";
+
     return trimmed || undefined;
   }, z.string().optional().describe(description));
 
@@ -195,12 +204,15 @@ const asVersionScope = (
   if (!data.archivedVersions) {
     return;
   }
+
   if (value === "all") {
     return;
   }
+
   if (value === undefined || value === "latest" || value === "current") {
     return "";
   }
+
   return value;
 };
 
@@ -230,6 +242,7 @@ const unknownVersionError = (
  */
 export const normalizeRoute = (input: string, data: McpData): string => {
   let value = input.trim();
+
   if (/^https?:\/\//iu.test(value)) {
     try {
       value = new URL(value).pathname;
@@ -237,14 +250,17 @@ export const normalizeRoute = (input: string, data: McpData): string => {
       // Not parseable as a URL after all; treat it as a path.
     }
   }
+
   try {
     value = decodeURI(value);
   } catch {
     // Malformed percent sequence — compare it as written.
   }
+
   // Trailing slashes come off before the suffix so `/a/b.md/` still loses its
   // `.md`; normalizePageRoute then settles the leading slash.
   const noSuffix = trimEnd(value, "/").replace(/\.mdx?$/u, "");
+
   return stripBasePath(data.base, normalizePageRoute(noSuffix));
 };
 
@@ -253,6 +269,7 @@ export const urlFor = (route: string, data: McpData): string => {
   // Routes are base-less manifest paths; layer `deployment.base` on top so the
   // URL matches where the page is served (the sitemap/llms.txt convention).
   const path = mountBasePath(data.base, route);
+
   // Concatenate rather than `new URL(path, site)` — a root-absolute path
   // would drop the base path of a subpath deployment (`acme.com/docs`).
   return data.site ? absoluteUrl(data.site, path) : path;
@@ -264,7 +281,9 @@ const excerptFor = (doc: OramaDoc): string => {
   if (doc.description) {
     return doc.description;
   }
+
   const head = doc.content.slice(0, EXCERPT_LENGTH).trim();
+
   return doc.content.length > EXCERPT_LENGTH ? `${head}…` : head;
 };
 
@@ -284,8 +303,10 @@ export const createIndexProvider = (
   locale?: string
 ): OramaIndexProvider => {
   let dbPromise: ReturnType<OramaIndexProvider> | null = null;
+
   return function provideIndex() {
     dbPromise ??= buildOramaIndex(documents, locale);
+
     return dbPromise;
   };
 };
@@ -297,6 +318,7 @@ export const searchDocs = async (
   input: z.output<typeof TOOL_INPUTS.search_docs>
 ): Promise<SearchHitPayload[]> => {
   const db = await index();
+
   const hits = await queryOramaIndex(
     db,
     input.query,
@@ -308,6 +330,7 @@ export const searchDocs = async (
       version: asVersionScope(input.version, data),
     }
   );
+
   // `route` is the key `get_page` takes (the tool descriptions promise
   // it); `url` is where the page is served.
   return hits.map((doc: OramaDoc) => {
@@ -319,9 +342,11 @@ export const searchDocs = async (
       title: doc.title,
       url: urlFor(doc.route, data),
     };
+
     if (data.archivedVersions) {
       hit.version = doc.version ?? "";
     }
+
     return hit;
   });
 };
@@ -339,6 +364,7 @@ export const listPages = (
 ): PageListingPayload[] => {
   const { contentTypes, filters, locale } = input;
   const versionScope = asVersionScope(input.version, data);
+
   return data.routes
     .filter(
       (route) =>
@@ -357,9 +383,11 @@ export const listPages = (
         title: route.title,
         url: urlFor(route.route, data),
       };
+
       if (data.archivedVersions) {
         listing.version = route.version;
       }
+
       return listing;
     });
 };
@@ -378,13 +406,17 @@ export const getNavigation = (
 ): { error: string } | { navigation: Navigation } => {
   const { locale, version: versionId } = input;
   const unknownVersion = unknownVersionError(versionId, data);
+
   if (unknownVersion) {
     return { error: unknownVersion };
   }
+
   let { navigation } = data;
+
   const byLocale = versionId
     ? data.navigationByVersion?.[versionId]
     : undefined;
+
   if (byLocale) {
     navigation =
       (locale ? byLocale[locale] : undefined) ??
@@ -394,5 +426,6 @@ export const getNavigation = (
   } else if (locale && data.navigationByLocale?.[locale]) {
     navigation = data.navigationByLocale[locale];
   }
+
   return { navigation };
 };

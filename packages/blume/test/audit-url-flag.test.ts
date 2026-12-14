@@ -20,14 +20,17 @@ describe("blume audit --url", () => {
   it("rejects a URL with no scheme instead of crashing", async () => {
     const cwd = await mkdtemp(join(tmpdir(), "blume-audit-url-"));
     dirs.push(cwd);
+
     const proc = Bun.spawn(
       [process.execPath, CLI, "audit", "--url", "docs.example.com"],
       { cwd, stderr: "pipe", stdout: "pipe" }
     );
+
     const [exitCode, stderr] = await Promise.all([
       proc.exited,
       new Response(proc.stderr).text(),
     ]);
+
     expect(exitCode).toBe(1);
     expect(stderr).toContain('Invalid --url "docs.example.com"');
     expect(stderr).toContain("https://docs.example.com");

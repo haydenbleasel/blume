@@ -36,6 +36,7 @@ const graphFor = async (
     })
   );
   const collection = resolveDocsCollection(config, contentRoot);
+
   const { pages } = await discoverContent({
     basePath: config.basePath,
     contentRoot,
@@ -44,6 +45,7 @@ const graphFor = async (
     i18n: config.i18n,
     include: collection.include,
   });
+
   return buildContentGraph(pages, {
     basePath: config.basePath,
     brandHref,
@@ -85,6 +87,7 @@ describe("the localized brand link under a basePath", () => {
       { basePath: "/docs", i18n: locales(false) },
       FILES
     );
+
     expect(graph.pages.map((page) => page.route)).toContain("/docs/en");
     expect(graph.navigationByLocale.en?.brandHref).toBe("/docs/en");
     expect(graph.navigationByLocale.fr?.brandHref).toBe("/docs/fr");
@@ -114,6 +117,7 @@ describe("explicit sidebar links under i18n", () => {
       },
       FILES
     );
+
     const french = graph.navigationByLocale.fr?.sidebar;
     expect(routes(french)).toStrictEqual(["/fr/guides/x", undefined]);
     const group = french?.[1];

@@ -40,6 +40,7 @@ export const withChangelogIndexText = (
     label === undefined
       ? fallback
       : resolveLocalizable(label, locale, config.i18n?.defaultLocale);
+
   return {
     ...ui,
     changelog: {

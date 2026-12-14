@@ -62,10 +62,13 @@ export const packageName = (specifier: string): string | null => {
   ) {
     return null;
   }
+
   const segments = specifier.split("/");
+
   if (specifier.startsWith("@")) {
     return segments.length >= 2 ? `${segments[0]}/${segments[1]}` : null;
   }
+
   return segments[0] || null;
 };
 
@@ -87,12 +90,14 @@ const DYNAMIC_IMPORT = /\bimport\(\s*["'](?<dynamic>[^"'\n]+)["']\s*\)/gu;
  */
 const scannedSpecifiers = (source: string): string[] => {
   const specifiers: string[] = [];
+
   for (const pattern of [STATIC_IMPORT, DYNAMIC_IMPORT]) {
     for (const match of source.matchAll(pattern)) {
       const groups = match.groups ?? {};
       specifiers.push(groups.bare ?? groups.from ?? groups.dynamic ?? "");
     }
   }
+
   return specifiers;
 };
 
@@ -108,14 +113,17 @@ const scannedSpecifiers = (source: string): string[] => {
 const lexedSpecifiers = (source: string, name: string): string[] => {
   const [imports] = parse(source, name);
   const specifiers: string[] = [];
+
   for (const entry of imports) {
     if (entry.type === "dynamic" && entry.glob) {
       continue;
     }
+
     if (entry.specifier) {
       specifiers.push(entry.specifier);
     }
   }
+
   return specifiers;
 };
 
@@ -130,35 +138,45 @@ export const importedPackages = async (
 ): Promise<string[]> => {
   await init();
   let specifiers: string[];
+
   try {
     specifiers = lexedSpecifiers(source, name);
   } catch {
     specifiers = scannedSpecifiers(source);
   }
+
   const names = new Set<string>();
+
   for (const specifier of specifiers) {
     const packageId = packageName(specifier);
+
     if (packageId) {
       names.add(packageId);
     }
   }
+
   return [...names];
 };
 
 /** Whether `node_modules/<name>` exists on the walk from `from` up to `root`. */
 const resolvable = (name: string, from: string, root: string): boolean => {
   let dir = from;
+
   for (;;) {
     if (existsSync(join(dir, "node_modules", name, "package.json"))) {
       return true;
     }
+
     if (dir === root) {
       return false;
     }
+
     const parent = dirname(dir);
+
     if (parent === dir) {
       return false;
     }
+
     dir = parent;
   }
 };
@@ -172,8 +190,10 @@ const vcConfigSchema = z.looseObject({ handler: z.string().optional() });
 const listModules = async (dir: string): Promise<string[]> => {
   const files: string[] = [];
   const entries = await readdir(dir, { withFileTypes: true });
+
   for (const entry of entries) {
     const path = join(dir, entry.name);
+
     if (entry.isDirectory()) {
       if (entry.name !== "node_modules") {
         // oxlint-disable-next-line no-await-in-loop -- sequential walk keeps ordering deterministic
@@ -183,6 +203,7 @@ const listModules = async (dir: string): Promise<string[]> => {
       files.push(path);
     }
   }
+
   return files;
 };
 
@@ -196,33 +217,43 @@ export const auditFunctionBundle = async (
   funcDir: string
 ): Promise<MissingPackage[]> => {
   const configPath = join(funcDir, ".vc-config.json");
+
   if (!existsSync(configPath)) {
     return [];
   }
+
   const config = vcConfigSchema.safeParse(
     JSON.parse(await readFile(configPath, "utf-8"))
   );
+
   if (!config.success || !config.data.handler) {
     return [];
   }
+
   const serverDir = dirname(join(funcDir, config.data.handler));
+
   if (!existsSync(serverDir)) {
     return [];
   }
+
   const missing = new Map<string, string[]>();
+
   for (const file of await listModules(serverDir)) {
     // oxlint-disable-next-line no-await-in-loop -- sequential read keeps the importer lists ordered
     const source = await readFile(file, "utf-8");
+
     // oxlint-disable-next-line no-await-in-loop -- the lexer runs per file, in the same order
     for (const name of await importedPackages(source, file)) {
       if (resolvable(name, dirname(file), funcDir)) {
         continue;
       }
+
       const importers = missing.get(name) ?? [];
       importers.push(relative(funcDir, file));
       missing.set(name, importers);
     }
   }
+
   return [...missing]
     .map(([name, importers]) => ({ importers, name }))
     .toSorted((a, b) => a.name.localeCompare(b.name));
@@ -237,22 +268,28 @@ export const auditVercelFunctions = async (
   outputDir: string
 ): Promise<FunctionBundleAudit[]> => {
   const functionsDir = join(outputDir, "functions");
+
   if (!existsSync(functionsDir)) {
     return [];
   }
+
   const audits: FunctionBundleAudit[] = [];
   const entries = await readdir(functionsDir, { withFileTypes: true });
+
   for (const entry of entries.toSorted((a, b) => (a.name < b.name ? -1 : 1))) {
     if (!(entry.isDirectory() && entry.name.endsWith(".func"))) {
       continue;
     }
+
     const dir = join(functionsDir, entry.name);
     // oxlint-disable-next-line no-await-in-loop -- sequential audit keeps the report ordered
     const missing = await auditFunctionBundle(dir);
+
     if (missing.length > 0) {
       audits.push({ dir, missing });
     }
   }
+
   return audits;
 };
 
@@ -261,6 +298,7 @@ export const blumeDependencyNames = (): Set<string> => {
   const manifest: { dependencies?: Record<string, string> } = JSON.parse(
     readFileSync(join(packageRoot(), "package.json"), "utf-8")
   );
+
   return new Set(Object.keys(manifest.dependencies ?? {}));
 };
 
@@ -298,15 +336,19 @@ export const functionBundleVerdict = (
   addDevCommand = "npm install -D"
 ): FunctionBundleVerdict => {
   const names = audit.missing.map((entry) => entry.name);
+
   const lines = audit.missing.map(
     (entry) => `  - ${entry.name} (imported by ${entry.importers.join(", ")})`
   );
+
   const fatal = names.some((name) => ownDependencies.has(name));
+
   const message = [
     `The Vercel function bundle at ${relative(root, audit.dir) || audit.dir} is missing packages its server code imports, so the deployed function would fail on every request with ERR_MODULE_NOT_FOUND:`,
     ...lines,
     "Vercel's dependency trace only includes packages resolvable from the project root; under an isolated linker (pnpm, Bun's isolated mode) Blume's own dependencies are not. Add them to the project's package.json so the trace can find them:",
     `  ${addDevCommand} ${names.join(" ")}`,
   ].join("\n");
+
   return { fatal, message };
 };

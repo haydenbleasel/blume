@@ -42,12 +42,15 @@ export const problem = (
     title: input.title,
     type: input.type ?? "about:blank",
   };
+
   if (input.instance !== undefined) {
     body.instance = input.instance;
   }
+
   if (input.links !== undefined) {
     body.links = input.links;
   }
+
   return body;
 };
 
@@ -56,6 +59,7 @@ export const problemResponse = (
   input: Omit<Problem, "type"> & { type?: string }
 ): Response => {
   const body = problem(input);
+
   return new Response(`${JSON.stringify(body, null, 2)}\n`, {
     headers: { "Content-Type": `${PROBLEM_TYPE}; charset=utf-8` },
     status: body.status,

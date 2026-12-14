@@ -47,6 +47,7 @@ const runRaw = (cwd: string, ...args: string[]): Run => {
     cwd,
     encoding: "utf-8",
   });
+
   return {
     status: result.status,
     stderr: result.stderr,
@@ -58,6 +59,7 @@ const runCodemod = (cwd: string, ...args: string[]): string => {
   const result = runRaw(cwd, ...args);
   expect(result.stderr).toBe("");
   expect(result.status).toBe(0);
+
   return result.stdout;
 };
 
@@ -69,9 +71,11 @@ const wiki = async (files: Record<string, string>): Promise<string> => {
     Object.entries(files).map(([file, text]) => {
       const target = join(root, file);
       mkdirSync(join(target, ".."), { recursive: true });
+
       return writeFile(target, text);
     })
   );
+
   return root;
 };
 
@@ -86,6 +90,7 @@ const readRoutes = async (
     string,
     string | null
   >;
+
   return routes;
 };
 
@@ -94,9 +99,11 @@ const snapshot = async (root: string): Promise<Record<string, string>> => {
   const files = readdirSync(root, { encoding: "utf-8", recursive: true })
     .filter((file) => statSync(join(root, file)).isFile())
     .toSorted((left, right) => left.localeCompare(right));
+
   const entries = await Promise.all(
     files.map(async (file) => [file, await read(root, file)] as const)
   );
+
   return Object.fromEntries(entries);
 };
 
@@ -267,6 +274,7 @@ const classifiedWiki = async (): Promise<string> => {
     join(root, "wiki-routes.json"),
     `${JSON.stringify(routes, null, 2)}\n`
   );
+
   return root;
 };
 
@@ -283,6 +291,7 @@ describe("github-wiki-codemod routes", () => {
       "scripts/fixtures/input.md": "# Fixture\n\nWith [a link](x).\n",
       "tsconfig.json.md": "Config.\n",
     });
+
     const report = runCodemod(root, "routes", ...REPO);
     expect(existsSync(join(root, "wiki-routes.json"))).toBe(false);
     expect(report).toContain("sub/README.md (GitHub served README.md)");
@@ -307,11 +316,13 @@ describe("github-wiki-codemod routes", () => {
     expect(routes.Legacy).toBe("/legacy");
     expect(Object.keys(routes)).not.toContain("_Sidebar.html");
     expect(Object.keys(routes)).not.toContain("_Sidebar");
+
     // SAFETY: wiki-files.json maps page name → file.
     const sources = JSON.parse(await read(root, "wiki-files.json")) as Record<
       string,
       string
     >;
+
     expect(sources.README).toBe("README.md");
     expect(sources.input).toBe("scripts/fixtures/input.md");
 
@@ -337,6 +348,7 @@ describe("github-wiki-codemod convert", () => {
 
   it("converts wiki links outside code, with the text first", async () => {
     const root = await classifiedWiki();
+
     const report = runCodemod(
       root,
       "convert",
@@ -347,9 +359,11 @@ describe("github-wiki-codemod convert", () => {
       "emoji.json",
       "--write"
     );
+
     const guide = matter(
       await read(root, "docs/(reference)/(topics)/guide.md")
     );
+
     expect(guide.data).toEqual({ title: "Guide" });
     const body = guide.content;
     expect(body).not.toContain("# Guide");
@@ -377,6 +391,7 @@ describe("github-wiki-codemod convert", () => {
 
   it("rewrites links to the wiki, keeps or fixes anchors, and reports broken ones", async () => {
     const root = await classifiedWiki();
+
     const report = runCodemod(
       root,
       "convert",
@@ -385,6 +400,7 @@ describe("github-wiki-codemod convert", () => {
       "acme/widget-wiki",
       "--write"
     );
+
     const body = await read(root, "docs/(reference)/(topics)/guide.md");
     expect(body).toContain("[abs](/getting-started#install)");
     expect(body).toContain("[root](/getting-started)");
@@ -448,6 +464,7 @@ describe("github-wiki-codemod convert", () => {
 
   it("titles pages by name, demotes body H1s, and pins named anchors", async () => {
     const root = await classifiedWiki();
+
     const report = runCodemod(
       root,
       "convert",
@@ -456,9 +473,11 @@ describe("github-wiki-codemod convert", () => {
       "emoji.json",
       "--write"
     );
+
     const started = matter(
       await read(root, "docs/(start)/getting-started/index.md")
     );
+
     expect(started.data).toEqual({ title: "Getting Started" });
     expect(started.content.trim().split("\n")).toEqual([
       "Body.",
@@ -486,9 +505,11 @@ describe("github-wiki-codemod convert", () => {
     const root = await classifiedWiki();
     const report = runCodemod(root, "convert", ...REPO, "--write");
     expect(existsSync(join(root, "Alerts.md"))).toBe(false);
+
     const alerts = matter(
       await read(root, "docs/(start)/getting-started/alerts.mdx")
     );
+
     expect(alerts.data).toEqual({ slug: "alerts", title: "Alerts" });
     expect(alerts.content.trim().split("\n")).toEqual([
       ":::note",
@@ -533,6 +554,7 @@ describe("github-wiki-codemod convert", () => {
         "\n"
       ),
     });
+
     runCodemod(root, "routes", ...REPO, "--write");
     const report = runCodemod(root, "convert", ...REPO, "--write");
     expect(matter(await read(root, "docs/lazy.mdx")).content.trim()).toBe(
@@ -721,12 +743,15 @@ describe("github-wiki-codemod convert edge cases", () => {
     const root = await wiki({
       "Home.md": `>${" >".repeat(40)} text\n\n>${"\t>".repeat(40)} text\n`,
     });
+
     runCodemod(root, "routes", ...REPO, "--write");
+
     const result = spawnSync("node", [CODEMOD, "convert", ...REPO, "--write"], {
       cwd: root,
       encoding: "utf-8",
       timeout: 4000,
     });
+
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
   });
@@ -757,6 +782,7 @@ describe("github-wiki-codemod stubs and check", () => {
       "https://docs.acme.dev/",
       "--write"
     );
+
     expect(await read(root, "Guide.md")).toBe(
       "**This page has moved to <https://docs.acme.dev/guide>.**\n"
     );
@@ -779,6 +805,7 @@ describe("github-wiki-codemod stubs and check", () => {
     expect(report).toContain("Left as they are (entries set to null)");
 
     const before = await snapshot(root);
+
     const again = runCodemod(
       root,
       "stubs",
@@ -786,6 +813,7 @@ describe("github-wiki-codemod stubs and check", () => {
       "https://docs.acme.dev",
       "--write"
     );
+
     expect(again).not.toContain("Changed");
     expect(await snapshot(root)).toEqual(before);
     // The user pushes the stubs; the script only writes files.
@@ -794,16 +822,19 @@ describe("github-wiki-codemod stubs and check", () => {
 
   it("writes local files only, and refuses to run in the Blume project", async () => {
     const source = await readFile(CODEMOD, "utf-8");
+
     const imports = [
       ...source.matchAll(/^(?:import .*|\}) from "(?<from>[^"]+)";$/gmu),
     ]
       .map((match) => match.groups?.from)
       .toSorted();
+
     expect(imports).toEqual(["node:fs", "node:path"]);
     expect(source).not.toMatch(/\bfetch\(|child_process|import\(/u);
 
     const root = await classifiedWiki();
     await writeFile(join(root, "blume.config.ts"), "export default {};\n");
+
     const refused = runRaw(
       root,
       "stubs",
@@ -811,6 +842,7 @@ describe("github-wiki-codemod stubs and check", () => {
       "https://docs.acme.dev",
       "--write"
     );
+
     expect(refused.status).toBe(1);
     expect(refused.stderr).toContain("runs in a fresh clone of the wiki");
     expect(await read(root, "Guide.md")).toContain("# Guide");
@@ -841,6 +873,7 @@ describe("github-wiki-codemod stubs and check", () => {
   it("checks the table and old URLs against the build", async () => {
     const root = await classifiedWiki();
     runCodemod(root, "convert", ...REPO, "--write");
+
     const dist = {
       "dist/alerts/index.html": page([]),
       "dist/alpha/index.html": page([]),
@@ -851,9 +884,11 @@ describe("github-wiki-codemod stubs and check", () => {
       "dist/legacy/index.html": page([]),
       "dist/zeta/index.html": page([]),
     };
+
     await Promise.all(
       Object.entries(dist).map(([file, html]) => {
         mkdirSync(join(root, file, ".."), { recursive: true });
+
         return writeFile(join(root, file), html);
       })
     );
@@ -868,6 +903,7 @@ describe("github-wiki-codemod stubs and check", () => {
       "https://github.com/acme/widget/wiki/Nope",
       "https://github.com/acme/widget/wiki"
     );
+
     expect(urls.status).toBe(1);
     expect(urls.stdout).toContain(
       "MISSING ANCHOR  https://github.com/acme/widget/wiki/Guide#common-bugs → /guide#common-bugs (ids like: common-bugs-that-arent-bugs)"

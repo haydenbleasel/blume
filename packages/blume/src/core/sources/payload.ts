@@ -81,6 +81,7 @@ export const payloadSource = (
   ): SourceEntry => {
     const leftOut = new Set<string>();
     const id = asString(doc.id) ?? String(doc.id ?? "");
+
     const entry = documentEntry(
       doc,
       fields,
@@ -89,6 +90,7 @@ export const payloadSource = (
       draft,
       writesMdx(options.serializers)
     );
+
     for (const what of leftOut) {
       warn({
         code: "BLUME_SOURCE_UNSUPPORTED_NODE",
@@ -98,6 +100,7 @@ export const payloadSource = (
           "Map a block type to a component with a serializer on payloadSource, passed to custom(); other nodes have no Markdown equivalent.",
       });
     }
+
     return entry;
   };
 
@@ -106,6 +109,7 @@ export const payloadSource = (
   ): Promise<SourceEntry[]> => {
     const preview = ctx?.preview ?? false;
     const token = options.token ?? process.env.PAYLOAD_API_KEY;
+
     const client: RestClient = {
       fetchImpl: options.fetchImpl,
       headers: token
@@ -114,10 +118,12 @@ export const payloadSource = (
           }
         : {},
     };
+
     const base = `${origin}/api/${options.collection}`;
     const entries: SourceEntry[] = [];
     let page = 1;
     let more = true;
+
     while (more) {
       // The user's params go first so the paging controls always win — a
       // `params` key that shadowed them would refetch the same page forever.
@@ -128,21 +134,28 @@ export const payloadSource = (
         limit: String(PAGE_SIZE),
         page: String(page),
       });
+
       // oxlint-disable-next-line no-await-in-loop -- pages are sequential: each response says whether another exists.
       const result = asObject(await fetchJson(`${base}?${query}`, client));
+
       if (!result) {
         throw new Error("Payload returned a non-object response");
       }
+
       for (const doc of objectsIn(result.docs)) {
         const draft = asString(doc._status) === "draft";
+
         if (draft && !preview) {
           continue;
         }
+
         entries.push(toEntry(doc, draft, warn));
       }
+
       more = result.hasNextPage === true;
       page += 1;
     }
+
     return entries;
   };
 

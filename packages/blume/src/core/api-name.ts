@@ -14,5 +14,6 @@ const NAMES_AN_API = /\bAPIs?\b/iu;
  */
 export const apiNamePhrase = (name: string): string => {
   const trimmed = name.trim();
+
   return NAMES_AN_API.test(trimmed) ? trimmed : `${trimmed} API`;
 };

@@ -19,9 +19,12 @@ export const money = (cost: number | undefined): string =>
  */
 export const duration = (ms: number): string => {
   const tenths = Math.round(ms / 100);
+
   if (tenths < 600) {
     return `${(tenths / 10).toFixed(1)}s`;
   }
+
   const total = Math.round(ms / 1000);
+
   return `${Math.floor(total / 60)}m ${total % 60}s`;
 };

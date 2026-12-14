@@ -30,6 +30,7 @@ import { blumeMdxProcessor } from "../src/markdown/index.ts";
  */
 
 const dirs: string[] = [];
+
 afterAll(async () => {
   await Promise.all(
     dirs.map((dir) => rm(dir, { force: true, recursive: true }))
@@ -38,21 +39,26 @@ afterAll(async () => {
 
 // Publishing replaces the whole snapshot set; keep whatever another suite left.
 const saved = new Map<RuntimeModuleId, string>();
+
 for (const id of RUNTIME_MODULE_FILES.keys()) {
   const text = readRuntimeModule(id);
+
   if (text !== undefined) {
     saved.set(id, text);
   }
 }
+
 afterEach(() => publishRuntimeModules(saved));
 
 const publishAssets = (assets: Record<string, string> | null): void => {
   const modules = new Map(saved);
+
   if (assets === null) {
     modules.delete("blume:content-assets");
   } else {
     modules.set("blume:content-assets", JSON.stringify(assets));
   }
+
   publishRuntimeModules(modules);
 };
 
@@ -67,6 +73,7 @@ const project = async (files: Record<string, string>): Promise<string> => {
       await writeFile(target, content, "utf-8");
     })
   );
+
   return root;
 };
 
@@ -77,11 +84,14 @@ const compile = async (
   options: Parameters<typeof blumeMdxProcessor>[0] = {}
 ): Promise<string> => {
   const processor = blumeMdxProcessor(options);
+
   if (!processor.createMdxRenderer) {
     throw new Error("The satteri processor has no MDX renderer.");
   }
+
   const renderer = await processor.createMdxRenderer({}, { optimize: false });
   const { code } = await renderer.process(source, file, {});
+
   return String(code);
 };
 
@@ -95,6 +105,7 @@ describe(rewriteCardImages, () => {
       '`<Card img="./code.png" />` <Card img={cover} /> <Tile img="./tile.png" />',
       '<Card img="https://x.dev/c.png" />',
     ].join("\n");
+
     expect(
       rewriteCardImages(
         text,
@@ -145,11 +156,14 @@ describe("<Card img> through the content pipeline", () => {
         "",
       ].join("\n"),
     });
+
     const page = join(root, "docs/guides/index.mdx");
+
     const expanded = await expandIncludes(
       "<include>../_parts/card.mdx</include>",
       { sourcePath: page }
     );
+
     expect(expanded.text).toBe('<Card title="Up" img="../_parts/cover.png" />');
 
     const scanned = await scanProject(root, { mode: "build" });
@@ -171,6 +185,7 @@ describe("<Card img> through the content pipeline", () => {
     const diagnostics = await validateLinks(scanned.graph, {
       publicDir: null,
     });
+
     expect(diagnostics.map((d) => [d.code, d.message])).toStrictEqual([
       [
         "BLUME_BROKEN_ASSET",
@@ -183,6 +198,7 @@ describe("<Card img> through the content pipeline", () => {
     const root = await project({ "docs/cover.png": "png" });
     const page = join(root, "docs/index.mdx");
     publishAssets({ "docs/cover.png": join(root, "docs/cover.png") });
+
     const code = await compile(
       [
         '<Card title="A" img="./cover.png" href="/a" />',
@@ -193,6 +209,7 @@ describe("<Card img> through the content pipeline", () => {
       page,
       { deployBase: "/base" }
     );
+
     expect(code).toContain('img: "/base/blume-assets/content/docs/cover.png"');
     expect(code).toContain('img: "./missing.png"');
     expect(code).toContain("img: cover");

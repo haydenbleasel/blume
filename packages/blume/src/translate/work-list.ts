@@ -96,13 +96,17 @@ const PAGE_EXTENSIONS = new Set([".md", ".mdx"]);
  */
 const rootFolders = (): ((contentRoot: string) => string[]) => {
   const read = new Map<string, string[]>();
+
   return (contentRoot) => {
     const cached = read.get(contentRoot);
+
     if (cached) {
       return cached;
     }
+
     const names = readdirSync(contentRoot);
     read.set(contentRoot, names);
+
     return names;
   };
 };
@@ -140,13 +144,16 @@ const translatablePages = (
         : [[source.name, source.contentRoot] as const]
     )
   );
+
   const seen = new Set<string>();
+
   const universe: {
     page: PageRecord;
     contentRoot: string;
     ext: string;
     sourcePath: string;
   }[] = [];
+
   for (const page of project.graph.pages) {
     if (
       page.locale !== i18n.defaultLocale ||
@@ -160,15 +167,19 @@ const translatablePages = (
     ) {
       continue;
     }
+
     const ext = extname(page.sourcePath);
     const base = page.sourcePath.slice(0, page.sourcePath.length - ext.length);
     const contentRoot = rootsByName.get(page.source.name);
+
     if (!PAGE_EXTENSIONS.has(ext) || base.endsWith(".$") || !contentRoot) {
       continue;
     }
+
     seen.add(page.sourcePath);
     universe.push({ contentRoot, ext, page, sourcePath: page.sourcePath });
   }
+
   return universe;
 };
 
@@ -186,9 +197,11 @@ const classifyPair = (
   if (!exists) {
     return "missing";
   }
+
   if (stamp === undefined) {
     return force ? "stale" : "untracked";
   }
+
   return stamp !== hash || force ? "stale" : "current";
 };
 
@@ -227,17 +240,22 @@ const partialWorkItems = async (
     untracked: [],
     upToDate: 0,
   };
+
   if (i18n.parser !== "dir") {
     return work;
   }
+
   const { root } = project.context;
+
   const pagePaths = new Set(
     project.graph.pages.flatMap((page) =>
       page.sourcePath ? [page.sourcePath] : []
     )
   );
+
   const folders = rootFolders();
   const partials = new Map<string, string>();
+
   for (const { page, contentRoot } of universe) {
     for (const partial of page.includes ?? []) {
       if (!(pagePaths.has(partial) || partials.has(partial))) {
@@ -245,6 +263,7 @@ const partialWorkItems = async (
       }
     }
   }
+
   for (const [partialPath, contentRoot] of partials) {
     const sourceRel = relative(root, partialPath);
     work.sources.push(sourceRel);
@@ -253,11 +272,13 @@ const partialWorkItems = async (
     const ext = extname(partialPath);
     const verbatim = !PAGE_EXTENSIONS.has(ext.toLowerCase());
     const contentRel = relative(contentRoot, partialPath);
+
     for (const locale of targetLocales) {
       const targetPath = join(
         contentRoot,
         localeTargetPath(contentRel, ext, locale, i18n, folders(contentRoot))
       );
+
       const item = (status: WorkStatus): PageWorkItem => {
         const partialItem: PageWorkItem = {
           kind: "page",
@@ -268,13 +289,17 @@ const partialWorkItems = async (
           targetPath,
           targetRel: relative(root, targetPath),
         };
+
         if (verbatim) {
           partialItem.verbatim = true;
         }
+
         return partialItem;
       };
+
       const stamp = ledger.files[sourceRel]?.[locale];
       const outcome = classifyPair(existsSync(targetPath), stamp, hash, force);
+
       if (outcome === "untracked") {
         work.untracked.push({ hash, kind: "page", locale, sourceRel });
       } else if (outcome === "current") {
@@ -284,6 +309,7 @@ const partialWorkItems = async (
       }
     }
   }
+
   return work;
 };
 
@@ -302,12 +328,16 @@ const existingTranslations = (
       source.staged || !source.contentRoot ? [] : [source.name]
     )
   );
+
   const translated = new Map<string, string | undefined>();
+
   for (const page of project.graph.pages) {
     const key = `${page.translationKey}\0${page.locale}`;
+
     if (page.fallback || translated.has(key)) {
       continue;
     }
+
     translated.set(
       key,
       page.sourcePath && writableSources.has(page.source.name)
@@ -315,6 +345,7 @@ const existingTranslations = (
         : undefined
     );
   }
+
   return translated;
 };
 
@@ -329,6 +360,7 @@ export const computeWorkList = async (
   options: { force?: boolean; locales?: string[] } = {}
 ): Promise<TranslateWorkList> => {
   const { i18n } = project.config;
+
   if (!i18n) {
     return {
       diagnostics: [],
@@ -339,6 +371,7 @@ export const computeWorkList = async (
       upToDate: 0,
     };
   }
+
   const targetLocales = localeCodes(i18n).filter(
     (code) =>
       code !== i18n.defaultLocale &&
@@ -365,12 +398,14 @@ export const computeWorkList = async (
 
     for (const locale of targetLocales) {
       const key = `${page.translationKey}\0${locale}`;
+
       const targetPath =
         translated.get(key) ??
         join(
           contentRoot,
           localeTargetPath(contentRel, ext, locale, i18n, folders(contentRoot))
         );
+
       const item = (status: WorkStatus): PageWorkItem => ({
         kind: "page",
         locale,
@@ -380,9 +415,11 @@ export const computeWorkList = async (
         targetPath,
         targetRel: relative(root, targetPath),
       });
+
       const exists = translated.has(key);
       const stamp = ledger.files[sourceRel]?.[locale];
       const outcome = classifyPair(exists, stamp, hash, options.force === true);
+
       if (outcome === "untracked") {
         untracked.push({ hash, kind: "page", locale, sourceRel });
       } else if (outcome === "current") {
@@ -401,19 +438,24 @@ export const computeWorkList = async (
     targetLocales,
     options.force ?? false
   );
+
   for (const rel of partialWork.sources) {
     knownSources.add(rel);
   }
+
   pageItems.push(...partialWork.items);
   untracked.push(...partialWork.untracked);
   upToDate += partialWork.upToDate;
 
   const meta = await discoverTranslatableMeta(project);
   const metaItems: MetaWorkItem[] = [];
+
   for (const locale of targetLocales) {
     const entries: MetaWorkEntry[] = [];
+
     for (const source of meta.metas) {
       knownSources.add(source.sourceRel);
+
       // The locale folder's existing meta module when there is one, so a
       // retranslation rewrites it instead of adding a `meta.ts` beside it.
       const targetPath = metaTargetPath(
@@ -422,15 +464,19 @@ export const computeWorkList = async (
         i18n,
         folders(source.contentRoot)
       );
+
       const exists = existsSync(targetPath);
       const hash = hashSource(source.raw);
       const stamp = ledger.files[source.sourceRel]?.[locale];
+
       const entry = (status: WorkStatus): MetaWorkEntry => ({
         meta: source,
         status,
         targetPath,
       });
+
       const outcome = classifyPair(exists, stamp, hash, options.force === true);
+
       if (outcome === "untracked") {
         untracked.push({
           hash,
@@ -444,6 +490,7 @@ export const computeWorkList = async (
         entries.push(entry(outcome));
       }
     }
+
     if (entries.length > 0) {
       metaItems.push({ entries, kind: "meta", locale });
     }

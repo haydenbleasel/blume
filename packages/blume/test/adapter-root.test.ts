@@ -9,7 +9,9 @@ import { join } from "pathe";
 import { withAdapterRoot } from "../src/astro/adapter-root.ts";
 
 type Hooks = AstroIntegration["hooks"];
+
 type SetupHook = NonNullable<Hooks["astro:config:setup"]>;
+
 type DoneHook = NonNullable<Hooks["astro:config:done"]>;
 
 /** The `root` each root-aware hook was handed, in call order. */
@@ -39,16 +41,19 @@ const spyIntegration = (
   ]
 ): AstroIntegration => {
   const integration: AstroIntegration = { hooks: {}, name: "spy" };
+
   if (hooks.includes("astro:config:setup")) {
     integration.hooks["astro:config:setup"] = setupSpy((root) => {
       seen.setup = root;
     });
   }
+
   if (hooks.includes("astro:config:done")) {
     integration.hooks["astro:config:done"] = doneSpy((root) => {
       seen.done = root;
     });
   }
+
   return integration;
 };
 
@@ -94,6 +99,7 @@ describe("withAdapterRoot", () => {
     // nft and `new URL('.vercel/output/', root)` both resolve *relative* to
     // root, so a missing trailing slash would silently drop the last segment.
     const seen: Seen = {};
+
     const wrapped = withAdapterRoot(
       spyIntegration(seen),
       `${ADAPTER_ROOT}${nodePath.sep}`
@@ -112,6 +118,7 @@ describe("withAdapterRoot", () => {
     // matter how many trailing separators arrive — and still yield one clean
     // directory URL.
     const seen: Seen = {};
+
     const wrapped = withAdapterRoot(
       spyIntegration(seen),
       `${ADAPTER_ROOT}${nodePath.sep}${nodePath.sep}${nodePath.sep}${nodePath.sep}`
@@ -124,6 +131,7 @@ describe("withAdapterRoot", () => {
 
   it("passes the rest of the hook options through untouched", async () => {
     let srcDir: unknown;
+
     const integration: AstroIntegration = {
       hooks: {
         "astro:config:setup": ({ config }) => {
@@ -157,6 +165,7 @@ describe("withAdapterRoot", () => {
 
   it("wraps only the hooks the integration defines", async () => {
     const seen: Seen = {};
+
     const wrapped = withAdapterRoot(
       spyIntegration(seen, ["astro:config:done"]),
       ADAPTER_ROOT

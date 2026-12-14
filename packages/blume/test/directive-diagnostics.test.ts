@@ -33,6 +33,7 @@ describe(directiveDiagnostics, () => {
       }),
       "docs"
     );
+
     expect(diagnostics).toStrictEqual([
       {
         code: "BLUME_UNKNOWN_DIRECTIVE",
@@ -55,6 +56,7 @@ describe(directiveDiagnostics, () => {
       }),
       "docs"
     );
+
     expect(diagnostic?.message).toStartWith("`:::warnig`");
     expect(diagnostic?.line).toBe(12);
   });
@@ -73,6 +75,7 @@ describe(directiveDiagnostics, () => {
       }),
       "docs"
     );
+
     expect(diagnostic).toMatchObject({
       file: "/docs/part.mdx",
       line: 4,
@@ -84,6 +87,7 @@ describe(directiveDiagnostics, () => {
       entry(":::details\nBody.\n:::\n", { sourcePath: undefined }),
       "cms"
     );
+
     expect(diagnostic?.file).toBe("cms:guide.mdx");
   });
 
@@ -93,6 +97,7 @@ describe(directiveDiagnostics, () => {
       entry("```md\n:::details\nAn example.\n:::\n```\n"),
       entry(":::details\n<!-- not MDX -->\n:::\n"),
     ];
+
     for (const item of quiet) {
       expect(directiveDiagnostics(item, "docs")).toStrictEqual([]);
     }
@@ -116,6 +121,7 @@ describe("a directive in .md", () => {
       }),
       "docs"
     );
+
     expect(diagnostics).toStrictEqual([
       {
         code: "BLUME_MD_DIRECTIVE",
@@ -134,6 +140,7 @@ describe("a directive in .md", () => {
       mdEntry(":::details[More]\nBody.\n:::\n"),
       "docs"
     );
+
     expect(diagnostic?.suggestion).toBe(
       "Rename the page to .mdx and use a callout type — `danger`, `info`, `note`, `success`, `tip`, `warning` (or the aliases `caution`, `error`, `important`, `warn`) — or remove the `:::` lines to keep the content as plain prose."
     );
@@ -157,6 +164,7 @@ describe("a directive in .md", () => {
       ":::",
       "::::",
     ].join("\n");
+
     expect(
       directiveDiagnostics(mdEntry(text), "docs").map(
         ({ line, suggestion }) => ({ line, suggestion })
@@ -190,6 +198,7 @@ describe("a directive in .md", () => {
       "::: tip\nNot a directive anywhere.\n:::\n",
       "Text.\n",
     ];
+
     for (const text of quiet) {
       expect(directiveDiagnostics(mdEntry(text), "docs")).toStrictEqual([]);
     }
@@ -209,6 +218,7 @@ describe("a directive in .md", () => {
       }),
       "docs"
     );
+
     expect(diagnostic).toMatchObject({ file: "/docs/_part.md", line: 4 });
   });
 });
@@ -227,6 +237,7 @@ describe("a closing fence with text after it", () => {
       }),
       "docs"
     );
+
     expect(diagnostics).toStrictEqual([
       {
         code: "BLUME_DIRECTIVE_CLOSING_TEXT",
@@ -247,6 +258,7 @@ describe("a closing fence with text after it", () => {
       entry(":::tip\nA.\n:::: card\n"),
       "docs"
     );
+
     expect(diagnostic?.suggestion).toStartWith(
       "Give the container a longer fence than this line's — `:::::tip`, closed by `:::::`"
     );
@@ -306,6 +318,7 @@ describe("a closing fence with text after it", () => {
       }),
       "docs"
     );
+
     expect(diagnostic).toMatchObject({
       code: "BLUME_DIRECTIVE_CLOSING_TEXT",
       file: "/docs/part.mdx",
@@ -322,6 +335,7 @@ describe("a closing fence with text after it", () => {
       ":::note\n",
       ":::note\n```md\n::: card\n```\n:::\n",
     ];
+
     for (const text of quiet) {
       expect(summarize(text)).toStrictEqual([]);
     }
@@ -353,6 +367,7 @@ describe("a spaced callout opener", () => {
       entry("::: warning Heads up\nCareful.\n:::\n"),
       "docs"
     );
+
     expect(diagnostic?.suggestion).toBe(
       "Remove the space and put the title in brackets: `:::warning[Heads up]`."
     );
@@ -376,6 +391,7 @@ describe("a spaced callout opener", () => {
       "| Syntax |\n| - |\n| ::: tip |\n",
       ":::\nBare.\n:::\n",
     ];
+
     for (const text of quiet) {
       expect(summarize(text)).toStrictEqual([]);
     }
@@ -433,9 +449,11 @@ describe("text after a callout opener's name", () => {
       "```md\n:::tip Title\nAn example.\n:::\n```\n",
       "Write `:::tip Title` as `:::tip[Title]`.\n",
     ];
+
     for (const text of quiet) {
       expect(summarize(text)).toStrictEqual([]);
     }
+
     // Any other container keeps its opening line, text and all, as written.
     expect(summarize(":::details Click me\nHidden.\n:::\n")).toEqual([
       expect.objectContaining({ code: "BLUME_UNKNOWN_DIRECTIVE" }),
@@ -454,9 +472,11 @@ describe("the project scan", () => {
       "---\ntitle: Guide\n---\n\n:::details[More]\nHidden no longer.\n:::\n"
     );
     const project = await scanProject(root);
+
     const found = project.diagnostics.filter(
       (diagnostic) => diagnostic.code === "BLUME_UNKNOWN_DIRECTIVE"
     );
+
     expect(found).toMatchObject([{ file, line: 5, severity: "warning" }]);
   });
 
@@ -470,9 +490,11 @@ describe("the project scan", () => {
       "---\ntitle: Guide\n---\n\n:::warning\nSome text.\n::: card\nMore text.\n:::\n"
     );
     const project = await scanProject(root);
+
     const found = project.diagnostics.filter(
       (diagnostic) => diagnostic.code === "BLUME_DIRECTIVE_CLOSING_TEXT"
     );
+
     expect(found).toMatchObject([{ file, line: 7, severity: "warning" }]);
   });
 });

@@ -103,6 +103,7 @@ const releaseProse = (body: string): string => {
     extensions: [gfm()],
     mdastExtensions: [gfmFromMarkdown()],
   });
+
   return (
     tree.children
       .filter((node) => !NON_PROSE.has(node.type))
@@ -126,18 +127,22 @@ const releaseDescription = (text: string): string | undefined => {
   if (!text) {
     return undefined;
   }
+
   if (stringWidth(text) <= DESCRIPTION_MAX) {
     return text;
   }
+
   // Cut before the cap at a word boundary (kept only when it doesn't drop the
   // summary under the minimum), shed any dangling punctuation, and mark the cut.
   const slice = columnsPrefix(text, DESCRIPTION_MAX - 1);
   const boundary = slice.lastIndexOf(" ");
+
   const head = (
     boundary !== -1 && stringWidth(slice.slice(0, boundary)) >= DESCRIPTION_MIN
       ? slice.slice(0, boundary)
       : slice
   ).replace(TRAILING_FRAGMENT, "");
+
   return `${head}…`;
 };
 
@@ -153,6 +158,7 @@ const releaseNoindex = (
   if (noindex === true || noindex === false || noindex === undefined) {
     return noindex === true;
   }
+
   return prose.split(" ").filter(Boolean).length < noindex.minWords;
 };
 
@@ -161,12 +167,15 @@ const headingsIn = (node: Nodes): Heading[] => {
   if (node.type === "heading") {
     return [node];
   }
+
   const found: Heading[] = [];
+
   if ("children" in node) {
     for (const child of node.children) {
       found.push(...headingsIn(child));
     }
   }
+
   return found;
 };
 
@@ -184,16 +193,21 @@ const liftHeadings = (body: string): string => {
       mdastExtensions: [gfmFromMarkdown()],
     })
   );
+
   const lift = Math.min(...headings.map((heading) => heading.depth)) - 2;
+
   if (headings.length === 0 || lift <= 0) {
     return body;
   }
+
   let lifted = body;
+
   // Back to front, so each cut leaves the earlier offsets valid.
   for (const heading of headings.toReversed()) {
     const marker = lifted.indexOf("#", heading.position?.start.offset);
     lifted = lifted.slice(0, marker) + lifted.slice(marker + lift);
   }
+
   return lifted;
 };
 
@@ -203,6 +217,7 @@ const TITLE_SPECIALS = /["\\]/gu;
 /** The origin of an http(s) site URL, or null when there is none. */
 const webOrigin = (site?: string): string | null => {
   const parsed = site ? URL.parse(site) : null;
+
   return parsed && WEB_PROTOCOL.test(parsed.protocol) ? parsed.origin : null;
 };
 
@@ -221,15 +236,20 @@ const rewrittenLink = (
   path: string
 ): string => {
   const target = `${destination(path)}${titleSuffix(node.title)}`;
+
   if (node.type === "definition") {
     return `[${node.label ?? node.identifier}]: ${target}`;
   }
+
   const start = node.position?.start.offset ?? 0;
+
   if (markdown[start] !== "[") {
     return `[${escapeMarkdownText(mdastToString(node))}](${target})`;
   }
+
   const first = node.children.at(0)?.position?.start.offset ?? start + 1;
   const last = node.children.at(-1)?.position?.end.offset ?? first;
+
   return `[${markdown.slice(first, last)}](${target})`;
 };
 
@@ -241,13 +261,17 @@ const rewrittenLink = (
  */
 const relativizeOwnLinks = (markdown: string, site?: string): string => {
   const origin = webOrigin(site);
+
   if (!origin) {
     return markdown;
   }
+
   const spans: { end: number; start: number; text: string }[] = [];
+
   const visit = (node: Nodes): void => {
     if (node.type === "link" || node.type === "definition") {
       const parsed = URL.parse(node.url);
+
       if (parsed?.origin === origin) {
         spans.push({
           // fromMarkdown stamps every node's position.
@@ -259,15 +283,18 @@ const relativizeOwnLinks = (markdown: string, site?: string): string => {
             `${parsed.pathname}${parsed.search}${parsed.hash}`
           ),
         });
+
         return;
       }
     }
+
     if ("children" in node) {
       for (const child of node.children) {
         visit(child);
       }
     }
   };
+
   visit(
     fromMarkdown(markdown, {
       extensions: [gfm()],
@@ -276,10 +303,12 @@ const relativizeOwnLinks = (markdown: string, site?: string): string => {
   );
   let out = "";
   let cursor = 0;
+
   for (const span of spans) {
     out += markdown.slice(cursor, span.start) + span.text;
     cursor = span.end;
   }
+
   return out + markdown.slice(cursor);
 };
 
@@ -291,9 +320,11 @@ const slugifyTag = (tag: string): string =>
 const githubHeaders = (): Headers => {
   const headers = new Headers({ Accept: "application/vnd.github+json" });
   const token = process.env.GITHUB_TOKEN;
+
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
   }
+
   return headers;
 };
 
@@ -318,6 +349,7 @@ const releaseCategory = (release: GithubRelease): string => {
   if (release.draft) {
     return "Draft";
   }
+
   return release.prerelease ? "Prerelease" : "Release";
 };
 
@@ -335,6 +367,7 @@ const releaseToEntry = (
   const title = release.name?.trim() || release.tag_name;
   const date = release.published_at ?? release.created_at;
   const category = releaseCategory(release);
+
   // Release notes are the repository's content, not the site author's, so a
   // link whose destination isn't a web, mail, or relative address
   // (`javascript:`, `data:`) keeps only its label (see `safe-links.ts`), and
@@ -347,6 +380,7 @@ const releaseToEntry = (
       options.site
     )
   );
+
   // A summary in `seo.description` gives each release page a unique meta
   // description (instead of the site-wide fallback) without also rendering the
   // visible lede paragraph a top-level `description` would add.
@@ -355,26 +389,32 @@ const releaseToEntry = (
   // A release the `noindex` option catches (see `releaseNoindex`) keeps its
   // page, its place on the timeline, and its feed item, but leaves the index.
   const noindex = releaseNoindex(prose, options.noindex);
+
   // Assignment order matters: js-yaml serializes keys in insertion order, so
   // `seo` lands between `date` and `title` exactly as it always has.
   const data: ChangelogFrontmatter = {
     changelog: { category, version },
     date,
   };
+
   if (description || noindex) {
     data.seo = {};
+
     if (description) {
       data.seo.description = description;
     }
+
     if (noindex) {
       data.seo.noindex = true;
     }
   }
+
   data.title = title;
   data.type = "changelog";
   const raw = matter.stringify(`${body}\n`, data);
   const fallbackRef = `release-${release.id}`;
   const ref = `${slugifyTag(release.tag_name) || fallbackRef}.md`;
+
   return {
     body: { format: "md", text: body },
     // Spread: `SourceEntry.data` is an open dictionary, which the interface
@@ -416,14 +456,17 @@ export const githubReleasesSource = (
   // stalled instead of only that an operation was aborted.
   const fetchPage = async (page: number): Promise<GithubRelease[]> => {
     const url = `${base}/repos/${options.owner}/${options.repo}/releases?per_page=${PER_PAGE}&page=${page}`;
+
     try {
       const res = await doFetch(url, {
         headers: githubHeaders(),
         signal: AbortSignal.timeout(REMOTE_TIMEOUT_MS),
       });
+
       if (!res.ok) {
         throw new Error(`${url} -> ${res.status}`);
       }
+
       // SAFETY: GitHub's releases endpoint returns a JSON array of release
       // objects; `GithubRelease` models only the fields the adapter reads.
       return (await res.json()) as GithubRelease[];
@@ -434,6 +477,7 @@ export const githubReleasesSource = (
           { cause: error }
         );
       }
+
       throw error;
     }
   };
@@ -441,15 +485,19 @@ export const githubReleasesSource = (
   const fetchReleases = async (): Promise<GithubRelease[]> => {
     const collected: GithubRelease[] = [];
     let page = 1;
+
     while (collected.length < max) {
       // oxlint-disable-next-line no-await-in-loop -- pages are sequential: each page's length decides whether another exists.
       const batch = await fetchPage(page);
       collected.push(...batch.filter(include));
+
       if (batch.length < PER_PAGE) {
         break;
       }
+
       page += 1;
     }
+
     return collected.slice(0, max);
   };
 
@@ -462,11 +510,14 @@ export const githubReleasesSource = (
         cache,
         async () => {
           const releases = await fetchReleases();
+
           return releases.map((release) => releaseToEntry(release, options));
         },
         refresh
       );
+
       snapshot = new Map(result.entries.map((entry) => [entry.ref, entry]));
+
       return result;
     } catch (error) {
       // A changelog is supplementary. When releases can't be fetched and nothing
@@ -474,6 +525,7 @@ export const githubReleasesSource = (
       // repo), degrade to an empty changelog with a warning rather than failing
       // the whole build.
       snapshot = new Map();
+
       // SAFETY: everything thrown on this path is an Error — fetch rejects
       // with a TypeError, fetchPage and loadWithCache throw Error instances.
       return {
@@ -491,11 +543,14 @@ export const githubReleasesSource = (
 
   const read = async (ref: string): Promise<string> => {
     const cached = snapshot.get(ref);
+
     if (cached) {
       return cached.raw ?? cached.body.text;
     }
+
     const all = await cache.read();
     const entry = all.find((e) => e.ref === ref);
+
     return entry?.raw ?? entry?.body.text ?? "";
   };
 

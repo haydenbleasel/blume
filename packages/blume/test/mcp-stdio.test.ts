@@ -68,9 +68,11 @@ const readLines = async function* readLines(
 ): AsyncGenerator<string> {
   const decoder = new TextDecoder();
   let buffer = "";
+
   for await (const chunk of stream) {
     buffer += isText(chunk) ? chunk : decoder.decode(chunk, { stream: true });
     let index = buffer.indexOf("\n");
+
     while (index !== -1) {
       yield buffer.slice(0, index);
       buffer = buffer.slice(index + 1);
@@ -81,11 +83,14 @@ const readLines = async function* readLines(
 
 const lineReader = (stream: AsyncIterable<Uint8Array | string>) => {
   const lines = readLines(stream);
+
   return async (): Promise<RpcResponse> => {
     const { done, value } = await lines.next();
+
     if (done) {
       throw new Error("stream ended before a response arrived");
     }
+
     // SAFETY: each line is one JSON-RPC response emitted by the server under
     // test, which speaks newline-delimited JSON-RPC exclusively.
     return JSON.parse(value) as RpcResponse;
@@ -179,15 +184,18 @@ describe("blume mcp-stdio", () => {
     dirs.push(dir);
     const path = join(dir, "mcp-data.json");
     await writeFile(path, JSON.stringify(DATA));
+
     return path;
   };
 
   it("serves a snapshot over real stdio and exits cleanly on EOF", async () => {
     const snapshot = await snapshotFixture();
+
     const proc = Bun.spawn(
       [process.execPath, CLI, "mcp-stdio", "--data", snapshot],
       { stderr: "pipe", stdin: "pipe", stdout: "pipe" }
     );
+
     const readResponse = lineReader(proc.stdout);
 
     proc.stdin.write(`${JSON.stringify(INITIALIZE)}\n`);
@@ -217,10 +225,12 @@ describe("blume mcp-stdio", () => {
       [process.execPath, CLI, "mcp-stdio", "--data", "/nonexistent/data.json"],
       { stderr: "pipe", stdin: "pipe", stdout: "pipe" }
     );
+
     const [exitCode, stderr] = await Promise.all([
       proc.exited,
       new Response(proc.stderr).text(),
     ]);
+
     expect(exitCode).toBe(1);
     expect(stderr).toContain("cannot load the snapshot");
   });

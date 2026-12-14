@@ -41,17 +41,21 @@ let cached: { data: BlumeClientData; text: string } | null = null;
 /** Read + parse the current page's injected snapshot (memoized per text). */
 const readClientData = (): BlumeClientData | null => {
   const text = document.querySelector("#blume-client-data")?.textContent;
+
   if (!text) {
     return null;
   }
+
   if (cached?.text === text) {
     return cached.data;
   }
+
   try {
     // SAFETY: the layout serialized this script tag's JSON from the same
     // `BlumeClientData` snapshot this reads back.
     const data = JSON.parse(text) as BlumeClientData;
     cached = { data, text };
+
     return data;
   } catch {
     return null;
@@ -71,6 +75,7 @@ const useClientData = (): BlumeClientData | null => {
     if (!("document" in globalThis)) {
       return;
     }
+
     const sync = () => setData(readClientData());
     // Intentional post-mount hydration guard: `null` on the server and first
     // client render so hydration matches, then the snapshot once mounted. The
@@ -81,8 +86,10 @@ const useClientData = (): BlumeClientData | null => {
     // page it mounted on; the swap brings the next page's snapshot, so read
     // it again or the hook keeps answering with the first page's data.
     document.addEventListener("astro:after-swap", sync);
+
     return () => document.removeEventListener("astro:after-swap", sync);
   }, []);
+
   return data;
 };
 
@@ -92,6 +99,7 @@ export const useBlume = (): Pick<
   "config" | "navigation"
 > | null => {
   const data = useClientData();
+
   return data ? { config: data.config, navigation: data.navigation } : null;
 };
 
@@ -133,16 +141,21 @@ export const useSearch = (): UseSearch => {
     // Before the lazy client import: the first search's heaviest phase is
     // creating the provider client (index download), and it must show loading.
     setLoading(true);
+
     // oxlint-disable-next-line react/todo -- React Compiler cannot lower try/finally; the hook stays manually memoized above
     try {
       if (!searchFn.current) {
+        // oxlint-disable-next-line react/todo -- React Compiler cannot lower a dynamic import() either; the lazy client load is the point of this hook
         const { createSearch } = await import("blume:search-client");
         searchFn.current = await createSearch();
       }
+
       const result = await searchFn.current(query, options);
+
       if (current === generation.current) {
         setResults(result);
       }
+
       return result;
     } finally {
       if (current === generation.current) {
@@ -239,8 +252,10 @@ const unavailableNotice = async (
   if (response.status !== 503) {
     return null;
   }
+
   const body = await response.text();
   const text = body.trim();
+
   return NOT_CONFIGURED.test(text) && text.length <= 200 ? text : null;
 };
 
@@ -261,6 +276,7 @@ const refusalNotice = (
   if (status === 429) {
     return notices.rateLimitMessage;
   }
+
   return status === 403 ? notices.verifyMessage : null;
 };
 
@@ -278,15 +294,18 @@ const currentPath = (): string =>
 const withinAskLimits = (history: AskMessage[]): AskMessage[] => {
   const last = history.length - 1;
   let start = Math.max(0, history.length - ASK_MAX_MESSAGES);
+
   while (
     start < last &&
     JSON.stringify(history.slice(start)).length > ASK_MAX_MESSAGES_CHARS
   ) {
     start += 1;
   }
+
   while (start < last && history[start]?.role !== "user") {
     start += 1;
   }
+
   return history.slice(start);
 };
 
@@ -320,9 +339,11 @@ export const useAssistant = (
   const ask = useCallback<UseAssistant["ask"]>(
     async (question) => {
       const trimmed = question.trim();
+
       if (!trimmed || loading) {
         return;
       }
+
       generation.current += 1;
       const { current } = generation;
       const controller = new AbortController();
@@ -340,6 +361,7 @@ export const useAssistant = (
       // per-value size caps, so it rides the `blume:track` event alone for a
       // site to bridge on its own terms.
       const { pathname } = window.location;
+
       const report = (
         event: "ask" | "ask_answer" | "ask_error",
         props: Record<string, number>
@@ -349,9 +371,11 @@ export const useAssistant = (
           { ...props, path: pathname, questionChars: trimmed.length, thread },
           { question: trimmed }
         );
+
       report("ask", {});
       // A monotonic clock: the wall clock can jump mid-stream (NTP, sleep).
       const startedAt = performance.now();
+
       const outcome = (
         event: "ask_answer" | "ask_error",
         props: Record<string, number>
@@ -360,17 +384,21 @@ export const useAssistant = (
           ...props,
           ms: Math.round(performance.now() - startedAt),
         });
+
       // The HTTP status once a response exists. `streamText` defers provider
       // errors to stream consumption, so a 200 can still break mid-flight;
       // that reports as a 200 error, not as "no response".
       let status = 0;
+
       const history: AskMessage[] = [
         ...messages,
         { content: trimmed, role: "user" },
       ];
+
       const assistant: AskMessage = { content: "", role: "assistant" };
       setMessages([...history, assistant]);
       setLoading(true);
+
       // Answer with a notice instead: an error, or the route turning the
       // question away. Silent once a reset has revoked the question.
       const fail = (notice: string) => {
@@ -380,28 +408,35 @@ export const useAssistant = (
           setMessages([...history, { ...assistant }]);
         }
       };
+
       try {
         // A fresh bot-check token per question, when the site has a check;
         // `null` when the check didn't pass in the browser.
         const token = captcha
           ? await captchaToken(captcha).catch(() => null)
           : undefined;
+
         if (token === null) {
           fail(verifyMessage);
+
           return;
         }
+
         const payload: AskPayload = {
           captcha: token,
           messages: withinAskLimits(history),
           page: { path },
         };
+
         const response = await fetch(endpoint, {
           body: JSON.stringify(payload),
           headers: { "content-type": "application/json" },
           method: "POST",
           signal: controller.signal,
         });
+
         ({ status } = response);
+
         if (!response.ok) {
           // An error body (JSON, HTML error page) must not stream in as the
           // assistant's answer — only the route's own not-configured notice.
@@ -410,17 +445,23 @@ export const useAssistant = (
               rateLimitMessage,
               verifyMessage,
             }) ?? (await unavailableNotice(response).catch(() => null));
+
           fail(notice ?? errorMessage);
+
           return;
         }
+
         const reader = response.body?.getReader();
         const decoder = new TextDecoder();
+
         if (reader) {
           let done = false;
+
           while (!done && live()) {
             // oxlint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- sequential stream consumption; iterations are not independent
             const chunk = await reader.read();
             ({ done } = chunk);
+
             if (chunk.value && live()) {
               // Streaming mode: a multi-byte UTF-8 sequence split across
               // chunks must not flush as U+FFFD garbage.
@@ -434,6 +475,7 @@ export const useAssistant = (
             }
           }
         }
+
         if (live()) {
           // A 200 with nothing in it (no body, an empty stream) is not an
           // answer. It is also how a provider failure after the 200 arrives

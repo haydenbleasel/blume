@@ -32,6 +32,7 @@ const makeFiles = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -54,6 +55,7 @@ const mdxEntry = (
 const fullParse = (text: string): string | null => {
   try {
     mdxToMdast(text, { features: MDX_BODY_FEATURES });
+
     return null;
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
@@ -87,10 +89,12 @@ describe("mdxSyntaxError", () => {
       "<div>\n\n</span>\n",
       "a\n\n<Foo bar={1 +}>x</Foo>\n",
     ];
+
     for (const text of texts) {
       const message = fullParse(text);
       const error = mdxSyntaxError(text);
       expect(error === null).toBe(message === null);
+
       if (error) {
         expect(message).toStartWith(
           `${error.line}:${error.column}: ${error.reason}`
@@ -122,6 +126,7 @@ describe("mdxSyntaxCheck", () => {
       mdxEntry("Intro.\n\n<!-- a comment -->\n"),
       "docs"
     );
+
     expect(check.unparsable).toBe(true);
     expect(check.diagnostics).toEqual([
       {
@@ -143,6 +148,7 @@ describe("mdxSyntaxCheck", () => {
       mdxEntry('<figure>\n<img src="a.png">\n</figure>\n'),
       "docs"
     ).diagnostics;
+
     expect(diagnostic?.line).toBe(6);
     expect(diagnostic?.message).toContain(
       "expected corresponding closing tag for `<img>` (5:1)"
@@ -158,6 +164,7 @@ describe("mdxSyntaxCheck", () => {
       }),
       "cms"
     ).diagnostics;
+
     expect(diagnostic?.file).toBe("cms:guide/page.mdx");
     expect(diagnostic?.line).toBe(1);
     expect(diagnostic?.suggestion).toBe(
@@ -173,6 +180,7 @@ describe("mdxSyntaxCheck", () => {
         text: "Call https://api.example.com.\n",
       },
     });
+
     expect(
       mdxSyntaxCheck(entry, "docs", { "api-url": "https://api.example.com" })
     ).toEqual({ diagnostics: [], unparsable: false });
@@ -182,6 +190,7 @@ describe("mdxSyntaxCheck", () => {
 
   it("warns in the partial when the page parses but not once includes splice in", () => {
     const partial = "/site/docs/_partials/note.md";
+
     const check = mdxSyntaxCheck(
       mdxEntry("Intro.\n\n<include>../_partials/note.md</include>\n", {
         expanded: {
@@ -198,6 +207,7 @@ describe("mdxSyntaxCheck", () => {
       }),
       "docs"
     );
+
     expect(check.unparsable).toBe(false);
     expect(check.diagnostics).toEqual([
       {
@@ -215,6 +225,7 @@ describe("mdxSyntaxCheck", () => {
 
   it("drops a position inside the reason that points into another file", () => {
     const partial = "/site/docs/_partials/close.md";
+
     const [diagnostic] = mdxSyntaxCheck(
       mdxEntry("<div>\n\n<include>../_partials/close.md</include>\n</div>\n", {
         expanded: {
@@ -229,6 +240,7 @@ describe("mdxSyntaxCheck", () => {
       }),
       "docs"
     ).diagnostics;
+
     expect(diagnostic?.file).toBe(partial);
     expect(diagnostic?.message).toBe(
       "MDX can't parse this file once guide/page.mdx includes it: Unexpected closing tag `</span>`, expected corresponding closing tag for `<div>`."
@@ -239,6 +251,7 @@ describe("mdxSyntaxCheck", () => {
     const entry = mdxEntry("<include>./x.md</include>\n", {
       expanded: { includes: [], origins: [], text: "Plain.\n" },
     });
+
     expect(mdxSyntaxCheck(entry, "docs").diagnostics).toEqual([]);
   });
 });
@@ -248,6 +261,7 @@ describe("locateMdxFailure", () => {
     const root = await makeFiles({
       "docs/page.mdx": `${RAW_HEAD}\nIntro.\n\nHello {user.name}, welcome.\n`,
     });
+
     const sourcePath = join(root, "docs/page.mdx");
     expect(
       await locateMdxFailure(
@@ -268,11 +282,13 @@ describe("locateMdxFailure", () => {
         "A card.\n\n<Card title={heading} {...rest} />\n",
       "docs/page.mdx": `${RAW_HEAD}\n<include>./_partials/card.mdx</include>\n\nAfter {{who}}.\n`,
     });
+
     const page = {
       contentRoot: join(root, "docs"),
       name: "docs/page.mdx",
       sourcePath: join(root, "docs/page.mdx"),
     };
+
     expect(
       await locateMdxFailure(page, { kind: "undefined-name", name: "heading" })
     ).toEqual({
@@ -293,6 +309,7 @@ describe("locateMdxFailure", () => {
     const root = await makeFiles({
       "docs/page.mdx": `${RAW_HEAD}\nVersion {{version}}, user {{who}}.\n`,
     });
+
     const site = await locateMdxFailure(
       {
         name: "docs/page.mdx",
@@ -301,6 +318,7 @@ describe("locateMdxFailure", () => {
       },
       { kind: "undefined-name", name: "who" }
     );
+
     // Read from the line as written, not as `{{version}}` filled it in.
     expect(site).toMatchObject({ column: 27, expression: "{{who}}", line: 5 });
   });
@@ -310,6 +328,7 @@ describe("locateMdxFailure", () => {
       "docs/_partials/note.md": "Partial.\n\nSome text\n{: .note }\n",
       "docs/page.mdx": `${RAW_HEAD}\nIntro.\n\n<include>./_partials/note.md</include>\n`,
     });
+
     const site = await locateMdxFailure(
       {
         contentRoot: join(root, "docs"),
@@ -318,6 +337,7 @@ describe("locateMdxFailure", () => {
       },
       { kind: "syntax" }
     );
+
     expect(site).toMatchObject({
       column: 2,
       file: join(root, "docs/_partials/note.md"),
@@ -336,20 +356,24 @@ describe("locateMdxFailure", () => {
     const root = await makeFiles({
       "docs/page.mdx": `${RAW_HEAD}\nIntro {1 +}.\n`,
     });
+
     const site = await locateMdxFailure(
       { name: "docs/page.mdx", sourcePath: join(root, "docs/page.mdx") },
       { kind: "syntax" }
     );
+
     expect(site?.line).toBe(5);
     expect(site?.diagnostic?.message).toStartWith("MDX can't parse this page:");
   });
 
   it("is null when the cause can't be found or the page can't be read", async () => {
     const root = await makeFiles({ "docs/page.mdx": `${RAW_HEAD}\nFine.\n` });
+
     const page = {
       name: "docs/page.mdx",
       sourcePath: join(root, "docs/page.mdx"),
     };
+
     expect(await locateMdxFailure(page, { kind: "syntax" })).toBeNull();
     expect(
       await locateMdxFailure(page, { kind: "undefined-name", name: "nope" })
@@ -366,6 +390,7 @@ describe("locateMdxFailure", () => {
     const root = await makeFiles({
       "docs/page.mdx": `${RAW_HEAD}\n<!-- x -->\n\n{who}\n`,
     });
+
     expect(
       await locateMdxFailure(
         { name: "docs/page.mdx", sourcePath: join(root, "docs/page.mdx") },

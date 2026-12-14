@@ -21,6 +21,7 @@ interface FakeDocument {
 /** `fixed` stamps `data-fixed`, as the layouts do when `theme.toggle` is off. */
 const fakeDocument = (mode?: string, fixed = false): FakeDocument => {
   const listeners = new Map<string, Listener[]>();
+
   return {
     addEventListener: (type, listener) => {
       listeners.set(type, [...(listeners.get(type) ?? []), listener]);
@@ -50,6 +51,7 @@ const fakeStorage = (stored: string | null, blocked = false) => ({
       // What Safari's "Block All Cookies" throws on any storage access.
       throw new Error("SecurityError: The operation is insecure.");
     }
+
     return stored;
   },
 });
@@ -95,6 +97,7 @@ afterEach(() => {
   for (const name of ["document", "localStorage", "matchMedia"]) {
     Reflect.deleteProperty(globalThis, name);
   }
+
   globalThis.addEventListener = nativeAddEventListener;
 });
 
@@ -233,6 +236,7 @@ interface Observation {
 
 const classList = (initial: string[]): ClassList => {
   const classes = new Set(initial);
+
   return {
     classes,
     toggle: (name, force) => {
@@ -261,6 +265,7 @@ const runScalarThemeScript = async (
   document: ScalarDocument
 ): Promise<Observation[]> => {
   const observations: Observation[] = [];
+
   class FakeMutationObserver {
     private readonly handler: () => void;
     constructor(handler: () => void) {
@@ -273,6 +278,7 @@ const runScalarThemeScript = async (
       observations.push({ fire: () => this.handler(), options, target });
     }
   }
+
   Object.assign(globalThis, {
     MutationObserver: FakeMutationObserver,
     document,
@@ -283,6 +289,7 @@ const runScalarThemeScript = async (
   await writeFile(file, SCALAR_THEME_INIT_SCRIPT);
   await import(file);
   Reflect.deleteProperty(globalThis, "MutationObserver");
+
   return observations;
 };
 
@@ -291,6 +298,7 @@ describe("SCALAR_THEME_INIT_SCRIPT", () => {
     const container: ScalarContainer = {
       dataset: { configuration: '{"content":"openapi: 3.1.0"}' },
     };
+
     const document = scalarDocument({ containers: [container], theme: "dark" });
     const observations = await runScalarThemeScript(document);
     expect(JSON.parse(container.dataset.configuration ?? "")).toEqual({
@@ -307,10 +315,12 @@ describe("SCALAR_THEME_INIT_SCRIPT", () => {
 
   test("mirrors later toggles onto Scalar's body classes", async () => {
     const container: ScalarContainer = { dataset: { configuration: "{}" } };
+
     const document = scalarDocument({
       containers: [container],
       theme: "light",
     });
+
     const [observation] = await runScalarThemeScript(document);
     expect(JSON.parse(container.dataset.configuration ?? "")).toEqual({
       forceDarkModeState: "light",
@@ -341,14 +351,18 @@ describe("SCALAR_THEME_INIT_SCRIPT", () => {
     const forced: ScalarContainer = {
       dataset: { configuration: '{"forceDarkModeState":"dark"}' },
     };
+
     const initial: ScalarContainer = {
       dataset: { configuration: '{"darkMode":true}' },
     };
+
     const broken: ScalarContainer = { dataset: { configuration: "{nope" } };
+
     const document = scalarDocument({
       containers: [forced, initial, broken],
       theme: "light",
     });
+
     const observations = await runScalarThemeScript(document);
     expect(forced.dataset.configuration).toBe('{"forceDarkModeState":"dark"}');
     expect(initial.dataset.configuration).toBe('{"darkMode":true}');
@@ -376,6 +390,7 @@ interface BannerDocument {
 
 const bannerRoot = (): BannerRoot => {
   const attributes = new Set<string>();
+
   return {
     attributes,
     hasAttribute: (name) => attributes.has(name),
@@ -387,6 +402,7 @@ const bannerRoot = (): BannerRoot => {
 
 const bannerDocument = (key?: string): BannerDocument => {
   const listeners = new Map<string, BannerListener[]>();
+
   return {
     addEventListener: (type, listener) => {
       listeners.set(type, [...(listeners.get(type) ?? []), listener]);

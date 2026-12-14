@@ -34,11 +34,14 @@ const versionAlternatesFor = (
 ): VersionAlternate[] => {
   const key = versionAlternateKey(versionKey, locale);
   const existing = byKey.get(key);
+
   if (existing) {
     return existing;
   }
+
   const list: VersionAlternate[] = [];
   byKey.set(key, list);
+
   return list;
 };
 
@@ -82,9 +85,11 @@ const buildFallbackRoutes = (
   versionAlternatesByKey: Map<string, VersionAlternate[]> | undefined
 ): RouteManifestEntry[] => {
   const fallback = resolveFallbackLocale(i18n);
+
   if (!fallback) {
     return [];
   }
+
   // A monolingual page (a GitHub release) publishes in one language only, so it
   // gets no copy at every other locale's URL: those would be duplicates of the
   // same text under a translated chrome.
@@ -95,21 +100,27 @@ const buildFallbackRoutes = (
         : []
     )
   );
+
   const routes: RouteManifestEntry[] = [];
+
   for (const { code } of i18n.locales) {
     if (code === fallback) {
       continue;
     }
+
     const present = new Set(
       graph.pages.flatMap((page) =>
         page.locale === code ? [page.translationKey] : []
       )
     );
+
     for (const [key, source] of fallbackPages) {
       if (present.has(key)) {
         continue;
       }
+
       const path = mountBasePath(basePath, localizeRoute(key, code, i18n));
+
       // A fallback route is a real prerendered page, so it registers as a
       // version alternate too — the switcher on a sibling version's page
       // lands here instead of bouncing to the version root. Its own path is
@@ -117,9 +128,11 @@ const buildFallbackRoutes = (
       const versionAlternates: VersionAlternate[] = versionAlternatesByKey
         ? versionAlternatesFor(versionAlternatesByKey, source.versionKey, code)
         : [];
+
       if (versionAlternatesByKey) {
         versionAlternates.push({ path, version: source.version });
       }
+
       routes.push({
         alternates: alternatesByKey.get(key) ?? [],
         collection: source.collection ?? "docs",
@@ -145,6 +158,7 @@ const buildFallbackRoutes = (
       });
     }
   }
+
   return routes;
 };
 
@@ -161,6 +175,7 @@ export const buildManifest = (options: {
   // Real translations per logical page, for `hreflang` and the switcher. Built
   // only under i18n; a single-locale page has no alternates.
   const alternatesByKey = new Map<string, RouteAlternate[]>();
+
   if (i18n) {
     for (const page of graph.pages) {
       const list = alternatesByKey.get(page.translationKey) ?? [];
@@ -176,6 +191,7 @@ export const buildManifest = (options: {
   const versionAlternatesByKey = config.versions
     ? new Map<string, VersionAlternate[]>()
     : undefined;
+
   if (versionAlternatesByKey) {
     for (const page of graph.pages) {
       versionAlternatesFor(
@@ -235,6 +251,7 @@ export const buildManifest = (options: {
     const rank = new Map<string, number>(
       config.versions.archived.map((version, index) => [version.id, index + 1])
     );
+
     for (const list of versionAlternatesByKey.values()) {
       list.sort(
         (a, b) => (rank.get(a.version) ?? 0) - (rank.get(b.version) ?? 0)

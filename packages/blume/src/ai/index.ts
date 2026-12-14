@@ -30,6 +30,7 @@ export {
   openaiCompatible,
   openrouter,
 } from "./ask.ts";
+
 export type {
   AssistantAdapter,
   AssistantAdapterOptions,
@@ -54,4 +55,5 @@ export type {
   AssistantProviderOptions,
   AssistantReasoning,
 } from "./ask.ts";
+
 export type { AdapterDescriptor } from "../core/adapter.ts";

@@ -62,10 +62,13 @@ const INLINE_LANG = /\{:(?<lang>[\w+-]+)\}$/u;
 /** Parse a trailing `{:lang}` marker from an inline `<code>`'s own text. */
 export const parseInlineLang = (text: string): InlineLang | null => {
   const match = text.match(INLINE_LANG);
+
   if (!match?.groups?.lang || match.index === undefined) {
     return null;
   }
+
   const code = text.slice(0, match.index);
+
   return code ? { code, lang: match.groups.lang } : null;
 };
 
@@ -86,6 +89,7 @@ type InlineHighlighter = (
 // every inline snippet would silently lose its highlighting.
 const loadHighlighter = (): InlineHighlighter => {
   const { codeToHast }: typeof ShikiModule = nodeRequire("shiki");
+
   // SAFETY: Shiki accepts arbitrary lang/theme strings at runtime (an unknown
   // one rejects the promise, which the caller catches); only its bundled types
   // constrain them to known ids, so the loose signature narrows nothing real.
@@ -103,18 +107,23 @@ export const inlineCodeHighlightPlugin = (
       if (ctx.parent(node)?.tagName === "pre") {
         return;
       }
+
       const parsed = parseInlineLang(ctx.textContent(node));
+
       if (!parsed) {
         return;
       }
+
       try {
         const codeToHast = loadHighlighter();
+
         const root = await codeToHast(parsed.code, {
           defaultColor: false,
           lang: parsed.lang,
           structure: "inline",
           themes,
         });
+
         return {
           children: root.children,
           properties: { className: ["blume-inline-code"] },

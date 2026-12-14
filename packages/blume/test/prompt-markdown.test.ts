@@ -10,6 +10,7 @@ describe("promptMarkdown", () => {
       "<li>Run <code>npx blume init</code></li>",
       "</ul><p>Then report back.</p>",
     ].join("\n");
+
     expect(promptMarkdown(html)).toBe(
       [
         "Do these steps:",
@@ -30,6 +31,7 @@ describe("promptMarkdown", () => {
       '<p><img src="/a.png" alt="Diagram"> <img alt="no source"> <img src="/b.png"></p>',
       "<p>line<br>break</p>",
     ].join("");
+
     expect(promptMarkdown(html)).toBe(
       [
         "## Goal",
@@ -58,6 +60,7 @@ describe("promptMarkdown", () => {
       '<ol start="x"><li>Defaults to one</li></ol>',
       "<ul>\n<!-- comment --><li>Only items count</li></ul>",
     ].join("");
+
     expect(promptMarkdown(html)).toBe(
       [
         "- One",
@@ -83,6 +86,7 @@ describe("promptMarkdown", () => {
       '<pre><code class="language-sh">npm i</code></pre>',
       "<pre>plain</pre>",
     ].join("");
+
     expect(promptMarkdown(html)).toBe(
       [
         "````ts",
@@ -113,6 +117,7 @@ describe("promptMarkdown", () => {
       "<hr>",
       "<div><section><p>Inside</p>loose text</section></div>",
     ].join("");
+
     expect(promptMarkdown(html)).toBe(
       [
         "> Note one",
@@ -135,6 +140,7 @@ describe("promptMarkdown", () => {
       '<div hidden><p>hidden</p></div><p aria-hidden="true">aria</p>',
       '<span aria-hidden="true">x</span>',
     ].join("");
+
     expect(promptMarkdown(html)).toBe("Keep this");
   });
 
@@ -152,6 +158,7 @@ describe("promptMarkdown", () => {
       "<tr><td>count</td><td>number<br>int</td></tr>",
       "</tbody></table>",
     ].join("");
+
     expect(promptMarkdown(html)).toBe(
       [
         "| Name | Type | Default |",

@@ -35,6 +35,7 @@ export const previewCommand = defineCommand({
     // mid-command. Say so up front, with what to run instead.
     const { deployment } = config;
     const platform = deployPlatform(deployment);
+
     if (deployment.options.output === "server" && platform.previewDeploy) {
       logger.error(
         `\`blume preview\` can't serve a ${deployment.kind}() server build: ${platform.astro?.package} has no local preview server. Run \`blume dev\` to try the site locally, or deploy a preview with \`${platform.previewDeploy}\`.`
@@ -62,6 +63,7 @@ export const previewCommand = defineCommand({
         port: parsePort(args.port),
       },
     });
+
     // A static build is served by Vite, which knows nothing of the host's
     // redirect rules or trailing-slash handling, and whose HTML fallback
     // would answer a page with the redirect page of a redirect from its

@@ -23,6 +23,7 @@ const fold = (name: string): string =>
  */
 export const envWith = (overrides: Record<string, string>) => {
   const replaced = new Set(Object.keys(overrides).map(fold));
+
   return {
     ...Object.fromEntries(
       Object.entries(process.env).filter(([name]) => !replaced.has(fold(name)))
@@ -55,6 +56,7 @@ export const writeExecutable = async (
 ): Promise<string> => {
   const script = join(dir, name);
   await writeFile(script, `#!/usr/bin/env node\n${source}\n`, "utf-8");
+
   if (process.platform === "win32") {
     const shim = `${script}.cmd`;
     await writeFile(
@@ -62,8 +64,11 @@ export const writeExecutable = async (
       `@echo off\r\n"${process.execPath}" "${script}" %*\r\n`,
       "utf-8"
     );
+
     return shim;
   }
+
   await chmod(script, 0o755);
+
   return script;
 };

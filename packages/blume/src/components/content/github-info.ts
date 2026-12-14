@@ -33,6 +33,7 @@ const load = async (
 ): Promise<RepositoryInfo | null> => {
   const { baseUrl = PUBLIC_API_URL, owner, repo, token } = options;
   const headers = new Headers({ Accept: "application/vnd.github+json" });
+
   // An Enterprise instance can be configured on plain HTTP; a bearer token is
   // never worth putting on the wire in cleartext, so it is dropped rather than
   // sent. The request still goes out — a public repo's counts render either way
@@ -52,6 +53,7 @@ const load = async (
   const response = await fetch(`${baseUrl}/repos/${owner}/${repo}`, {
     headers,
   });
+
   if (!response.ok) {
     return null;
   }
@@ -63,6 +65,7 @@ const load = async (
     forks_count: number;
     stargazers_count: number;
   };
+
   return {
     description: data.description,
     forks: data.forks_count,
@@ -86,11 +89,13 @@ export const fetchRepositoryInfo = (
 ): Promise<RepositoryInfo | null> => {
   const key = `${options.baseUrl ?? PUBLIC_API_URL}/${options.owner}/${options.repo}`;
   const existing = cache.get(key);
+
   if (existing) {
     return existing;
   }
 
   const promise = loadSafe(options);
   cache.set(key, promise);
+
   return promise;
 };

@@ -30,6 +30,7 @@ const renderBoth = async (source: string): Promise<string[]> =>
       async (processor) => {
         const renderer = await processor.createRenderer({});
         const { code } = await renderer.render(source);
+
         return code;
       }
     )
@@ -52,7 +53,9 @@ describe("neighboring CMS runs with the same marks", () => {
       run(" three", italic),
       run("four", italic),
     ]);
+
     expect(text).toBe("**onetwo** *threefour*");
+
     for (const html of await renderBoth(text)) {
       expect(html).toContain("<strong>onetwo</strong> <em>threefour</em>");
     }
@@ -101,7 +104,9 @@ describe("bare URLs in CMS prose", () => {
     const text = renderInline([
       run("See https://x.dev/a_b~c*d and www.x.dev/snake_case."),
     ]);
+
     expect(text).toBe("See https://x.dev/a_b~c*d and www.x.dev/snake_case.");
+
     for (const html of await renderBoth(text)) {
       expect(html).toContain('href="https://x.dev/a_b~c*d"');
       expect(html).toContain('href="http://www.x.dev/snake_case"');
@@ -112,7 +117,9 @@ describe("bare URLs in CMS prose", () => {
     const text = renderInline([
       run("Open https://x.dev/a_ or https://x.dev/b*~ now"),
     ]);
+
     expect(text).toBe("Open https://x.dev/a_ or https://x.dev/b*~ now");
+
     for (const html of await renderBoth(text)) {
       expect(html).toContain('<a href="https://x.dev/a">https://x.dev/a</a>_');
       expect(html).toContain('<a href="https://x.dev/b">https://x.dev/b</a>*~');
@@ -129,7 +136,9 @@ describe("bare URLs in CMS prose", () => {
     const text = renderInline(
       linkParts([run("https://x.dev/*a*_b_")], "https://y.dev")
     );
+
     expect(text).toBe(String.raw`[https://x.dev/\*a\*\_b\_](https://y.dev)`);
+
     for (const html of await renderBoth(text)) {
       expect(html).toContain(">https://x.dev/*a*_b_</a>");
     }
@@ -175,12 +184,14 @@ describe("Contentful table cells", () => {
         ]),
       ])
     );
+
     expect(md).toBe(
       String.raw`| Change | Ref |
 | --- | --- |
 | ~~one**two**~~ | Issue \# |
 `
     );
+
     for (const html of await renderBoth(md)) {
       expect(html).toContain("<del>one<strong>two</strong></del>");
       expect(html).toContain("Issue #");
@@ -310,11 +321,14 @@ describe("every rich-text lowerer merges neighboring runs", () => {
           Promise.resolve({ data_sources: [{ id: "ds1", name: "Handbook" }] }),
       },
     };
+
     const dir = await tempDir("notion-runs");
+
     const { entries } = await notionSource(
       { client, database: "db1", name: "handbook" },
       ctxFor(join(dir, "cache"))
     ).load();
+
     expect(entries[0]?.body.text).toContain(
       "**onetwo** [see *docs*](https://x.dev)"
     );

@@ -59,12 +59,16 @@ export const scriptHead = (
   base: string
 ): HeadScript[] => {
   const attributes: HeadScript["attributes"] = { ...options.attributes };
+
   if (!options.src) {
     return [{ attributes, content: options.content ?? "" }];
   }
+
   if (options.strategy) {
     attributes[options.strategy] = true;
   }
+
   attributes.src = withBasePath(normalizeBasePath(base), options.src);
+
   return [{ attributes, content: null }];
 };

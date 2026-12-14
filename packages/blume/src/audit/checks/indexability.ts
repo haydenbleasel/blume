@@ -29,14 +29,17 @@ export const isArchivedLatestCanonical = (
   target: string
 ): boolean => {
   const version = page.route?.version;
+
   const archived = version
     ? context.project.config.versions?.archived.find(
         (entry) => entry.id === version
       )
     : undefined;
+
   const latestAlternate = page.route?.versionAlternates.find(
     (alternate) => alternate.version === ""
   );
+
   return (
     archived?.canonical === "latest" &&
     latestAlternate !== undefined &&
@@ -76,6 +79,7 @@ const canonicalChecks = (
   }
 
   const canonical = parseCanonical(page.canonical);
+
   if (!canonical) {
     return [
       finding(
@@ -87,8 +91,10 @@ const canonicalChecks = (
   }
 
   const found: Diagnostic[] = [];
+
   if (origin && canonical.origin !== origin) {
     const sameHost = canonical.host === new URL(origin).host;
+
     // A different *protocol* on the same host is a misconfiguration worth
     // calling out; a different host entirely is a deliberate cross-site
     // canonical, which is legitimate.
@@ -101,6 +107,7 @@ const canonicalChecks = (
         )
       );
     }
+
     return found;
   }
 
@@ -113,6 +120,7 @@ const canonicalChecks = (
       decodePath(canonical.pathname)
     )
   );
+
   if (target === normalizePath(page.url)) {
     return found;
   }
@@ -120,6 +128,7 @@ const canonicalChecks = (
   // The canonical points at another page on this site. It must exist, and it
   // must not itself redirect — a canonical to a redirect is a dead end.
   const redirect = redirectAt(context.redirects, target);
+
   if (redirect) {
     found.push(
       finding(
@@ -154,6 +163,7 @@ const canonicalChecks = (
       )
     );
   }
+
   return found;
 };
 
@@ -172,10 +182,12 @@ export const indexabilityChecks: CheckModule = {
     // report it once, and let the checks that depend on it stay quiet.
     if (!context.project.config.deployment.options.site) {
       const { deployment } = context.project.config;
+
       const site = {
         file: context.project.context.configFile ?? undefined,
         url: "/",
       };
+
       // On a platform adapter the value arrives from the platform's env vars
       // at deploy time (`applyDeploymentEnv`), so only this local artifact is
       // missing it — the deployed site won't be. Hardcoding `deployment.site`
@@ -250,6 +262,7 @@ export const indexabilityChecks: CheckModule = {
         );
       }
     }
+
     return found;
   },
   tier: "static",

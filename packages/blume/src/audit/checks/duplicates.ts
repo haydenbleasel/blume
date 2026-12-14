@@ -10,6 +10,7 @@ const isNonCanonical = (page: PageSnapshot, deployBase: string): boolean => {
   if (!page.canonical) {
     return false;
   }
+
   try {
     // Canonicals are emitted as `site + base + route`; page URLs carry no
     // deployment base — without stripping it, every page of a subpath
@@ -30,6 +31,7 @@ const comparable = (context: AuditContext): PageSnapshot[] => {
   const deployBase = normalizeBasePath(
     context.project.config.deployment.options.base
   );
+
   return context.pages.filter(
     (page) =>
       page.indexable &&
@@ -57,13 +59,17 @@ const reportGroups = (
   frontmatterKey?: readonly string[]
 ): Diagnostic[] => {
   const groups = new Map<string, PageSnapshot[]>();
+
   for (const page of pages) {
     const value = key(page);
+
     if (!value) {
       continue;
     }
+
     const groupKey = `${page.route?.locale ?? ""}\u0000${value}`;
     const group = groups.get(groupKey);
+
     if (group) {
       group.push(page);
     } else {
@@ -72,10 +78,12 @@ const reportGroups = (
   }
 
   const found: Diagnostic[] = [];
+
   for (const group of groups.values()) {
     if (group.length < 2) {
       continue;
     }
+
     for (const page of group) {
       const others = group.filter((other) => other !== page);
       found.push(
@@ -87,12 +95,14 @@ const reportGroups = (
       );
     }
   }
+
   return found;
 };
 
 const list = (pages: PageSnapshot[]): string => {
   const shown = pages.slice(0, 3).map((page) => page.url);
   const rest = pages.length - shown.length;
+
   return rest > 0 ? `${shown.join(", ")} and ${rest} more` : shown.join(", ");
 };
 
@@ -108,6 +118,7 @@ export const duplicateChecks: CheckModule = {
   category: "duplicates",
   run(context) {
     const pages = comparable(context);
+
     return [
       ...reportGroups(
         context,

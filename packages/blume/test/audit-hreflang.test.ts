@@ -101,6 +101,7 @@ describe("hreflang on archived versions", () => {
       site: SITE,
       versions: versions("latest"),
     });
+
     expect(run(ctx)).toEqual([]);
   });
 
@@ -112,6 +113,7 @@ describe("hreflang on archived versions", () => {
       site: SITE,
       versions: versions("self"),
     });
+
     expect(run(ctx)).toContain("HREFLANG_BAD_TARGET");
   });
 
@@ -131,6 +133,7 @@ describe("hreflang on archived versions", () => {
       ],
       site: SITE,
     });
+
     expect(run(ctx)).toContain("HREFLANG_BAD_TARGET");
   });
 });
@@ -144,6 +147,7 @@ describe("hreflang on non-ASCII slugs", () => {
       { href: encodeURI(`${SITE}/fr/ガイド`), lang: "fr" },
       { href: encodeURI(`${SITE}/ガイド`), lang: "x-default" },
     ];
+
     const ctx = context({
       pages: [
         snapshot({
@@ -160,6 +164,7 @@ describe("hreflang on non-ASCII slugs", () => {
       ],
       site: SITE,
     });
+
     expect(run(ctx)).toEqual([]);
   });
 });

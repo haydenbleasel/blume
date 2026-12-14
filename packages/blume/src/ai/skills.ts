@@ -28,6 +28,7 @@ const AGENT_SKILLS_SCHEMA =
 /** Skill naming rule from the Agent Skills spec (1-64 chars enforced apart). */
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const SKILL_NAME_MAX = 64;
+
 /** The Agent Skills spec caps `description` at 1024 characters. */
 export const SKILL_DESCRIPTION_MAX = 1024;
 
@@ -65,12 +66,15 @@ const collectEntries = async (
 ): Promise<TarEntry[]> => {
   const entries: TarEntry[] = [];
   const items = await readdir(dir, { withFileTypes: true });
+
   for (const item of items.toSorted((a, b) => (a.name < b.name ? -1 : 1))) {
     if (item.name.startsWith(".")) {
       continue;
     }
+
     const path = join(dir, item.name);
     const relative = prefix ? `${prefix}/${item.name}` : item.name;
+
     if (item.isDirectory()) {
       // Sequential recursion keeps ordering deterministic.
       // oxlint-disable-next-line no-await-in-loop
@@ -86,6 +90,7 @@ const collectEntries = async (
       });
     }
   }
+
   return entries;
 };
 
@@ -119,6 +124,7 @@ const isString = (value: FrontmatterField): value is string =>
 /** Frontmatter of a SKILL.md, or null with a warning when unusable. */
 const skillMeta = (raw: string, dirName: string): SkillMetaResult => {
   let data: { description?: FrontmatterField; name?: FrontmatterField };
+
   try {
     ({ data } = matter(raw));
   } catch {
@@ -127,20 +133,24 @@ const skillMeta = (raw: string, dirName: string): SkillMetaResult => {
       warning: `Skill "${dirName}" has unparsable SKILL.md frontmatter; skipped.`,
     };
   }
+
   const name = isString(data.name) ? data.name : "";
   const description = isString(data.description) ? data.description : "";
+
   if (!(name && description)) {
     return {
       meta: null,
       warning: `Skill "${dirName}" is missing the required "name"/"description" frontmatter; skipped.`,
     };
   }
+
   if (!SKILL_NAME.test(name) || name.length > SKILL_NAME_MAX) {
     return {
       meta: null,
       warning: `Skill "${dirName}" has an invalid name "${name}" (lowercase alphanumerics and single hyphens, max 64 chars); skipped.`,
     };
   }
+
   return {
     meta: { description: description.slice(0, SKILL_DESCRIPTION_MAX), name },
   };
@@ -162,33 +172,42 @@ export const collectSkills = async (dir: string): Promise<CollectedSkills> => {
   /** Skill name → the directory that claimed it first. */
   const owners = new Map<string, string>();
   const items = await readdir(dir, { withFileTypes: true });
+
   for (const item of items.toSorted((a, b) => (a.name < b.name ? -1 : 1))) {
     if (!item.isDirectory() || item.name.startsWith(".")) {
       continue;
     }
+
     // oxlint-disable-next-line no-await-in-loop
     const entries = await collectEntries(join(dir, item.name));
     const skillMd = entries.find((entry) => entry.path === "SKILL.md");
+
     if (!skillMd) {
       continue;
     }
+
     const { meta, warning } = skillMeta(
       new TextDecoder().decode(skillMd.content),
       item.name
     );
+
     if (!meta) {
       if (warning) {
         warnings.push(warning);
       }
+
       continue;
     }
+
     const owner = owners.get(meta.name);
+
     if (owner) {
       warnings.push(
         `Skills "${owner}" and "${item.name}" both declare the name "${meta.name}"; publishing "${owner}" and skipping "${item.name}".`
       );
       continue;
     }
+
     owners.set(meta.name, item.name);
     // A lone SKILL.md ships verbatim; supporting resources ship as an
     // archive so the skill's relative references resolve after unpacking.
@@ -203,6 +222,7 @@ export const collectSkills = async (dir: string): Promise<CollectedSkills> => {
       type: single ? "skill-md" : "archive",
     });
   }
+
   return { skills, warnings };
 };
 
@@ -213,6 +233,7 @@ export const skillMdArtifact = (
   markdown: string
 ): SkillArtifact => {
   const content = new TextEncoder().encode(markdown);
+
   return {
     content,
     description: description.slice(0, SKILL_DESCRIPTION_MAX),
@@ -248,6 +269,7 @@ export const buildSkillsIndex = (
   config: ResolvedConfig
 ): string => {
   const deployBase = normalizeBasePath(config.deployment.options.base);
+
   const index = {
     $schema: AGENT_SKILLS_SCHEMA,
     skills: skills.map((skill) => ({
@@ -258,5 +280,6 @@ export const buildSkillsIndex = (
       url: `${deployBase}${AGENT_SKILLS_DIR}/${skill.path}`,
     })),
   };
+
   return `${JSON.stringify(index, null, 2)}\n`;
 };

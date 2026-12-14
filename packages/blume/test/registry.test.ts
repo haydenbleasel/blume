@@ -21,6 +21,7 @@ const BLUME_SPEC = /["']blume\/(?<path>[^"']+)["']/gu;
 // `import("x")` — not a type-only `typeof import("x")`, which never loads.
 const IMPORT_SPECIFIER =
   /(?:\bfrom\s+|(?<!typeof\s)\bimport\s*\(\s*|\bimport\s+)["'](?<specifier>[^"']+)["']/gu;
+
 // Specifiers that name no package: relative and absolute paths, Node
 // builtins, and Astro's and Blume's virtual modules.
 const NON_PACKAGE = /^(?:\.|\/|node:|astro:|blume:|virtual:)/u;
@@ -29,22 +30,26 @@ const MODULE_FILE = /\.(?:astro|js|mjs|ts|tsx)$/u;
 /** The package a bare specifier names: `@scope/pkg/sub` → `@scope/pkg`. */
 const packageOf = (specifier: string): string => {
   const [first = "", second = ""] = specifier.split("/");
+
   return first.startsWith("@") ? `${first}/${second}` : first;
 };
 
 /** Every package the given module files import by bare name, sorted. */
 const bareImports = (files: string[]): string[] => {
   const packages = new Set<string>();
+
   for (const file of files.filter((path) => MODULE_FILE.test(path))) {
     for (const match of readFileSync(file, "utf-8").matchAll(
       IMPORT_SPECIFIER
     )) {
       const specifier = match.groups?.specifier ?? "";
+
       if (!NON_PACKAGE.test(specifier)) {
         packages.add(packageOf(specifier));
       }
     }
   }
+
   return [...packages].toSorted();
 };
 
@@ -108,9 +113,11 @@ describe("eject", () => {
     const astroConfig = readFileSync(join(root, "astro.config.mjs"), "utf-8");
     expect(astroConfig).toContain("createModuleLoader");
     expect(astroConfig).toContain("...(blumeConfig?.integrations ?? [])");
+
     const configLoad = astroConfig
       .split("\n")
       .find((line) => line.includes("await loadBlumeConfig"));
+
     expect(configLoad).toContain('"blume.config.ts"');
     expect(configLoad).not.toContain(root);
 
@@ -120,6 +127,7 @@ describe("eject", () => {
       join(root, "src", "content.config.ts"),
       "utf-8"
     );
+
     expect(contentConfig).toContain('base: "docs"');
     expect(contentConfig).not.toContain(root);
     expect(contentConfig).not.toContain("file://");
@@ -188,6 +196,7 @@ export default defineComponents({
 
     const { dependencies, files, warnings } = await eject(root);
     const has = (rel: string): boolean => existsSync(join(root, rel));
+
     const read = (rel: string): string =>
       readFileSync(join(root, rel), "utf-8");
 
@@ -268,6 +277,7 @@ export default defineComponents({
     // Feature-gated endpoints: the assistant, OG images, mixedbread search, the RSS
     // feed, and the OpenAPI reference page.
     expect(has("src/pages/api/ask.ts")).toBe(true);
+
     // The custom `ai.assistant.instructions` survive ejection in the endpoint's
     // system prompt (they were previously dropped on this path), as do the
     // configured `ai.assistant.retrieval` sizes.
@@ -275,6 +285,7 @@ export default defineComponents({
       join(root, "src/pages/api/ask.ts"),
       "utf-8"
     );
+
     expect(ejectedAsk).toContain("Answer in pirate speak.");
     expect(ejectedAsk).toContain('"contextBudget":2500');
     expect(ejectedAsk).toContain('"maxResults":3');
@@ -290,6 +301,7 @@ export default defineComponents({
     expect(ejectedAsk).toContain(
       'model: openrouter("x/y", { reasoning: { effort: "low" } }),'
     );
+
     const parsedAsk = blumeConfigSchema.parse({
       ai: {
         assistant: {
@@ -301,6 +313,7 @@ export default defineComponents({
         },
       },
     }).ai.assistant;
+
     const askBackend = resolveAskBackend(parsedAsk?.provider);
     expect(ejectedAsk).toBe(
       askEndpointTemplate(askBackend, {
@@ -345,6 +358,7 @@ export default defineComponents({
       join(root, "src/pages/reference.astro"),
       "utf-8"
     );
+
     expect(reference).toContain("3.1.0");
 
     // The mixedbread store id reaches the search endpoint.
@@ -352,6 +366,7 @@ export default defineComponents({
       join(root, "src/pages/api/search.ts"),
       "utf-8"
     );
+
     expect(searchEndpoint).toContain("store-1");
 
     // With no project-local node_modules/blume (a hoisted install), the
@@ -407,10 +422,12 @@ export default defineComponents({
     });
 
     await eject(root);
+
     const ejectedAsk = readFileSync(
       join(root, "src/pages/api/ask.ts"),
       "utf-8"
     );
+
     expect(ejectedAsk).toBe(
       askEndpointTemplate(
         resolveAskBackend(
@@ -525,6 +542,7 @@ export default defineComponents({
           status: 200,
         })
       )) as typeof fetch;
+
     try {
       await eject(root);
     } finally {
@@ -589,6 +607,7 @@ export default defineComponents({
 const makeRoot = async (): Promise<string> => {
   const root = await mkdtemp(join(tmpdir(), "blume-source-"));
   ejectDirs.push(root);
+
   return root;
 };
 
@@ -603,9 +622,11 @@ describe("blumeSourceGlob", () => {
 
   it("points at the real install location for a hoisted package", async () => {
     const root = await makeRoot();
+
     const glob = blumeSourceGlob(root, join(root, "src", "generated"), () =>
       join(root, "..", "hoisted", "node_modules", "blume")
     );
+
     expect(glob).toBe(
       "../../../hoisted/node_modules/blume/src/**/*.{astro,ts,tsx}"
     );
@@ -616,10 +637,12 @@ describe("blumeSourceGlob", () => {
     const warnings: string[] = [];
     const originalWarn = console.warn;
     console.warn = (...args: unknown[]) => warnings.push(args.join(" "));
+
     try {
       const glob = blumeSourceGlob(root, join(root, "src", "generated"), () => {
         throw new Error("no package root");
       });
+
       expect(glob).toBe("../../node_modules/blume/src/**/*.{astro,ts,tsx}");
       expect(warnings[0]).toContain("could not locate the installed blume");
     } finally {
@@ -674,6 +697,7 @@ describe("rewriteImports branches", () => {
       FILE,
       SRC
     );
+
     expect(out).toContain('from "./Pagination.astro"');
     expect(out).not.toContain("blume/");
   });
@@ -696,17 +720,21 @@ describe("registry components", () => {
       for (const file of item.files) {
         const source = join(packageSrc, file.source);
         expect(existsSync(source)).toBe(true);
+
         const out = rewriteImports(
           readFileSync(source, "utf-8"),
           source,
           packageSrc
         );
+
         // A self-contained component may rewrite nothing; any `blume/*` spec it
         // does produce must resolve to a real package file.
         const specs = [...out.matchAll(BLUME_SPEC)].flatMap((match) => {
           const path = match.groups?.path;
+
           return path ? [path] : [];
         });
+
         for (const spec of specs) {
           expect(existsSync(join(packageSrc, spec))).toBe(true);
         }

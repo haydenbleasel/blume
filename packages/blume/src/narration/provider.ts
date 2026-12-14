@@ -26,6 +26,7 @@ export const OPENAI_SPEECH_DEP = "@ai-sdk/openai";
  */
 export const hasCredentials = (url: string): boolean => {
   const parsed = URL.parse(url);
+
   return Boolean(parsed?.username || parsed?.password);
 };
 
@@ -82,9 +83,12 @@ export const narrationProviderSchema = z
     if (provider.kind !== "openai") {
       return provider;
     }
+
     const { options } = provider;
+
     const apiKeyEnv =
       options.apiKeyEnv ?? (options.baseUrl ? undefined : OPENAI_API_KEY_ENV);
+
     return {
       ...provider,
       options: apiKeyEnv ? { ...options, apiKeyEnv } : options,

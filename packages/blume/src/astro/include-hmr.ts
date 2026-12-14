@@ -51,6 +51,7 @@ export interface IncludeHmrPlugin {
 export const includeHmrPlugin = (graphPath: string): IncludeHmrPlugin => ({
   async handleHotUpdate(ctx) {
     let graph: Record<string, string[]>;
+
     try {
       // SAFETY: `generateRuntime` is the file's only writer and serializes
       // exactly this shape; a malformed hand-edit throws into the catch below.
@@ -62,15 +63,19 @@ export const includeHmrPlugin = (graphPath: string): IncludeHmrPlugin => ({
       // No graph yet (first run) — nothing to invalidate.
       return;
     }
+
     // An ejected app's graph is relative to the project, its Vite root; the
     // hidden runtime's is absolute, which resolving leaves as it is.
     const { config, environments, ws } = ctx.server;
+
     const includers = Object.entries(graph).find(
       ([partial]) => resolve(config.root, partial) === ctx.file
     )?.[1];
+
     if (!includers || includers.length === 0) {
       return;
     }
+
     for (const { moduleGraph } of Object.values(environments)) {
       for (const includer of includers) {
         for (const mod of moduleGraph.getModulesByFile(
@@ -82,6 +87,7 @@ export const includeHmrPlugin = (graphPath: string): IncludeHmrPlugin => ({
         }
       }
     }
+
     // Plain `.md` pages have no Vite module: their HTML lives in the
     // content-layer store, rendered at sync time. Ask Astro to re-run the
     // loaders — `withIncludeRefresh` then evicts the includers whose partials
@@ -90,6 +96,7 @@ export const includeHmrPlugin = (graphPath: string): IncludeHmrPlugin => ({
     // stale yet.
     await refreshBlumeContent();
     ws.send({ type: "full-reload" });
+
     // The partial itself is not a module; suppress Vite's default handling.
     return [];
   },

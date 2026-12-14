@@ -58,12 +58,14 @@ const publishStatic = async (
 ): Promise<string> => {
   const root = await mkdtemp(join(tmpdir(), "blume-netlify-redirects-"));
   dirs.push(root);
+
   const files = {
     "blume.config.ts": `export default { ${
       deployment ? `deployment: ${JSON.stringify(deployment)}, ` : ""
     }redirects: [{ from: "/old", to: "/new", status: 302 }] };\n`,
     "docs/index.md": "# Home\n\nWelcome.\n",
   };
+
   await Promise.all(
     Object.entries(files).map(async ([rel, content]) => {
       const abs = join(root, rel);
@@ -79,9 +81,11 @@ const publishStatic = async (
     { info: () => {}, warn: () => {} },
     async (outDir) => {
       await mkdir(join(outDir, "pagefind"), { recursive: true });
+
       return 1;
     }
   );
+
   return readFile(join(dist, "_redirects"), "utf-8");
 };
 

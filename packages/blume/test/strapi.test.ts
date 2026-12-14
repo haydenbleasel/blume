@@ -80,6 +80,7 @@ describe("strapiBlocksToMarkdown", () => {
       ],
       { baseUrl: "https://cms.test" }
     );
+
     expect(md).toBe(`## Title
 
 plain **bold** *em* ~~gone~~ under \`a*b\` [site](https://x.dev) nowhere kept
@@ -119,6 +120,7 @@ describe("strapiSource", () => {
   it("pages through a Strapi 5 content type and lowers each entry", async () => {
     const { calls, fetchImpl } = recordingFetch(({ url }): JsonValue => {
       const page = Number(url.searchParams.get("pagination[page]"));
+
       if (page === 1) {
         return {
           data: [
@@ -138,11 +140,13 @@ describe("strapiSource", () => {
           meta: { pagination: { page: 1, pageCount: 2 } },
         };
       }
+
       return {
         data: [{ content: "# Markdown\n", documentId: "def", title: "MD" }],
         meta: { pagination: { page: 2, pageCount: 2 } },
       };
     });
+
     const source = strapiSource(
       {
         contentType: "docs",
@@ -189,6 +193,7 @@ describe("strapiSource", () => {
 
   it("flattens the Strapi 4 envelope and previews with publicationState", async () => {
     const live = { attributes: { title: "Live" }, id: 13 };
+
     const { calls, fetchImpl } = recordingFetch(({ url }): JsonValue => ({
       data:
         url.searchParams.get("publicationState") === "preview"
@@ -207,10 +212,12 @@ describe("strapiSource", () => {
           : [live],
       meta: { pagination: { page: 1, pageCount: 1 } },
     }));
+
     const source = strapiSource(
       { contentType: "docs", fetchImpl, name: "cms", url: "https://cms.test" },
       ctxFor(await tempDir("strapi-preview"), { preview: true })
     );
+
     const { entries } = await source.load();
     expect(entries.map((e) => e.ref)).toStrictEqual([
       "draft.md",
@@ -237,6 +244,7 @@ describe("strapiSource", () => {
           ],
         };
       }
+
       return {
         data: [
           { documentId: "pub", publishedAt: "2026-04-01", title: "Live" },
@@ -244,10 +252,12 @@ describe("strapiSource", () => {
         ],
       };
     });
+
     const source = strapiSource(
       { contentType: "docs", fetchImpl, name: "cms", url: "https://cms.test" },
       ctxFor(await tempDir("strapi-preview-v5"), { preview: true })
     );
+
     const { entries } = await source.load();
     expect(entries.map((e) => [e.ref, e.data])).toStrictEqual([
       ["pub.md", { title: "Edited draft" }],
@@ -266,10 +276,12 @@ describe("strapiSource", () => {
           ? [{ attributes: { publishedAt: null, title: "Only draft" }, id: 7 }]
           : [],
     }));
+
     const source = strapiSource(
       { contentType: "docs", fetchImpl, name: "cms", url: "https://cms.test" },
       ctxFor(await tempDir("strapi-preview-empty"), { preview: true })
     );
+
     const { entries } = await source.load();
     expect(entries.map((e) => [e.ref, e.data])).toStrictEqual([
       ["7.md", { draft: true, title: "Only draft" }],
@@ -283,10 +295,12 @@ describe("strapiSource", () => {
         ? Response.json({ error: "Invalid key" }, { status: 400 })
         : { data: [] }
     );
+
     const source = strapiSource(
       { contentType: "docs", fetchImpl, name: "cms", url: "https://cms.test" },
       ctxFor(await tempDir("strapi-preview-strict"), { preview: true })
     );
+
     const { entries } = await source.load();
     expect(entries).toStrictEqual([]);
     expect(calls).toHaveLength(3);
@@ -294,12 +308,14 @@ describe("strapiSource", () => {
 
   it("reads the API token from the environment, else sends no auth header", async () => {
     const { calls, fetchImpl } = recordingFetch(() => ({ data: [] }));
+
     const options = {
       contentType: "docs",
       fetchImpl,
       name: "cms",
       url: "https://cms.test",
     };
+
     await withEnv("STRAPI_API_TOKEN", "env-tok", async () => {
       await strapiSource(options, ctxFor(await tempDir("strapi-env"))).load();
     });
@@ -340,6 +356,7 @@ describe("resolveSources (strapi)", () => {
         ],
       },
     });
+
     const sources = resolveSources(config, projectContext, { mode: "build" });
     expect(sources).toHaveLength(1);
     expect(sources[0]?.name).toBe("cms");

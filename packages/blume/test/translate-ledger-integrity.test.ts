@@ -29,6 +29,7 @@ const withLedger = async (text: string): Promise<string> => {
   const root = await mkdtemp(join(tmpdir(), "blume-translate-ledger-"));
   dirs.push(root);
   await writeFile(join(root, LEDGER_FILE), text);
+
   return root;
 };
 

@@ -40,6 +40,7 @@ export const must = <T>(value: T | undefined | null): T => {
   if (value === undefined || value === null) {
     throw new Error("expected element");
   }
+
   return value;
 };
 
@@ -62,9 +63,11 @@ export class FakeEl {
 
   constructor(tag = "div", attrs: Record<string, string> = {}, text = "") {
     this.tag = tag;
+
     for (const [name, value] of Object.entries(attrs)) {
       this.attributes.set(name, value);
     }
+
     this.#text = text;
     this.dataset = new Proxy(
       {},
@@ -127,17 +130,21 @@ export class FakeEl {
 
   matches(selector: string): boolean {
     const [tag] = /^[a-z-]+/u.exec(selector) ?? [];
+
     if (tag && this.tag !== tag) {
       return false;
     }
+
     for (const clause of selector.matchAll(SELECTOR_CLAUSE)) {
       const actual = this.attributes.get(clause.groups?.name ?? "");
       const raw = clause.groups?.value;
       const wanted = raw === undefined ? undefined : unescapeValue(raw);
+
       if (wanted === undefined ? actual === undefined : actual !== wanted) {
         return false;
       }
     }
+
     return true;
   }
 
@@ -157,6 +164,7 @@ export class FakeEl {
     if (this.matches(selector)) {
       return this;
     }
+
     return this.parent ? this.parent.closest(selector) : null;
   }
 }
@@ -216,6 +224,7 @@ export const fireDocument = (type: string): void => {
     type,
     entries.filter((entry) => !entry.once)
   );
+
   for (const entry of entries) {
     entry.listener();
   }
@@ -266,18 +275,22 @@ export const installFakeDom = (options: FakeDomOptions = {}): (() => void) => {
     document: fakeDocument,
     localStorage: fakeStorage,
   };
+
   if (options.fetch) {
     values.fetch = options.fetch;
   }
+
   const saved = new Map(
     Object.keys(values).map((name) => [
       name,
       Object.getOwnPropertyDescriptor(globalThis, name),
     ])
   );
+
   for (const [name, value] of Object.entries(values)) {
     Object.defineProperty(globalThis, name, { configurable: true, value });
   }
+
   return () => {
     for (const [name, descriptor] of saved) {
       if (descriptor) {
@@ -286,6 +299,7 @@ export const installFakeDom = (options: FakeDomOptions = {}): (() => void) => {
         Reflect.deleteProperty(globalThis, name);
       }
     }
+
     // The storage map is module-level, so entries a suite persisted would
     // otherwise leak into the next suite's "fresh" localStorage — and the
     // same goes for document listeners.

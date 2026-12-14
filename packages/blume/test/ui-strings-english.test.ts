@@ -27,6 +27,7 @@ describe("resolveUIStrings on English locales", () => {
         en: { search: { placeholder: "Find anything" } },
       },
     });
+
     expect(dict.search.placeholder).toBe("Find anything");
     expect(dict.feedback.yes).toBe("Yes");
   });
@@ -36,6 +37,7 @@ describe("resolveUIStrings on English locales", () => {
       defaultLocale: "de",
       overrides: { de: { search: { placeholder: "Suchen" } } },
     });
+
     expect(dict.search.placeholder).toBe("Suchen");
   });
 
@@ -44,6 +46,7 @@ describe("resolveUIStrings on English locales", () => {
       defaultLocale: "en",
       overrides: { en: { search: { placeholder: "Find anything" } } },
     });
+
     expect(dict.search.placeholder).toBe("Find anything");
   });
 });

@@ -30,6 +30,7 @@ afterAll(async () => {
 const scratch = async (): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), "blume-node-headers-"));
   dirs.push(dir);
+
   return dir;
 };
 
@@ -46,12 +47,14 @@ const recorder = () => {
     success: [],
     warn: [],
   };
+
   const log: BuildLog = {
     error: (message) => recorded.error.push(message),
     info: (message) => recorded.info.push(message),
     success: (message) => recorded.success.push(message),
     warn: (message) => recorded.warn.push(message),
   };
+
   return { log, recorded };
 };
 
@@ -102,6 +105,7 @@ export const startServer = () => {
 interface FakeRequest {
   url?: string;
 }
+
 interface FakeResponse {
   setHeader: (name: string, value: string) => void;
 }
@@ -134,6 +138,7 @@ const state = (): FakeEntryState => globalThis.__astroEntry;
 /** A response that records the headers set on it. */
 const response = () => {
   const headers: Record<string, string> = {};
+
   return {
     headers,
     res: {
@@ -160,12 +165,15 @@ const importWrapper = async (
     "utf-8"
   );
   const previous = process.env.ASTRO_NODE_AUTOSTART;
+
   if (autostart === null) {
     delete process.env.ASTRO_NODE_AUTOSTART;
   } else {
     process.env.ASTRO_NODE_AUTOSTART = autostart;
   }
+
   globalThis.__fakeMode = mode;
+
   try {
     // SAFETY: the wrapper's exports are the Astro entry contract above.
     return (await import(
@@ -173,6 +181,7 @@ const importWrapper = async (
     )) as WrapperModule;
   } finally {
     expect(process.env.ASTRO_NODE_AUTOSTART).toBe(autostart ?? undefined);
+
     if (previous === undefined) {
       delete process.env.ASTRO_NODE_AUTOSTART;
     } else {
@@ -200,9 +209,11 @@ describe("nodeHeaderRules", () => {
         },
       })
     );
+
     const byPath = Object.fromEntries(
       rules.map((rule) => [rule.path, rule.headers])
     );
+
     expect(byPath["/docs/.well-known/api-catalog"]).toStrictEqual({
       "Access-Control-Allow-Origin": "*",
       "Content-Type":
@@ -270,6 +281,7 @@ describe("nodeEntryWrapper", () => {
 
   it("still starts when the adapter exposes no HTTP server to hook", async () => {
     globalThis.__fakeNoServer = true;
+
     try {
       await importWrapper(null);
       expect(state().listeners).toStrictEqual([]);
@@ -412,11 +424,13 @@ describe("wrapNodeEntry", () => {
     expect(wrapper).toContain('["/blume-assets/",".svg"');
     process.env.ASTRO_NODE_AUTOSTART = "disabled";
     globalThis.__fakeMode = "standalone";
+
     try {
       // SAFETY: the wrapper's exports are the Astro entry contract above.
       const module = (await import(
         pathToFileURL(join(serverDir, NODE_ENTRY_FILE)).href
       )) as WrapperModule;
+
       const svg = response();
       module.handler({ url: "/blume-assets/sanity/abc.svg?v=1" }, svg.res);
       expect(svg.headers).toStrictEqual({

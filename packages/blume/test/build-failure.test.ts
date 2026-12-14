@@ -29,6 +29,7 @@ const errorWith = (
 ): Error => {
   const error = new Error(message);
   error.name = name;
+
   return Object.assign(error, fields);
 };
 
@@ -51,6 +52,7 @@ const makeFiles = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -68,12 +70,15 @@ describe("astroBuildDiagnostics", () => {
       },
       "MDXError"
     );
+
     const unresolved = errorWith("Could not resolve './missing.astro'", {
       id: "/site/docs/guide.mdx",
     });
+
     const aggregate = errorWith("Build failed with 2 errors:\n\n…", {
       errors: [mdx, unresolved],
     });
+
     const locate = locatorFor(null);
 
     expect(await astroBuildDiagnostics(aggregate, { locate })).toEqual([
@@ -102,6 +107,7 @@ describe("astroBuildDiagnostics", () => {
     const [diagnostic] = await astroBuildDiagnostics(
       errorWith("Cannot read properties of undefined", { errors: [] })
     );
+
     expect(diagnostic).toEqual({
       code: "BLUME_BUILD_FAILED",
       column: undefined,
@@ -121,6 +127,7 @@ describe("astroBuildDiagnostics", () => {
       severity: "error",
       suggestion: "Check TYPESENSE_ADMIN_API_KEY.",
     } as const;
+
     expect(
       await astroBuildDiagnostics(
         errorWith(diagnostic.message, { diagnostic }, "BlumeError")
@@ -132,6 +139,7 @@ describe("astroBuildDiagnostics", () => {
     const [diagnostic] = await astroBuildDiagnostics(
       errorWith("Broken", { loc: { file: "/site/a.mdx", line: "eleven" } })
     );
+
     expect(diagnostic?.file).toBeUndefined();
     expect(diagnostic?.message).toBe("Broken");
   });
@@ -143,6 +151,7 @@ describe("astroBuildDiagnostics", () => {
       file: "/site/docs/_partials/user.md",
       line: 3,
     });
+
     const [diagnostic] = await astroBuildDiagnostics(
       errorWith(
         "user is not defined",
@@ -151,6 +160,7 @@ describe("astroBuildDiagnostics", () => {
       ),
       { locate }
     );
+
     expect(locate).toHaveBeenCalledWith("/site/docs/page.mdx", {
       kind: "undefined-name",
       name: "user",
@@ -185,6 +195,7 @@ describe("astroBuildDiagnostics", () => {
         }),
       }
     );
+
     expect(diagnostic?.suggestion).toBe(
       "Define `version` under `variables` in blume.config.ts, or show the braces as text: escape each opening brace (`\\{`) or put it in inline code."
     );
@@ -198,6 +209,7 @@ describe("astroBuildDiagnostics", () => {
         "ReferenceError"
       )
     );
+
     expect(diagnostic).toMatchObject({
       code: "BLUME_MDX_UNDEFINED_NAME",
       file: "/site/docs/page.mdx",
@@ -209,6 +221,7 @@ describe("astroBuildDiagnostics", () => {
 
   it("leaves a render error outside an .mdx page as a build failure", async () => {
     const locate = locatorFor(null);
+
     const [diagnostic] = await astroBuildDiagnostics(
       errorWith(
         "x is not defined",
@@ -217,12 +230,14 @@ describe("astroBuildDiagnostics", () => {
       ),
       { locate }
     );
+
     expect(diagnostic?.code).toBe("BLUME_BUILD_FAILED");
     expect(locate).not.toHaveBeenCalled();
   });
 
   it("reports an unplaced compile error where the page's parse finds it", async () => {
     const page = "/site/docs/page.mdx";
+
     const found = {
       code: "BLUME_MDX_SYNTAX",
       file: "/site/docs/_partials/note.md",
@@ -230,11 +245,13 @@ describe("astroBuildDiagnostics", () => {
       message: "MDX can't parse this file once docs/page.mdx includes it: …",
       severity: "error",
     } as const;
+
     const unplaced = errorWith(
       "Could not parse expression with oxc: Unexpected token (mdxjs-rs:oxc)",
       { id: page, loc: { file: page } },
       "MDXError"
     );
+
     const locate = locatorFor({ ...found, diagnostic: found });
     expect(await astroBuildDiagnostics(unplaced, { locate })).toEqual([found]);
     expect(locate).toHaveBeenCalledWith(page, { kind: "syntax" });
@@ -242,6 +259,7 @@ describe("astroBuildDiagnostics", () => {
     const [unfound] = await astroBuildDiagnostics(unplaced, {
       locate: locatorFor(null),
     });
+
     expect(unfound).toMatchObject({ code: "BLUME_BUILD_FAILED", file: page });
   });
 
@@ -250,11 +268,13 @@ describe("astroBuildDiagnostics", () => {
       "tsconfig.json":
         '{\n  "extends": "@tsconfig/missing/tsconfig.json",\n  "compilerOptions": {}\n}\n',
     });
+
     const error = errorWith(
       "`astro sync` command failed to generate content collection types: Tsconfig not found @tsconfig/missing/tsconfig.json.",
       {},
       "GenerateContentTypesError"
     );
+
     expect(await astroBuildDiagnostics(error, { root })).toEqual([
       {
         code: "BLUME_TSCONFIG_EXTENDS",
@@ -273,6 +293,7 @@ describe("astroBuildDiagnostics", () => {
     const root = await makeFiles({
       "jsconfig.json": '{ "extends": ["./base.json", "./strict.json"] }\n',
     });
+
     const error = errorWith("Failed to generate content types.", {});
     error.cause = new Error("Tsconfig not found ./strict.json");
     const [diagnostic] = await astroBuildDiagnostics(error, { root });
@@ -291,6 +312,7 @@ describe("astroBuildDiagnostics", () => {
       "tsconfig.json":
         '{\n  "files": [],\n  "references": [\n    { "path": "./.nuxt/tsconfig.app.json" },\n    { "path": "./server" }\n  ]\n}\n',
     });
+
     const [file] = await astroBuildDiagnostics(
       errorWith(
         `Tsconfig not found ${join(root, ".nuxt/tsconfig.app.json")}`,
@@ -298,6 +320,7 @@ describe("astroBuildDiagnostics", () => {
       ),
       { root }
     );
+
     expect(file).toEqual({
       code: "BLUME_TSCONFIG_EXTENDS",
       file: join(root, "tsconfig.json"),
@@ -308,11 +331,13 @@ describe("astroBuildDiagnostics", () => {
       suggestion:
         "Create `./.nuxt/tsconfig.app.json` (a framework's generated tsconfig appears once its prepare or build step runs), or remove it from `references` in tsconfig.json.",
     });
+
     // A reference to a folder means the tsconfig.json inside it.
     const [folder] = await astroBuildDiagnostics(
       errorWith(`Tsconfig not found ${join(root, "server/tsconfig.json")}`, {}),
       { root }
     );
+
     expect(folder).toMatchObject({
       line: 5,
       message: expect.stringContaining("references `./server`"),
@@ -325,7 +350,9 @@ describe("astroBuildDiagnostics", () => {
       "jsconfig.json": '{ "extends": 1 }\n',
       "tsconfig.json": "{}\n",
     });
+
     const error = errorWith("Tsconfig not found shared-config", {});
+
     for (const context of [{ root }, {}]) {
       // oxlint-disable-next-line no-await-in-loop -- two cheap, ordered reads
       const [diagnostic] = await astroBuildDiagnostics(error, context);
@@ -350,6 +377,7 @@ describe("buildFailureLocator", () => {
       "docs/index.mdx":
         "---\ntitle: Home\n---\n\n<include>./_partials/who.md</include>\n",
     });
+
     const project = await scanProject(root, { mode: "build" });
     const locate = buildFailureLocator(project);
     expect(
@@ -397,6 +425,7 @@ describe("blume build failures", () => {
     PACKAGE_ROOT,
     "node_modules/katex/dist/fonts/KaTeX_Main-Regular.woff2"
   );
+
   const localFont = { name: "Probe", variants: [{ src: LOCAL_FONT }] };
 
   const writeProject = async (
@@ -414,6 +443,7 @@ describe("blume build failures", () => {
     // Generated configs resolve bare `blume/*` imports from the fixture root.
     await mkdir(join(root, "node_modules"), { recursive: true });
     await symlink(PACKAGE_ROOT, join(root, "node_modules/blume"), "junction");
+
     return root;
   };
 
@@ -422,6 +452,7 @@ describe("blume build failures", () => {
     display: localFont,
     mono: localFont,
   })} }`;
+
   const CONFIG = `export default { ${fonts} };\n`;
 
   /** Run `blume build` in `root`: its exit code and everything it printed. */
@@ -436,21 +467,26 @@ describe("blume build failures", () => {
       stderr: "pipe",
       stdout: "pipe",
     });
+
     const output = Promise.all([
       new Response(proc.stdout).text(),
       new Response(proc.stderr).text(),
     ]);
+
     // A failing build exits on its own; the guard only keeps a wedged one
     // from holding the suite until the runner's timeout.
     const exitCode = await Promise.race([
       proc.exited,
       Bun.sleep(90_000).then(() => null),
     ]);
+
     if (exitCode === null) {
       proc.kill("SIGKILL");
       throw new Error("`blume build` did not exit within 90s");
     }
+
     const streams = await output;
+
     return { exitCode, text: streams.join("\n") };
   };
 
@@ -458,6 +494,7 @@ describe("blume build failures", () => {
     // A draw.io export: the diagram rides in a `content` attribute that
     // pushes the end of the `<svg>` tag past what Astro reads for its size.
     const drawio = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60" content="${"&lt;diagram&gt;".repeat(100)}"><rect width="120" height="60"/></svg>\n`;
+
     const root = await writeProject({
       "blume.config.ts": CONFIG,
       "docs/broken.mdx":
@@ -499,6 +536,7 @@ describe("blume build failures", () => {
       "docs/index.mdx":
         "---\ntitle: Home\n---\n\nIntro.\n\n<include>./_partials/note.md</include>\n",
     });
+
     const { exitCode, text } = await build(root, ["--isolated"]);
     expect(exitCode).toBe(1);
     expect(text).toContain(
@@ -515,6 +553,7 @@ describe("blume build failures", () => {
       "docs/index.mdx":
         "---\ntitle: Home\n---\n\n<include>./_partials/who.md</include>\n",
     });
+
     const { exitCode, text } = await build(root, ["--isolated"]);
     expect(exitCode).toBe(1);
     expect(text).toContain(
@@ -537,9 +576,11 @@ export default {
 `,
       "docs/index.md": "# Home\n\nHello.\n",
     });
+
     const { exitCode, text } = await build(root, [], {
       TYPESENSE_ADMIN_API_KEY: "admin",
     });
+
     expect(exitCode).toBe(1);
     expect(text).toContain(
       "BLUME_SEARCH_SYNC_FAILED Search sync to typesense failed:"

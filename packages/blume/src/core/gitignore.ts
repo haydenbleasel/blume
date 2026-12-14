@@ -17,17 +17,23 @@ export const ensureGitignore = async (
 ): Promise<string[]> => {
   const path = join(root, ".gitignore");
   const existing = existsSync(path) ? await readFile(path, "utf-8") : "";
+
   const present = new Set(
     existing.split("\n").flatMap((line) => {
       const key = gitignoreKey(line);
+
       return key ? [key] : [];
     })
   );
+
   const added = entries.filter((entry) => !present.has(gitignoreKey(entry)));
+
   if (added.length === 0) {
     return [];
   }
+
   const gap = existing.length > 0 && !existing.endsWith("\n") ? "\n" : "";
   await writeFile(path, `${existing}${gap}${added.join("\n")}\n`, "utf-8");
+
   return added;
 };

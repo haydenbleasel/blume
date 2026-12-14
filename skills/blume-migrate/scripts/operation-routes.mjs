@@ -98,9 +98,11 @@ const warn = (message) => {
 
 const normalizeRoute = (route) => {
   const trimmed = route.replace(/\/+$/u, "");
+
   if (trimmed === "") {
     return "/";
   }
+
   return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
 };
 
@@ -114,9 +116,11 @@ const sortObject = (object) =>
 
 const parseSpecArg = (value) => {
   const split = value ? value.indexOf("=") : -1;
+
   if (split <= 0 || split === value.length - 1) {
     fail(`--spec takes <reference-route>=<file.json>, got "${value}".`);
   }
+
   return {
     file: value.slice(split + 1),
     route: normalizeRoute(value.slice(0, split)),
@@ -126,12 +130,15 @@ const parseSpecArg = (value) => {
 const parseArgs = (argv) => {
   const options = { dist: "dist", specs: [] };
   let distSet = false;
+
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
+
     if (arg === "--help" || arg === "-h") {
       process.stdout.write(`${HELP}\n`);
       process.exit(0);
     }
+
     if (arg === "--spec") {
       index += 1;
       options.specs.push(parseSpecArg(argv[index]));
@@ -146,6 +153,7 @@ const parseArgs = (argv) => {
       distSet = true;
     }
   }
+
   return options;
 };
 
@@ -154,12 +162,15 @@ const parseArgs = (argv) => {
 /** Every `.md` file under `dir`, as paths relative to it, sorted. */
 const markdownFiles = (dir) => {
   const found = [];
+
   const walk = (relative) => {
     const entries = readdirSync(path.join(dir, relative), {
       withFileTypes: true,
     });
+
     for (const entry of entries) {
       const child = relative ? `${relative}/${entry.name}` : entry.name;
+
       if (entry.isDirectory()) {
         walk(child);
       } else if (entry.isFile() && entry.name.endsWith(".md")) {
@@ -167,26 +178,33 @@ const markdownFiles = (dir) => {
       }
     }
   };
+
   walk("");
+
   return found.toSorted();
 };
 
 /** The route a mirror file stands for: `api/pets/x.md` → `/api/pets/x`. */
 const routeOf = (file) => {
   const stem = file.slice(0, -".md".length);
+
   return stem === "index" ? "/" : `/${stem}`;
 };
 
 /** Split a mirror into its frontmatter lines and its body. */
 const splitFrontmatter = (text) => {
   const normalized = text.replaceAll("\r\n", "\n");
+
   const end = normalized.startsWith("---\n")
     ? normalized.indexOf("\n---", 3)
     : -1;
+
   if (end === -1) {
     return { body: normalized, frontmatter: [] };
   }
+
   const after = normalized.indexOf("\n", end + 1);
+
   return {
     body: after === -1 ? "" : normalized.slice(after + 1),
     frontmatter: normalized.slice(4, end).split("\n"),
@@ -197,15 +215,20 @@ const splitFrontmatter = (text) => {
 const topLevelValue = (lines, key) => {
   const prefix = `${key}:`;
   const line = lines.find((candidate) => candidate.startsWith(prefix));
+
   if (!line) {
     return;
   }
+
   const value = line.slice(prefix.length).trim();
   const quoted = /^(?<quote>["'])(?<inner>.*)\k<quote>$/u.exec(value);
+
   if (!quoted) {
     return value;
   }
+
   const { inner, quote } = quoted.groups;
+
   return quote === "'"
     ? inner.replaceAll("''", "'")
     : inner.replaceAll('\\"', '"');
@@ -215,31 +238,40 @@ const topLevelValue = (lines, key) => {
 const proseLines = (body) => {
   const lines = [];
   let fence = null;
+
   for (const line of body.split("\n")) {
     const marker = /^\s*(?<run>`{3,}|~{3,})/u.exec(line);
+
     if (!marker) {
       if (fence === null) {
         lines.push(line);
       }
+
       continue;
     }
+
     const { run } = marker.groups;
+
     if (fence === null) {
       fence = run;
     } else if (run[0] === fence[0] && run.length >= fence.length) {
       fence = null;
     }
   }
+
   return lines;
 };
 
 /** The text of an inline-code span that fills `text` entirely, if it does. */
 const wholeInlineCode = (text) => {
   const match = /^(?<ticks>`+)(?<code>.+?)\k<ticks>$/u.exec(text.trim());
+
   if (!match) {
     return;
   }
+
   const { code } = match.groups;
+
   // A span padded to hold a backtick (`` `x` ``) carries one space each side.
   return code.startsWith(" ") && code.endsWith(" ") && code.trim() !== ""
     ? code.slice(1, -1)
@@ -256,14 +288,18 @@ const operationOf = (body) => {
   const lines = proseLines(body).filter((line) => line.trim() !== "");
   let at = -1;
   let endpoint;
+
   for (const [index, line] of lines.entries()) {
     const code = wholeInlineCode(line);
+
     if (code !== undefined) {
       at = index;
       endpoint = code;
     }
   }
+
   const next = at === -1 ? "" : (lines[at + 1] ?? "");
+
   return { endpoint, webhook: next.trim().startsWith("**Webhook.**") };
 };
 
@@ -273,8 +309,10 @@ const LIST_ITEM =
 
 const listedOperations = (body) => {
   const items = [];
+
   for (const line of proseLines(body)) {
     const match = LIST_ITEM.exec(line);
+
     if (match) {
       const { angled, code, plain } = match.groups;
       items.push({
@@ -283,32 +321,39 @@ const listedOperations = (body) => {
       });
     }
   }
+
   return items;
 };
 
 /** A link's path, decoded, whatever origin or encoding it was written with. */
 const hrefPath = (href) => {
   let pathname = href;
+
   try {
     ({ pathname } = new URL(href, "http://blume.invalid"));
     pathname = decodeURI(pathname);
   } catch {
     // An unparseable href is matched as written; it simply finds nothing.
   }
+
   return normalizeRoute(pathname);
 };
 
 /** The operation route an overview link points at (it may carry a base). */
 const resolveHref = (href, operationRoutes) => {
   const route = hrefPath(href);
+
   if (operationRoutes.has(route)) {
     return route;
   }
+
   // `deployment.base` prefixes links but not the files in dist/: take the
   // longest operation route the link ends with, behind a `/base` prefix.
   let best;
+
   for (const candidate of operationRoutes) {
     const prefix = route.slice(0, route.length - candidate.length);
+
     if (
       route.endsWith(candidate) &&
       prefix.startsWith("/") &&
@@ -317,6 +362,7 @@ const resolveHref = (href, operationRoutes) => {
       best = candidate;
     }
   }
+
   return best;
 };
 
@@ -326,21 +372,26 @@ const readMirrors = (dist) => {
   const pages = new Map();
   // { items, route, title }
   const overviews = [];
+
   for (const file of markdownFiles(dist)) {
     const { body, frontmatter } = splitFrontmatter(
       readFileSync(path.join(dist, file), "utf-8")
     );
+
     const route = routeOf(file);
     const title = topLevelValue(frontmatter, "title");
+
     if (topLevelValue(frontmatter, "type") === "openapi-operation") {
       pages.set(route, { ...operationOf(body), title });
     } else {
       const items = listedOperations(body);
+
       if (items.length > 0) {
         overviews.push({ items, route, title });
       }
     }
   }
+
   return { overviews, pages };
 };
 
@@ -354,32 +405,41 @@ const referenceOf = (overview, pages, claimed) => {
   const operationRoutes = new Set(pages.keys());
   const endpoints = {};
   const webhooks = new Set();
+
   for (const item of overview.items) {
     const route = resolveHref(item.href, operationRoutes);
     const page = route === undefined ? undefined : pages.get(route);
+
     // An overview's operations live under its route; a list that links
     // elsewhere is a page quoting endpoints, not a reference.
     if (!(page && isUnder(route, overview.route))) {
       continue;
     }
+
     if (page.endpoint !== undefined && page.endpoint !== item.endpoint) {
       warn(
         `${route}: the overview lists it as "${item.endpoint}" but the page reads "${page.endpoint}"; using the page.`
       );
     }
+
     const endpoint = page.endpoint ?? item.endpoint;
+
     if (endpoints[endpoint] !== undefined && endpoints[endpoint] !== route) {
       warn(
         `${overview.route}: "${endpoint}" maps to both ${endpoints[endpoint]} and ${route}; keeping the first.`
       );
       continue;
     }
+
     endpoints[endpoint] = route;
+
     if (page.webhook) {
       webhooks.add(endpoint);
     }
+
     claimed.add(route);
   }
+
   return {
     endpoints: sortObject(endpoints),
     title: overview.title,
@@ -390,12 +450,14 @@ const referenceOf = (overview, pages, claimed) => {
 /** Operation pages no overview listed, keyed by endpoint. */
 const unlistedPages = (pages, claimed) => {
   const unlisted = {};
+
   for (const [route, page] of pages) {
     if (!claimed.has(route)) {
       const key = page.endpoint ?? `(no endpoint line) ${route}`;
       unlisted[key] = [...(unlisted[key] ?? []), route];
     }
   }
+
   return sortObject(unlisted);
 };
 
@@ -408,36 +470,46 @@ const specOperationIds = (file) => {
       `${file}: YAML specs aren't read (no dependencies). Convert it first, e.g. \`npx @redocly/cli bundle ${file} --output ${file.replace(/\.ya?ml$/iu, ".json")}\`.`
     );
   }
+
   let spec;
+
   try {
     spec = JSON.parse(readFileSync(file, "utf-8"));
   } catch (error) {
     fail(`${file}: not readable as JSON (${error.message}).`);
   }
+
   const ids = new Map();
+
   for (const items of [spec.paths, spec.webhooks]) {
     for (const [key, item] of Object.entries(items ?? {})) {
       for (const method of HTTP_METHODS) {
         const operationId = item?.[method]?.operationId;
+
         if (operationId) {
           ids.set(`${method.toUpperCase()} ${key}`, String(operationId));
         }
       }
     }
   }
+
   return ids;
 };
 
 const addOperationIds = (references, spec) => {
   const reference = references[spec.route];
+
   if (!reference) {
     fail(
       `--spec ${spec.route}=${spec.file}: no reference overview at ${spec.route}. References: ${Object.keys(references).toSorted().join(", ") || "none"}.`
     );
   }
+
   const operationIds = {};
+
   for (const [endpoint, operationId] of specOperationIds(spec.file)) {
     const route = reference.endpoints[endpoint];
+
     if (route === undefined) {
       warn(
         `${spec.file}: ${endpoint} (${operationId}) has no page under ${spec.route}.`
@@ -446,6 +518,7 @@ const addOperationIds = (references, spec) => {
       operationIds[operationId] = route;
     }
   }
+
   reference.operationIds = sortObject(operationIds);
 };
 
@@ -456,18 +529,22 @@ const isDirectory = (dir) => existsSync(dir) && statSync(dir).isDirectory();
 /** The directory holding the pages: a server build's `client/` half, else `dist`. */
 const pagesRoot = (dist) => {
   const client = path.join(dist, "client");
+
   if (isDirectory(client) && isDirectory(path.join(dist, "server"))) {
     process.stderr.write(
       `operation-routes: reading ${client}, a server build's pages.\n`
     );
+
     return client;
   }
+
   return dist;
 };
 
 const main = () => {
   const options = parseArgs(process.argv.slice(2));
   const dist = path.resolve(options.dist);
+
   if (!isDirectory(dist)) {
     fail(
       `${options.dist} is not a directory. Run \`blume build\` first, then pass its output directory.`
@@ -475,6 +552,7 @@ const main = () => {
   }
 
   const { overviews, pages } = readMirrors(pagesRoot(dist));
+
   if (pages.size === 0) {
     fail(
       `no generated operation pages in ${options.dist} (no .md mirror with \`type: openapi-operation\`). Is it a Blume build with an openapi() reference? A Vercel server build writes its pages to .vercel/output/static: pass that.`
@@ -483,12 +561,15 @@ const main = () => {
 
   const claimed = new Set();
   const references = {};
+
   for (const overview of overviews) {
     const reference = referenceOf(overview, pages, claimed);
+
     if (Object.keys(reference.endpoints).length > 0) {
       references[overview.route] = reference;
     }
   }
+
   for (const spec of options.specs) {
     addOperationIds(references, spec);
   }
@@ -496,12 +577,14 @@ const main = () => {
   const output = { references: sortObject(references) };
   const unlisted = unlistedPages(pages, claimed);
   const unlistedCount = Object.values(unlisted).flat().length;
+
   if (unlistedCount > 0) {
     warn(
       `${unlistedCount} operation page(s) appear in no overview list; see "unlisted".`
     );
     output.unlisted = unlisted;
   }
+
   process.stdout.write(`${JSON.stringify(output, null, 2)}\n`);
 };
 

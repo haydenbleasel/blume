@@ -18,6 +18,7 @@ describe("validateTranslation with a BOM-prefixed source", () => {
       SOURCE,
       "---\ntitle: Installer\norder: 9\n---\n# Installer\n\nLancez-le.\n"
     );
+
     expect(result.ok).toBe(true);
     // SAFETY: the assertion above has already failed the test unless ok.
     const { text } = result as { ok: true; text: string };

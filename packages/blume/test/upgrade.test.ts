@@ -34,6 +34,7 @@ const project = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -69,6 +70,7 @@ describe("bumpBlumeDependency", () => {
     const root = await project({
       "package.json": packageJson({ dependencies: { astro: "^7.0.0" } }),
     });
+
     expect(await bumpBlumeDependency(root, "2.0.0")).toEqual({
       status: "missing",
     });
@@ -80,15 +82,18 @@ describe("bumpBlumeDependency", () => {
         dependencies: { blume: "^1.7.3", react: "^19.2.0" },
       }),
     });
+
     expect(await bumpBlumeDependency(root, "2.0.0")).toEqual({
       field: "dependencies",
       from: "^1.7.3",
       status: "bumped",
       to: "^2.0.0",
     });
+
     const written = JSON.parse(
       await readFile(join(root, "package.json"), "utf-8")
     );
+
     expect(written.dependencies).toEqual({ blume: "^2.0.0", react: "^19.2.0" });
     expect(written.name).toBe("docs");
   });
@@ -97,6 +102,7 @@ describe("bumpBlumeDependency", () => {
     const root = await project({
       "package.json": `${JSON.stringify({ devDependencies: { blume: "~1.2.0" } }, null, 4)}\n`,
     });
+
     const bump = await bumpBlumeDependency(root, "2.1.0");
     expect(bump).toMatchObject({ field: "devDependencies", status: "bumped" });
     const text = await readFile(join(root, "package.json"), "utf-8");
@@ -108,6 +114,7 @@ describe("bumpBlumeDependency", () => {
   it("changes only the range, keeping inline objects and key order", async () => {
     const text =
       '{"name":"docs","dependencies":{"react":"^19.2.0","blume":"^1.7.3"},\n  "peerDependencies": { "blume": "^1.7.3" }}\n';
+
     const root = await project({ "package.json": text });
     expect(await bumpBlumeDependency(root, "2.0.0")).toMatchObject({
       field: "dependencies",
@@ -123,6 +130,7 @@ describe("bumpBlumeDependency", () => {
       "package.json":
         '{\n  "devDependencies": { "blume": "\\u005e1.0.0" }\n}\n',
     });
+
     expect(await bumpBlumeDependency(root, "2.0.0")).toMatchObject({
       from: "^1.0.0",
       status: "bumped",
@@ -136,6 +144,7 @@ describe("bumpBlumeDependency", () => {
     const root = await project({
       "package.json": packageJson({ dependencies: { blume: "^2.1.0" } }),
     });
+
     expect(await bumpBlumeDependency(root, "2.0.0")).toEqual({
       range: "^2.1.0",
       status: "current",
@@ -146,6 +155,7 @@ describe("bumpBlumeDependency", () => {
     const root = await project({
       "package.json": packageJson({ dependencies: { blume: "workspace:*" } }),
     });
+
     expect(await bumpBlumeDependency(root, "2.0.0")).toEqual({
       range: "workspace:*",
       status: "current",
@@ -159,6 +169,7 @@ describe("collectUpgradeFindings", () => {
       "blume.config.ts": 'export default { title: "Docs" };\n',
       "docs/index.md": "# Home\n",
     });
+
     expect(await collectUpgradeFindings(root)).toEqual([]);
   });
 
@@ -170,6 +181,7 @@ describe("collectUpgradeFindings", () => {
 };
 `,
     });
+
     const findings = await collectUpgradeFindings(root);
     expect(
       findings.map((finding) => [finding.code, finding.line])
@@ -190,6 +202,7 @@ describe("collectUpgradeFindings", () => {
 };
 `,
     });
+
     const findings = await collectUpgradeFindings(root);
     expect(
       findings.map((finding) => [finding.code, finding.line])
@@ -216,6 +229,7 @@ describe("collectUpgradeFindings", () => {
         2
       )}\n`,
     });
+
     const findings = await collectUpgradeFindings(root);
     expect(
       findings.map((finding) => [finding.code, finding.line, finding.message])
@@ -239,6 +253,7 @@ describe("collectUpgradeFindings", () => {
       "blume.config.ts": "export default {};\n",
       "package.json": JSON.stringify({ scripts: { build: ["blume build"] } }),
     });
+
     expect(await collectUpgradeFindings(root)).toEqual([]);
   });
 
@@ -248,6 +263,7 @@ describe("collectUpgradeFindings", () => {
       "components.ts":
         'import Counter from "./islands/Counter.tsx";\nexport default {\n  islands: { Counter },\n  mdx: { Callout: "./Callout.astro" },\n};\n',
     });
+
     const findings = await collectUpgradeFindings(root);
     expect(
       findings.map((finding) => [finding.code, finding.line])
@@ -333,6 +349,7 @@ describe("removed build flags", () => {
 describe("upgradePrompt", () => {
   it("lists each finding with its location and fix beside the guide", () => {
     const root = "/project";
+
     const prompt = upgradePrompt({
       findings: [
         {
@@ -360,6 +377,7 @@ describe("upgradePrompt", () => {
       runner: "pnpm exec",
       version: "2.0.0",
     });
+
     expect(prompt).toContain("Blume 2.0.0");
     expect(prompt).toContain("/pkg/docs/03-upgrading.mdx");
     expect(prompt).toContain(UPGRADE_GUIDE_URL);

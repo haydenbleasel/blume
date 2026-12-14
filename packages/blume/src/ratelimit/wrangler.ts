@@ -18,6 +18,7 @@ export interface RateLimitBindingConfig {
  */
 export const rateLimitNamespace = (workerName: string): string => {
   const digest = createHash("sha256").update(workerName).digest("hex");
+
   return String((Number.parseInt(digest.slice(0, 8), 16) % 2_000_000_000) + 1);
 };
 
@@ -47,24 +48,30 @@ export const withRateLimitBinding = (
   adapter: CloudflareRateLimitAdapter
 ): string | null => {
   let config: JsonValue;
+
   try {
     config = JSON.parse(wranglerText);
   } catch {
     return null;
   }
+
   if (!isJsonObject(config) || Array.isArray(config)) {
     return null;
   }
+
   const { name, ratelimits } = config;
+
   const others = Array.isArray(ratelimits)
     ? ratelimits.filter(
         (entry) => !(isJsonObject(entry) && entry.name === RATE_LIMIT_BINDING)
       )
     : [];
+
   const binding = rateLimitBinding(adapter, isText(name) ? name : "");
   config.ratelimits = [
     ...others,
     { ...binding, simple: { ...binding.simple } },
   ];
+
   return JSON.stringify(config);
 };

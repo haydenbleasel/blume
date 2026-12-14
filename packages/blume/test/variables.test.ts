@@ -47,6 +47,7 @@ const project = async (files: Record<string, string>): Promise<string> => {
       await writeFile(target, content, "utf-8");
     })
   );
+
   return root;
 };
 
@@ -99,6 +100,7 @@ describe(undefinedVariables, () => {
       "```",
       "Then {{later}}.",
     ].join("\n");
+
     expect(undefinedVariables(text, VARS)).toEqual([
       { line: 1, name: "nope" },
       { line: 6, name: "later" },
@@ -114,11 +116,13 @@ describe(undefinedVariables, () => {
 describe(variablesPlugin, () => {
   it("replaces references in a Markdown page's text, code, HTML, and links", () => {
     const changes: [string, string][] = [];
+
     const ctx = {
       setProperty: (_node: MdastNode, key: string, value: string) => {
         changes.push([key, value]);
       },
     };
+
     const plugin = variablesPlugin(VARS);
     plugin.text({ type: "text", value: "v{{version}}" }, ctx);
     plugin.inlineCode({ type: "inlineCode", value: "{{version}}" }, ctx);
@@ -170,6 +174,7 @@ describe("includes", () => {
       "_note.mdx": "Note {{version}}.\n",
       "p.mdx": "",
     });
+
     const replaced: { raw: string }[] = [];
     await includePlugin({
       contentRoot: root,
@@ -202,10 +207,13 @@ describe("the scan", () => {
         "---\ntitle: Home\n---\n\n## New in {{version}}\n\nUses {{missing}}.\n\n<include>./_part.mdx</include>\n",
       "docs/plain.md": "---\ntitle: Plain\n---\n\nPlain {{version}}.\n",
     });
+
     const scanned = await scanProject(root, { mode: "build" });
+
     const undefinedOnes = scanned.diagnostics.filter(
       (diagnostic) => diagnostic.code === "BLUME_UNDEFINED_VARIABLE"
     );
+
     expect(
       undefinedOnes.map(({ file, line, message }) => ({
         file: file?.split("/docs/").at(-1),
@@ -236,6 +244,7 @@ describe("the scan", () => {
     const root = await project({
       "docs/index.md": "---\ntitle: Home\n---\n\nHandlebars uses {{name}}.\n",
     });
+
     const scanned = await scanProject(root, { mode: "build" });
     expect(
       scanned.diagnostics.filter(
@@ -254,14 +263,19 @@ describe(readExpandedEntryText, () => {
         "---\ntitle: v{{version}}\n---\n\nHome {{version}}.\n\n<include>./_part.mdx</include>\n",
       "docs/plain.md": "---\ntitle: Plain\n---\n\nPlain {{version}}.\n",
     });
+
     const scanned = await scanProject(root, { mode: "build" });
+
     const text = (route: string) => {
       const page = scanned.graph.pages.find((entry) => entry.route === route);
+
       if (!page) {
         throw new Error(`no page at ${route}`);
       }
+
       return readExpandedEntryText(scanned, page);
     };
+
     const home = await text("/");
     expect(home).toContain("title: v{{version}}");
     expect(home).toContain("Home 2.1.0.");
@@ -280,6 +294,7 @@ describe("the generated Astro config", () => {
     root: "/p",
     themeFile: null,
   };
+
   const configFor = (variables: Record<string, string>): string =>
     astroConfigTemplate({
       askPath: "/p/.blume/src/generated/Ask.astro",

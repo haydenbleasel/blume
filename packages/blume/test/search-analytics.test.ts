@@ -23,6 +23,7 @@ let sent: Sent[] = [];
 const manualTimer = () => {
   const due = new Map<number, () => void>();
   let next = 0;
+
   const timer: SettleTimer = {
     cancel: (handle) => {
       due.delete(handle);
@@ -31,13 +32,16 @@ const manualTimer = () => {
       expect(ms).toBe(SETTLE_MS);
       next += 1;
       due.set(next, callback);
+
       return next;
     },
   };
+
   return {
     fire: () => {
       const callbacks = [...due.values()];
       due.clear();
+
       for (const run of callbacks) {
         run();
       }
@@ -156,6 +160,7 @@ describe(createSearchTracker, () => {
     const search = createSearchTracker((event, props) => {
       sent.push({ event, props });
     });
+
     search.settled("default", 3);
     search.settled("default timer", 3);
     await Bun.sleep(SETTLE_MS + 50);
@@ -171,6 +176,7 @@ describe("search dialog query analytics", () => {
       new URL("../src/components/layout/Search.astro", import.meta.url),
       { encoding: "utf-8" }
     );
+
     expect(source).toContain(
       'data-redact-queries={data.config.search.analytics.queries ? undefined : ""}'
     );

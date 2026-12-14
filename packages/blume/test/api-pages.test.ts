@@ -177,6 +177,7 @@ describe("fields as schema", () => {
       { default: "20", location: "body", name: "limit", type: "integer" },
       { default: "true", location: "body", name: "on", type: "boolean" },
     ]);
+
     expect(body?.content["application/json"].example).toStrictEqual({
       age: 42,
       email: "ada@example.com",
@@ -232,6 +233,7 @@ describe("fields as schema", () => {
       servers: [],
       strings: EN_UI.reference,
     });
+
     // An optional field with neither a default nor a placeholder used to go
     // out as the sampler's "string", 0, or true.
     expect(JSON.parse(model.body?.example ?? "")).toEqual({
@@ -290,6 +292,7 @@ const compile = async (
     },
     mdastPlugins: [asMdastPlugin(apiRailPlugin())],
   });
+
   return { code, frontmatter };
 };
 
@@ -299,6 +302,7 @@ const specOf = (code: string, component = "ApiPlayground"): EndpointSpec => {
     `_jsx\\(${component}, \\{\\s*spec: (".*?[^\\\\]")`,
     "su"
   ).exec(code);
+
   return readEndpointSpec(JSON.parse(match?.[1] ?? '"{}"'));
 };
 
@@ -328,6 +332,7 @@ describe("the endpoint on the page", () => {
       hint: "Somewhere",
       playground: "simple",
     });
+
     expect(code.indexOf("ApiEndpoint")).toBeLessThan(code.indexOf("ApiRail"));
     expect(specOf(code, "ApiEndpoint").target).toBe("/v1/things/{id}");
     expect(specOf(code)).toEqual({
@@ -382,6 +387,7 @@ describe("the endpoint on the page", () => {
       ].join("\n"),
       { api: "GET /x" }
     );
+
     expect(specOf(code).requestExample).toBe(true);
     expect(code.indexOf("ApiEndpoint")).toBeLessThan(code.indexOf("Intro."));
   });
@@ -391,6 +397,7 @@ describe("the endpoint on the page", () => {
       api: "GET /x",
       playground: "none",
     });
+
     expect(code).toContain("ApiEndpoint");
     expect(code).not.toContain("ApiPlayground");
     expect(code).not.toContain("ApiRail");
@@ -415,6 +422,7 @@ afterAll(async () => {
 const scanWith = async (api: string) => {
   const root = await mkdtemp(join(tmpdir(), "blume-api-pages-"));
   dirs.push(root);
+
   const files = {
     "blume.config.ts": `export default { api: ${api} };\n`,
     "docs/a.mdx": "---\ntitle: A\napi: POST /users\n---\n\nA.\n",
@@ -422,12 +430,14 @@ const scanWith = async (api: string) => {
       "---\ntitle: B\napi: GET https://other.acme.com/b\n---\n\nB.\n",
     "docs/index.md": "# Home\n",
   };
+
   await Promise.all(
     Object.entries(files).map(async ([path, content]) => {
       await mkdir(dirname(join(root, path)), { recursive: true });
       await writeFile(join(root, path), content, "utf-8");
     })
   );
+
   return scanProject(root, { mode: "build" });
 };
 
@@ -436,6 +446,7 @@ describe("the site's api defaults", () => {
     const project = await scanWith(
       '{ server: "https://api.acme.com/v1", auth: { method: "key", name: "X-Key" }, playground: { proxy: true } }'
     );
+
     expect(JSON.parse(buildRuntimeData(project)).config.api).toEqual({
       auth: { method: "key", name: "X-Key" },
       playground: { enabled: true, proxy: "/_api-proxy" },
@@ -453,6 +464,7 @@ describe("the site's api defaults", () => {
     const project = await scanWith(
       '{ playground: { proxy: "https://proxy.acme.com" } }'
     );
+
     expect(JSON.parse(buildRuntimeData(project)).config.api).toEqual({
       playground: { enabled: true, proxy: "https://proxy.acme.com" },
     });

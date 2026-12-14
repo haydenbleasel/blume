@@ -37,9 +37,11 @@ const isText = (value: MdastValue): value is string =>
 /** A JSX element's literal string attribute, when it has one. */
 const stringAttribute = (node: MdastNode, name: string): string | undefined => {
   const attributes = Array.isArray(node.attributes) ? node.attributes : [];
+
   const value = attributes.find(
     (attribute) => isNode(attribute) && attribute.name === name
   );
+
   return isNode(value) && isText(value.value) && value.value.trim() !== ""
     ? value.value.trim()
     : undefined;
@@ -59,13 +61,16 @@ const viewElements = (nodes: readonly MdastValue[]): MdastNode[] =>
 /** The page's views, one per distinct title, in first-use order. */
 export const pageViews = (nodes: readonly MdastValue[]): PageView[] => {
   const views = new Map<string, PageView>();
+
   for (const element of viewElements(nodes)) {
     const title = stringAttribute(element, "title");
+
     if (title !== undefined && !views.has(title)) {
       const icon = stringAttribute(element, "icon");
       views.set(title, icon === undefined ? { title } : { icon, title });
     }
   }
+
   return [...views.values()];
 };
 
@@ -73,6 +78,7 @@ export const viewsPlugin = () => ({
   after(root: ViewsRoot, ctx: ViewsContext) {
     const frontmatter = ctx.data?.astro?.frontmatter;
     const views = pageViews(root.children);
+
     // A page with one view has nothing to switch between.
     if (frontmatter && views.length > 1) {
       frontmatter[VIEWS_KEY] = views.map((view) => ({ ...view }));

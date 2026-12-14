@@ -35,6 +35,7 @@ export const customMirrorName = (input: CustomMirrorInput): string | null => {
   if (input.route === "/") {
     return "/index";
   }
+
   return input.dynamic ||
     input.excluded ||
     input.noindex ||

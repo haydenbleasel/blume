@@ -26,6 +26,7 @@ describe("captcha adapters", () => {
         assistant: { captcha: turnstile({ siteKey: "0x4" }), enabled: true },
       },
     }).ai;
+
     expect(assistant?.captcha).toStrictEqual(turnstile({ siteKey: "0x4" }));
     expect(captchaSettings(hcaptcha({ siteKey: "10000000" }))).toStrictEqual({
       kind: "hcaptcha",
@@ -38,11 +39,14 @@ describe("captcha adapters", () => {
       const result = blumeConfigSchema.safeParse({
         ai: { assistant: { captcha, enabled: true } },
       });
+
       expect(result.error?.issues[0]?.message).toContain('"blume/captcha"');
     }
+
     const empty = blumeConfigSchema.safeParse({
       ai: { assistant: { captcha: turnstile({ siteKey: "" }), enabled: true } },
     });
+
     expect(empty.error?.issues[0]?.path).toStrictEqual([
       "ai",
       "assistant",
@@ -62,13 +66,16 @@ interface SiteverifyReply {
 
 const siteverify = (reply: SiteverifyReply, status = 200) => {
   const calls: { body: URLSearchParams; url: string }[] = [];
+
   const stub = (url: string | URL | Request, init?: RequestInit) => {
     calls.push({
       body: new URLSearchParams(String(init?.body)),
       url: String(url),
     });
+
     return Promise.resolve(Response.json(reply, { status }));
   };
+
   // SAFETY: verifyCaptcha only calls `fetch(url, init)`, which the stub serves.
   return { calls, fetch: stub as typeof fetch };
 };
@@ -132,11 +139,13 @@ describe(verifyCaptcha, () => {
 
   it("refuses a missing or oversized token without asking", async () => {
     const stub = siteverify({ success: true });
+
     const check = (token?: string) =>
       verifyCaptcha(turnstile({ siteKey: "0x4" }), token, reader(), {
         fetch: stub.fetch,
         secret: "sec",
       });
+
     expect(await check()).toBe(false);
     expect(await check("x".repeat(4097))).toBe(false);
     expect(stub.calls).toHaveLength(0);
@@ -147,6 +156,7 @@ describe(verifyCaptcha, () => {
       "error-codes": ["invalid-input-response"],
       success: false,
     });
+
     const adapter = turnstile({ siteKey: "0x4" });
     expect(
       await verifyCaptcha(adapter, "tok", reader(), {
@@ -163,9 +173,11 @@ describe(verifyCaptcha, () => {
       })
     ).toBe(false);
     expect(warn.mock.calls[1]?.[1]).toBe(502);
+
     // SAFETY: a fetch that fails the way an unreachable host does.
     const down = ((_url: string | URL | Request, _init?: RequestInit) =>
       Promise.reject(new Error("offline"))) as typeof fetch;
+
     expect(
       await verifyCaptcha(adapter, "tok", reader(), {
         fetch: down,
@@ -208,6 +220,7 @@ class FakeNode {
             `data-${String(key).replaceAll(/[A-Z]/gu, (char) => `-${char.toLowerCase()}`)}`,
             value
           );
+
           return true;
         },
       }
@@ -268,19 +281,24 @@ afterEach(() => {
 const loadScript = (): FakeNode | undefined => {
   const tag = head.children.at(-1);
   tag?.fire("load");
+
   return tag;
 };
 
 /** A Turnstile API that issues numbered tokens, or fails on demand. */
 const fakeTurnstile = () => {
   const log: string[] = [];
+
   let callbacks:
     | { callback: (token: string) => void; fail: () => void }
     | undefined;
+
   let fail = false;
+
   const api: TurnstileApi = {
     execute: (widget) => {
       log.push(`execute ${widget}`);
+
       if (fail) {
         callbacks?.fail();
       } else {
@@ -295,12 +313,14 @@ const fakeTurnstile = () => {
         callback: options.callback,
         fail: options["error-callback"],
       };
+
       return `w${log.length}`;
     },
     reset: (widget) => {
       log.push(`reset ${widget}`);
     },
   };
+
   return {
     api,
     failNext: () => {
@@ -352,10 +372,12 @@ describe(createCaptchaClient, () => {
       execute: (widget) => {
         calls.push(`execute ${widget}`);
         issued += 1;
+
         return Promise.resolve({ response: `h-${issued}` });
       },
       render: (_container, options) => {
         calls.push(`render ${options.sitekey} ${options.size}`);
+
         return `h${calls.length}`;
       },
       reset: (widget) => {
@@ -370,9 +392,11 @@ describe(createCaptchaClient, () => {
     expect(await token(settings)).toBe("h-2");
     // A client-router swap replaces <body>, container and all.
     const [container] = body.children;
+
     if (container) {
       container.isConnected = false;
     }
+
     expect(await token(settings)).toBe("h-3");
     expect(body.children).toHaveLength(2);
     expect(calls).toStrictEqual([

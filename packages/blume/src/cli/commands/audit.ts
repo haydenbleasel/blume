@@ -42,18 +42,23 @@ const splitTerms = (value: string | undefined): string[] =>
  */
 const rejectUnknownTerms = (terms: string[]): void => {
   const unknown = unknownCheckTerms(terms);
+
   if (unknown.length === 0) {
     return;
   }
+
   const known = checkTerms();
+
   const listed = unknown
     .map((term) => {
       const suggestion = closestMatch(term.trim().toLowerCase(), known);
+
       return suggestion
         ? `"${term}" (did you mean "${suggestion}"?)`
         : `"${term}"`;
     })
     .join(", ");
+
   logger.error(
     `--only/--skip name no check or category: ${listed}. Run \`blume audit --list-checks\` for every check id and category.`
   );
@@ -66,6 +71,7 @@ export const shouldFail = (
   gate: DiagnosticSeverity
 ): boolean => {
   const failing = failingSeverities(gate);
+
   return result.diagnostics.some((d) => failing.has(d.severity));
 };
 
@@ -76,12 +82,15 @@ const launchAgentCode = async (
 ): Promise<number> => {
   const cli = AGENTS[agent];
   const code = await launchInstalledAgent(cli.bin, prompt);
+
   if (code === null) {
     logger.error(
       `${cli.name} (\`${cli.bin}\`) was not found on PATH. Install it with \`${cli.install}\`.`
     );
+
     return process.exit(1);
   }
+
   return code;
 };
 
@@ -144,43 +153,52 @@ export const auditCommand = defineCommand({
   async run({ args, rawArgs }) {
     if (args["list-checks"]) {
       process.stdout.write(formatCatalog());
+
       return;
     }
 
     const root = process.cwd();
     const gateInput = args["fail-on"] ?? (args.strict ? "warning" : "error");
     const gate = SEVERITIES.find((severity) => severity === gateInput);
+
     if (gate === undefined) {
       logger.error(
         `Invalid --fail-on "${gateInput}" (use ${SEVERITIES.join(" | ")}).`
       );
       process.exit(1);
     }
+
     // SAFETY: AGENTS is a closed record keyed by AgentKind, so its keys are
     // exactly the agent kinds.
     const agents = (Object.keys(AGENTS) as AgentKind[]).filter(
       (kind) => args[kind]
     );
+
     if (agents.length > 1) {
       logger.error("Pass at most one of --codex or --claude.");
       process.exit(1);
     }
+
     const [agent] = agents;
+
     if (agent && args.json) {
       logger.error(`--json and --${agent} are mutually exclusive.`);
       process.exit(1);
     }
+
     if (args.url !== undefined && !isHttpUrl(args.url)) {
       logger.error(
         `Invalid --url "${args.url}": pass the deployment's full URL, scheme included (e.g. https://${args.url}).`
       );
       process.exit(1);
     }
+
     const only = splitTerms(args.only);
     const skip = splitTerms(args.skip);
     rejectUnknownTerms([...only, ...skip]);
     const ignore = parseIgnoreFlag(rawArgs);
     let result: AuditResult;
+
     try {
       // `scanProject`, not `prepareProject`: the audit reads the *existing*
       // build and never regenerates the runtime, so it doesn't contend with a
@@ -199,10 +217,12 @@ export const auditCommand = defineCommand({
         logger.error(`${error.message} Run \`blume build\` first.`);
         process.exit(1);
       }
+
       if (error instanceof BlumeError) {
         reportDiagnostics([error.diagnostic], root);
         process.exit(1);
       }
+
       reportInternalError(error);
       process.exit(1);
     }
@@ -213,9 +233,11 @@ export const auditCommand = defineCommand({
       process.stderr.write(
         formatReport(result, root, { verbose: args.verbose })
       );
+
       if (result.diagnostics.length === 0) {
         return;
       }
+
       const cli = AGENTS[agent];
       const report = await writeAgentReport(result, root);
       const count = result.diagnostics.length;
@@ -225,9 +247,11 @@ export const auditCommand = defineCommand({
         `  Handing ${count} finding${count === 1 ? "" : "s"} to ${cli.name}…\n\n`
       );
       const code = await launchAgentCode(agent, fixPrompt(report));
+
       if (code !== 0) {
         process.exit(code);
       }
+
       // The gate is a CI concern; a handoff run succeeds when the agent
       // session does, not when the pre-fix site was already clean.
       return;
@@ -235,12 +259,14 @@ export const auditCommand = defineCommand({
 
     if (args.json) {
       process.stdout.write(reportJson(result, root));
+
       if (shouldFail(result, gate)) {
         // `process.exit` doesn't flush a piped stdout — without this the JSON is
         // truncated mid-write in exactly the CI setups that consume it.
         await flushStdout();
         process.exit(1);
       }
+
       return;
     }
 

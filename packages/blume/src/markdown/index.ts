@@ -55,16 +55,24 @@ export {
   type PackageManager,
   toPackageCommands,
 } from "./package-commands.ts";
+
 export {
   type CodeTitleTransformer,
   codeTitleTransformer,
 } from "./code-title.ts";
+
 export { calloutTypeFor } from "./directives.ts";
+
 export { headingAnchorPlugin } from "./heading-anchors.ts";
+
 export { includePlugin } from "./include.ts";
+
 export { mermaidPlugin } from "./mermaid.ts";
+
 export { packageInstallPlugin } from "./package-install.ts";
+
 export { ts2jsPlugin } from "./ts2js.ts";
+
 export { blumeTwoslashTransformer } from "./twoslash.ts";
 
 /** Element type of Satteri's `mdastPlugins`, sourced from the (alpha) core. */
@@ -159,11 +167,14 @@ export const blumeShikiTransformers = (
     }),
     transformerMetaHighlight(),
   ];
+
   if (options.icons !== false) {
     transformers.push(asShikiTransformer(languageIconTransformer()));
   }
+
   // The fence-meta reader (title / line numbers) always runs last.
   transformers.push(asShikiTransformer(codeTitleTransformer()));
+
   return transformers;
 };
 
@@ -202,11 +213,13 @@ const astroCodeClassTransformer = (extra?: string): ShikiTransformer => {
       const existing = isStringProperty(node.properties.class)
         ? node.properties.class
         : "";
+
       node.properties.class = `astro-code ${extra ?? ""} ${existing}`
         .replaceAll(/\s+/gu, " ")
         .trim();
     },
   };
+
   return asShikiTransformer(transformer);
 };
 
@@ -224,6 +237,7 @@ const languageAttrTransformer = (lang: string): ShikiTransformer => {
       node.properties.dataLanguage ??= lang;
     },
   };
+
   return asShikiTransformer(transformer);
 };
 
@@ -275,6 +289,7 @@ export const highlightCode = async (
     const className = `astro-code ${options.className ?? ""}`
       .replaceAll(/\s+/gu, " ")
       .trim();
+
     return `<pre class="${className}"><code>${escapeHtml(code)}</code></pre>`;
   }
 };
@@ -398,16 +413,20 @@ const withRenderSource = (
   const contentRoot = options.contentRoot
     ? resolve(options.contentRoot)
     : undefined;
+
   const source = async (content: string, sourcePath: string) =>
     substituteVariables(
       await withIncludedDefinitions(content, { contentRoot, sourcePath }),
       options.variables
     );
+
   const { createMdxRenderer, createRenderer } = processor;
+
   const wrapped: SatteriProcessor = {
     ...processor,
     createRenderer: async (shared) => {
       const renderer = await createRenderer(shared);
+
       return {
         render: async (content, renderOptions) =>
           renderer.render(
@@ -422,9 +441,11 @@ const withRenderSource = (
       };
     },
   };
+
   if (createMdxRenderer) {
     wrapped.createMdxRenderer = async (shared, mdx) => {
       const renderer = await createMdxRenderer(shared, mdx);
+
       return {
         process: async (content, filePath, frontmatter) =>
           renderer.process(
@@ -435,6 +456,7 @@ const withRenderSource = (
       };
     };
   }
+
   return wrapped;
 };
 

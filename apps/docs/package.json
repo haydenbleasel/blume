@@ -21,7 +21,7 @@
     "@astrojs/cloudflare": "^14.3.3",
     "@axe-core/playwright": "^4.13.0",
     "@playwright/test": "^1.63.0",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "takumi-js": "2.17.1",
     "wrangler": "^4.131.1"
   }

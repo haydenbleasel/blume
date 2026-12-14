@@ -34,6 +34,7 @@ const makeProject = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -56,6 +57,7 @@ describe("rewriteSnapshotLinks", () => {
       'See [X](/guides/x) and <a href="/guides/x">X</a> and ![shot](/guides/x).',
       rewrites
     );
+
     expect(text).toBe(
       'See [X](/v2.0/guides/x) and <a href="/v2.0/guides/x">X</a> and ![shot](/v2.0/guides/x).'
     );
@@ -67,6 +69,7 @@ describe("rewriteSnapshotLinks", () => {
       "[X](/guides/x#setup) [X](/guides/x?tab=1) [home](/)",
       rewrites
     );
+
     expect(text).toBe(
       "[X](/v2.0/guides/x#setup) [X](/v2.0/guides/x?tab=1) [home](/v2.0)"
     );
@@ -81,6 +84,7 @@ describe("rewriteSnapshotLinks", () => {
       "```",
       "[unknown](/not-a-page) [external](https://example.com/guides/x)",
     ].join("\n");
+
     const { text, count } = rewriteSnapshotLinks(source, rewrites);
     expect(text).toContain("[known](/v2.0/guides/x)");
     expect(text).toContain("`[inline](/guides/x)`");
@@ -109,6 +113,7 @@ describe("insertArchivedVersion", () => {
 };
 `,
     });
+
     const path = join(root, "blume.config.ts");
     expect(await insertArchivedVersion(path, "v2.0")).toBe(true);
     const text = await readFile(path, "utf-8");
@@ -131,6 +136,7 @@ describe("insertArchivedVersion", () => {
         "",
       ].join("\r\n"),
     });
+
     const path = join(root, "blume.config.ts");
     expect(await insertArchivedVersion(path, "v2.0")).toBe(true);
     const text = await readFile(path, "utf-8");
@@ -157,6 +163,7 @@ describe("insertArchivedVersion", () => {
 };
 `,
     });
+
     const path = join(root, "blume.config.ts");
     expect(await insertArchivedVersion(path, "v1.0")).toBe(true);
     expect(await readFile(path, "utf-8")).toContain(
@@ -168,6 +175,7 @@ describe("insertArchivedVersion", () => {
     const root = await makeProject({
       "blume.config.ts": "export default {};\n",
     });
+
     expect(
       await insertArchivedVersion(join(root, "blume.config.ts"), "v1.0")
     ).toBe(false);
@@ -184,6 +192,7 @@ describe("insertArchivedVersion", () => {
 const insert = async (config: string): Promise<string | false> => {
   const root = await makeProject({ "blume.config.ts": config });
   const path = join(root, "blume.config.ts");
+
   return (
     (await insertVersionsBlock(path, "v1.0")) && (await readFile(path, "utf-8"))
   );
@@ -213,6 +222,7 @@ describe("insertVersionsBlock", () => {
     const result = await insert(
       'export default {\r\n  title: "Docs",\r\n};\r\n'
     );
+
     expect(result).toContain(
       'versions: {\r\n    archived: [{ id: "v1.0" }],\r\n'
     );
@@ -247,9 +257,11 @@ describe("unregisteredSnapshotDiagnostics", () => {
       "docs/v1.0/index.mdx": "---\ntitle: Old\n---\n# Old\n",
       "docs/versions.mdx": "---\ntitle: Versions\n---\n# Versions\n",
     });
+
     const diagnostics = unregisteredSnapshotDiagnostics(
       await scanProject(root)
     );
+
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]?.code).toBe("BLUME_VERSIONS_UNCONFIGURED_VERSION");
     expect(diagnostics[0]?.file).toBe(join(root, "docs", "v1.0"));
@@ -292,6 +304,7 @@ describe("unregisteredSnapshotDiagnostics", () => {
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
       "docs/v1.0/guide.mdx": "---\ntitle: Old guide\n---\n# Old\n",
     });
+
     const project = await scanProject(root);
     const remote = project.graph.pages.find((page) => page.title === "Remote");
     expect(remote?.route).toBe("/v3.0/remote");
@@ -307,6 +320,7 @@ describe("unregisteredSnapshotDiagnostics", () => {
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
       "docs/v2.0/index.mdx": "---\ntitle: Stray\n---\n# Stray\n",
     });
+
     expect(unregisteredSnapshotDiagnostics(await scanProject(root))).toEqual(
       []
     );
@@ -363,10 +377,12 @@ describe("cutVersion", () => {
     });
 
     await cutVersion(root, "v1.0");
+
     const french = await readFile(
       join(root, "docs/v1.0/fr/guides/x.mdx"),
       "utf-8"
     );
+
     // The version segment slots inside the locale prefix.
     expect(french).toContain("[X](/fr/v1.0/guides/x)");
   });
@@ -386,6 +402,7 @@ describe("cutVersion", () => {
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n\n[Note](/note)\n",
       "docs/vault/Note.md": "# Note\n\n[[Note]]\n",
     });
+
     const result = await cutVersion(root, "v1.0");
     // The vault note is served from the vault, not from the snapshot copy,
     // so it keeps publishing as current: a link to it is not versionized.
@@ -411,6 +428,7 @@ export default {
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
       "docs/v1.0/index.mdx": "---\ntitle: Old\n---\n# Old\n",
     });
+
     const result = await cutVersion(root, "v2.0");
     expect(result.configUpdated).toBe(false);
     expect(result.configSnippet).toContain("versions.archived");
@@ -422,6 +440,7 @@ export default {
       "blume.config.ts": 'export default {\n  title: "Docs",\n};\n',
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const result = await cutVersion(root, "v1.0");
     expect(result.configUpdated).toBe(true);
     expect(result.versionsAdded).toBe(true);
@@ -429,6 +448,7 @@ export default {
     expect(await readFile(join(root, "blume.config.ts"), "utf-8")).toBe(
       'export default {\n  versions: {\n    archived: [{ id: "v1.0" }],\n    current: { label: "Latest" },\n  },\n  title: "Docs",\n};\n'
     );
+
     // The registered snapshot routes as v1.0, so a scan no longer serves it as
     // current content. The scan reads a copy at a fresh path: Bun caches an
     // imported config by path, so rescanning `root` in this process could
@@ -438,6 +458,7 @@ export default {
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
       "docs/v1.0/index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const project = await scanProject(copy);
     expect(project.config.versions?.archived.map((v) => v.id)).toEqual([
       "v1.0",
@@ -449,6 +470,7 @@ export default {
       "blume.config.ts": "const config = {};\nexport default config;\n",
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const result = await cutVersion(root, "v1.0");
     expect(result.configUpdated).toBe(false);
     expect(result.versionsAdded).toBe(false);
@@ -484,6 +506,7 @@ paths:
           description: OK
 `,
     });
+
     await cutVersion(root, "v1.0");
     const index = await readFile(join(root, "docs/v1.0/index.mdx"), "utf-8");
     expect(index).toContain("(/v1.0/guides/x)");
@@ -498,6 +521,7 @@ paths:
       "docs/guides/x.mdx": "---\ntitle: X\n---\n# X\n",
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     await cutVersion(root, "v1.0");
     await cutVersion(root, "v2.0");
     expect(existsSync(join(root, "docs/v2.0/index.mdx"))).toBe(true);
@@ -531,6 +555,7 @@ paths:
       "docs/x.md": "---\ntitle: A\n---\n# A\n",
       "docs/x.mdx": "---\ntitle: B\n---\n# B\n",
     });
+
     await expect(cutVersion(root, "v2.0")).rejects.toThrow("error diagnostic");
   });
 });

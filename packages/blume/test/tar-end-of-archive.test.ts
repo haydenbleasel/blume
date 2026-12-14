@@ -58,11 +58,13 @@ describe("buildTarGz end-of-archive marker", () => {
       const dir = join(root, `gap-${gap}`);
       await mkdir(join(dir, "out"), { recursive: true });
       await writeFile(join(dir, "skill.tar.gz"), archiveEndingShort(gap));
+
       const result = spawnSync(
         "tar",
         ["-xzf", join(dir, "skill.tar.gz"), "-C", join(dir, "out")],
         { encoding: "utf-8" }
       );
+
       expect(result.stderr).toBe("");
       expect(result.status).toBe(0);
       expect(readFileSync(join(dir, "out", "SKILL.md")).byteLength).toBe(

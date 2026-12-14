@@ -25,6 +25,7 @@ const schemas = {
     type: "object",
   },
 } satisfies Record<string, SchemaLike>;
+
 const user = { $ref: "#/components/schemas/User" };
 
 const components = {
@@ -107,6 +108,7 @@ describe("response tabs", () => {
       EN_UI.reference.noExampleResponse,
       components
     );
+
     expect(panels).toStrictEqual([
       {
         key: "200-cat",

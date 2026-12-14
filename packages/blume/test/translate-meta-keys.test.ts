@@ -60,10 +60,12 @@ describe("meta titles from two sources with the same folder", () => {
   it("keys each by its own directory and writes each its own title", async () => {
     const root = await mkdtemp(join(tmpdir(), "blume-translate-meta-keys-"));
     dirs.push(root);
+
     const metas = [
       metaIn(root, "docs", "Guides"),
       metaIn(root, "api", "API guides"),
     ];
+
     const item: MetaWorkItem = {
       entries: metas.map((meta) => ({
         meta,
@@ -73,13 +75,16 @@ describe("meta titles from two sources with the same folder", () => {
       kind: "meta",
       locale: "fr",
     };
+
     const prompts: string[] = [];
+
     const run = (
       _bin: string,
       _args: string[],
       options: HeadlessOptions
     ): Promise<HeadlessResult> => {
       prompts.push(options.prompt);
+
       return Promise.resolve({
         code: 0,
         stderr: "",

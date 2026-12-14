@@ -17,6 +17,7 @@ import { getIconData, iconToSVG } from "@iconify/utils";
 // strips it when externalizing) and then rejects the module, whereas `require`
 // of a JSON file needs no attribute and works under both Node and Bun.
 const requireJson = createRequire(import.meta.url);
+
 // SAFETY: the required file is the Iconify-published icon-set JSON, whose
 // shape is exactly `IconifyJSON`.
 const loadSet = (pkg: string): IconifyJSON => requireJson(pkg) as IconifyJSON;
@@ -60,10 +61,13 @@ const normalize = (name: string): string =>
 const fromSet = (setName: string, iconName: string): ResolvedIcon | null => {
   const set = ownEntry(SETS, setName);
   const data = set && getIconData(set, iconName);
+
   if (!data) {
     return null;
   }
+
   const { attributes, body } = iconToSVG(data, { height: "auto" });
+
   return { body, name: iconName, viewBox: attributes.viewBox };
 };
 
@@ -74,10 +78,13 @@ const fromSet = (setName: string, iconName: string): ResolvedIcon | null => {
 export const resolveIcon = (name: string): ResolvedIcon | null => {
   const normalized = normalize(name);
   const colon = normalized.indexOf(":");
+
   if (colon > 0) {
     const setName = ownEntry(PREFIX_SETS, normalized.slice(0, colon));
+
     return setName ? fromSet(setName, normalized.slice(colon + 1)) : null;
   }
+
   return fromSet(DEFAULT_SET, normalized);
 };
 

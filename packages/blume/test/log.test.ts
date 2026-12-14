@@ -13,6 +13,7 @@ const warning: Diagnostic = {
   message: "a warning",
   severity: "warning",
 };
+
 const error: Diagnostic = {
   code: "BLUME_E",
   message: "an error",
@@ -26,6 +27,7 @@ beforeEach(() => {
   output = "";
   process.stderr.write = (chunk: string | Uint8Array): boolean => {
     output += String(chunk);
+
     return true;
   };
 });
@@ -94,6 +96,7 @@ describe("reportDiagnosticsUnlessRepeated", () => {
     // These lines are part of what the terminal shows, so a change to any of
     // them alone is a new report, not a repeat.
     const printed = { ...warning, suggestion: "old fix" };
+
     for (const changed of [
       { ...printed, suggestion: "new fix" },
       { ...printed, url: "/docs/page" },
@@ -124,16 +127,21 @@ describe("reportDiagnosticsUnlessRepeated", () => {
 
 const captureStdout = (run: () => boolean) => {
   let out = "";
+
   const spy = spyOn(process.stdout, "write").mockImplementation((chunk) => {
     out += String(chunk);
+
     return true;
   });
+
   let result: boolean;
+
   try {
     result = run();
   } finally {
     spy.mockRestore();
   }
+
   return { out, result };
 };
 
@@ -149,13 +157,16 @@ describe("reportDiagnosticsJson", () => {
     const { out, result } = captureStdout(() =>
       reportDiagnosticsJson([secret, warning], "/root")
     );
+
     expect(result).toBe(true);
+
     // SAFETY: `out` is the JSON payload reportDiagnosticsJson just printed,
     // which always carries `diagnostics` and `summary`.
     const payload = JSON.parse(out) as {
       diagnostics: Diagnostic[];
       summary: Record<string, number>;
     };
+
     // enrichDiagnostic fills docsUrl from the code map.
     expect(payload.diagnostics[0]?.docsUrl).toBe(
       "https://useblume.dev/docs/deployment"
@@ -169,6 +180,7 @@ describe("reportDiagnosticsJson", () => {
     const { out, result } = captureStdout(() =>
       reportDiagnosticsJson([{ ...secret, severity: "warning" }])
     );
+
     expect(result).toBe(false);
     // SAFETY: `out` is the JSON payload reportDiagnosticsJson just printed,
     // which always carries `diagnostics`.

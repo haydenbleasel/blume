@@ -86,6 +86,7 @@ export const applyBaseToAstroRedirects = (
   // `deployment.base` arrives as the user wrote it (Astro accepts `/base/`,
   // even `base`); normalizing here keeps the composed paths well-formed.
   const base = normalizeBasePath(deployBase);
+
   return basePath || base
     ? redirects.map((redirect) => ({
         ...redirect,
@@ -108,6 +109,7 @@ export const applyBaseToPlatformRedirects = (
   routes: RouteSet
 ): Redirect[] => {
   const base = normalizeBasePath(deployBase);
+
   return basePath || base
     ? redirects.map((redirect) => ({
         ...redirect,
@@ -138,6 +140,7 @@ const INDEX_FILE_PATH = /^(?<folder>.*)\/index\.html$/u;
  */
 export const isPageIndexFile = (from: string, pages: RouteSet): boolean => {
   const folder = INDEX_FILE_PATH.exec(normalizePath(from))?.groups?.folder;
+
   return folder !== undefined && servesRoute(pages, folder || "/");
 };
 
@@ -171,12 +174,14 @@ export const withMirrorRedirects = (
   redirects.flatMap((redirect) => {
     const from = normalizePath(redirect.from);
     const to = normalizePath(redirect.to);
+
     const movesPage =
       !isPatternPath(redirect.from) &&
       !HTML_FILE_PATH.test(from) &&
       servesRoute(pages, stripBasePath(bases.to, to)) &&
       mirrorOwner(pages, mirrorName(stripBasePath(bases.from, from))) ===
         undefined;
+
     return movesPage
       ? [
           redirect,
@@ -205,6 +210,7 @@ export const platformRedirects = (project: {
   const { config } = project;
   const base = normalizeBasePath(config.deployment.options.base);
   const pages = routeSetFor(project.manifest.routes);
+
   return exactFirst(
     withMirrorRedirects(
       applyBaseToPlatformRedirects(
@@ -229,6 +235,7 @@ const hostEntries = <Entry>(
   pattern: (rule: RedirectRule) => Entry
 ): Entry[] => {
   const rules = expandRedirect(redirect);
+
   return rules.length > 0 ? rules.map(pattern) : [exact(redirect)];
 };
 
@@ -284,9 +291,11 @@ export const buildVercelConfig = (
       ).map((entry) => ({ ...entry, statusCode: redirect.status }))
     ),
   };
+
   if (headers.length > 0) {
     config.headers = headers;
   }
+
   return `${JSON.stringify(config, null, 2)}\n`;
 };
 

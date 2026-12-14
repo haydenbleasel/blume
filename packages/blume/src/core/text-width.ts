@@ -14,13 +14,17 @@ export const columnsPrefix = (text: string, max: number): string => {
   let end = 0;
   let used = 0;
   const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
   for (const { index, segment } of graphemes.segment(text)) {
     const width = stringWidth(segment);
+
     if (used + width > max) {
       break;
     }
+
     used += width;
     end = index + segment.length;
   }
+
   return text.slice(0, end);
 };

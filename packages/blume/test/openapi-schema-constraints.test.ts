@@ -121,6 +121,7 @@ describe("schema tables", () => {
       ["", [["card", true]]],
       ["", [["iban", true]]],
     ]);
+
     // A variant's own property, or a name the schema doesn't declare, is
     // not borrowed from the schema.
     const own = branchesOf(
@@ -134,6 +135,7 @@ describe("schema tables", () => {
         SCHEMAS
       )
     );
+
     expect(
       own?.groups[0]?.branches.map(
         ({ slot }) =>
@@ -141,6 +143,7 @@ describe("schema tables", () => {
           slot.node.rows.map((row) => [row.name, typeLabel(row.schema)])
       )
     ).toStrictEqual([[["a", "integer"]]]);
+
     // A schema with both keeps both; a variant that declares no type has the
     // schema's own.
     const both = branchesOf(
@@ -153,6 +156,7 @@ describe("schema tables", () => {
         SCHEMAS
       )
     );
+
     expect(
       both?.groups.map((group) => [
         group.label,
@@ -201,6 +205,7 @@ describe("schema tables", () => {
       },
       SCHEMAS
     );
+
     expect(
       node.kind === "properties" &&
         node.rows.map((row) => [row.name, row.children?.node.kind])
@@ -208,10 +213,12 @@ describe("schema tables", () => {
       ["total", undefined],
       ["[key: string]", "properties"],
     ]);
+
     const map = schemaTree(
       { properties: { byId: { additionalProperties: ref("Person") } } },
       SCHEMAS
     );
+
     expect(map.kind === "properties" && map.rows[0]?.children?.node.kind).toBe(
       "properties"
     );
@@ -254,11 +261,13 @@ describe("schema tables", () => {
     expect(mergeSchemas(ref("A"), ref("B"))).toStrictEqual({
       allOf: [ref("A"), ref("B")],
     });
+
     // Two different nots rule out both, and the table says so.
     const excluded = mergeSchemas(
       { not: { const: "reserved" }, type: "string" },
       { not: { const: "forbidden" } }
     );
+
     expect(excluded).toStrictEqual({
       not: { anyOf: [{ const: "reserved" }, { const: "forbidden" }] },
       type: "string",
@@ -270,11 +279,13 @@ describe("schema tables", () => {
     expect(exampleValue({ ...excluded, example: "reserved" }, {})).toBe(
       "string"
     );
+
     // A replaced anyOf still binds: only "b" satisfies both.
     const both = mergeSchemas(
       { anyOf: [{ const: "a" }, { const: "b" }] },
       { anyOf: [{ const: "b" }, { const: "c" }], default: "c" }
     );
+
     expect(both.allOf).toStrictEqual([
       { anyOf: [{ const: "a" }, { const: "b" }] },
     ]);
@@ -297,6 +308,7 @@ describe("schema tables", () => {
     expect(constraints({ not: { type: "integer" } }, strings)).toStrictEqual([
       "not integer",
     ]);
+
     // A not that narrows further than its wording isn't worded at all:
     // "not object" would rule out more than `required: [a, b]` does.
     for (const not of [
@@ -305,10 +317,12 @@ describe("schema tables", () => {
     ]) {
       expect(constraints({ not }, strings)).toStrictEqual([]);
     }
+
     // The values a schema lists: its enum, else its const.
     expect(allowedValues({ const: null })).toStrictEqual([null]);
     expect(allowedValues({ enum: ["a"] })).toStrictEqual(["a"]);
     expect(allowedValues({ type: "string" })).toBeUndefined();
+
     // A variant that only lists a value or a limit keeps it on its card.
     const tagged = branchesOf(
       schemaTree(
@@ -316,6 +330,7 @@ describe("schema tables", () => {
         {}
       )
     );
+
     expect(
       tagged?.groups[0]?.branches.map(({ label, slot }) => [label, slot.node])
     ).toStrictEqual([
@@ -406,6 +421,7 @@ describe("generated examples", () => {
 
 describe("validation", () => {
   const order = validationSchema(ref("Order"), SCHEMAS);
+
   const check = (value: SpecValue) =>
     validateJson(JSON.stringify(value), STRINGS, order);
 
@@ -427,6 +443,7 @@ describe("validation", () => {
       validateJson('"b"', STRINGS, { const: "a" }, "payload")
     ).toStrictEqual(['payload not in "a"']);
     expect(validateJson("1", STRINGS, { type: "null" })).toHaveLength(1);
+
     // Bounds on numbers, strings, and arrays, each named as the tables word
     // it.
     for (const [text, schema, limits] of [
@@ -443,6 +460,7 @@ describe("validation", () => {
         `body is out of range (${limits})`,
       ]);
     }
+
     expect(
       validateJson('"abcd"', STRINGS, { maxLength: 3, minLength: 5 })
     ).toStrictEqual(["body is out of range (min length 5 · max length 3)"]);
@@ -468,6 +486,7 @@ describe("validation", () => {
     expect(
       validationSchema({ not: { pattern: "^reserved$" }, type: "string" }, {})
     ).toStrictEqual({ type: "string" });
+
     for (const not of [
       { properties: { a: { pattern: "^a$" } } },
       { additionalProperties: false },
@@ -475,12 +494,14 @@ describe("validation", () => {
     ]) {
       expect(validationSchema({ not }, {})).toStrictEqual({});
     }
+
     // Variants told apart only by their patterns would all match: the oneOf
     // then checks that at least one does.
     const patterned = validationSchema(
       { oneOf: [{ pattern: "^a" }, { pattern: "^b" }], type: "string" },
       {}
     );
+
     expect(patterned).toStrictEqual({
       allOf: [{ anyOf: [{}, {}] }],
       type: "string",
@@ -496,6 +517,7 @@ describe("validation", () => {
       Chain: { allOf: [ref("Chain"), { type: "string" }] },
       Loop: { oneOf: [ref("Loop"), { type: "string" }] },
     };
+
     expect(validationSchema(ref("Loop"), loops)).toStrictEqual({});
     // An allOf member binds on its own, so only the cut one goes.
     expect(validationSchema(ref("Chain"), loops)).toStrictEqual({
@@ -511,6 +533,7 @@ describe("validation", () => {
       },
       required: ["id", "secret"],
     };
+
     expect(validationSchema(schema, {})?.required).toStrictEqual(["secret"]);
     expect(validationSchema(schema, {}, "response")?.required).toStrictEqual([
       "id",
@@ -546,6 +569,7 @@ describe("oneOf variants that overlap", () => {
       discriminator: { propertyName: "petType" },
       oneOf: [ref("Cat"), ref("Dog")],
     };
+
     expect(exampleValue(body, pets)).toStrictEqual({
       name: "string",
       petType: "string",
@@ -596,6 +620,7 @@ describe("oneOf variants that overlap", () => {
       oneOf: [{ required: ["a"] }],
       properties: { a: { oneOf: [{}] }, b: { type: "string" } },
     };
+
     expect(anyOneOf(strict)).toStrictEqual({
       additionalProperties: { allOf: [{ anyOf: [{}, {}] }] },
       allOf: [{ type: "object" }, { anyOf: [{ required: ["a"] }] }],
@@ -622,6 +647,7 @@ describe("oneOf variants that overlap", () => {
         type: "object",
       },
     } satisfies Record<string, SchemaLike>;
+
     expect(
       exampleValue({ oneOf: [ref("Card"), ref("Bank")] }, schemas)
     ).toStrictEqual({ iban: "string" });
@@ -678,6 +704,7 @@ describe("validation alongside other schemas on the value", () => {
         type: "object",
       },
     } satisfies Record<string, SchemaLike>;
+
     const rules = validationSchema(ref("Node"), schemas);
     expect(
       validateJson(
@@ -715,12 +742,14 @@ describe("validation alongside other schemas on the value", () => {
     const schemas = {
       Base: { properties: { id: { type: "integer" } }, type: "object" },
     } satisfies Record<string, SchemaLike>;
+
     const tagged: SchemaLike = {
       allOf: [
         ref("Base"),
         { additionalProperties: { type: "string" }, type: "object" },
       ],
     };
+
     const rules = validationSchema(tagged, schemas);
     expect(validateJson('{"id": 1, "tag": "x"}', STRINGS, rules)).toStrictEqual(
       []
@@ -747,6 +776,7 @@ describe("validation alongside other schemas on the value", () => {
       Pet: { allOf: [ref("Base"), { required: ["id", "name", "serial"] }] },
       Serial: { readOnly: true, type: "string" },
     } satisfies Record<string, SchemaLike>;
+
     expect(exampleValue(ref("Pet"), schemas)).toStrictEqual({ name: "string" });
     const rules = validationSchema(ref("Pet"), schemas);
     expect(validateJson('{"name": "Rex"}', STRINGS, rules)).toStrictEqual([]);
@@ -771,6 +801,7 @@ describe("validation alongside other schemas on the value", () => {
       ],
       type: "object",
     };
+
     expect(
       validateJson("{}", STRINGS, validationSchema(schema, {}))
     ).toStrictEqual([]);
@@ -783,6 +814,7 @@ describe("validation alongside other schemas on the value", () => {
     const schemas = {
       Codes: { items: { minLength: 2, type: "string" }, type: "array" },
     } satisfies Record<string, SchemaLike>;
+
     const codes: SchemaLike = { ...ref("Codes"), items: { maxLength: 4 } };
     expect(resolveSchema(schemas, codes).items).toStrictEqual({
       maxLength: 4,
@@ -791,10 +823,12 @@ describe("validation alongside other schemas on the value", () => {
     });
     const rules = validationSchema(codes, schemas);
     expect(validateJson('["abc"]', STRINGS, rules)).toStrictEqual([]);
+
     // Object enum members match whatever order their keys come in.
     const [same, other]: SchemaLike[] = JSON.parse(
       '[{"enum": [{"b": 2, "a": 1}]}, {"enum": [{"b": 3, "a": 1}]}]'
     );
+
     const pair: SchemaLike = { enum: [{ a: 1, b: 2 }] };
     expect(mergeSchemas({ items: pair }, { items: same }).items).toStrictEqual(
       pair
@@ -813,8 +847,10 @@ describe("validation alongside other schemas on the value", () => {
   it("keeps a schema whose anyOfs reach other models within its budget", () => {
     // Stripe's expandable fields: most properties are an id or the model.
     const schemas: Record<string, SchemaLike> = {};
+
     for (let model = 0; model < 30; model += 1) {
       const properties: Record<string, SchemaLike> = {};
+
       for (let field = 0; field < 50; field += 1) {
         properties[`p${field}`] =
           field % 3 === 1
@@ -826,8 +862,10 @@ describe("validation alongside other schemas on the value", () => {
                 ],
               };
       }
+
       schemas[`S${model}`] = { properties, required: ["p1"], type: "object" };
     }
+
     const rules = validationSchema(ref("S0"), schemas, "response");
     expect(nodes(rules)).toBeLessThanOrEqual(1000);
     // A level short of the one that would pass it, the same everywhere: each
@@ -882,6 +920,7 @@ describe("authored values and hand-written mistakes", () => {
       required: ["pin"],
       type: "object",
     };
+
     expect(exampleValue(login, {})).toStrictEqual({ pin: "pa$$word" });
     expect(validationSchema(login, {})?.properties?.pin).toStrictEqual({
       type: "string",
@@ -895,18 +934,22 @@ describe("authored values and hand-written mistakes", () => {
     const schemas: Record<string, SchemaLike> = JSON.parse(
       '{"Id": {"enum": ["a"], "required": ["x"], "type": "string"}}'
     );
+
     const malformed: SchemaLike = JSON.parse(
       '{"properties": {"id": {"$ref": "#/components/schemas/Id", "required": true}, "name": {"required": true, "type": "string"}}, "type": "object"}'
     );
+
     expect(exampleValue(malformed, schemas, "response")).toStrictEqual({
       id: "a",
       name: "string",
     });
     expect(objectProperties(malformed, schemas).required.size).toBe(0);
+
     // Other list keywords that aren't lists check nothing.
     const odd: SchemaLike = JSON.parse(
       '{"allOf": "x", "anyOf": 5, "items": [1], "not": "y", "oneOf": 5, "properties": "z", "required": true}'
     );
+
     expect(validationSchema(odd, {})).toStrictEqual({});
     // Nor does a member that isn't a schema.
     expect(
@@ -948,6 +991,7 @@ describe("authored values and hand-written mistakes", () => {
       },
       false
     ).join("\n");
+
     expect(text).toContain("Response example, 200:");
     expect(text).toContain("null");
   });

@@ -135,6 +135,7 @@ const registry = (): DevServerRegistry => {
     overlay: null,
     refreshContent: null,
   };
+
   return host[REGISTRY_KEY];
 };
 
@@ -168,13 +169,16 @@ const scanForArtifacts = async (
   if (!(astroRoot && options.buildArtifactsRoot)) {
     return null;
   }
+
   const root = resolve(fileURLToPath(astroRoot), options.buildArtifactsRoot);
   // Remote sources read their tokens from the environment during the scan.
   loadEnvFiles(root);
   const project = await scanProject(root, { mode: "build" });
+
   for (const diagnostic of project.diagnostics) {
     logger.warn(`[${diagnostic.code}] ${diagnostic.message}`);
   }
+
   return options.poweredBy === undefined
     ? project
     : {
@@ -225,12 +229,14 @@ const DATA_STORE_MODULE_ID = "\0astro:data-layer-content";
 const invalidateDataStore = (server: DevServer): void => {
   for (const { moduleGraph } of Object.values(server.environments)) {
     const mod = moduleGraph.getModuleById(DATA_STORE_MODULE_ID);
+
     if (mod) {
       // SAFETY: the node came out of this same module graph; `never` only
       // reflects that the structural slice doesn't model the node type.
       moduleGraph.invalidateModule(mod as never);
     }
   }
+
   // Astro reloaded the browser when the store was written, which can land
   // before the invalidation above; reload again so no page renders the
   // stale copy.
@@ -254,11 +260,13 @@ const devDataStoreFile = (root: URL): string =>
  */
 const watchDataStore = (server: DevServer & WatchedServer, root: URL): void => {
   const file = devDataStoreFile(root);
+
   const onWrite = (path: string): void => {
     if (path === file) {
       invalidateDataStore(server);
     }
   };
+
   server.watcher.on("add", onWrite);
   server.watcher.on("change", onWrite);
 };
@@ -274,15 +282,19 @@ const watchDataStore = (server: DevServer & WatchedServer, root: URL): void => {
  */
 export const refreshBlumeContent = async (): Promise<boolean> => {
   const { overlay, refreshContent } = registry();
+
   if (!refreshContent) {
     return false;
   }
+
   // No loader filter: every collection re-syncs (the docs glob and any
   // staged collection alike).
   await refreshContent({});
+
   if (overlay) {
     invalidateDataStore(overlay);
   }
+
   return true;
 };
 
@@ -297,28 +309,37 @@ const overlayChannel = (): OverlayChannel | undefined =>
  */
 export const showBlumeErrorOverlay = (diagnostics: Diagnostic[]): void => {
   const errors: Diagnostic[] = [];
+
   for (const diagnostic of diagnostics) {
     if (diagnostic.severity === "error") {
       errors.push(enrichDiagnostic(diagnostic));
     }
   }
+
   const channel = overlayChannel();
+
   if (errors.length === 0 || !channel) {
     return;
   }
+
   const body = errors
     .map((diagnostic) => {
       const lineSuffix = diagnostic.line ? `:${diagnostic.line}` : "";
+
       const where = diagnostic.file
         ? `\n  at ${diagnostic.file}${lineSuffix}`
         : "";
+
       const fix = diagnostic.suggestion
         ? `\n  fix: ${diagnostic.suggestion}`
         : "";
+
       const docs = diagnostic.docsUrl ? `\n  docs: ${diagnostic.docsUrl}` : "";
+
       return `[${diagnostic.code}] ${diagnostic.message}${where}${fix}${docs}`;
     })
     .join("\n\n");
+
   channel.send({
     err: {
       id: errors[0]?.file,
@@ -383,8 +404,10 @@ const isHomeUrl = (rawUrl: string | undefined): boolean => {
   if (!rawUrl) {
     return false;
   }
+
   const queryIndex = rawUrl.indexOf("?");
   const path = queryIndex === -1 ? rawUrl : rawUrl.slice(0, queryIndex);
+
   return path === "" || path === "/";
 };
 
@@ -419,20 +442,25 @@ const negotiateMarkdown =
     // renamed while the server runs negotiates under its new route.
     const { contentRoutes, homeLinkHeader } =
       registry().negotiation ?? fallback;
+
     if (req.method === "GET" || req.method === "HEAD") {
       if (homeLinkHeader && isHomeUrl(req.url)) {
         res.setHeader("Link", homeLinkHeader);
       }
+
       const variant = markdownVariantUrl(req.url, contentRoutes);
+
       if (variant) {
         // Both answers at a negotiated URL depend on `Accept`, the HTML one
         // too, so a cache never hands one client's variant to the other.
         res.setHeader("Vary", "Accept");
+
         if (prefersMarkdown(req.headers.accept)) {
           req.url = variant;
         }
       }
     }
+
     next();
   };
 
@@ -445,10 +473,13 @@ const answerRedirects =
   (redirects: readonly CompiledRedirect[]) =>
   (req: IncomingMessage, res: ServerResponse, next: () => void): void => {
     const answer = matchCompiledRedirect(redirects, requestPath(req.url ?? ""));
+
     if (!answer) {
       next();
+
       return;
     }
+
     res.writeHead(answer[1], { Location: answer[0] });
     res.end();
   };
@@ -468,6 +499,7 @@ const identifyBlume = (
   for (const [name, value] of Object.entries(POWERED_BY_HEADERS)) {
     res.setHeader(name, value);
   }
+
   next();
 };
 
@@ -505,15 +537,18 @@ export const blumeIntegration = (
   // The base the site's own code is built with (see `deployBase` in
   // components/islands/base-path.ts), as the latest config hook saw it.
   let deployBase = "/";
+
   return {
     hooks: {
       "astro:build:done": async ({ dir, logger }) => {
         const project =
           registry().buildProject ??
           (await scanForArtifacts(astroRoot, options, logger));
+
         if (!project) {
           return;
         }
+
         // `dir` is what Astro reports as the client output — `dist/`, or
         // `dist/client` for a server build (`dist/client/<base>/` once
         // `@astrojs/cloudflare` moves it under the base, whose `_headers` the
@@ -526,13 +561,16 @@ export const blumeIntegration = (
         astroRoot = config.root;
         staticHost = config;
         deployBase = config.base;
+
         const from = fileURLToPath(
           codegenDir ?? defaultCodegenDir(config.root)
         );
+
         const examplesModule = relative(
           from,
           join(fileURLToPath(config.srcDir), "generated", "examples.ts")
         );
+
         injectTypes({
           content: runtimeModuleDeclarations(examplesModule),
           filename: MODULE_TYPES_FILE,
@@ -571,6 +609,7 @@ export const blumeIntegration = (
           entrypoint: "blume/components/icon-sprite-middleware.ts",
           order: "post",
         });
+
         // Names Blume on the responses Astro renders (see
         // components/powered-by-middleware.ts). Innermost too, so a header
         // the project's own middleware sets wins.
@@ -580,6 +619,7 @@ export const blumeIntegration = (
             order: "post",
           });
         }
+
         for (const page of options.pages) {
           injectRoute({
             entrypoint: page.entrypoint,
@@ -596,10 +636,12 @@ export const blumeIntegration = (
         const shared = registry();
         shared.overlay = server;
         shared.refreshContent = refreshContent ?? null;
+
         // `astro:config:done` always runs first; the root locates the store.
         if (astroRoot) {
           watchDataStore(server, astroRoot);
         }
+
         // Prepend so the rewrite happens before Astro's own request handler,
         // letting the rewritten URL resolve to the `.md` endpoint.
         server.middlewares.stack.unshift({
@@ -609,12 +651,14 @@ export const blumeIntegration = (
           }),
           route: "",
         });
+
         if (options.redirects) {
           server.middlewares.stack.unshift({
             handle: answerRedirects(options.redirects),
             route: "",
           });
         }
+
         // Ahead of the redirects, so their answers carry it too.
         if (options.poweredBy !== false) {
           server.middlewares.stack.unshift({
@@ -622,15 +666,18 @@ export const blumeIntegration = (
             route: "",
           });
         }
+
         // A trailing slash is answered the way a static host answers it,
         // ahead of Astro's own middleware, which would 404 it (see
         // `core/static-host.ts`). They're unshifted after this hook runs,
         // so this goes on the HTTP server instead.
         if (staticHost && server.httpServer instanceof Server) {
           const base = normalizeBasePath(staticHost.base);
+
           const isPublicFolder = publicFolder(
             fileURLToPath(staticHost.publicDir)
           );
+
           answerRequestsFirst(
             server.httpServer,
             (request) => trailingSlashAnswer(request, base, isPublicFolder),

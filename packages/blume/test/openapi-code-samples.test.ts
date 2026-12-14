@@ -47,6 +47,7 @@ describe(customCodeSamples, () => {
         { lang: "ruby", source: "e" },
       ],
     }).map((sample) => sample.label);
+
     expect(labels).toEqual([
       "List plants · Shell",
       "List plants · JavaScript",

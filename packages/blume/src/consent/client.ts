@@ -35,21 +35,26 @@ const OPEN = "[data-blume-consent-open]";
 export const runHeldScripts = (ran: Set<string>): void => {
   for (const held of document.querySelectorAll(HELD_SCRIPTS)) {
     const key = held.outerHTML;
+
     if (ran.has(key)) {
       continue;
     }
+
     ran.add(key);
     const script = document.createElement("script");
+
     for (const { name, value } of held.attributes) {
       if (name !== "type" && name !== "data-blume-consent") {
         script.setAttribute(name, value);
       }
     }
+
     // A created script is async unless told otherwise; keep the tags in
     // document order, as the parser would have, unless one asked for async.
     if (!held.hasAttribute("async")) {
       script.async = false;
     }
+
     script.text = held.textContent ?? "";
     held.after(script);
   }
@@ -68,15 +73,19 @@ export const startConsent = (
   // SAFETY: ConsentWindow only adds the optional state the init script
   // creates; it's checked before use.
   const consent = (window as ConsentWindow).blumeConsent;
+
   if (!consent) {
     return;
   }
+
   const ran = new Set<string>();
+
   const run = () => {
     if (consent.analytics === true) {
       runHeldScripts(ran);
     }
   };
+
   window.addEventListener("blume:consent", () => {
     if (consent.analytics === true) {
       runHeldScripts(ran);

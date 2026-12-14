@@ -39,6 +39,7 @@ if (!result.success) {
   for (const log of result.logs) {
     console.error(log.message);
   }
+
   throw new Error("CLI bundle failed");
 }
 

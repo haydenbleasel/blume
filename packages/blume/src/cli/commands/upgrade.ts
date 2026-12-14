@@ -51,20 +51,24 @@ export const upgradeCommand = defineCommand({
   meta: commandMeta.upgrade,
   async run({ args }) {
     const root = process.cwd();
+
     // SAFETY: AGENTS is a closed record keyed by AgentKind, so its keys are
     // exactly the agent kinds.
     const agents = (Object.keys(AGENTS) as AgentKind[]).filter(
       (kind) => args[kind]
     );
+
     if (agents.length > 1) {
       logger.error("Pass at most one of --codex or --claude.");
       process.exit(1);
     }
+
     const [agent] = agents;
     const version = getBlumeVersion();
 
     try {
       const bump = await bumpBlumeDependency(root, version);
+
       // With neither a config nor a `blume` dependency there is nothing to
       // check: the defaults would always pass and report the folder ready.
       if (isOutsideBlumeProject(root, bump)) {
@@ -73,18 +77,22 @@ export const upgradeCommand = defineCommand({
         );
         process.exit(1);
       }
+
       const pm = await detectProjectPackageManager(root);
       // A local install puts no `blume` on PATH, so every command this
       // prints (or hands the agent) runs through the project's runner.
       const runner = commandsFor(pm).exec;
+
       if (bump.status === "bumped") {
         process.stderr.write(
           `  Bumped blume ${bump.from} → ${bump.to} in package.json.\n`
         );
+
         if (args.install) {
           const outcome = await installDependencies(root, pm, {
             quiet: false,
           });
+
           if (outcome.failure) {
             logger.warn(
               `Installing failed; run \`${outcome.command}\` yourself.\n${outcome.failure}`
@@ -100,6 +108,7 @@ export const upgradeCommand = defineCommand({
       }
 
       const findings = await collectUpgradeFindings(root);
+
       if (findings.length === 0) {
         // Until the range the bump couldn't rewrite moves, the project still
         // installs the old Blume, so it isn't ready yet.
@@ -109,11 +118,14 @@ export const upgradeCommand = defineCommand({
           );
           process.exit(1);
         }
+
         process.stderr.write(
           `  Ready for Blume ${version}: the config, components.ts, and pages check out. Run \`${runner} blume build\` to confirm.\n`
         );
+
         return;
       }
+
       process.stderr.write(
         `\n${findings.map((finding) => formatDiagnostic(finding, root)).join("\n\n")}\n\n`
       );
@@ -127,6 +139,7 @@ export const upgradeCommand = defineCommand({
 
       const cli = AGENTS[agent];
       process.stderr.write(`  Handing the upgrade to ${cli.name}…\n\n`);
+
       const prompt = upgradePrompt({
         findings,
         guidePath: join(packageRoot(), UPGRADE_GUIDE_FILE),
@@ -134,13 +147,16 @@ export const upgradeCommand = defineCommand({
         runner,
         version,
       });
+
       const code = await launchInstalledAgent(cli.bin, prompt);
+
       if (code === null) {
         logger.error(
           `${cli.name} (\`${cli.bin}\`) was not found on PATH. Install it with \`${cli.install}\`.`
         );
         process.exit(1);
       }
+
       if (code !== 0) {
         process.exit(code);
       }

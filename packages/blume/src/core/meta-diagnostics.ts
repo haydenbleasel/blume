@@ -24,12 +24,15 @@ const groupPathOf = (
   localeDirs: ReadonlySet<string>
 ): string => {
   const parts = key.split("/");
+
   if (versionDirs.has(parts[0] ?? "")) {
     parts.shift();
   }
+
   if (localeDirs.has(parts[0] ?? "")) {
     parts.shift();
   }
+
   return parts.join("/");
 };
 
@@ -42,6 +45,7 @@ const likelyChild = (
   children: ReadonlySet<string>
 ): string | undefined => {
   const key = pageKey(entry);
+
   return key !== entry && children.has(key)
     ? key
     : closestMatch(entry, [...children]);
@@ -60,14 +64,18 @@ const unknownPageDiagnostics = async (
   const unknown = pages.flatMap((entry, index) =>
     children.has(entry) ? [] : [{ entry, index }]
   );
+
   if (unknown.length === 0) {
     return [];
   }
+
   const source = await readFile(file, "utf-8");
   const where = group ? `"${group}"` : "the content root";
+
   return unknown.map(({ entry, index }) => {
     const position = locatePath(source, ["pages", index]);
     const match = likelyChild(entry, children);
+
     return {
       code: "BLUME_META_UNKNOWN_PAGE",
       column: position?.column,
@@ -104,6 +112,7 @@ export const folderMetaDiagnostics = async (
   const children = folderChildKeys(pages.map((page) => page.navPath));
   const versionDirs = new Set(options.versionDirs);
   const localeDirs = new Set(options.localeDirs);
+
   const groupOf = (key: string): string =>
     groupPathOf(key, versionDirs, localeDirs);
 
@@ -111,6 +120,7 @@ export const folderMetaDiagnostics = async (
     [...discovered.meta, ...discovered.shared].flatMap(([key, meta]) => {
       const file = discovered.files.get(meta);
       const group = groupOf(key);
+
       return file && meta.pages
         ? [
             unknownPageDiagnostics(
@@ -123,12 +133,15 @@ export const folderMetaDiagnostics = async (
         : [];
     })
   );
+
   // A meta file outside the include globs is only worth a word when its
   // folder is a sidebar group some page lives in, like a reference's tag
   // folder; elsewhere it's likely application code that shares the name.
   const unread = discovered.unread.flatMap((entry) => {
     const group = groupOf(entry.key);
+
     return children.has(group) ? [unreadDiagnostic(entry, group)] : [];
   });
+
   return [...listed.flat(), ...unread];
 };

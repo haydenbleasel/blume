@@ -20,9 +20,11 @@ import { strapi } from "../../sources/strapi.ts";
 import { STARTER_OPENAPI_JSON } from "./starter-spec.ts";
 
 export const TEMPLATES = ["docs", "api", "sdk", "changelog"] as const;
+
 export type Template = (typeof TEMPLATES)[number];
 
 export const PACKAGE_MANAGERS = ["npm", "pnpm", "yarn", "bun"] as const;
+
 export type PackageManager = (typeof PACKAGE_MANAGERS)[number];
 
 /** The content-source kinds `init` can scaffold a config block for. */
@@ -37,6 +39,7 @@ export const SOURCE_KINDS = [
   "strapi",
   "mdx-remote",
 ] as const;
+
 export type SourceKind = (typeof SOURCE_KINDS)[number];
 
 /** Everything the scaffolder needs, whether prompted or derived from flags. */
@@ -185,6 +188,7 @@ export const commandsFor = (pm: PackageManager) => ({
 
 // A path every shell (POSIX, cmd, PowerShell) takes as one bare word.
 const SHELL_SAFE_PATH = /^[\w./:-]+$/u;
+
 // What a double-quoted POSIX word still interprets.
 const DOUBLE_QUOTE_SPECIAL = /["$\\`]/gu;
 
@@ -208,6 +212,7 @@ const isPackageManager = (value: string): value is PackageManager =>
  */
 export const detectPackageManager = (userAgent?: string): PackageManager => {
   const name = userAgent?.split("/")[0];
+
   return name !== undefined && isPackageManager(name) ? name : "npm";
 };
 
@@ -220,13 +225,17 @@ export const detectPackageManager = (userAgent?: string): PackageManager => {
  */
 const repositoryRootOf = (root: string): string | null => {
   let dir = root;
+
   while (!existsSync(join(dir, ".git"))) {
     const parent = dirname(dir);
+
     if (parent === dir) {
       return null;
     }
+
     dir = parent;
   }
+
   return dir;
 };
 
@@ -250,7 +259,9 @@ export const detectProjectPackageManager = async (
     cwd: root,
     stopDir: repositoryRootOf(root) ?? root,
   });
+
   const name = detected?.name;
+
   return name !== undefined && isPackageManager(name)
     ? name
     : detectPackageManager(process.env.npm_config_user_agent);
@@ -275,6 +286,7 @@ export const titleize = (raw: string): string => {
     .replaceAll(/[-_.]+/gu, " ")
     .split(/\s+/u)
     .filter(Boolean);
+
   return words.length === 0
     ? "My Docs"
     : words
@@ -425,6 +437,7 @@ const selectedSources = (answers: InitAnswers): SourceKind[] =>
  */
 const contentBlockFor = (answers: InitAnswers): string => {
   const sources = selectedSources(answers);
+
   if (!needsExplicitSources(sources)) {
     return answers.contentDir === "docs"
       ? ""
@@ -433,6 +446,7 @@ const contentBlockFor = (answers: InitAnswers): string => {
     root: ${JSON.stringify(answers.contentDir)},
   },`;
   }
+
   // Explicit sources replace the implicit filesystem desugar, so the local
   // content dir must be listed alongside the other sources to stay included.
   const entries = orderedSources(sources).map((kind) =>
@@ -440,6 +454,7 @@ const contentBlockFor = (answers: InitAnswers): string => {
       ? `      filesystem({ root: ${JSON.stringify(answers.contentDir)} }),`
       : SOURCE_SNIPPETS[kind]
   );
+
   return `
   content: {
     sources: [
@@ -452,15 +467,18 @@ ${entries.join("\n")}
 export const buildConfig = (answers: InitAnswers): string => {
   const starter = STARTERS[answers.template];
   const sources = selectedSources(answers);
+
   // Only an explicit `sources` array calls factories; the shorthand `root`
   // (or no content block at all) needs no import.
   const sourcesImport = needsExplicitSources(sources)
     ? sourcesImportFor(sources)
     : "";
+
   const imports = [
     'import { defineConfig } from "blume";',
     ...starter.configImports,
   ].join("\n");
+
   return `${imports}
 ${sourcesImport}
 export default defineConfig({
@@ -485,11 +503,13 @@ const descriptorsFor = (sources: SourceKind[]): AnySourceAdapter[] =>
 /** SDK dependencies the selected sources declare, read off their descriptors. */
 const extraDepsFor = (sources: SourceKind[]) => {
   const deps: Record<string, string> = {};
+
   for (const descriptor of descriptorsFor(sources)) {
     for (const dep of descriptor.runtimeDeps) {
       deps[dep] = SDK_VERSIONS.get(dep) ?? "latest";
     }
   }
+
   return deps;
 };
 
@@ -526,13 +546,17 @@ const nearestAncestor = (
 ): string | null => {
   const stop = repositoryRootOf(root);
   let dir = root;
+
   while (!found(dir)) {
     const parent = dirname(dir);
+
     if (dir === stop || parent === dir) {
       return null;
     }
+
     dir = parent;
   }
+
   return dir;
 };
 
@@ -573,30 +597,39 @@ const matchesAny = (globs: string[], at: string): boolean =>
  */
 const listsPackage = (workspace: string, root: string): boolean => {
   const at = relative(workspace, root);
+
   if (at === "") {
     return true;
   }
+
   let parsed: ReturnType<typeof pnpmWorkspaceSchema.safeParse>;
+
   try {
     // `loadAll`, not `load`: js-yaml 5 throws on a file with no document (empty,
     // or comments only), which pnpm reads as a workspace of the root alone.
     const [document] = loadAll(
       readText(join(workspace, "pnpm-workspace.yaml"))
     );
+
     parsed = pnpmWorkspaceSchema.safeParse(document ?? {});
   } catch {
     return true;
   }
+
   if (!parsed.success) {
     return true;
   }
+
   const globs = parsed.data.packages;
+
   const included = globs
     .filter((glob) => !glob.startsWith("!"))
     .map(globPattern);
+
   const excluded = globs
     .filter((glob) => glob.startsWith("!"))
     .map((glob) => globPattern(glob.slice(1)));
+
   return matchesAny(included, at) && !matchesAny(excluded, at);
 };
 
@@ -612,7 +645,9 @@ export const outsidePnpmWorkspace = (
   if (answers.packageManager !== "pnpm") {
     return false;
   }
+
   const workspace = pnpmWorkspaceRoot(root);
+
   return workspace !== null && !listsPackage(workspace, root);
 };
 
@@ -635,6 +670,7 @@ const yarnProjectRoot = (root: string): string | null =>
  */
 export const yarnMajor = (userAgent?: string): number | undefined => {
   const match = /^yarn\/(?<major>\d+)\./u.exec(userAgent ?? "");
+
   return match?.groups?.major === undefined
     ? undefined
     : Number(match.groups.major);
@@ -661,11 +697,13 @@ const packageManagerConfigFor = (
   if (existsSync(join(root, "package.json"))) {
     return [];
   }
+
   if (answers.packageManager === "pnpm" && pnpmWorkspaceRoot(root) === null) {
     return [
       { content: PNPM_WORKSPACE, path: join(root, "pnpm-workspace.yaml") },
     ];
   }
+
   if (
     answers.packageManager === "yarn" &&
     yarnMajor(env.userAgent) !== 1 &&
@@ -673,6 +711,7 @@ const packageManagerConfigFor = (
   ) {
     return [{ content: YARNRC, path: join(root, ".yarnrc.yml") }];
   }
+
   return [];
 };
 
@@ -693,30 +732,40 @@ export const workspaceNote = (
 ): string | undefined => {
   if (answers.packageManager === "pnpm") {
     const workspace = pnpmWorkspaceRoot(root);
+
     if (!workspace) {
       return;
     }
+
     const file = join(workspace, "pnpm-workspace.yaml");
     const approved = readText(file).includes("esbuild");
+
     if (!listsPackage(workspace, root)) {
       const entry = `  packages:\n    - ${relative(workspace, root)}`;
+
       return approved
         ? `This folder sits inside the pnpm workspace at ${file}, which doesn't list it under packages, so pnpm won't install it. Add it there before installing:\n\n${entry}`
         : `This folder sits inside the pnpm workspace at ${file}, which doesn't list it under packages, so pnpm won't install it. Add it there before installing, and approve esbuild's build script, or pnpm 11 and later stop the install:\n\n${entry}\n${ESBUILD_APPROVAL}`;
     }
+
     if (approved) {
       return;
     }
+
     return `This project joins the pnpm workspace at ${file}. Approve esbuild's build script there before installing, or pnpm 11 and later stop the install:\n\n${ESBUILD_APPROVAL}`;
   }
+
   if (answers.packageManager !== "yarn" || yarnMajor(env.userAgent) === 1) {
     return;
   }
+
   const project = yarnProjectRoot(root);
   const rc = project && join(project, ".yarnrc.yml");
+
   if (!rc || /^nodeLinker:\s*["']?(?:node-modules|pnpm)/mu.test(readText(rc))) {
     return;
   }
+
   return `This project joins the Yarn project at ${project}. With Yarn 2 or later, set its linker in ${rc} so installs write the node_modules Blume's generated Astro project resolves packages from:\n\n  nodeLinker: node-modules`;
 };
 
@@ -727,6 +776,7 @@ export const buildPlan = (
   env: PlanEnvironment = {}
 ): ScaffoldFile[] => {
   const starter: Starter = STARTERS[answers.template];
+
   const files: ScaffoldFile[] = [
     {
       content: blumePackageJson(
@@ -742,6 +792,7 @@ export const buildPlan = (
       path: join(root, file.path),
     })),
   ];
+
   // Seed pages only make sense when a local filesystem source will read them.
   if (answers.sources.length === 0 || answers.sources.includes("filesystem")) {
     files.push(
@@ -750,6 +801,7 @@ export const buildPlan = (
         .map((file) => ({ ...file, path: join(root, file.path) }))
     );
   }
+
   // The obsidian snippet points at `vault/`; seed the directory with a first
   // note so the scaffolded project passes the source's `validate()` and boots
   // before the user has opened Obsidian at all.
@@ -760,6 +812,7 @@ export const buildPlan = (
       path: join(root, "vault", "Welcome.md"),
     });
   }
+
   return files;
 };
 
@@ -769,11 +822,14 @@ const writeFileSafe = async (
 ): Promise<boolean> => {
   if (existsSync(file.path)) {
     log.info(`Skipped existing ${file.path}`);
+
     return false;
   }
+
   await mkdir(dirname(file.path), { recursive: true });
   await writeFile(file.path, file.content, "utf-8");
   log.success(`Created ${file.path}`);
+
   return true;
 };
 
@@ -788,9 +844,11 @@ export const applyPlan = async (
   const created = await Promise.all(
     files.map((file) => writeFileSafe(file, log))
   );
+
   const createdPackage = files.some(
     (file, index) => created[index] && basename(file.path) === "package.json"
   );
+
   return { createdPackage };
 };
 
@@ -818,13 +876,17 @@ export interface ExistingPackage {
 /** Whether a `node_modules/blume` sits in `root` or any directory above it. */
 const blumeResolves = (root: string): boolean => {
   let dir = root;
+
   while (!existsSync(join(dir, "node_modules", "blume", "package.json"))) {
     const parent = dirname(dir);
+
     if (parent === dir) {
       return false;
     }
+
     dir = parent;
   }
+
   return true;
 };
 
@@ -845,6 +907,7 @@ export const readExistingPackage = async (
       devDependencies?: Record<string, string>;
       scripts?: Record<string, string>;
     };
+
     return {
       blumeInstalled: blumeResolves(root),
       dependencies: Object.keys({
@@ -879,33 +942,41 @@ export const nextSteps = (
 ): string => {
   const commands = commandsFor(answers.packageManager);
   const lines: string[] = [];
+
   if (answers.directory !== ".") {
     lines.push(cdCommand(answers.directory));
   }
+
   if (needsInstall) {
     lines.push(commands.install);
   }
+
   if (existing) {
     const missing = [
       "blume",
       ...Object.keys(extraDepsFor(answers.sources)),
     ].filter((dep) => !existing.dependencies.includes(dep));
+
     if (missing.length > 0) {
       lines.push(`${commands.add} ${missing.join(" ")}`);
     } else if (!(needsInstall || existing.blumeInstalled)) {
       lines.push(commands.install);
     }
   }
+
   lines.push(
     existing && !existing.devRunsBlume
       ? `${commands.exec} blume dev`
       : commands.dev
   );
   const envVars = envVarsFor(answers.sources);
+
   const auth =
     envVars.length > 0
       ? `\nSet ${envVars.join(" and ")} in .env.local so your sources can authenticate.\n`
       : "";
+
   const workspace = note ? `\n${note}\n` : "";
+
   return `Next steps:\n\n  ${lines.join("\n  ")}\n${auth}${workspace}`;
 };

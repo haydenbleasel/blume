@@ -12,6 +12,7 @@ const touched: string[] = [];
 const tempDir = async (): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), "blume-env-"));
   dirs.push(dir);
+
   return dir;
 };
 
@@ -24,6 +25,7 @@ afterEach(async () => {
   for (const key of touched.splice(0)) {
     Reflect.deleteProperty(process.env, key);
   }
+
   await Promise.all(
     dirs.splice(0).map((dir) => rm(dir, { force: true, recursive: true }))
   );
@@ -34,6 +36,7 @@ const load = async (content: string): Promise<string> => {
   await mkdir(join(base, ".git"), { recursive: true });
   await writeFile(join(base, ".env"), content, "utf-8");
   loadEnvFiles(base);
+
   return base;
 };
 
@@ -72,12 +75,14 @@ describe("loadEnvFiles parsing (dotenv contract)", () => {
     // The reason parsing goes through dotenv: a line-based parser truncates
     // this at the first newline and hands consumers a corrupt credential.
     track("BLUME_ENVTEST_SIGNING_KEY", "BLUME_ENVTEST_AFTER");
+
     const key = [
       "-----BEGIN PRIVATE KEY-----",
       "abc123",
       "def456",
       "-----END PRIVATE KEY-----",
     ].join("\n");
+
     await load(`BLUME_ENVTEST_SIGNING_KEY="${key}"\nBLUME_ENVTEST_AFTER=ok\n`);
     expect(process.env.BLUME_ENVTEST_SIGNING_KEY).toBe(key);
     expect(process.env.BLUME_ENVTEST_AFTER).toBe("ok");

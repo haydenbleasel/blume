@@ -44,6 +44,7 @@ export const wellKnownFiles = (
   skills: readonly SkillArtifact[]
 ): WellKnownFile[] => {
   const aiCatalog = buildAiCatalog(config, skills);
+
   return [
     {
       content: buildSignaturesDirectory(config),
@@ -79,36 +80,47 @@ export const wellKnownFiles = (
 export const generatedFilePaths = (project: BlumeProject): string[] => {
   const { config } = project;
   const paths: string[] = [];
+
   if (config.agents.llmsTxt.enabled) {
     paths.push("/llms.txt", "/llms-full.txt");
   }
+
   paths.push(
     ...(buildSitemapFiles(project) ?? []).map((file) => `/${file.name}`)
   );
+
   if (buildRobots(project)) {
     paths.push("/robots.txt");
   }
+
   if (buildAgentReadability(project)) {
     paths.push("/agent-readability.json");
   }
+
   paths.push(
     ...wellKnownFiles(config, []).flatMap((file) =>
       file.content ? [file.path] : []
     )
   );
+
   if (servesSkillsIndex(config)) {
     paths.push(AGENT_SKILLS_INDEX_PATH);
+
     if (config.agents.skillMd) {
       paths.push(SKILL_MD_PATH);
     }
   }
+
   paths.push(...buildRssFeeds(project).map((feed) => feed.path));
+
   if (config.agents.api) {
     paths.push(OPENAPI_PATH, API_PAGES_PATH, API_NAVIGATION_PATH);
   }
+
   if (config.agents.mcp.enabled) {
     paths.push("/.well-known/mcp.json", "/.well-known/mcp/server-card.json");
   }
+
   return paths;
 };
 

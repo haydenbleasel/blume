@@ -138,12 +138,14 @@ const post = (method: string, params?: RpcParams): Promise<Response> =>
 const rpc = async (method: string, params?: RpcParams): Promise<RpcBody> => {
   const response = await post(method, params);
   const body: RpcBody = await response.json();
+
   return body;
 };
 
 const callTool = async (name: string, args?: ToolArguments) => {
   const body = await rpc("tools/call", { arguments: args, name });
   const content = body.result?.content;
+
   return {
     isError: body.result?.isError === true,
     text: content?.[0]?.text ?? "",
@@ -155,6 +157,7 @@ describe("createMcpFetchHandler transport", () => {
     const response = await handler(
       new Request("https://docs.example.com/mcp", { method: "OPTIONS" })
     );
+
     expect(response.status).toBe(204);
     expect(response.headers.get("access-control-allow-origin")).toBe("*");
   });
@@ -163,6 +166,7 @@ describe("createMcpFetchHandler transport", () => {
     const response = await handler(
       new Request("https://docs.example.com/mcp", { method: "GET" })
     );
+
     expect(response.status).toBe(405);
   });
 
@@ -180,6 +184,7 @@ describe("MCP tools", () => {
     const { text, isError } = await callTool("search_docs", {
       query: "install dev server",
     });
+
     expect(isError).toBe(false);
     const hits: { url: string }[] = JSON.parse(text);
     expect(hits[0]?.url).toBe("https://docs.example.com/guides/install");
@@ -190,6 +195,7 @@ describe("MCP tools", () => {
       limit: 1,
       query: "blume",
     });
+
     const hits: { url: string }[] = JSON.parse(text);
     expect(hits.length).toBe(1);
   });
@@ -198,6 +204,7 @@ describe("MCP tools", () => {
     const { text } = await callTool("search_docs", {
       query: "install dev server",
     });
+
     const hits: { route: string; url: string }[] = JSON.parse(text);
     // `route` is what `get_page` takes; `url` is where the page is served.
     expect(hits[0]?.route).toBe("/guides/install");
@@ -217,6 +224,7 @@ describe("MCP tools", () => {
         },
       ],
     });
+
     const response = await jaHandler(
       new Request("https://docs.example.com/mcp", {
         body: JSON.stringify({
@@ -232,10 +240,13 @@ describe("MCP tools", () => {
         method: "POST",
       })
     );
+
     const body: RpcBody = await response.json();
+
     const hits: { route: string }[] = JSON.parse(
       body.result?.content?.[0]?.text ?? "[]"
     );
+
     expect(hits.map((hit) => hit.route)).toEqual(["/ja/legal"]);
   });
 
@@ -243,6 +254,7 @@ describe("MCP tools", () => {
     const { text, isError } = await callTool("get_page", {
       route: "https://docs.example.com/guides/install",
     });
+
     expect(isError).toBe(false);
     expect(text).toContain("# Installation");
   });
@@ -251,6 +263,7 @@ describe("MCP tools", () => {
     const { text, isError } = await callTool("get_page", {
       route: "/guides/install",
     });
+
     expect(isError).toBe(false);
     expect(text).toContain("# Installation");
   });
@@ -259,6 +272,7 @@ describe("MCP tools", () => {
     const { text } = await callTool("get_page", {
       route: "/guides/install.md/",
     });
+
     expect(text).toContain("# Installation");
   });
 
@@ -306,6 +320,7 @@ describe("MCP content-type filtering", () => {
       },
     ],
   };
+
   const typedHandler = createMcpFetchHandler(TYPED);
 
   const callTyped = async (name: string, args?: ToolArguments) => {
@@ -324,7 +339,9 @@ describe("MCP content-type filtering", () => {
         method: "POST",
       })
     );
+
     const body: RpcBody = await response.json();
+
     return body.result?.content?.[0]?.text ?? "";
   };
 
@@ -332,6 +349,7 @@ describe("MCP content-type filtering", () => {
     const rfcs: { contentType: string; route: string }[] = JSON.parse(
       await callTyped("search_docs", { contentTypes: ["rfc"], query: "blume" })
     );
+
     expect(rfcs.map((hit) => hit.route)).toEqual(["/rfcs/schemas"]);
     // Hits name their type, so an agent can see what it got back.
     expect(rfcs[0]?.contentType).toBe("rfc");
@@ -339,6 +357,7 @@ describe("MCP content-type filtering", () => {
     const docs: { route: string }[] = JSON.parse(
       await callTyped("search_docs", { contentTypes: ["doc"], query: "blume" })
     );
+
     expect(docs.map((hit) => hit.route).toSorted()).toEqual([
       "/guides/config",
       "/guides/install",
@@ -349,6 +368,7 @@ describe("MCP content-type filtering", () => {
     const unfiltered: { route: string }[] = JSON.parse(
       await callTyped("search_docs", { contentTypes: [], query: "blume" })
     );
+
     expect(unfiltered.length).toBe(3);
   });
 
@@ -356,11 +376,13 @@ describe("MCP content-type filtering", () => {
     const rfcs: { route: string }[] = JSON.parse(
       await callTyped("list_pages", { contentTypes: ["rfc"] })
     );
+
     expect(rfcs.map((page) => page.route)).toEqual(["/rfcs/schemas"]);
 
     const all: { route: string }[] = JSON.parse(
       await callTyped("list_pages", { contentTypes: ["doc", "rfc"] })
     );
+
     expect(all.length).toBe(3);
   });
 
@@ -372,6 +394,7 @@ describe("MCP content-type filtering", () => {
           query: "blume",
         })
       );
+
     expect(enforced.map((hit) => hit.route)).toEqual(["/rfcs/schemas"]);
     // Hits carry their facet values, so an agent sees why a page matched.
     expect(enforced[0]?.facets).toStrictEqual({
@@ -385,6 +408,7 @@ describe("MCP content-type filtering", () => {
         query: "blume",
       })
     );
+
     expect(none).toEqual([]);
   });
 
@@ -396,6 +420,7 @@ describe("MCP content-type filtering", () => {
           filters: { domain: "architecture", status: "enforced" },
         })
       );
+
     expect(enforced.map((page) => page.route)).toEqual(["/rfcs/schemas"]);
     expect(enforced[0]?.facets).toStrictEqual({
       domain: "architecture",
@@ -406,11 +431,14 @@ describe("MCP content-type filtering", () => {
     const none: { route: string }[] = JSON.parse(
       await callTyped("list_pages", { filters: { status: "draft" } })
     );
+
     expect(none).toEqual([]);
+
     // ...and an empty filters object means "no filter".
     const all: { route: string }[] = JSON.parse(
       await callTyped("list_pages", { filters: {} })
     );
+
     expect(all.length).toBe(3);
   });
 
@@ -419,6 +447,7 @@ describe("MCP content-type filtering", () => {
     // passing the number or boolean back must still filter, not match every
     // page as if the filter had never been sent.
     const extra = { priority: "1", public: "true" };
+
     const ranked = createMcpFetchHandler({
       ...TYPED,
       documents: TYPED.documents.map((doc) =>
@@ -430,6 +459,7 @@ describe("MCP content-type filtering", () => {
           : route
       ),
     });
+
     const routes = async (name: string, args: ToolArguments) => {
       const response = await ranked(
         new Request("https://docs.example.com/mcp", {
@@ -446,10 +476,13 @@ describe("MCP content-type filtering", () => {
           method: "POST",
         })
       );
+
       const body: RpcBody = await response.json();
+
       const hits: { route: string }[] = JSON.parse(
         body.result?.content?.[0]?.text ?? "[]"
       );
+
       return hits.map((hit) => hit.route);
     };
 
@@ -479,6 +512,7 @@ describe("MCP content-type filtering", () => {
 
   it("layers deployment.base into tool URLs (routes are base-less)", async () => {
     const based = createMcpFetchHandler({ ...DATA, base: "/sub" });
+
     const call = async (name: string, args?: ToolArguments) => {
       const response = await based(
         new Request("https://docs.example.com/sub/mcp", {
@@ -495,7 +529,9 @@ describe("MCP content-type filtering", () => {
           method: "POST",
         })
       );
+
       const body: RpcBody = await response.json();
+
       return body.result?.content?.[0]?.text ?? "";
     };
 
@@ -508,11 +544,13 @@ describe("MCP content-type filtering", () => {
     const hits: { url: string }[] = JSON.parse(
       await call("search_docs", { query: "install dev server" })
     );
+
     expect(hits[0]?.url).toBe("https://docs.example.com/sub/guides/install");
   });
 
   it("get_page strips deployment.base from a full URL or prefixed path", async () => {
     const based = createMcpFetchHandler({ ...DATA, base: "/sub" });
+
     const call = async (route: string) => {
       const response = await based(
         new Request("https://docs.example.com/sub/mcp", {
@@ -529,7 +567,9 @@ describe("MCP content-type filtering", () => {
           method: "POST",
         })
       );
+
       const body: RpcBody = await response.json();
+
       return {
         isError: body.result?.isError === true,
         text: body.result?.content?.[0]?.text ?? "",
@@ -599,10 +639,13 @@ describe("search_docs fallback excerpts", () => {
         method: "POST",
       })
     );
+
     const body: RpcBody = await response.json();
+
     const hits: { excerpt: string }[] = JSON.parse(
       body.result?.content?.[0]?.text ?? "[]"
     );
+
     return hits[0]?.excerpt ?? "missing";
   };
 
@@ -651,6 +694,7 @@ describe("orama index helpers", () => {
         title: "Installation",
       },
     ]);
+
     const fr = await queryOramaIndex(db, "install", 5, { locale: "fr" });
     expect(fr.map((doc) => doc.route)).toEqual(["/fr/install"]);
     // No filter searches every language.
@@ -682,13 +726,17 @@ describe("orama index helpers", () => {
         title: "Changelog",
       },
     ]);
+
     const rfcs = await queryOramaIndex(db, "blume", 5, {
       contentTypes: ["rfc"],
     });
+
     expect(rfcs.map((doc) => doc.route)).toEqual(["/rfcs/schemas"]);
+
     const both = await queryOramaIndex(db, "blume", 5, {
       contentTypes: ["doc", "rfc"],
     });
+
     expect(both.map((doc) => doc.route).toSorted()).toEqual([
       "/install",
       "/rfcs/schemas",
@@ -725,23 +773,29 @@ describe("orama index helpers", () => {
         title: "Install",
       },
     ]);
+
     // Every entry must match (AND semantics across keys).
     const enforced = await queryOramaIndex(db, "blume", 5, {
       facets: { domain: "architecture", status: "enforced" },
     });
+
     expect(enforced.map((doc) => doc.route)).toEqual(["/rfcs/schemas"]);
+
     const architecture = await queryOramaIndex(db, "blume", 5, {
       facets: { domain: "architecture" },
     });
+
     expect(architecture.map((doc) => doc.route).toSorted()).toEqual([
       "/rfcs/naming",
       "/rfcs/schemas",
     ]);
+
     // Facet filters compose with the content-type filter.
     const composed = await queryOramaIndex(db, "blume", 5, {
       contentTypes: ["rfc"],
       facets: { status: "draft" },
     });
+
     expect(composed.map((doc) => doc.route)).toEqual(["/rfcs/naming"]);
     // An empty map means "no filter".
     const all = await queryOramaIndex(db, "blume", 5, { facets: {} });
@@ -773,6 +827,7 @@ describe("orama index helpers", () => {
     const unsegmented = await buildOramaIndex(
       JA_DOCS.map((doc) => ({ ...doc, locale: "en" }))
     );
+
     expect(await queryOramaIndex(unsegmented, "ポイント", 5)).toEqual([]);
 
     const db = await buildOramaIndex(JA_DOCS, "ja");
@@ -817,6 +872,7 @@ describe("orama index helpers", () => {
       { content: "חוזה הרשאה לסוכן", locale: "he", term: "הרשאה" },
       { content: "एजेंट प्राधिकरण अनुबंध", locale: "hi", term: "प्राधिकरण" },
     ];
+
     const found = await Promise.all(
       cases.map(async ({ content, locale, term }) => {
         const doc = {
@@ -826,13 +882,16 @@ describe("orama index helpers", () => {
           route: "/x",
           title: "X",
         };
+
         const unsegmented = await buildOramaIndex([{ ...doc, locale: "en" }]);
         const segmented = await buildOramaIndex([doc], locale);
         const before = await queryOramaIndex(unsegmented, term, 5);
         const after = await queryOramaIndex(segmented, term, 5);
+
         return [before.length, after.length];
       })
     );
+
     expect(found).toEqual([
       [0, 1],
       [0, 1],
@@ -844,6 +903,7 @@ describe("orama index helpers", () => {
   it("tokenizes ASCII and àèéìòóù exactly like Orama's default tokenizer", async () => {
     const text =
       "Don't re-run make_build: see README.md, v1.0.3 & À la café, où è ì ò ó ù! Café.";
+
     const db = await buildOramaIndex([]);
     expect(db.tokenizer.tokenize(text)).toEqual(
       components.tokenizer.createTokenizer().tokenize(text)
@@ -858,6 +918,7 @@ describe("orama index helpers", () => {
       sv: "Hör av dig när du är klar.",
       tr: "İletişim bilgileri.",
     };
+
     const docs = Object.entries(pages).map(([locale, content]) => ({
       content,
       description: "",
@@ -865,6 +926,7 @@ describe("orama index helpers", () => {
       route: `/${locale}`,
       title: "X",
     }));
+
     // A Japanese translation puts the same pages behind the dispatching
     // tokenizer.
     const japanese = {
@@ -874,16 +936,19 @@ describe("orama index helpers", () => {
       route: "/ja",
       title: "X",
     };
+
     const indexes = await Promise.all([
       buildOramaIndex(docs, "en"),
       buildOramaIndex([...docs, japanese], "en"),
     ]);
+
     expect(
       indexes.map((db) => db.tokenizer.tokenize("Søk Straße Łódź"))
     ).toEqual([
       ["sok", "strasse", "lodz"],
       ["sok", "strasse", "lodz"],
     ]);
+
     const hits = await Promise.all(
       indexes.flatMap((db) =>
         ["när", "prufung", "iletisim"].map((term) =>
@@ -891,6 +956,7 @@ describe("orama index helpers", () => {
         )
       )
     );
+
     expect(hits.map((found) => found.map((doc) => doc.route))).toEqual([
       ["/sv"],
       ["/de"],
@@ -931,6 +997,7 @@ describe("orama index helpers", () => {
       ],
       "hi"
     );
+
     const hits = await queryOramaIndex(db, "cafeनमस्ते", 5);
     expect(hits.map((doc) => doc.route)).toEqual(["/hi"]);
   });
@@ -945,13 +1012,16 @@ describe("orama index helpers", () => {
         title: "X",
       },
     ];
+
     const indexes = await Promise.all([
       buildOramaIndex(docs, "en"),
       buildOramaIndex(docs, "ja"),
     ]);
+
     const hits = await Promise.all(
       indexes.map((db) => queryOramaIndex(db, "prufungsordnung", 5))
     );
+
     expect(hits.map((found) => found.map((doc) => doc.route))).toEqual([
       ["/de"],
       ["/de"],
@@ -975,12 +1045,15 @@ describe("orama index helpers", () => {
         title: "X",
       },
     ];
+
     const db = await buildOramaIndex(docs, "ja");
+
     const hits = await Promise.all(
       ["istanbul", "iletisim", "lodz"].map((term) =>
         queryOramaIndex(db, term, 5)
       )
     );
+
     expect(hits.map((found) => found.map((doc) => doc.route))).toEqual([
       ["/tr"],
       ["/tr"],
@@ -1003,6 +1076,7 @@ describe("orama index helpers", () => {
       ],
       "sr-Latn"
     );
+
     expect(latin.tokenizer?.language).toBe("english");
     const latinHits = await queryOramaIndex(latin, "autorizaciji", 5);
     expect(latinHits.length).toBe(1);
@@ -1019,6 +1093,7 @@ describe("orama index helpers", () => {
       ],
       "az-Cyrl"
     );
+
     expect(cyrillic.tokenizer?.language).toBe("az");
     const cyrillicHits = await queryOramaIndex(cyrillic, "сәлаһијјәт", 5);
     expect(cyrillicHits.length).toBe(1);
@@ -1035,14 +1110,17 @@ describe("orama index helpers", () => {
       route: "/x",
       title: "X",
     };
+
     const unknown = await buildOramaIndex([doc], "xx");
     const malformed = await buildOramaIndex([doc], "not a locale");
     const unparseable = await buildOramaIndex([doc], "€");
+
     const hits = await Promise.all([
       queryOramaIndex(unknown, "authorization", 5),
       queryOramaIndex(malformed, "authorization", 5),
       queryOramaIndex(unparseable, "authorization", 5),
     ]);
+
     expect(hits.map((found) => found.length)).toEqual([1, 1, 1]);
   });
 
@@ -1058,6 +1136,7 @@ describe("orama index helpers", () => {
       route: "/ja",
       title: "X",
     };
+
     const zh = {
       content: "修改搜索设置。",
       description: "",
@@ -1065,6 +1144,7 @@ describe("orama index helpers", () => {
       route: "/zh",
       title: "X",
     };
+
     const posix = await buildOramaIndex([ja], "ja_JP.UTF-8");
     expect(posix.tokenizer?.language).toBe("ja");
     const posixHits = await queryOramaIndex(posix, "検索", 5);
@@ -1087,6 +1167,7 @@ describe("orama index helpers", () => {
       route: "/az",
       title: "X",
     };
+
     const azCyrl = await buildOramaIndex([cyrillic], "az_Cyrl.UTF-8");
     expect(azCyrl.tokenizer?.language).toBe("az");
     const hits = await queryOramaIndex(azCyrl, "көйләмәләрен", 5);
@@ -1109,6 +1190,7 @@ describe("orama index helpers", () => {
       route: "/fragments",
       title: "X",
     };
+
     const compound = {
       content: "資金決済法の適用範囲",
       description: "",
@@ -1116,6 +1198,7 @@ describe("orama index helpers", () => {
       route: "/compound",
       title: "X",
     };
+
     const db = await buildOramaIndex([fragments, compound], "yue");
     expect(db.tokenizer?.language).toBe("yue");
     const hits = await queryOramaIndex(db, "資金決済法", 5);
@@ -1142,6 +1225,7 @@ describe("orama index helpers", () => {
         title: "X",
       },
     ];
+
     const db = await buildOramaIndex(docs, "ru");
     const unaccented = await queryOramaIndex(db, "cafe", 5);
     expect(unaccented.map((doc) => doc.route)).toEqual(["/cafe"]);
@@ -1159,15 +1243,18 @@ describe("orama index helpers", () => {
       { content: "검색 설정을 변경합니다.", locale: "ko", term: "설정" },
       { content: "เปลี่ยนการตั้งค่าการค้นหา", locale: "th", term: "ค้นหา" },
     ];
+
     const hits = await Promise.all(
       cases.map(async ({ content, locale, term }) => {
         const db = await buildOramaIndex(
           [{ content, description: "", locale, route: "/x", title: "X" }],
           locale
         );
+
         return await queryOramaIndex(db, term, 5);
       })
     );
+
     expect(hits.map((found) => found.length)).toEqual([1, 1, 1]);
   });
 
@@ -1212,10 +1299,13 @@ describe("orama index helpers", () => {
     const db = await buildOramaIndex(TRANSLATED_DOCS, "en");
     // The Latin-script pages keep the default tokenizer.
     expect(db.tokenizer?.language).toBe("english");
+
     const routes = async (term: string, filters?: OramaQueryFilters) => {
       const hits = await queryOramaIndex(db, term, 5, filters);
+
       return hits.map((doc) => doc.route).toSorted();
     };
+
     // Scoped to one locale, as the search dialog asks...
     expect(await routes("ポイント", { locale: "ja", version: "" })).toEqual([
       "/ja/start",
@@ -1260,6 +1350,7 @@ describe("orama index helpers", () => {
         title: "X",
       },
     ];
+
     const db = await buildOramaIndex(docs, "en");
     const scoped = await queryOramaIndex(db, "資金決済法", 5, { locale: "ja" });
     expect(scoped.map((doc) => doc.route)).toEqual(["/ja/compound"]);
@@ -1270,6 +1361,7 @@ describe("orama index helpers", () => {
   it("merges an unscoped query's matches across locales by boosted score", async () => {
     // The English page and its current Japanese translation.
     const pair = TRANSLATED_DOCS.slice(0, 2);
+
     const first = async (boosted: "en" | "ja") => {
       const db = await buildOramaIndex(
         pair.map((doc) =>
@@ -1277,9 +1369,12 @@ describe("orama index helpers", () => {
         ),
         "en"
       );
+
       const hits = await queryOramaIndex(db, "gdpr", 1);
+
       return hits.map((doc) => doc.route);
     };
+
     expect(await first("en")).toEqual(["/start"]);
     expect(await first("ja")).toEqual(["/ja/start"]);
   });
@@ -1320,15 +1415,19 @@ describe("orama index helpers", () => {
 
   it("ranks a compound term's own page above one that only shares its parts", async () => {
     const db = await buildOramaIndex(COMPOUND_DOCS, "ja");
+
     const routes = async (term: string) => {
       const hits = await queryOramaIndex(db, term, 5);
+
       return hits.map((doc) => doc.route);
     };
+
     const [money, prize, subcontract] = await Promise.all([
       routes("資金決済法"),
       routes("景品表示法"),
       routes("下請法"),
     ]);
+
     // The hub mentions the law, but the page about it comes first...
     expect(money[0]).toBe("/money");
     expect(prize[0]).toBe("/prize");
@@ -1367,6 +1466,7 @@ describe("orama index helpers", () => {
       ],
       "ja"
     );
+
     const hits = await queryOramaIndex(db, "𠮟責", 5);
     expect(hits.map((doc) => doc.route)).toEqual(["/scold"]);
   });
@@ -1394,10 +1494,13 @@ describe("orama index helpers", () => {
       ],
       "ja"
     );
+
     const routes = async (term: string) => {
       const hits = await queryOramaIndex(db, term, 5);
+
       return hits.map((doc) => doc.route);
     };
+
     const [tail, latin, whole] = await Promise.all([
       // ケース bigrams to ケー / ース, neither of which prefix-matches the
       // segment スネーク_ケース the connector held together.
@@ -1406,6 +1509,7 @@ describe("orama index helpers", () => {
       // The joined form still matches, so nothing that worked stops working.
       routes("スネーク_ケース"),
     ]);
+
     expect(tail).toEqual(["/naming"]);
     expect(latin).toEqual(["/crawl"]);
     expect(whole).toEqual(["/naming"]);
@@ -1426,6 +1530,7 @@ describe("orama index helpers", () => {
       ],
       "ja"
     );
+
     expect(await queryOramaIndex(db, "¸", 5)).toEqual([]);
     const kana = await queryOramaIndex(db, "データ", 5);
     expect(kana.length).toBe(1);
@@ -1449,6 +1554,7 @@ describe("orama index helpers", () => {
       ],
       "ja"
     );
+
     expect(await queryOramaIndex(db, "金決", 5)).toEqual([]);
     const front = await queryOramaIndex(db, "資金", 5);
     expect(front.map((doc) => doc.route)).toEqual(["/joined"]);
@@ -1477,6 +1583,7 @@ describe("orama index helpers", () => {
       ],
       "th"
     );
+
     const hits = await queryOramaIndex(db, "เสื้อ", 5);
     expect(hits.map((doc) => doc.route)).toEqual(["/shirt"]);
   });
@@ -1504,6 +1611,7 @@ describe("orama index helpers", () => {
       ],
       "ja"
     );
+
     const hits = await queryOramaIndex(db, "パスワード", 5);
     expect(hits.map((doc) => doc.route)).toEqual(["/password"]);
   });
@@ -1530,6 +1638,7 @@ describe("orama index helpers", () => {
       ],
       "ja"
     );
+
     const hits = await queryOramaIndex(db, "1.0.3", 5);
     expect(hits.map((doc) => doc.route)).toEqual(["/release"]);
   });
@@ -1557,6 +1666,7 @@ describe("orama index helpers", () => {
       ],
       "ko"
     );
+
     const hits = await queryOramaIndex(db, "don't", 5);
     expect(hits.map((doc) => doc.route)).toEqual(["/dont"]);
   });
@@ -1573,6 +1683,7 @@ describe("orama index helpers", () => {
         title: "설정",
       },
     ];
+
     const db = await buildOramaIndex(docs, "ko");
     const korean = await queryOramaIndex(db, "설정", 5);
     expect(korean.length).toBe(1);
@@ -1587,6 +1698,7 @@ describe("orama index helpers", () => {
     // and Orama prefix-matches the bigrams it opens — 法の, 法で, 法な here.
     const hits = await queryOramaIndex(db, "法", 5);
     expect(hits.length).toBeGreaterThan(0);
+
     // A page where the character only closes a run is out of reach: 法 sits in
     // 示法, which the query does not prefix-match. That is the cost of dropping
     // fragment tokens, shared with Lucene's CJK analyzer.
@@ -1602,11 +1714,13 @@ describe("orama index helpers", () => {
       ],
       "ja"
     );
+
     expect(await queryOramaIndex(runFinal, "法", 5)).toEqual([]);
   });
 
   it("falls back to any-token matching when no page carries the whole term", async () => {
     const db = await buildOramaIndex(COMPOUND_DOCS, "ja");
+
     // Nothing states this in full, so the strict pass finds nothing — a
     // sentence-like query still returns its closest pages rather than none.
     const hits = await queryOramaIndex(
@@ -1614,6 +1728,7 @@ describe("orama index helpers", () => {
       "資金決済法の前払式支払手段について",
       5
     );
+
     expect(hits.length).toBeGreaterThan(0);
   });
 
@@ -1631,15 +1746,18 @@ describe("orama index helpers", () => {
       { content: "검색 설정을 변경합니다.", locale: "ko", term: "설정" },
       { content: "เปลี่ยนการตั้งค่าการค้นหา", locale: "th", term: "ค้นหา" },
     ];
+
     const found = await Promise.all(
       spaced.map(async ({ content, locale, term }) => {
         const other = await buildOramaIndex(
           [{ content, description: "", locale, route: "/x", title: "X" }],
           locale
         );
+
         return await queryOramaIndex(other, term, 5);
       })
     );
+
     expect(found.map((hits) => hits.length)).toEqual([1, 1]);
   });
 
@@ -1650,6 +1768,7 @@ describe("orama index helpers", () => {
     const intl = Intl as { Segmenter?: typeof Intl.Segmenter };
     const original = intl.Segmenter;
     intl.Segmenter = undefined;
+
     try {
       const db = await buildOramaIndex(JA_DOCS, "ja");
       // Degrades to today's behavior (no CJK matches) instead of throwing.
@@ -1677,6 +1796,7 @@ describe("discovery documents", () => {
     const discovery = buildMcpDiscovery(input) as {
       servers: { url: string }[];
     };
+
     expect(discovery.servers[0]?.url).toBe("https://docs.example.com/mcp");
   });
 
@@ -1689,6 +1809,7 @@ describe("discovery documents", () => {
       ...input,
       site: "https://acme.com/docs",
     }) as { servers: { url: string }[] };
+
     expect(discovery.servers[0]?.url).toBe("https://acme.com/docs/mcp");
   });
 
@@ -1759,12 +1880,14 @@ describe("discovery documents", () => {
 
   it("caps card text at the schema's 100-character limit", () => {
     const card = buildMcpServerCard({ ...input, name: "N".repeat(120) });
+
     // SAFETY: the card builder always derives `description` and `title` from
     // strings.
     const { description, title } = card as {
       description: string;
       title: string;
     };
+
     expect(description.length).toBe(100);
     expect(title.length).toBe(100);
     expect(description.endsWith("…")).toBe(true);
@@ -1776,6 +1899,7 @@ describe("discovery documents", () => {
     const discovery = buildMcpDiscovery({ ...input, site: null }) as {
       servers: { url: string }[];
     };
+
     expect(discovery.servers[0]?.url).toBe("/mcp");
   });
 
@@ -1786,6 +1910,7 @@ describe("discovery documents", () => {
     const discovery = buildMcpDiscovery({ ...input, base: "/sub" }) as {
       servers: { url: string }[];
     };
+
     expect(discovery.servers[0]?.url).toBe("https://docs.example.com/sub/mcp");
 
     // SAFETY: without a site, the card builder always emits a string `url`.
@@ -1794,6 +1919,7 @@ describe("discovery documents", () => {
       base: "/sub",
       site: null,
     }) as { url: string };
+
     expect(card.url).toBe("/sub/mcp");
   });
 });
@@ -1868,6 +1994,7 @@ const scanFixture = async (
       await writeFile(abs, content);
     })
   );
+
   return await scanProject(root);
 };
 
@@ -1944,6 +2071,7 @@ export default { content: { types: { rfc: { facets: ["status"], frontmatter: { s
     const install = data.routes.find(
       (route) => route.route === "/guides/install"
     );
+
     expect(install).toMatchObject({
       contentType: "doc",
       description: "How to install",
@@ -1956,6 +2084,7 @@ export default { content: { types: { rfc: { facets: ["status"], frontmatter: { s
     const doc = data.documents.find(
       (entry) => entry.route === "/guides/install"
     );
+
     expect(doc).toBeDefined();
     expect(Object.keys(doc ?? {}).toSorted()).toStrictEqual([
       "content",
@@ -2053,7 +2182,9 @@ const initialize = async (data: McpData): Promise<string | undefined> => {
       method: "POST",
     })
   );
+
   const body: { result?: { instructions?: string } } = await response.json();
+
   return body.result?.instructions;
 };
 
@@ -2078,9 +2209,11 @@ describe("MCP resources", () => {
         method: "POST",
       })
     );
+
     const body: {
       result?: { capabilities?: { resources?: object; tools?: object } };
     } = await response.json();
+
     expect(Object.keys(body.result?.capabilities ?? {}).toSorted()).toEqual([
       "resources",
       "tools",
@@ -2118,6 +2251,7 @@ describe("MCP resources", () => {
     const body = await rpc("resources/read", {
       uri: "https://docs.example.com/guides/install",
     });
+
     expect(body.result?.contents).toEqual([
       {
         mimeType: "text/markdown",
@@ -2143,6 +2277,7 @@ describe("MCP resources", () => {
     const body = await rpc("resources/read", {
       uri: "https://docs.example.com/nope",
     });
+
     expect(body.error?.code).toBe(-32_002);
     expect(body.error?.message).toContain(
       'No page found at "https://docs.example.com/nope"'
@@ -2152,6 +2287,7 @@ describe("MCP resources", () => {
 
   it("falls back to blume: URIs when no site is configured", async () => {
     const local = createMcpFetchHandler({ ...DATA, base: "/docs", site: null });
+
     const call = async (method: string, params?: ResourceParams) => {
       const response = await local(
         new Request("http://localhost/mcp", {
@@ -2163,18 +2299,23 @@ describe("MCP resources", () => {
           method: "POST",
         })
       );
+
       const body: RpcBody = await response.json();
+
       return body;
     };
+
     const listed = await call("resources/list");
     expect(listed.result?.resources?.map((resource) => resource.uri)).toEqual([
       "blume:/docs/guides/install",
       "blume:/docs/guides/config",
     ]);
+
     // The based route round-trips: the scheme comes off, then the base.
     const read = await call("resources/read", {
       uri: "blume:/docs/guides/install",
     });
+
     expect(read.result?.contents?.[0]?.text).toContain("# Installation");
     expect(read.result?.contents?.[0]?.uri).toBe("blume:/docs/guides/install");
   });
@@ -2186,6 +2327,7 @@ describe("MCP resources", () => {
         .slice(0, 1)
         .map((route) => ({ ...route, description: undefined })),
     });
+
     const response = await bare(
       new Request("https://docs.example.com/mcp", {
         body: JSON.stringify({
@@ -2200,6 +2342,7 @@ describe("MCP resources", () => {
         method: "POST",
       })
     );
+
     const body: RpcBody = await response.json();
     expect(body.result?.resources?.[0]).toEqual({
       mimeType: "text/markdown",

@@ -47,10 +47,13 @@ export interface AskData {
 
 /** Documents retrieved per question and injected into the system prompt. */
 const MAX_RESULTS = 6;
+
 /** Characters kept per injected excerpt. */
 const EXCERPT_CHARS = 2000;
+
 /** Overall cap on injected documentation characters. */
 const CONTEXT_BUDGET = 10_000;
+
 /**
  * Smallest excerpt worth injecting. A long page pushed under a tiny residual
  * budget would get a full `## [Title](/route)` heading over a fragment of a few
@@ -79,6 +82,7 @@ export interface AskRetrievalOptions {
    */
   maxResults?: number;
 }
+
 /** Chars of lead-in kept before the matched region, for heading/sentence context. */
 const EXCERPT_LEAD = 160;
 
@@ -203,16 +207,20 @@ const hasSegmenter = (
 
 const segmentQuery = (query: string): string[] => {
   const lowered = stripSoftHyphens(query).normalize("NFC").toLowerCase();
+
   if (!hasSegmenter(Intl.Segmenter)) {
     return lowered.match(TERM) ?? [];
   }
+
   const pieces: string[] = [];
   const segmenter = new Intl.Segmenter(undefined, { granularity: "word" });
+
   for (const segment of segmenter.segment(lowered)) {
     if (segment.isWordLike) {
       pieces.push(segment.segment);
     }
   }
+
   return pieces;
 };
 
@@ -252,6 +260,7 @@ export const excerptHeading = (
   doc: Pick<OramaDoc, "route" | "title">
 ): string => {
   const target = routeTarget(doc.route);
+
   return `## [${linkText(doc.title)}](${target})`;
 };
 
@@ -269,13 +278,16 @@ const NO_EXCERPTS_WITH_TOOLS =
 /** The non-empty user turns, oldest first. Assistant turns never seed retrieval. */
 const userTurns = (messages: AskMessage[]): string[] =>
   messages
+    .values()
     .filter((message) => message?.role === "user" && message.content?.trim())
-    .map((message) => message.content.trim());
+    .map((message) => message.content.trim())
+    .toArray();
 
 /** Meaningful terms below which a follow-up cannot stand as a query on its own. */
 const MIN_QUERY_TERMS = 3;
 
 const FOLLOW_UP_OPENERS = new Set(["also", "and", "but", "then"]);
+
 const ANAPHORA = new Set([
   "it",
   "its",
@@ -290,6 +302,7 @@ const ANAPHORA = new Set([
 const isFollowUp = (message: string): boolean => {
   const words = segmentQuery(message);
   const [first] = words;
+
   return (
     (first !== undefined && FOLLOW_UP_OPENERS.has(first)) ||
     words.some((word) => ANAPHORA.has(word))
@@ -313,16 +326,21 @@ const isFollowUp = (message: string): boolean => {
 const retrievalQueries = (turns: string[]): string[] => {
   const [latest = "", ...earlier] = turns.toReversed();
   const terms = queryTerms(latest);
+
   if (terms.length >= MIN_QUERY_TERMS) {
     return [latest];
   }
+
   if (terms.length > 0 && !isFollowUp(latest)) {
     return [latest];
   }
+
   const context = earlier.find((turn) => queryTerms(turn).length > 0);
+
   if (context === undefined) {
     return [latest];
   }
+
   return terms.length === 0 ? [context] : [latest, context];
 };
 
@@ -334,18 +352,22 @@ const interleave = (lists: OramaDoc[][], limit: number): OramaDoc[] => {
   const merged: OramaDoc[] = [];
   const seen = new Set<string>();
   const depth = Math.max(...lists.map((list) => list.length));
+
   for (let rank = 0; rank < depth; rank += 1) {
     for (const list of lists) {
       const doc = list[rank];
+
       if (doc && !seen.has(doc.route)) {
         seen.add(doc.route);
         merged.push(doc);
       }
+
       if (merged.length >= limit) {
         return merged;
       }
     }
   }
+
   return merged;
 };
 
@@ -367,13 +389,16 @@ export const relevantExcerpt = (
   // NFC to match the normalized query terms; positions are computed on (and
   // sliced from) this same string, so offsets stay aligned.
   const trimmed = content.normalize("NFC").trim();
+
   if (trimmed.length <= max) {
     return trimmed;
   }
+
   const withEllipsis = (start: number): string => {
     const slice = trimmed.slice(start, start + max).trim();
     const prefix = start > 0 ? "…" : "";
     const suffix = start + max < trimmed.length ? "…" : "";
+
     return `${prefix}${slice}${suffix}`;
   };
 
@@ -382,6 +407,7 @@ export const relevantExcerpt = (
   // "ss") would shift every index in the copy, sliding the excerpt window off
   // the match.
   const positions: number[] = [];
+
   for (const term of queryTerms(query)) {
     for (const match of trimmed.matchAll(
       new RegExp(accentInsensitive(term), "giu")
@@ -389,6 +415,7 @@ export const relevantExcerpt = (
       positions.push(match.index);
     }
   }
+
   // No query terms hit this doc — nothing to center on, so keep the head.
   if (positions.length === 0) {
     return withEllipsis(0);
@@ -400,31 +427,38 @@ export const relevantExcerpt = (
   positions.sort((a, b) => a - b);
   let best = 0;
   let bestCount = 0;
+
   for (const start of positions) {
     const end = start + max;
     let count = 0;
+
     for (const pos of positions) {
       if (pos >= end) {
         break;
       }
+
       if (pos >= start) {
         count += 1;
       }
     }
+
     if (count > bestCount) {
       bestCount = count;
       best = start;
     }
   }
+
   // Cap the lead-in at half the window: under a tight remaining budget `max`
   // can be smaller than EXCERPT_LEAD, and an uncapped `best - EXCERPT_LEAD`
   // start would end the slice before the very match it centered on.
   const lead = Math.min(EXCERPT_LEAD, Math.floor(max / 2));
+
   return withEllipsis(Math.max(0, best - lead));
 };
 
 /** A Markdown heading at level 2 or deeper — where a page divides itself. */
 const SECTION_HEADING = /^ {0,3}#{2,6}[\t ]+.+$/u;
+
 /** Any ATX heading, including the `#` title a lead-in may open with. */
 const ANY_HEADING = /^ {0,3}#{1,6}[\t ]+.+$/u;
 
@@ -433,14 +467,18 @@ const sectionStarts = (text: string): number[] => {
   const starts: number[] = [];
   let fence: FenceState = null;
   let offset = 0;
+
   for (const line of text.split("\n")) {
     const next = nextFenceState(line, fence);
+
     if (fence === null && next === null && SECTION_HEADING.test(line)) {
       starts.push(offset);
     }
+
     fence = next;
     offset += line.length + 1;
   }
+
   return starts;
 };
 
@@ -471,16 +509,21 @@ export interface ParsedPage {
 export const parsePage = (content: string): ParsedPage => {
   const text = content.normalize("NFC").replaceAll("\r\n", "\n").trim();
   const headings = sectionStarts(text);
+
   if (headings.length === 0) {
     return { sections: [], text };
   }
+
   const starts = headings[0] === 0 ? headings : [0, ...headings];
+
   const sections = starts.map((start, index) => {
     const section = text.slice(start, starts[index + 1]).trim();
     const [firstLine = ""] = section.split("\n", 1);
     const headingWords = ANY_HEADING.test(firstLine) ? tokenize(firstLine) : [];
+
     return { headingWords, index, text: section, words: tokenize(section) };
   });
+
   return { sections, text };
 };
 
@@ -504,6 +547,7 @@ interface TermMatch {
 const matchTerms = (words: string[], terms: string[]): TermMatch => {
   const matched = new Set<string>();
   let hits = 0;
+
   for (const word of words) {
     for (const term of terms) {
       if (word.startsWith(term)) {
@@ -512,6 +556,7 @@ const matchTerms = (words: string[], terms: string[]): TermMatch => {
       }
     }
   }
+
   return { hits, matched: matched.size };
 };
 
@@ -525,6 +570,7 @@ const matchTerms = (words: string[], terms: string[]): TermMatch => {
  */
 const scoreSection = (section: PageSection, terms: string[]): ScoredSection => {
   const body = matchTerms(section.words, terms);
+
   return {
     ...section,
     coverage: body.matched,
@@ -540,15 +586,19 @@ const excerptLongSection = (
 ): string => {
   const [heading = "", ...rest] = section.split("\n");
   const body = rest.join("\n").trim();
+
   if (!SECTION_HEADING.test(heading) || body === "") {
     return relevantExcerpt(section, query, max);
   }
+
   // The heading names what the model is reading, so keep it whenever it
   // leaves at least half the budget for the body beneath it.
   const room = max - heading.length - 1;
+
   if (room < Math.floor(max / 2)) {
     return relevantExcerpt(section, query, max);
   }
+
   return `${heading}\n${relevantExcerpt(body, query, room)}`;
 };
 
@@ -561,7 +611,9 @@ const excerptPage = (page: ParsedPage, query: string, max: number): string => {
   if (page.text.length <= max) {
     return page.text;
   }
+
   const terms = queryTerms(query);
+
   if (terms.length === 0 || page.sections.length === 0) {
     return relevantExcerpt(page.text, query, max);
   }
@@ -576,10 +628,13 @@ const excerptPage = (page: ParsedPage, query: string, max: number): string => {
         b.density - a.density ||
         a.index - b.index
     );
+
   const [bestSection] = ranked;
+
   if (!bestSection) {
     return relevantExcerpt(page.text, query, max);
   }
+
   if (bestSection.text.length > max) {
     // The window lands wherever the terms cluster, which is rarely the first
     // line — so the heading that names what the model is reading would be the
@@ -588,39 +643,50 @@ const excerptPage = (page: ParsedPage, query: string, max: number): string => {
   }
 
   const last = page.sections.length - 1;
+
   const render = (selected: ScoredSection[]): string => {
     const ordered = selected.toSorted((a, b) => a.index - b.index);
     const parts: string[] = [];
     let previous = -1;
+
     for (const section of ordered) {
       if (previous !== -1 && section.index !== previous + 1) {
         parts.push("…");
       }
+
       parts.push(section.text);
       previous = section.index;
     }
+
     const [first] = ordered;
+
     if (first && first.index > 0) {
       parts.unshift("…");
     }
+
     if (previous < last) {
       parts.push("…");
     }
+
     return parts.join("\n\n");
   };
 
   // Like `relevantExcerpt`, the result may run two characters over `max` for
   // the ellipses that mark omitted content.
   const chosen: ScoredSection[] = [];
+
   for (const section of ranked) {
     const candidate = [...chosen, section];
+
     if (render(candidate).length <= max + 2) {
       chosen.push(section);
     }
   }
+
   if (chosen.length === 0) {
     return excerptLongSection(bestSection.text, query, max);
   }
+
   return render(chosen);
 };
 
@@ -638,10 +704,12 @@ const indexes = new WeakMap<AskData, ReturnType<typeof buildOramaIndex>>();
 /** The search index over an assistant snapshot, built on first use. */
 export const askIndex = (data: AskData): ReturnType<typeof buildOramaIndex> => {
   let index = indexes.get(data);
+
   if (!index) {
     index = buildOramaIndex(data.documents, data.defaultLocale);
     indexes.set(data, index);
   }
+
   return index;
 };
 
@@ -661,16 +729,21 @@ const localeCodes = new WeakMap<AskData, Map<string, string>>();
  */
 const pathLocale = (data: AskData, path: string): string | undefined => {
   let codes = localeCodes.get(data);
+
   if (!codes) {
     codes = new Map<string, string>();
+
     for (const { locale } of data.documents) {
       if (locale) {
         codes.set(locale.toLowerCase(), locale);
       }
     }
+
     localeCodes.set(data, codes);
   }
+
   const [, first = ""] = normalizeRoute(path).split("/");
+
   return first ? codes.get(first.toLowerCase()) : undefined;
 };
 
@@ -691,9 +764,11 @@ export const readerScope = (
   // The chat panel sends the browser's pathname, percent-encoded.
   const path = page?.path ? decodedPath(page.path) : undefined;
   const current = path ? byRoute.get(normalizeRoute(path)) : undefined;
+
   const locale = current
     ? current.locale
     : (path && pathLocale(data, path)) || data.defaultLocale;
+
   return {
     current,
     filters: {
@@ -739,20 +814,26 @@ export const createAskContext = (
   // Section splitting and tokenizing are per page, not per question, so each
   // page is parsed on first use and reused for the life of the endpoint.
   const parsed = new Map<string, ParsedPage>();
+
   const pageOf = (doc: OramaDoc): ParsedPage => {
     let page = parsed.get(doc.route);
+
     if (page === undefined) {
       page = parsePage(doc.content);
       parsed.set(doc.route, page);
     }
+
     return page;
   };
+
   const base = options?.tools
     ? `${BASE_INSTRUCTION} ${TOOL_INSTRUCTION}`
     : BASE_INSTRUCTION;
+
   const instruction = options?.instructions
     ? `${base}\n\n${options.instructions}`
     : base;
+
   const maxResults = options?.retrieval?.maxResults ?? MAX_RESULTS;
   const excerptChars = options?.retrieval?.excerptChars ?? EXCERPT_CHARS;
   const contextBudget = options?.retrieval?.contextBudget ?? CONTEXT_BUDGET;
@@ -760,9 +841,11 @@ export const createAskContext = (
   return async (messages, page) => {
     const list = Array.isArray(messages) ? messages : [];
     const turns = userTurns(list);
+
     if (turns.length === 0) {
       return;
     }
+
     const queries = retrievalQueries(turns);
     // The leading query is what the reader is asking about now; it also decides
     // which part of each page is quoted.
@@ -772,6 +855,7 @@ export const createAskContext = (
     // is injected first.
     const { current, filters } = readerScope(data, byRoute, page);
     const db = await askIndex(data);
+
     const hits = interleave(
       await Promise.all(
         queries.map((text) => queryOramaIndex(db, text, maxResults, filters))
@@ -782,22 +866,28 @@ export const createAskContext = (
     const seen = new Set<string>();
     const sections: string[] = [];
     let budget = contextBudget;
+
     const push = (doc: OramaDoc, label: string) => {
       if (seen.has(doc.route) || budget <= 0) {
         return;
       }
+
       const parsedPage = pageOf(doc);
+
       // Skip a page that would be cut to a junk fragment: its excerpt is only
       // useful when it either fits whole or gets at least the minimum window.
       if (budget < MIN_EXCERPT_CHARS && parsedPage.text.length > budget) {
         return;
       }
+
       seen.add(doc.route);
+
       const body = excerptPage(
         parsedPage,
         query,
         Math.min(excerptChars, budget)
       );
+
       budget -= body.length;
       sections.push(`${excerptHeading(doc)}${label}\n${body}`);
     };
@@ -805,6 +895,7 @@ export const createAskContext = (
     if (current) {
       push(current, " — the page the user is currently viewing");
     }
+
     for (const hit of hits) {
       push(hit, "");
     }
@@ -814,6 +905,7 @@ export const createAskContext = (
         ? `${instruction}\n\n${NO_EXCERPTS_WITH_TOOLS}`
         : undefined;
     }
+
     return `${instruction}\n\n<docs>\n${sections.join("\n\n")}\n</docs>`;
   };
 };

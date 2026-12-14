@@ -41,6 +41,7 @@ const fixture = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -75,6 +76,7 @@ describe("archived-version folder meta", () => {
       "docs/v1/guides/meta.ts": 'export default { title: "Guides" };\n',
       "docs/v1/index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const project = await scanForTranslation(root);
 
     const { metas } = await discoverTranslatableMeta(project);
@@ -102,10 +104,12 @@ describe("drafts", () => {
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
       "docs/install.mdx": SOURCE,
     });
+
     const workList = await computeWorkList(
       await scanForTranslation(root),
       emptyLedger()
     );
+
     expect(
       workList.items.some(
         (item) => item.kind === "page" && item.sourceRel === "docs/install.mdx"
@@ -126,6 +130,7 @@ describe("drafts", () => {
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
       "docs/install.mdx": `---\ntitle: Install\ndraft: true\n---\n# Install\n\nEdited.\n`,
     });
+
     const ledger = emptyLedger();
     stampLedger(ledger, "docs/install.mdx", "fr", hashSource(SOURCE));
 
@@ -133,6 +138,7 @@ describe("drafts", () => {
       await scanForTranslation(root),
       ledger
     );
+
     expect(workList.knownSources.has("docs/install.mdx")).toBe(true);
     expect(
       pruneLedger(ledger, workList.knownSources, new Set(["fr"])).files[

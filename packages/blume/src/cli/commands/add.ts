@@ -24,13 +24,16 @@ export const addCommand = defineCommand({
 
     if (!args.name) {
       logger.info("Available registry items:");
+
       for (const item of registry) {
         process.stdout.write(`  ${item.name} — ${item.description}\n`);
       }
+
       return;
     }
 
     const item = findItem(args.name);
+
     if (!item) {
       logger.error(`Unknown registry item: ${args.name}`);
       logger.info(`Run \`blume add\` to list available items.`);
@@ -49,11 +52,13 @@ export const addCommand = defineCommand({
         .map(async (entry) => {
           const source = join(packageSrc, entry.file.source);
           const raw = await readFile(source, "utf-8");
+
           // Built-in components carry relative imports into the package; rewrite
           // them to `blume/*` so the installed copy resolves them.
           const content = entry.file.rewrite
             ? rewriteImports(raw, source, packageSrc)
             : raw;
+
           await mkdir(dirname(entry.target), { recursive: true });
           await writeFile(entry.target, content, "utf-8");
         })
@@ -71,6 +76,7 @@ export const addCommand = defineCommand({
 
     if (item.postInstall.length > 0) {
       process.stdout.write(`\nNext steps:\n`);
+
       for (const line of item.postInstall) {
         process.stdout.write(`  ${line}\n`);
       }

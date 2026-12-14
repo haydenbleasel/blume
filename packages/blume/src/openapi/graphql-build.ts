@@ -67,6 +67,7 @@ const defaultLiteral = (
   input: GraphQLArgument | GraphQLInputField
 ): string | undefined => {
   const literal = input.default?.literal;
+
   return literal ? print(literal) : undefined;
 };
 
@@ -78,6 +79,7 @@ const defaultJson = (
   input: GraphQLArgument | GraphQLInputField
 ): GraphqlJsonValue | undefined => {
   const literal = input.default?.literal;
+
   // SAFETY: a const literal has no variables, so it lowers to JSON values
   // only: numbers, strings, booleans, null, enum names, lists and objects.
   return literal
@@ -93,14 +95,19 @@ const inputValue = (
     name: input.name,
     type: typeRef(input.type),
   };
+
   const printed = defaultLiteral(input);
+
   if (printed !== undefined) {
     value.default = printed;
   }
+
   const json = defaultJson(input);
+
   if (json !== undefined) {
     value.defaultValue = json;
   }
+
   // `deprecationReason` is null on non-deprecated members in some builds;
   // absent means "not deprecated" downstream, so both collapse to absent.
   if (
@@ -109,6 +116,7 @@ const inputValue = (
   ) {
     value.deprecationReason = input.deprecationReason;
   }
+
   return value;
 };
 
@@ -119,12 +127,14 @@ const outputField = (field: GraphQLField<unknown, unknown>): ModelField => {
     name: field.name,
     type: typeRef(field.type),
   };
+
   if (
     field.deprecationReason !== null &&
     field.deprecationReason !== undefined
   ) {
     value.deprecationReason = field.deprecationReason;
   }
+
   return value;
 };
 
@@ -134,12 +144,14 @@ const enumValues = (type: GraphQLEnumType): GraphqlEnumValue[] =>
       description: value.description ?? "",
       name: value.name,
     };
+
     if (
       value.deprecationReason !== null &&
       value.deprecationReason !== undefined
     ) {
       member.deprecationReason = value.deprecationReason;
     }
+
     return member;
   });
 
@@ -148,15 +160,18 @@ const objectDef = (
   kind: "object" | "interface"
 ): GraphqlTypeDef => {
   const interfaces = type.getInterfaces().map((iface) => iface.name);
+
   const def: GraphqlTypeDef = {
     description: type.description ?? "",
     fields: Object.values(type.getFields()).map(outputField),
     kind,
     name: type.name,
   };
+
   if (interfaces.length > 0) {
     def.interfaces = interfaces;
   }
+
   return def;
 };
 
@@ -180,12 +195,15 @@ const scalarDef = (type: GraphQLScalarType): GraphqlTypeDef => {
     kind: "scalar",
     name: type.name,
   };
+
   if (type.specifiedByURL !== null && type.specifiedByURL !== undefined) {
     def.specifiedByUrl = type.specifiedByURL;
   }
+
   if (isSpecifiedScalarType(type)) {
     def.builtIn = true;
   }
+
   return def;
 };
 
@@ -196,21 +214,27 @@ const typeDef = (
   if (isObjectType(type)) {
     return objectDef(type, "object");
   }
+
   if (isInterfaceType(type)) {
     const def = objectDef(type, "interface");
+
     // Implementations are indexed on the schema, not the type — captured here
     // so the type page can list "implemented by" without a schema in hand.
     const implementers = schema
       .getImplementations(type)
       .objects.map((object) => object.name);
+
     if (implementers.length > 0) {
       def.possibleTypes = implementers;
     }
+
     return def;
   }
+
   if (isInputObjectType(type)) {
     return inputDef(type);
   }
+
   if (isEnumType(type)) {
     return {
       description: type.description ?? "",
@@ -219,9 +243,11 @@ const typeDef = (
       name: type.name,
     };
   }
+
   if (isUnionType(type)) {
     return unionDef(type);
   }
+
   // SAFETY: the named-type union is exhaustive — after the object, interface,
   // input, enum, and union guards, only scalars remain.
   return scalarDef(type as GraphQLScalarType);
@@ -230,26 +256,33 @@ const typeDef = (
 /** Lower a built schema to the serializable document. */
 const documentOf = (schema: GraphQLSchema): GraphqlDocument => {
   const types: Record<string, GraphqlTypeDef> = {};
+
   for (const [name, type] of Object.entries(schema.getTypeMap())) {
     // Introspection meta-types (`__Schema`, `__Type`, …) are machinery, not API.
     if (name.startsWith("__")) {
       continue;
     }
+
     types[name] = typeDef(type, schema);
   }
+
   const roots: GraphqlDocument["roots"] = {};
   const query = schema.getQueryType();
   const mutation = schema.getMutationType();
   const subscription = schema.getSubscriptionType();
+
   if (query) {
     roots.query = query.name;
   }
+
   if (mutation) {
     roots.mutation = mutation.name;
   }
+
   if (subscription) {
     roots.subscription = subscription.name;
   }
+
   return {
     info: { description: schema.description ?? "" },
     roots,
@@ -280,6 +313,7 @@ const introspectionOf = <Value>(parsed: Value): object | undefined => {
   if (hasSchemaKey(parsed)) {
     return parsed;
   }
+
   return hasDataEnvelope(parsed) && hasSchemaKey(parsed.data)
     ? parsed.data
     : undefined;
@@ -295,11 +329,13 @@ const introspectionOf = <Value>(parsed: Value): object | undefined => {
  */
 const withoutUnknownDirectives = (document: DocumentNode): DocumentNode => {
   const known = new Set(specifiedDirectives.map((directive) => directive.name));
+
   for (const definition of document.definitions) {
     if (definition.kind === Kind.DIRECTIVE_DEFINITION) {
       known.add(definition.name.value);
     }
   }
+
   return visit(document, {
     // `null` deletes the node; `undefined` leaves it in place.
     Directive: (node) => (known.has(node.name.value) ? undefined : null),
@@ -315,18 +351,22 @@ const withoutUnknownDirectives = (document: DocumentNode): DocumentNode => {
 export const buildGraphqlDocument = (text: string): GraphqlDocument => {
   let parsed: unknown;
   let isJson = true;
+
   try {
     parsed = JSON.parse(text);
   } catch {
     isJson = false;
   }
+
   if (isJson) {
     const introspection = introspectionOf(parsed);
+
     if (!introspection) {
       throw new Error(
         "the JSON document is not a GraphQL introspection result (no `__schema` key)."
       );
     }
+
     // SAFETY: the guard above only establishes the `__schema` key;
     // `buildClientSchema` validates the full introspection shape itself and
     // throws a descriptive error on anything malformed.
@@ -336,5 +376,6 @@ export const buildGraphqlDocument = (text: string): GraphqlDocument => {
       )
     );
   }
+
   return documentOf(buildASTSchema(withoutUnknownDirectives(parse(text))));
 };

@@ -2616,9 +2616,11 @@ export const tools: CompareTool[] = [
 /** A compare tool by id, for the route file that renders its page. */
 export const compareTool = (id: string): CompareTool => {
   const tool = tools.find((entry) => entry.id === id);
+
   if (!tool) {
     throw new Error(`Unknown compare tool: ${id}`);
   }
+
   return tool;
 };
 

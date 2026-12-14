@@ -69,27 +69,36 @@ const diffThemeName = (theme: CodeTheme, mode: "dark" | "light"): string => {
   if (isThemeName(theme)) {
     return theme;
   }
+
   const type = theme.type ?? mode;
   let byType = registeredDiffThemes.get(theme);
+
   if (!byType) {
     byType = new Map();
     registeredDiffThemes.set(theme, byType);
   }
+
   const cached = byType.get(type);
+
   if (cached) {
     return cached;
   }
+
   const hash = createHash("sha256")
     .update(JSON.stringify(theme))
     .digest("hex")
     .slice(0, 12);
+
   const name = `blume-custom-${hash}-${type}`;
+
   if (!registeredDiffThemeNames.has(name)) {
     const registered = { ...theme, name, type };
     registerCustomTheme(name, () => Promise.resolve(registered));
     registeredDiffThemeNames.add(name);
   }
+
   byType.set(type, name);
+
   return name;
 };
 
@@ -118,11 +127,13 @@ export const renderDiff = async (options: DiffOptions): Promise<string> => {
 
   const patchText =
     patch ?? (src === undefined ? undefined : await readText(src, root));
+
   if (patchText !== undefined) {
     const result = await preloadPatchDiff({
       options: { theme: diffThemes(theme) },
       patch: patchText,
     });
+
     return result.prerenderedHTML;
   }
 
@@ -130,6 +141,7 @@ export const renderDiff = async (options: DiffOptions): Promise<string> => {
     if (before === undefined || after === undefined) {
       throw new Error("<Diff> needs both `before` and `after` file paths.");
     }
+
     return await preloadDiffHTML({
       newFile: { contents: await readText(after, root), name: after },
       oldFile: { contents: await readText(before, root), name: before },
@@ -141,6 +153,7 @@ export const renderDiff = async (options: DiffOptions): Promise<string> => {
     if (old === undefined || newText === undefined) {
       throw new Error("<Diff> needs both `old` and `new` strings.");
     }
+
     return await preloadDiffHTML({
       newFile: { contents: newText, lang, name: "snippet" },
       oldFile: { contents: old, lang, name: "snippet" },

@@ -59,12 +59,16 @@ const fittingLength = (text: string, budget: number): number => {
   let end = 0;
   [...text].some((character) => {
     size += jsonBytes(character) - jsonBytes("");
+
     if (size > budget) {
       return true;
     }
+
     end += character.length;
+
     return false;
   });
+
   return end;
 };
 
@@ -76,6 +80,7 @@ const fittingLength = (text: string, budget: number): number => {
 const splitText = (text: string, budget: number): string[] => {
   const pieces: string[] = [];
   let rest = text;
+
   while (jsonBytes(rest) > budget) {
     const end = fittingLength(rest, budget);
     const space = rest.lastIndexOf(" ", end);
@@ -83,7 +88,9 @@ const splitText = (text: string, budget: number): string[] => {
     pieces.push(rest.slice(0, cut));
     rest = rest.slice(cut).trimStart();
   }
+
   pieces.push(rest);
+
   return pieces;
 };
 
@@ -98,13 +105,16 @@ const splitText = (text: string, budget: number): string[] => {
  */
 const toObjects = (record: SearchRecord): AlgoliaObject[] => {
   const whole = { ...record, objectID: record._id };
+
   const budget =
     MAX_RECORD_BYTES -
     jsonBytes({ ...whole, content: "", objectID: `${record._id}#000` }) +
     jsonBytes("");
+
   if (jsonBytes(whole) <= MAX_RECORD_BYTES || budget < WIDEST_CHARACTER) {
     return [whole];
   }
+
   return splitText(record.content, budget).map((content, index) => ({
     ...record,
     content,
@@ -127,6 +137,7 @@ const readSettings = async (
     if (await client.indexExists({ indexName })) {
       throw error;
     }
+
     return undefined;
   }
 };
@@ -154,9 +165,11 @@ export const syncAlgolia = async (
   config: AlgoliaSyncConfig
 ): Promise<void> => {
   const adminKey = process.env.ALGOLIA_ADMIN_API_KEY;
+
   if (!adminKey) {
     throw new Error("ALGOLIA_ADMIN_API_KEY is not set.");
   }
+
   // `require`, not `import()`: this runs in `astro:build:done` (see
   // `core/node-require.ts`).
   const { algoliasearch }: typeof AlgoliaSdk = nodeRequire("algoliasearch");
@@ -184,19 +197,23 @@ export const syncAlgolia = async (
   const customRanking = settings?.customRanking ?? [];
   const declared = new Set(attributesForFaceting.map(facetAttribute));
   const missing = FILTER_ATTRIBUTES.filter((name) => !declared.has(name));
+
   // Every record carries `boost` (search.boost, 1 by default): ranking by it
   // after textual relevance puts boosted pages first among close matches.
   // A ranking the site set in the dashboard keeps its place ahead of it.
   const ranksByBoost = customRanking.some((rule) =>
     /^(?:asc|desc)\(boost\)$/u.test(rule)
   );
+
   // A split page's records share its `url`: distinct on it lists the page
   // once, at its best-matching record.
   const setsDistinct =
     objects.length > records.length && attributeForDistinct === undefined;
+
   if (missing.length === 0 && ranksByBoost && !setsDistinct) {
     return;
   }
+
   const { taskID } = await client.setSettings({
     indexName,
     indexSettings: {
@@ -210,6 +227,7 @@ export const syncAlgolia = async (
       ...(setsDistinct && { attributeForDistinct: "url", distinct: true }),
     },
   });
+
   await client.waitForTask({
     indexName,
     maxRetries: MAX_TASK_RETRIES,

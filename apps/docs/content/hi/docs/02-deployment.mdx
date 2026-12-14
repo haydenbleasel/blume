@@ -11,11 +11,11 @@ sidebar:
 
 `blume build` आपके डॉक्स को सादे HTML, CSS, और `dist/` में एक स्थानीय खोज इंडेक्स में संकलित करता है। चलाने के लिए कोई सर्वर नहीं है — बस किसी भी स्टैटिक होस्ट को उस फ़ोल्डर की ओर इंगित करें।
 
-| सेटिंग            | मान           |
-| ----------------- | ------------- |
-| बिल्ड कमांड       | `blume build` |
+| सेटिंग           | मान           |
+| -------------- | ------------- |
+| बिल्ड कमांड      | `blume build` |
 | आउटपुट डायरेक्टरी | `dist`        |
-| Node संस्करण      | 22.19 या नया  |
+| Node संस्करण     | 22.19 या नया  |
 
 ये सेटिंग्स Vercel, Netlify, Cloudflare Pages, GitHub Pages, या किसी भी बकेट या CDN पर काम करती हैं। सुनिश्चित करें कि `blume` एक डिपेंडेंसी है ताकि होस्ट बिल्ड चला सके।
 
@@ -144,12 +144,12 @@ deployment: vercel({
 }),
 ```
 
-| एडाप्टर | पैकेज | किसके लिए उपयोग करें |
-| --- | --- | --- |
-| `vercel()` | `@astrojs/vercel` | Vercel — सबसे परिष्कृत रास्ता |
-| `netlify()` | `@astrojs/netlify` | Netlify Functions |
-| `node()` | `@astrojs/node` | स्वयं-होस्ट किए गए Node सर्वर, कंटेनर |
-| `cloudflare()` | `@astrojs/cloudflare` | Cloudflare Workers |
+| एडाप्टर         | पैकेज                   | किसके लिए उपयोग करें               |
+| -------------- | --------------------- | ------------------------------- |
+| `vercel()`     | `@astrojs/vercel`     | Vercel — सबसे परिष्कृत रास्ता       |
+| `netlify()`    | `@astrojs/netlify`    | Netlify Functions               |
+| `node()`       | `@astrojs/node`       | स्वयं-होस्ट किए गए Node सर्वर, कंटेनर |
+| `cloudflare()` | `@astrojs/cloudflare` | Cloudflare Workers              |
 
 `vercel()` और `node()` Blume के साथ आते हैं — इनमें से किसी एक को चुनना ही काफ़ी है। `netlify()` और `cloudflare()` के पैकेज आपके प्रोजेक्ट में इंस्टॉल करने होंगे (जैसे `bun add -d @astrojs/netlify`)। पैकेज गायब होने पर, `blume build` आपके पैकेज मैनेजर के लिए इंस्टॉल कमांड के साथ रुक जाता है, `blume dev` चेतावनी देता है, और [`blume doctor`](/docs/cli/doctor) इसकी रिपोर्ट करता है। pnpm के साथ, उन पैकेजों द्वारा लाई गई बिल्ड स्क्रिप्ट्स को भी `pnpm-workspace.yaml` में `allowBuilds` के अंतर्गत स्वीकृत करें, उस `esbuild` एंट्री के बगल में जिसे `blume init` लिखता है: Netlify के लिए `sharp`, जिसका एडाप्टर उसकी अपनी प्रति लाता है, और Cloudflare के लिए `workerd`। pnpm 11 और उसके बाद के संस्करण इन्हें स्वीकृत किए जाने तक `ERR_PNPM_IGNORED_BUILDS` के साथ इंस्टॉल को रोक देते हैं; pnpm 10 एक चेतावनी के साथ स्क्रिप्ट्स को छोड़ देता है। `allowBuilds` के लिए pnpm 10.26 या नया संस्करण आवश्यक है।
 

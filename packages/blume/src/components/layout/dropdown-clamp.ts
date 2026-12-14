@@ -34,15 +34,19 @@ export const clampShift = (
   margin = MARGIN
 ): number => {
   const tooWide = right - left > width - 2 * margin;
+
   if (tooWide) {
     return rtl ? width - margin - right : margin - left;
   }
+
   if (left < margin) {
     return margin - left;
   }
+
   if (right > width - margin) {
     return width - margin - right;
   }
+
   return 0;
 };
 
@@ -57,12 +61,14 @@ export const clampPanel = (panel: PanelBox): void => {
   panel.style.translate = "";
   const { left, right } = panel.getBoundingClientRect();
   const root = document.documentElement;
+
   const shift = clampShift(
     left,
     right,
     root.clientWidth,
     root.getAttribute("dir") === "rtl"
   );
+
   if (shift !== 0) {
     panel.style.translate = `${shift}px 0`;
   }
@@ -90,11 +96,13 @@ export const installDropdownClamp = (): void => {
   if (installed) {
     return;
   }
+
   installed = true;
   document.addEventListener(
     "toggle",
     (event) => {
       const panel = openedPanel(event.target);
+
       if (panel) {
         clampPanel(panel);
       }

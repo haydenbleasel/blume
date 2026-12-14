@@ -53,6 +53,7 @@ const buildSitemap = (project: BlumeProject): string | null =>
  */
 const manyPages = (count: number): PageRecord[] => {
   const meta = pageMetaSchema.parse({});
+
   return Array.from({ length: count }, (_, index) => ({
     anchors: [],
     contentType: "doc",
@@ -131,6 +132,7 @@ const makeProject = (
     // SAFETY: the deploy/seo builders under test read only `graph.pages`.
     graph: { pages } as ContentGraph,
   };
+
   // SAFETY: the builders under test touch only config, context, and graph.
   return project as BlumeProject;
 };
@@ -194,6 +196,7 @@ describe("config schema", () => {
         },
       },
     }).seo;
+
     expect(og.logo).toBe("/og-logo.svg");
     expect(og.palette?.background).toBe("#1d1d1d");
     // Non-hex colors reach Takumi's CSS parser rather than being rejected here,
@@ -216,6 +219,7 @@ describe("config schema", () => {
     const { seo } = blumeConfigSchema.parse({
       seo: { x: { creator: " @jane ", handle: "acme" } },
     });
+
     expect(seo.x.handle).toBe("@acme");
     expect(seo.x.creator).toBe("@jane");
     expect(blumeConfigSchema.parse({}).seo.x.handle).toBeUndefined();
@@ -254,6 +258,7 @@ describe("config schema", () => {
       content: { de: "Neu", en: "New" },
       link: { href: "/new", text: { de: "Mehr", en: "More" } },
     };
+
     expect(blumeConfigSchema.parse({ banner }).banner).toStrictEqual({
       ...banner,
       dismissible: false,
@@ -273,6 +278,7 @@ const localFamily = (name: string) => ({
 describe("astro config template", () => {
   it("emits dual light and dark Shiki themes", () => {
     const config = blumeConfigSchema.parse({});
+
     // SAFETY: astroConfigTemplate reads only root, outDir, and pagesRoot from
     // the context.
     const context = {
@@ -305,6 +311,7 @@ describe("astro config template", () => {
     const config = blumeConfigSchema.parse({
       markdown: { code: { theme: { dark: "vesper" } } },
     });
+
     // SAFETY: astroConfigTemplate reads only root, outDir, and pagesRoot from
     // the context.
     const context = {
@@ -350,9 +357,11 @@ describe("astro config template", () => {
       ],
       type: "dark" as const,
     };
+
     const config = blumeConfigSchema.parse({
       markdown: { code: { theme: { dark: customDark } } },
     });
+
     // SAFETY: astroConfigTemplate reads only root, outDir, and pagesRoot from
     // the context.
     const context = {
@@ -388,6 +397,7 @@ describe("astro config template", () => {
     pagesRoot: null,
     root: "/r",
   } as ProjectContext;
+
   const configTemplate = (config: ReturnType<typeof blumeConfigSchema.parse>) =>
     astroConfigTemplate({
       askPath: "/r/.blume/src/generated/Ask.astro",
@@ -420,6 +430,7 @@ describe("astro config template", () => {
     const output = configTemplate(
       blumeConfigSchema.parse({ theme: { fonts: { body: "geist" } } })
     );
+
     expect(output).toContain('name: "Geist"');
     expect(output).toContain('name: "Inter"');
     expect(output).toContain('cssVariable: "--blume-ff-ibm-plex-mono"');
@@ -433,6 +444,7 @@ describe("astro config template", () => {
         },
       })
     );
+
     expect(output).toContain(
       'provider: fontProviders.google(), name: "Noto Sans JP", cssVariable: "--blume-ff-noto-sans-jp", weights: [400,700]'
     );
@@ -449,6 +461,7 @@ describe("astro config template", () => {
         },
       })
     );
+
     expect(output).toContain(
       'name: "Noto Sans JP", cssVariable: "--blume-ff-noto-sans-jp", weights: ["100 900"]'
     );
@@ -476,6 +489,7 @@ describe("astro config template", () => {
         },
       })
     );
+
     expect(output).toContain('subsets: ["latin","vietnamese"]');
   });
 
@@ -487,6 +501,7 @@ describe("astro config template", () => {
         },
       })
     );
+
     expect(output).toContain(
       'name: "Noto Sans JP", cssVariable: "--blume-ff-noto-sans-jp", weights: [400,500,600,700], subsets: ["japanese"]'
     );
@@ -498,6 +513,7 @@ describe("astro config template", () => {
         theme: { fonts: { body: { name: "Supreme", provider: "fontsource" } } },
       })
     );
+
     expect(output).toContain(
       'provider: fontProviders.fontsource(), name: "Supreme"'
     );
@@ -519,6 +535,7 @@ describe("astro config template", () => {
         },
       })
     );
+
     expect(output).toContain("provider: fontProviders.local()");
     expect(output).toContain('name: "Berkeley Mono"');
     expect(output).toContain('cssVariable: "--blume-ff-berkeley-mono"');
@@ -539,6 +556,7 @@ describe("astro config template", () => {
         },
       })
     );
+
     expect(output).toContain(
       'import { defineConfig, fontProviders } from "astro/config";'
     );
@@ -572,11 +590,13 @@ describe("page meta schema", () => {
     const meta = pageMetaSchema.parse({ hidden: true, noindex: true });
     expect(meta.sidebar.hidden).toBeTruthy();
     expect(meta.seo.noindex).toBeTruthy();
+
     // A shorthand left off never unsets the nested field.
     const nested = pageMetaSchema.parse({
       seo: { noindex: true },
       sidebar: { hidden: true },
     });
+
     expect(nested.sidebar.hidden).toBeTruthy();
     expect(nested.seo.noindex).toBeTruthy();
   });
@@ -593,6 +613,7 @@ describe("page collection schema", () => {
       product: "cli",
       seo: { title: "Kept" },
     });
+
     expect(data.seo).toStrictEqual({ noindex: true, title: "Kept" });
     expect(data.sidebar.hidden).toBeTruthy();
     expect(data.product).toBe("cli");
@@ -605,6 +626,7 @@ describe("page collection schema", () => {
       seo: { x: { creator: "blume" } },
       title: "Guide",
     });
+
     expect(data.title).toBe("Guide");
     expect(data.date).toBe("2026-01-02T00:00:00.000Z");
     expect(data.seo.x?.creator).toBe("@blume");
@@ -649,6 +671,7 @@ describe(extractHeadings, () => {
     const body = ["# Title", "```", "## Not a heading", "```", "## Real"].join(
       "\n"
     );
+
     const headings = extractHeadings(body);
     expect(headings.map((h) => h.text)).toStrictEqual(["Title", "Real"]);
   });
@@ -657,6 +680,7 @@ describe(extractHeadings, () => {
     const body = ["# Title", "~~~", "## Not a heading", "~~~", "## Real"].join(
       "\n"
     );
+
     expect(extractHeadings(body).map((h) => h.text)).toStrictEqual([
       "Title",
       "Real",
@@ -669,6 +693,7 @@ describe(extractHeadings, () => {
     const body = ["~~~md", "```", "## Shown", "```", "~~~", "## After"].join(
       "\n"
     );
+
     expect(extractHeadings(body).map((h) => h.text)).toStrictEqual(["After"]);
   });
 
@@ -740,6 +765,7 @@ describe(extractHeadings, () => {
       "| a |",
       "| --- |",
     ].join("\n");
+
     // A thematic break after a blank line, a break closing a list or
     // blockquote, and a table delimiter row are all underline look-alikes that
     // must not produce headings. (Bodies arrive with their front matter already
@@ -756,6 +782,7 @@ describe(extractHeadings, () => {
     const body = ["## The read & write fallback", "## Setup", "## Setup"].join(
       "\n"
     );
+
     // A hand slugify would collapse `--` and repeat `setup`, mismatching the
     // github-slugger ids the renderer emits — the source of validate's false
     // "broken anchor" reports.
@@ -772,6 +799,7 @@ describe(extractHeadings, () => {
       "## Internals [!toc]",
       "## Examples [toc] [#demos]",
     ].join("\n");
+
     // Marker-stripped text, pinned ids verbatim; [!toc]/[toc] headings stay in
     // the record — their ids exist on the rendered page, so links to them are
     // valid anchors regardless of TOC visibility.
@@ -855,9 +883,11 @@ describe(extractHeadings, () => {
   it("matches definition labels case-insensitively, ignoring fenced ones", () => {
     const defined = ["## Overview [toc]", "", "[TOC]: /url"].join("\n");
     expect(extractHeadings(defined)[0]?.slug).toBe("overview-toc");
+
     const fenced = ["## Overview [toc]", "", "```", "[toc]: /url", "```"].join(
       "\n"
     );
+
     expect(extractHeadings(fenced)[0]?.slug).toBe("overview");
   });
 
@@ -905,6 +935,7 @@ describe(extractHeadings, () => {
       "</Prompt>",
       "## Real",
     ].join("\n");
+
     expect(extractHeadings(body).map((h) => h.text)).toStrictEqual([
       "Title",
       "Real",
@@ -920,6 +951,7 @@ describe(extractHeadings, () => {
     const body = ["<PromptCard>", "## Still a heading", "</PromptCard>"].join(
       "\n"
     );
+
     expect(extractHeadings(body).map((h) => h.text)).toStrictEqual([
       "Still a heading",
     ]);
@@ -949,6 +981,7 @@ describe(extractHeadings, () => {
       '<Prompt description="x">Copy this.</Prompt>',
       "## Real",
     ].join("\n");
+
     expect(extractHeadings(body).map((h) => h.text)).toStrictEqual(["Real"]);
   });
 
@@ -959,6 +992,7 @@ describe(extractHeadings, () => {
       "Copy this.</Prompt>",
       "## Real",
     ].join("\n");
+
     expect(extractHeadings(body).map((h) => h.text)).toStrictEqual(["Real"]);
   });
 });
@@ -973,6 +1007,7 @@ describe(scanBody, () => {
       "<div id='details'>Details</div>",
       '<div id="details">Again</div>',
     ].join("\n");
+
     expect(scanBody(body).anchors).toStrictEqual([
       "restart-abandonment",
       "details",
@@ -995,6 +1030,7 @@ describe(scanBody, () => {
       // An escaped `<` renders the tag as text in `.md` and `.mdx` alike.
       String.raw`Write \<a id="escaped">x\</a> for an anchor.`,
     ].join("\n");
+
     expect(scanBody(body).anchors).toStrictEqual([]);
   });
 
@@ -1014,6 +1050,7 @@ describe(scanBody, () => {
       // it must read as a separator, not fuse into `<divid=`.
       '<div<!-- gap -->id="separated"></div>',
     ].join("\n");
+
     expect(scanBody(body).anchors).toStrictEqual(["after-splice", "separated"]);
   });
 
@@ -1026,6 +1063,7 @@ describe(scanBody, () => {
       "<a id=plain></a>",
       '<section id={"expr"}>',
     ].join("\n");
+
     expect(scanBody(body).anchors).toStrictEqual(["install", "plain", "expr"]);
   });
 
@@ -1053,6 +1091,7 @@ describe(scanBody, () => {
       '## J {: .wide #j title="a #b" } [toc]',
       "## K { .wide data-x=1 }",
     ].join("\n");
+
     const scan = scanBody(body);
     expect(scan.curlyMarkers).toStrictEqual([
       { attributes: false, id: "a", line: 4, marker: "{#a}" },
@@ -1085,6 +1124,7 @@ describe("content graph", () => {
         navigation: blumeConfigSchema.parse({}).navigation,
       }
     );
+
     expect(
       graph.diagnostics.some((d) => d.code === "BLUME_DUPLICATE_ROUTE")
     ).toBeTruthy();
@@ -1110,6 +1150,7 @@ describe("content graph", () => {
         navigation: blumeConfigSchema.parse({}).navigation,
       }
     );
+
     expect(
       graph.diagnostics.some((d) => d.code === "BLUME_NAV_INDEX_TITLE_MISMATCH")
     ).toBeTruthy();
@@ -1136,6 +1177,7 @@ describe("content graph", () => {
         navigation: blumeConfigSchema.parse({}).navigation,
       }
     );
+
     expect(
       graph.diagnostics.some((d) => d.code === "BLUME_DUPLICATE_SIDEBAR_ORDER")
     ).toBeTruthy();
@@ -1148,6 +1190,7 @@ describe("manifest indexability", () => {
 
   it("indexes pages by default and respects search.exclude", () => {
     const config = blumeConfigSchema.parse({});
+
     const pages = [
       makePage({ id: "a.mdx", route: "/a", title: "A" }),
       makePage({
@@ -1157,10 +1200,12 @@ describe("manifest indexability", () => {
         title: "B",
       }),
     ];
+
     const graph = buildContentGraph(pages, {
       folderMeta: new Map(),
       navigation: config.navigation,
     });
+
     const manifest = buildManifest({ config, context, graph });
     const byPath = new Map(manifest.routes.map((r) => [r.path, r.indexable]));
     expect(byPath.get("/a")).toBeTruthy();
@@ -1174,6 +1219,7 @@ describe("manifest descriptions", () => {
 
   it("carries the page description, with seo.description taking precedence", () => {
     const config = blumeConfigSchema.parse({});
+
     const pages = [
       makePage({
         description: "Front matter lede",
@@ -1190,14 +1236,18 @@ describe("manifest descriptions", () => {
       }),
       makePage({ id: "c.mdx", route: "/c", title: "C" }),
     ];
+
     const graph = buildContentGraph(pages, {
       folderMeta: new Map(),
       navigation: config.navigation,
     });
+
     const manifest = buildManifest({ config, context, graph });
+
     const byPath = new Map(
       manifest.routes.map((route) => [route.path, route.description])
     );
+
     expect(byPath.get("/a")).toBe("Front matter lede");
     // The head emits seo.description over description; the card follows it.
     expect(byPath.get("/b")).toBe("Meta summary");
@@ -1266,6 +1316,7 @@ describe("rss feeds", () => {
         changelog: { date: "2026-02-01" },
       }),
     ];
+
     const feeds = buildRssFeeds(makeProject(pages));
     expect(feeds.map((f) => f.path)).toStrictEqual([
       "/blog/rss.xml",
@@ -1280,9 +1331,11 @@ describe("rss feeds", () => {
       postPage("new", "/blog/new", "blog", { date: "2026-03-01" }),
       postPage("mid", "/blog/mid", "blog", { date: "2026-02-01" }),
     ];
+
     const [feed] = buildRssFeeds(
       makeProject(pages, { seo: { rss: { limit: 2 } } })
     );
+
     expect(feed?.items.map((i) => i.title)).toStrictEqual(["new", "mid"]);
   });
 
@@ -1298,6 +1351,7 @@ describe("rss feeds", () => {
       }),
       postPage("live", "/blog/live", "blog", { date: "2026-01-03" }),
     ];
+
     const [feed] = buildRssFeeds(makeProject(pages));
     expect(feed?.items.map((i) => i.title)).toStrictEqual(["live"]);
   });
@@ -1306,6 +1360,7 @@ describe("rss feeds", () => {
     const pages = [
       postPage("Tom & Jerry", "/blog/post", "blog", { date: "2026-01-01" }),
     ];
+
     const [feed] = buildRssFeeds(makeProject(pages));
     // SAFETY: the single blog post above guarantees one feed is built.
     const xml = renderRssFeed(feed as NonNullable<typeof feed>);
@@ -1326,10 +1381,12 @@ describe("rss feeds", () => {
       }),
       description: undefined,
     };
+
     const both = postPage("v1", "/changelog/v1", "changelog", {
       date: "2026-01-01",
       seo: { description: "Meta summary" },
     });
+
     const [feed] = buildRssFeeds(makeProject([release, both]));
     expect(feed?.items.map((item) => item.description)).toStrictEqual([
       "Faster builds.",
@@ -1341,6 +1398,7 @@ describe("rss feeds", () => {
     const pages = [
       postPage("Tips", "/tips & tricks/café", "blog", { date: "2026-01-01" }),
     ];
+
     const [feed] = buildRssFeeds(makeProject(pages));
     // A raw space or non-ASCII character in <link>/<guid> is an invalid URL
     // for feed readers; the route must be percent-encoded.
@@ -1375,6 +1433,7 @@ describe("structured data", () => {
       siteUrl: "https://x.com",
       title: "Home",
     });
+
     const graph = graphOf(data);
     expect(graph.map((n) => n["@type"])).toStrictEqual(["WebSite", "WebPage"]);
     expect(graph[1]).toStrictEqual({
@@ -1399,6 +1458,7 @@ describe("structured data", () => {
       siteUrl: "https://x.com",
       title: "Home",
     });
+
     const page = graphOf(data).find((n) => n["@type"] === "WebPage");
     expect(page).toMatchObject({
       dateModified: "2026-10-01T09:00:00.000Z",
@@ -1434,6 +1494,7 @@ describe("structured data", () => {
       siteUrl: "https://x.com/",
       title: "Post",
     });
+
     const graph = graphOf(data);
     const article = graph.find((n) => n["@type"] === "BlogPosting");
     expect(article?.url).toBe("https://x.com/blog/post");
@@ -1457,6 +1518,7 @@ describe("structured data", () => {
       siteUrl: "https://x.com",
       title: "Deep",
     });
+
     const list = graphOf(data).find((n) => n["@type"] === "BreadcrumbList");
     expect(list?.itemListElement).toStrictEqual([
       {
@@ -1482,6 +1544,7 @@ describe("structured data", () => {
       siteUrl: "https://x.com",
       title: "Page",
     });
+
     expect(
       graphOf(data).some((n) => n["@type"] === "BreadcrumbList")
     ).toBeFalsy();
@@ -1495,6 +1558,7 @@ describe("structured data", () => {
       siteUrl: null,
       title: "Guide",
     });
+
     const graph = graphOf(data);
     expect(graph.map((n) => n["@type"])).toStrictEqual(["TechArticle"]);
     expect(graph[0]?.url).toBe("/guide");
@@ -1509,6 +1573,7 @@ describe("structured data", () => {
       siteUrl: null,
       title: "Home",
     });
+
     expect(graphOf(data)).toStrictEqual([
       {
         "@id": "/#page",
@@ -1545,6 +1610,7 @@ describe("sitemap", () => {
         title: "D",
       }),
     ];
+
     const xml = buildSitemap(makeProject(pages)) ?? "";
     expect(xml).toContain("https://example.com/a");
     expect(xml).not.toContain("/b<");
@@ -1560,6 +1626,7 @@ describe("sitemap", () => {
         route: `/${id}`,
         title: id,
       });
+
     const pages = [
       canonical("copy", "https://example.com/original"),
       makePage({ id: "original", route: "/original", title: "Original" }),
@@ -1570,6 +1637,7 @@ describe("sitemap", () => {
       // A malformed escape can't be decoded, so it names some other path.
       canonical("bad", "https://example.com/bad%E0%A4%A"),
     ];
+
     const xml = buildSitemap(makeProject(pages)) ?? "";
     expect(xml).not.toContain("/copy<");
     expect(xml).not.toContain("/bad");
@@ -1587,6 +1655,7 @@ describe("sitemap", () => {
         { deployment: { base: "/sub", site: "https://example.com" } }
       )
     );
+
     expect(based).not.toContain("/copy<");
     expect(based).toContain("https://example.com/sub/self<");
   });
@@ -1622,6 +1691,7 @@ describe("sitemap", () => {
       // rather than written as an invalid <lastmod>.
       makePage({ id: "c", lastModified: "soon", route: "/c", title: "C" }),
     ];
+
     const xml = buildSitemap(makeProject(pages)) ?? "";
     expect(xml).toContain("<lastmod>2024-05-01</lastmod>");
     // A page without a date gets a plain <url> with no lastmod.
@@ -1687,6 +1757,7 @@ describe("sitemap — custom pages and generated routes", () => {
           { pagesRoot }
         )
       ) ?? "";
+
     expect(xml).toContain("<loc>https://example.com/base/about</loc>");
   });
 
@@ -1694,6 +1765,7 @@ describe("sitemap — custom pages and generated routes", () => {
     const pages = [
       postPage("v1", "/changelog/v1", "changelog", { date: "2024-01-01" }),
     ];
+
     const xml = buildSitemap(makeProject(pages)) ?? "";
     expect(xml).toContain("<loc>https://example.com/changelog</loc>");
   });
@@ -1789,6 +1861,7 @@ describe("robots.txt", () => {
       buildRobots(
         makeProject([], { agents: { contentSignals: { aiTrain: false } } })
       ) ?? "";
+
     expect(robots).toContain(
       "Content-Signal: search=yes, ai-input=yes, ai-train=no"
     );
@@ -1797,6 +1870,7 @@ describe("robots.txt", () => {
   it("omits the Content-Signal line when disabled with false", () => {
     const robots =
       buildRobots(makeProject([], { agents: { contentSignals: false } })) ?? "";
+
     expect(robots).toContain("User-agent: *");
     expect(robots).not.toContain("Content-Signal:");
   });
@@ -1833,21 +1907,26 @@ describe("agent-readability.json", () => {
         deployment: vercel({ site: "https://example.com" }),
       })
     );
+
     expect(markdownArtifact(manifest)).toMatchObject({
       contentNegotiation: "text/markdown",
       pattern: "https://example.com/{route}.md",
     });
+
     // A Cloudflare server build negotiates through the generated wrapper
     // Worker (see deploy/cloudflare-negotiation.ts).
     const onCloudflare = buildAgentReadability(
       makeProject([], { deployment: cloudflare() })
     );
+
     expect(markdownArtifact(onCloudflare)).toMatchObject({
       contentNegotiation: "text/markdown",
     });
+
     const onNode = buildAgentReadability(
       makeProject([], { deployment: node() })
     );
+
     expect(markdownArtifact(onNode)).not.toContainKey("contentNegotiation");
   });
 
@@ -1871,6 +1950,7 @@ describe("agent-readability.json", () => {
         github: { owner: "inthhq", repo: "leadtype" },
       })
     );
+
     expect(manifest?.artifacts).toMatchObject({
       aiCatalog: "https://example.com/.well-known/ai-catalog.json",
       // The MCP server is an API, so it also surfaces the RFC 9727 catalog.
@@ -1898,27 +1978,33 @@ describe("agent-readability.json", () => {
       openapi: "https://example.com/openapi.json",
       pages: "https://example.com/api/docs/pages.json",
     });
+
     const server = buildAgentReadability(
       makeProject([], {
         deployment: node({ site: "https://example.com" }),
       })
     );
+
     expect(server?.artifacts.api).toStrictEqual({
       openapi: "https://example.com/openapi.json",
       pages: "https://example.com/api/docs/pages.json",
       search: "https://example.com/api/docs/search",
     });
+
     const off = buildAgentReadability(
       makeProject([], { agents: { api: false } })
     );
+
     expect(off?.artifacts).not.toHaveProperty("api");
   });
 
   it("advertises the Web Bot Auth directory only when keys are configured", () => {
     const key = { crv: "Ed25519", kty: "OKP", x: "abc" };
+
     const manifest = buildAgentReadability(
       makeProject([], { agents: { webBotAuth: { keys: [key] } } })
     );
+
     expect(manifest?.artifacts).toMatchObject({
       httpMessageSignaturesDirectory:
         "https://example.com/.well-known/http-message-signatures-directory",
@@ -1933,6 +2019,7 @@ describe("agent-readability.json", () => {
     const manifest = buildAgentReadability(
       makeProject([], { agents: { skillMd: false, skills: "./skills" } })
     );
+
     expect(manifest?.artifacts).toMatchObject({
       agentSkills: "https://example.com/.well-known/agent-skills/index.json",
     });
@@ -1953,9 +2040,11 @@ describe("agent-readability.json", () => {
       "ai-train": true,
       search: true,
     });
+
     const off = buildAgentReadability(
       makeProject([], { agents: { contentSignals: false } })
     );
+
     expect(off?.contentUsage).toBeUndefined();
   });
 
@@ -1971,6 +2060,7 @@ describe("agent-readability.json", () => {
         deployment: { base: "/docs" },
       })
     );
+
     expect(manifest?.artifacts).toMatchObject({
       askApi: "https://api.example.com/v1/docs/ask",
     });
@@ -1983,6 +2073,7 @@ describe("agent-readability.json", () => {
         deployment: { base: "/docs", site: "https://example.com" },
       })
     );
+
     expect(manifest?.artifacts).toMatchObject({
       askApi: "https://example.com/api/docs/ask",
     });
@@ -1995,6 +2086,7 @@ describe("agent-readability.json", () => {
         deployment: { base: "/docs" },
       })
     );
+
     expect(relative?.artifacts).toMatchObject({ askApi: "/api/docs/ask" });
   });
 
@@ -2002,6 +2094,7 @@ describe("agent-readability.json", () => {
     const manifest = buildAgentReadability(
       makeProject([], { agents: { llmsTxt: true }, deployment: {} })
     );
+
     // SAFETY: only these artifact keys are asserted below; buildAgentReadability
     // emits them as strings (llmsTxt, sitemap) and a pattern object (markdown).
     const artifacts = (manifest?.artifacts ?? {}) as {
@@ -2009,6 +2102,7 @@ describe("agent-readability.json", () => {
       markdown?: { pattern?: string };
       sitemap?: string;
     };
+
     expect(manifest?.site).toBeNull();
     expect(artifacts).toMatchObject({
       llmsTxt: "/llms.txt",
@@ -2025,6 +2119,7 @@ describe("agent-readability.json", () => {
         deployment: { base: "/docs" },
       })
     );
+
     // Without a site the artifacts are still served under the base subpath, so
     // bare root-relative paths (`/llms.txt`) would 404 (the mcp.json convention).
     expect(manifest?.artifacts).toMatchObject({
@@ -2043,9 +2138,11 @@ describe("agent-readability.json", () => {
 describe("api reference (scalar)", () => {
   it("defaults navigation tabs to an empty array and preserves configured ones", () => {
     expect(blumeConfigSchema.parse({}).navigation.tabs).toStrictEqual([]);
+
     const config = blumeConfigSchema.parse({
       navigation: { tabs: [{ label: "Docs", path: "/docs" }] },
     });
+
     expect(config.navigation.tabs).toStrictEqual([
       { label: "Docs", path: "/docs" },
     ]);
@@ -2057,6 +2154,7 @@ describe("api reference (scalar)", () => {
         tabs: [{ href: "/changelog", label: "Changelog", path: "/changelog" }],
       },
     });
+
     expect(config.navigation.tabs[0]?.href).toBe("/changelog");
     // An empty href would render a link to nowhere; omitting the field is how
     // you ask for the resolved target instead.
@@ -2071,6 +2169,7 @@ describe("api reference (scalar)", () => {
     const config = blumeConfigSchema.parse({});
     expect(config.reference).toStrictEqual([]);
     expect(resolveReferences(config)).toStrictEqual([]);
+
     const routes = blumeConfigSchema
       .parse({
         reference: [
@@ -2080,6 +2179,7 @@ describe("api reference (scalar)", () => {
         ],
       })
       .reference.map((adapter) => adapter.options.route);
+
     expect(routes).toStrictEqual(["/reference", "/events", "/graphql"]);
   });
 
@@ -2087,6 +2187,7 @@ describe("api reference (scalar)", () => {
     const config = blumeConfigSchema.parse({
       reference: [openapi({ spec: "https://example.com/openapi.json" })],
     });
+
     expect(resolveReferences(config)).toStrictEqual([
       {
         basePath: "",
@@ -2120,6 +2221,7 @@ describe("api reference (scalar)", () => {
         }),
       ],
     });
+
     const routes = resolveReferences(config).map((ref) => ref.route);
     expect(routes).toStrictEqual(["/reference/public-api", "/admin"]);
   });
@@ -2131,18 +2233,22 @@ describe("api reference (scalar)", () => {
         asyncapi({ spec: "https://x.dev/async.yaml" }),
       ],
     });
+
     expect(referenceRoutes(config)).toStrictEqual(["/reference", "/events"]);
   });
 
   it("declares @scalar/astro only for a Scalar-rendered reference", () => {
     const off = blumeConfigSchema.parse({});
+
     // The default Blume renderer parses at generate time and needs no dep.
     const blume = blumeConfigSchema.parse({
       reference: [openapi({ spec: "https://x.dev/openapi.json" })],
     });
+
     const embedded = blumeConfigSchema.parse({
       reference: [scalar({ spec: "https://x.dev/openapi.json" })],
     });
+
     expect(
       runtimeDependencies({ config: off, needsReact: false })
     ).not.toContain("@scalar/astro");
@@ -2158,11 +2264,13 @@ describe("api reference (scalar)", () => {
     const config = blumeConfigSchema.parse({
       reference: [openapi({ spec: "https://x.dev/openapi.json" })],
     });
+
     const { files } = await buildReferenceFiles({
       config,
       contentRoutes: new Set(),
       root: "/r",
     });
+
     expect(files).toStrictEqual([]);
   });
 
@@ -2175,11 +2283,13 @@ describe("api reference (scalar)", () => {
       ],
       theme: { accent: "teal" },
     });
+
     const { files, warnings } = await buildReferenceFiles({
       config,
       contentRoutes: new Set(),
       root: "/r",
     });
+
     const [page] = files;
     expect(warnings).toStrictEqual([]);
     expect(files).toHaveLength(1);
@@ -2195,11 +2305,13 @@ describe("api reference (scalar)", () => {
       ],
       theme: { accent: "teal" },
     });
+
     const { files } = await buildReferenceFiles({
       config,
       contentRoutes: new Set(),
       root: "/r",
     });
+
     const [page] = files;
     expect(page?.content).toContain("export const prerender = true");
     expect(page?.content).toContain('"url": "https://x.dev/openapi.json"');
@@ -2214,11 +2326,13 @@ describe("api reference (scalar)", () => {
         }),
       ],
     });
+
     const { files, warnings } = await buildReferenceFiles({
       config,
       contentRoutes: new Set(["/reference"]),
       root: "/r",
     });
+
     expect(files).toStrictEqual([]);
     expect(warnings[0]).toContain("collides with a content page");
   });

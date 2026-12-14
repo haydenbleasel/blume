@@ -30,6 +30,7 @@ describe("canonical checks on i18n fallback copies", () => {
       ],
       site: SITE,
     });
+
     expect(run(ctx)).not.toContain("CANONICAL_NOT_SELF");
   });
 
@@ -45,6 +46,7 @@ describe("canonical checks on i18n fallback copies", () => {
       ],
       site: SITE,
     });
+
     expect(run(ctx)).toContain("CANONICAL_NOT_SELF");
   });
 
@@ -59,6 +61,7 @@ describe("canonical checks on i18n fallback copies", () => {
       ],
       site: SITE,
     });
+
     expect(run(ctx)).toContain("CANONICAL_BAD_TARGET");
   });
 });

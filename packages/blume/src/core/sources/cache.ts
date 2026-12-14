@@ -44,6 +44,7 @@ export const pollingWatch =
   ): ((onChange: () => void) => () => void) =>
   (onChange) => {
     let last = "";
+
     if (seed) {
       const seedBaseline = async (): Promise<void> => {
         try {
@@ -53,23 +54,29 @@ export const pollingWatch =
           // Fall back to first-tick seeding.
         }
       };
+
       void seedBaseline();
     }
+
     const tick = async (): Promise<void> => {
       try {
         const { entries } = await load();
         const next = entriesDigest(entries);
+
         if (last && next !== last) {
           onChange();
         }
+
         last = next;
       } catch {
         // Ignore transient poll failures; the cache keeps serving last-known-good.
       }
     };
+
     const timer = setInterval(() => {
       void tick();
     }, intervalSeconds * 1000);
+
     return () => clearInterval(timer);
   };
 
@@ -82,6 +89,7 @@ export interface SnapshotCache {
 /** Build a JSON snapshot cache under `<cacheDir>/entries.json`. */
 export const snapshotCache = (cacheDir: string): SnapshotCache => {
   const file = join(cacheDir, "entries.json");
+
   return {
     read: async () => {
       try {
@@ -121,16 +129,20 @@ export const loadWithCache = async (
 ): Promise<SourceLoadResult> => {
   if (!refresh) {
     const cached = await cache.read();
+
     if (cached.length > 0) {
       return { diagnostics: [], entries: cached };
     }
   }
+
   try {
     const entries = await fetchEntries();
     await cache.write(entries);
+
     return { diagnostics: [], entries };
   } catch (error) {
     const fallback = await cache.read();
+
     if (fallback.length > 0) {
       // SAFETY: everything thrown on this path is an Error — fetch rejects
       // with a TypeError and the source adapters throw Error instances.
@@ -139,11 +151,14 @@ export const loadWithCache = async (
         message: `Source "${name}" could not be fetched (${(error as Error).message}); served ${fallback.length} cached entries.`,
         severity: "warning",
       };
+
       return { diagnostics: [diagnostic], entries: fallback };
     }
+
     if (error instanceof BlumeError) {
       throw error;
     }
+
     // SAFETY: same invariant as above — `fetchEntries` failures are Errors.
     throw new BlumeError({
       code: "BLUME_SOURCE_FETCH_FAILED",

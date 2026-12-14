@@ -52,11 +52,13 @@ describe("--host flag normalization", () => {
       stderr: "pipe",
       stdout: "pipe",
     });
+
     const [exitCode, stdout, stderr] = await Promise.all([
       proc.exited,
       new Response(proc.stdout).text(),
       new Response(proc.stderr).text(),
     ]);
+
     expect(stderr).toBe("");
     expect(exitCode).toBe(0);
 

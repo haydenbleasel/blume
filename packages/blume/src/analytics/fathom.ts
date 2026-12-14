@@ -54,11 +54,14 @@ export const fathom = (options: FathomOptions): FathomAdapter => ({
 export const fathomHead = (options: FathomOptions): HeadScript[] => {
   const { site, ...settings } = { spa: "auto", ...options };
   const attributes: HeadScript["attributes"] = {};
+
   for (const [setting, value] of Object.entries(settings)) {
     attributes[`data-${setting}`] = value;
   }
+
   attributes["data-site"] = site;
   attributes.defer = true;
   attributes.src = FATHOM_SCRIPT_SRC;
+
   return [{ attributes, content: null }];
 };

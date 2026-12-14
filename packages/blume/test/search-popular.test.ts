@@ -17,6 +17,7 @@ describe("search.popular config", () => {
         ],
       },
     });
+
     expect(config.search.popular).toStrictEqual([
       { href: "/guides/start", label: "Getting started" },
       { href: "https://example.com", label: "Blog" },
@@ -29,6 +30,7 @@ describe("search.popular config", () => {
         popular: [{ href: "/guides/start", icon: "rocket", label: "Start" }],
       },
     });
+
     expect(config.search.popular).toStrictEqual([
       { href: "/guides/start", icon: "rocket", label: "Start" },
     ]);

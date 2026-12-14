@@ -25,12 +25,15 @@ const PLAYLIST =
  */
 export const parseYouTubeId = (input: string): string | null => {
   const value = input.trim();
+
   if (!value) {
     return null;
   }
+
   if (BARE_ID.test(value)) {
     return value;
   }
+
   return URL_ID.exec(value)?.groups?.id ?? null;
 };
 
@@ -56,6 +59,7 @@ export const youtubeEmbedUrl = (
 ): string => {
   const base = `https://www.youtube-nocookie.com/embed/${id}`;
   const params = new URLSearchParams(startParam(options.start));
+
   return params.size > 0 ? `${base}?${params.toString()}` : base;
 };
 
@@ -68,6 +72,7 @@ export const youtubePlaylistEmbedUrl = (
   options: { start?: number } = {}
 ): string => {
   const params = new URLSearchParams({ list, ...startParam(options.start) });
+
   return `https://www.youtube-nocookie.com/embed/videoseries?${params.toString()}`;
 };
 
@@ -80,9 +85,12 @@ export const youtubeEmbedSrc = (
   options: { start?: number } = {}
 ): string | null => {
   const id = parseYouTubeId(input);
+
   if (id) {
     return youtubeEmbedUrl(id, options);
   }
+
   const list = parseYouTubePlaylist(input);
+
   return list ? youtubePlaylistEmbedUrl(list, options) : null;
 };

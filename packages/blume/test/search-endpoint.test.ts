@@ -34,6 +34,7 @@ const stubFetch = (
 /** The URLs a call's hits link to. */
 const urls = async (call: Promise<SearchResult>): Promise<string[]> => {
   const result = await call;
+
   return result.hits.map((hit) => hit.url);
 };
 
@@ -48,6 +49,7 @@ describe("server-proxied search endpoint pacing", () => {
     const sent: string[] = [];
     stubFetch((_input, init) => {
       sent.push(JSON.parse(String(init?.body)).query);
+
       return Promise.resolve(Response.json(HITS));
     });
     const search = createSearch({ api: "/api/search", typing: true });
@@ -68,17 +70,22 @@ describe("server-proxied search endpoint pacing", () => {
     const firstSent = Promise.withResolvers<boolean>();
     stubFetch((_input, init) => {
       const signal = init?.signal;
+
       if (!signal) {
         return Promise.reject(new Error("The request carries no signal."));
       }
+
       signals.push(signal);
+
       if (signals.length > 1) {
         return Promise.resolve(Response.json(HITS));
       }
+
       // The first request hangs until it's aborted, as a slow one would.
       firstSent.resolve(true);
       const hung = Promise.withResolvers<Response>();
       signal.addEventListener("abort", () => hung.reject(signal.reason));
+
       return hung.promise;
     });
     const search = createSearch({ api: "/api/search", typing: true });
@@ -96,6 +103,7 @@ describe("server-proxied search endpoint pacing", () => {
     stubFetch((_input, init) => {
       sent.push(JSON.parse(String(init?.body)).query);
       expect(init?.signal).toBeUndefined();
+
       return Promise.resolve(Response.json(HITS));
     });
     const search = createSearch({ api: "/api/search" });
@@ -111,6 +119,7 @@ describe("server-proxied search endpoint pacing", () => {
     const client = searchClientTemplate(
       blumeConfigSchema.parse({ search: mixedbread({ storeId: "store_7" }) })
     );
+
     expect(client).toContain(
       "export const createSearch = (options: SearchClientOptions = {}) =>\n  create({ ...options, api });"
     );

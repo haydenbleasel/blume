@@ -21,15 +21,20 @@ export const pageFacets = (
   config: ResolvedConfig
 ): Record<string, string> | undefined => {
   const declared = config.content.types[page.contentType]?.facets;
+
   if (!declared || declared.length === 0 || !page.custom) {
     return;
   }
+
   const facets: Record<string, string> = {};
+
   for (const key of declared) {
     const value = page.custom[key];
+
     if (isFacetValue(value)) {
       facets[key] = String(value);
     }
   }
+
   return Object.keys(facets).length > 0 ? facets : undefined;
 };

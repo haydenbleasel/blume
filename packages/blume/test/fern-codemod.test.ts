@@ -172,8 +172,10 @@ const runIn = (cwd: string, ...args: string[]): string => {
     cwd,
     encoding: "utf-8",
   });
+
   expect(result.stderr).toBe("");
   expect(result.status).toBe(0);
+
   return result.stdout;
 };
 
@@ -185,14 +187,17 @@ const read = (path: string, dir = root): Promise<string> =>
 /** Every file under a fixture, with its contents, for idempotency checks. */
 const snapshot = async (dir = root): Promise<Record<string, string>> => {
   const files = await readdir(dir, { recursive: true, withFileTypes: true });
+
   const entries = await Promise.all(
     files
       .filter((entry) => entry.isFile())
       .map(async (entry) => {
         const path = join(entry.parentPath, entry.name);
+
         return [path, await readFile(path, "utf-8")] as const;
       })
   );
+
   return Object.fromEntries(entries.toSorted(([a], [b]) => (a < b ? -1 : 1)));
 };
 
@@ -384,6 +389,7 @@ describe("fern-codemod", () => {
     const body = matter(
       await read("docs/guides/(get-started)/welcome.mdx")
     ).content;
+
     expect(body).toContain("{/* an editor's note */}");
     expect(body).toContain(":::note[Heads up]\nRead this first.\n:::");
     // A directive can't set an icon, so a callout that keeps one stays a <Callout>.
@@ -466,6 +472,7 @@ describe("fern-codemod", () => {
       join(root, "sitemap.txt"),
       "/api-reference/webhooks/events/message-received\n/guides/welcome\n"
     );
+
     const report = runCodemod(
       "endpoints",
       "--routes",
@@ -476,6 +483,7 @@ describe("fern-codemod", () => {
       "sitemap.txt",
       "--write"
     );
+
     expect(report).toContain("3 endpoint URL(s) joined, 3 group URL(s)");
     expect(report).toContain("every old URL is served or redirected");
     expect(report).toContain("destination /nowhere isn't a page here");
@@ -608,6 +616,7 @@ describe("fern-codemod edge cases", () => {
       join(edges, "sitemap.txt"),
       "/api-reference/pets/list\n/api-reference/animals/create\n/api-reference/pets/remove-a-pet\n"
     );
+
     const report = runIn(
       edges,
       "endpoints",
@@ -618,6 +627,7 @@ describe("fern-codemod edge cases", () => {
       "--sitemap",
       "sitemap.txt"
     );
+
     expect(report).toContain("3 endpoint URL(s) joined");
     expect(report).toContain("every old URL is served or redirected");
   });

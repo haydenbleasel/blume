@@ -43,7 +43,9 @@ export const versionLabel = (
   if (id === "") {
     return versions.current.label;
   }
+
   const archived = versions.archived.find((version) => version.id === id);
+
   return archived?.label ?? id;
 };
 
@@ -79,9 +81,11 @@ export const detectVersion = (
   versions: ResolvedVersionsConfig
 ): DetectedVersion => {
   const [first] = parts;
+
   if (first && versions.archived.some((version) => version.id === first)) {
     return { rest: parts.slice(1), version: first };
   }
+
   return { rest: parts, version: "" };
 };
 
@@ -95,6 +99,7 @@ export const detectVersionRef = (
   versions: ResolvedVersionsConfig
 ): DetectedVersionRef => {
   const { version, rest } = detectVersion(ref.split("/"), versions);
+
   return { rest: rest.join("/"), version };
 };
 
@@ -110,6 +115,7 @@ export const versionizeRoute = (
   if (!version) {
     return logicalRoute;
   }
+
   return logicalRoute === "/" ? `/${version}` : `/${version}${logicalRoute}`;
 };
 
@@ -124,9 +130,11 @@ export const versionRoot = (
   i18n?: ResolvedI18nConfig
 ): string => {
   const logical = versionizeRoute("/", version);
+
   if (i18n && locale !== undefined) {
     return localizeRoute(logical, locale, i18n);
   }
+
   return logical;
 };
 
@@ -147,12 +155,14 @@ export const versionsDiagnostics = (
   const configured = new Set(versions.archived.map((version) => version.id));
   const seen = new Set<string>();
   const diagnostics: Diagnostic[] = [];
+
   for (const page of pages) {
     // The version-looking folder is the first segment of the source-local ref
     // (e.g. `v1.0/guide.md`), not the namespaced id (`filesystem:v1.0/guide.md`).
     // Only a folder can be a snapshot: a root file like `v3-migration.md` has
     // no further segments.
     const [first, ...rest] = page.source.ref.split("/");
+
     if (
       first &&
       rest.length > 0 &&
@@ -169,5 +179,6 @@ export const versionsDiagnostics = (
       });
     }
   }
+
   return diagnostics;
 };

@@ -7,6 +7,7 @@ import type { TrackProps } from "../src/components/layout/analytics-client.ts";
 const vercelTrack = mock((_event: string, _props: TrackProps) => {
   // no-op
 });
+
 mock.module("@vercel/analytics", () => ({ track: vercelTrack }));
 
 const { track } = await import("../src/components/layout/analytics-client.ts");
@@ -65,6 +66,7 @@ describe("track", () => {
 
   it("fans the event out to every configured provider", () => {
     const dispatched: CustomEvent[] = [];
+
     const fns = {
       LogRocket: mock(noop),
       _satellite: mock(noop),
@@ -84,6 +86,7 @@ describe("track", () => {
       plausible: mock(noop),
       stonks: mock(noop),
     };
+
     setWindow({
       LogRocket: { track: fns.LogRocket },
       _satellite: { track: fns._satellite },
@@ -94,6 +97,7 @@ describe("track", () => {
       databuddy: { track: fns.databuddy },
       dispatchEvent: (event) => {
         dispatched.push(event);
+
         return true;
       },
       fathom: { trackEvent: fns.fathom },
@@ -112,6 +116,7 @@ describe("track", () => {
     track("feedback", props);
 
     expect(vercelTrack).toHaveBeenCalledWith("feedback", props);
+
     // Queued SDK objects take the name and the properties.
     for (const sdk of [
       fns.capture,
@@ -125,6 +130,7 @@ describe("track", () => {
     ]) {
       expect(sdk).toHaveBeenCalledWith("feedback", props);
     }
+
     expect(fns.gtag).toHaveBeenCalledWith("event", "feedback", props);
     expect(fns.dataLayer).toHaveBeenCalledWith({ ...props, event: "feedback" });
     expect(fns.plausible).toHaveBeenCalledWith("feedback", { props });
@@ -168,6 +174,7 @@ describe("track", () => {
     setWindow({
       dispatchEvent: (custom) => {
         dispatched.push(custom);
+
         return true;
       },
       stonks: { event },
@@ -190,6 +197,7 @@ describe("track", () => {
     setWindow({
       dispatchEvent: (event) => {
         dispatched.push(event);
+
         return true;
       },
     });
@@ -205,12 +213,15 @@ describe("track", () => {
     // A consent shim that stubs `gtag` with a raise must neither starve
     // Plausible and the custom event nor surface in the feedback handler.
     const dispatched: CustomEvent[] = [];
+
     const plausible = mock(() => {
       // no-op
     });
+
     setWindow({
       dispatchEvent: (event) => {
         dispatched.push(event);
+
         return true;
       },
       gtag: mock(() => {
@@ -226,12 +237,15 @@ describe("track", () => {
 
   it("keeps local properties off the providers and on the custom event", () => {
     const dispatched: CustomEvent[] = [];
+
     const capture = mock(() => {
       // no-op
     });
+
     setWindow({
       dispatchEvent: (event) => {
         dispatched.push(event);
+
         return true;
       },
       posthog: { capture },

@@ -31,6 +31,7 @@ const scanFixture = async (
       await writeFile(abs, content);
     })
   );
+
   return await scanProject(root);
 };
 
@@ -103,12 +104,15 @@ describe("relative page links on the agent surfaces", () => {
   it("returns a page with no relative link untouched, skipping the parse", async () => {
     const project = await scanFixture(FILES);
     const rewrite = relativeLinkRewriter(project);
+
     const page = {
       route: "/guides/leaf",
       sourcePath: project.graph.pages[0]?.sourcePath,
     };
+
     const text =
       "See [docs](https://example.com), [top](#intro), and [mail](mailto:a@b.c).\n\n[ref]: https://example.com/x\n";
+
     expect(rewrite(text, page)).toBe(text);
     // A relative target anywhere still takes the full path.
     expect(rewrite("[x](install)", page)).not.toBe("[x](install)");
@@ -127,6 +131,7 @@ describe("relative page links on the agent surfaces", () => {
       "docs/guides/install.md": "# Install\n",
       "docs/guides/node.js.mdx": "# Node\n",
     });
+
     const raw = await buildRawMarkdown(project);
     const guides = raw["/guides"]?.mdx ?? "";
     expect(guides).toContain("See [Node](/guides/node.js)");
@@ -147,6 +152,7 @@ describe("relative page links on the agent surfaces", () => {
       "docs/guides/install.md": "# Install\n",
       "docs/guides/set_up.md": "# Set up\n",
     });
+
     const raw = await buildRawMarkdown(project);
     expect(raw["/guides"]?.mdx).toContain(
       "See [Set up](/guides/set_up) and [Install](</guides/install>)."
@@ -173,9 +179,11 @@ describe("relative page links on the agent surfaces", () => {
       "docs/guides/pic.png": "png",
       "docs/guides/spec.pdf": "pdf",
     });
+
     const raw = await buildRawMarkdown(project);
     const { full } = await buildLlmsFiles(project);
     const served = "/sub/blume-assets/content/docs/guides";
+
     for (const text of [raw["/guides/indented"]?.mdx ?? "", full]) {
       expect(text).toContain(
         "    [sample](./install) [spec](./spec.pdf) ![pic](./pic.png)\n"
@@ -195,6 +203,7 @@ describe("relative page links on the agent surfaces", () => {
       "docs/guides/index.mdx": "# Guides\n",
       "docs/guides/setup.mdx": "---\nslug: getting-started\n---\n# Setup\n",
     });
+
     const raw = await buildRawMarkdown(project);
     // The route — its own `slug` included — then moves into the reader's
     // locale, onto the fallback copy, as the rendered page moves it.
@@ -217,6 +226,7 @@ describe("relative page links on the agent surfaces", () => {
       "docs/v1.0/guides/leaf.md": "# Leaf 1.0\n",
       "docs/v1.0/guides/setup.md": "# Setup 1.0\n",
     });
+
     const raw = await buildRawMarkdown(project);
     expect(raw["/fr/guides/leaf"]?.mdx).toContain(
       "Voir [Setup](/fr/guides/setup)."
@@ -238,6 +248,7 @@ describe("relative page links on the agent surfaces", () => {
       "docs/guides/leaf.md": "# Leaf\n",
       "docs/v1.0/guides/setup.md": "---\nslug: configure\n---\n# Setup 1.0\n",
     });
+
     const raw = await buildRawMarkdown(project);
     expect(raw["/fr/guides/leaf"]?.mdx).toContain(
       "Voir [Setup 1.0](/fr/v1.0/configure)."
@@ -254,6 +265,7 @@ describe("relative page links on the agent surfaces", () => {
       "docs/guides/my page.md": "# Mine\n",
       "docs/guides/notes (old).md": "# Notes\n",
     });
+
     const raw = await buildRawMarkdown(project);
     expect(raw["/guides/leaf"]?.mdx).toContain(
       "See [mine](/sub/guides/my%20page), [again](</sub/guides/my%20page#a%20b>) and [notes](/sub/guides/notes%20%28old%29)."
@@ -266,6 +278,7 @@ describe("relative page links on the agent surfaces", () => {
       "docs/guides/leaf.md":
         "# Leaf\n\nSee [Setup](/guides/setup.md#run) and [again](/sub/guides/setup.md).\n",
     });
+
     const raw = await buildRawMarkdown(project);
     expect(raw["/guides/leaf"]?.mdx).toContain(
       "See [Setup](/sub/guides/configure#run) and [again](/sub/guides/configure)."
@@ -284,6 +297,7 @@ describe("relative page links on the agent surfaces", () => {
       "docs/guides/install.md": "# Install\n",
       "docs/guides/setup.md": "# Setup\n",
     });
+
     const raw = await buildRawMarkdown(project);
     expect(raw["/fr/guides/leaf"]?.mdx).toContain(
       "Voir [Setup](/fr/guides/setup) et [Install](/fr/guides/install)."
@@ -308,6 +322,7 @@ describe("relative page links on the agent surfaces", () => {
       ].join("\n"),
       "docs/guides/setup.md": "---\nslug: guides/configure\n---\n# Setup\n",
     });
+
     const raw = await buildRawMarkdown(project);
     expect(raw["/guides"]?.mdx).toContain(
       "See [Setup](/guides/configure#run) and [the copy](/guides/gone.md)."
@@ -326,9 +341,12 @@ describe("relative page links on the agent surfaces", () => {
       "docs/guides/rooted.md":
         "# Rooted\n\nSee [Install](/guides/install), [Setup](/guides/setup.md#run) and [it again](/sub/guides/setup.md).\n",
     });
+
     const { documents } = await buildAskData(project);
+
     const content = (route: string) =>
       documents.find((doc) => doc.route === route)?.content;
+
     expect(content("/guides/leaf")).toContain(
       "See [Install](/guides/install)."
     );
@@ -349,6 +367,7 @@ describe("relative page links on the agent surfaces", () => {
       "docs/guides/leaf.md":
         "# Leaf\n\nSee [home](/sub#top) and [search](/sub?q=x).\n",
     });
+
     const { documents } = await buildAskData(project);
     expect(
       documents.find((doc) => doc.route === "/guides/leaf")?.content
@@ -361,6 +380,7 @@ describe("relative page links on the agent surfaces", () => {
       ...FILES,
       "docs/guides/leaf.md": "# Leaf\n\nSee [it](/sub//evil.example/x).\n",
     });
+
     const { documents } = await buildAskData(project);
     expect(
       documents.find((doc) => doc.route === "/guides/leaf")?.content
@@ -384,9 +404,12 @@ describe("relative page links on the agent surfaces", () => {
       "docs/guides/leaf.md": "# Leaf\n\nSee [Install](./install).\n",
       "docs/guides/setup.md": "# Setup\n",
     });
+
     const { documents } = await buildAskData(project);
+
     const content = (route: string) =>
       documents.find((doc) => doc.route === route)?.content;
+
     expect(content("/docs/guides/leaf")).toContain(
       "See [Install](/docs/guides/install)."
     );
@@ -416,9 +439,12 @@ describe("relative page links on the agent surfaces", () => {
         "# Leaf\n\nSee [Install](/guides/install), [based](/sub/docs/guides/install) and ![logo](/logo.png).\n",
       "docs/guides/setup.md": "# Setup\n",
     });
+
     const { documents } = await buildAskData(project);
+
     const content = (route: string) =>
       documents.find((doc) => doc.route === route)?.content;
+
     expect(content("/docs/guides/leaf")).toContain(
       "See [Install](/docs/guides/install), [based](/docs/guides/install) and ![logo](/logo.png)."
     );
@@ -442,6 +468,7 @@ describe("relative page links on the agent surfaces", () => {
       "docs/guides/my page.md": "# Mine\n",
       "docs/guides/été.md": "# Été\n",
     });
+
     const { documents } = await buildAskData(project);
     expect(
       documents.find((doc) => doc.route === "/fr/guides/leaf")?.content
@@ -458,6 +485,7 @@ describe("relative page links on the agent surfaces", () => {
       "docs/guides/leaf.md": "# Leaf\n\nSee [Setup](/fr/guides/setup).\n",
       "docs/guides/setup.md": "# Setup\n",
     });
+
     const { documents } = await buildAskData(project);
     expect(
       documents.find((doc) => doc.route === "/guides/leaf")?.content
@@ -479,6 +507,7 @@ describe("relative page links on the agent surfaces", () => {
         "# Leaf\n\nSee [Setup](/fr/guides/setup/#run), [French](/fr) and [Other](/guides/setup/).\n",
       "docs/guides/setup.md": "# Setup\n",
     });
+
     const { documents } = await buildAskData(project);
     expect(
       documents.find((doc) => doc.route === "/guides/leaf")?.content
@@ -495,6 +524,7 @@ describe("relative page links on the agent surfaces", () => {
       "docs/guides/leaf.md":
         "# Leaf\n\n![logo](/sub/logo.png) ![mark](/mark.png) ![far](/sub//cdn.example/x.png)\n",
     });
+
     const { documents } = await buildAskData(project);
     expect(
       documents.find((doc) => doc.route === "/guides/leaf")?.content
@@ -513,6 +543,7 @@ describe("relative page links on the agent surfaces", () => {
         '# Guides\n\n<a href="./install">Install</a>, not <a href="./diagram.png">the diagram</a>, <a href="#top">the top</a> or <a href="https://example.com/x">elsewhere</a>.\n',
       "docs/guides/leaf.md": '# Leaf\n\n<a href="./setup.md#run">Copy</a>\n',
     });
+
     const raw = await buildRawMarkdown(project);
     expect(raw["/guides"]?.mdx).toContain(
       '<a href="/sub/install">Install</a>, not <a href="./diagram.png">the diagram</a>, <a href="#top">the top</a> or <a href="https://example.com/x">elsewhere</a>.'
@@ -521,8 +552,10 @@ describe("relative page links on the agent surfaces", () => {
       '<a href="/sub/guides/setup.md#run">Copy</a>'
     );
     const { documents } = await buildAskData(project);
+
     const content = (route: string) =>
       documents.find((doc) => doc.route === route)?.content;
+
     expect(content("/guides")).toContain('<a href="/install">Install</a>');
     expect(content("/guides/leaf")).toContain(
       '<a href="/guides/setup.md#run">Copy</a>'
@@ -541,6 +574,7 @@ describe("relative page links on the agent surfaces", () => {
       "docs/guides/leaf.md": "# Leaf\n",
       "docs/guides/setup.md": "# Setup\n",
     });
+
     const raw = await buildRawMarkdown(project);
     expect(raw["/fr/guides/leaf"]?.mdx).toContain(
       '<a href="/guides/setup">English</a> <a href="/fr/guides/setup">Français</a> [Lien](/fr/guides/setup)'
@@ -555,6 +589,7 @@ describe("relative page links on the agent surfaces", () => {
       "docs/guides/setup.md": "# Setup\n\n[Leaf](./install)\n",
       "docs/guides/setup/index.md": "# Setup\n\n[Index](./install)\n",
     });
+
     const { documents } = await buildAskData(project);
     const contents = documents.map((doc) => doc.content);
     expect(contents).toContain("# Setup\n\n[Leaf](/guides/install)");
@@ -581,6 +616,7 @@ describe("relative page links on the agent surfaces", () => {
       },
       entry("wiki/tools/install.md", "Install", "# Install"),
     ];
+
     const project = await scanFixture({
       "blume.config.ts": `export default {
   content: {
@@ -602,6 +638,7 @@ describe("relative page links on the agent surfaces", () => {
 `,
       "docs/index.md": "# Home\n",
     });
+
     const raw = await buildRawMarkdown(project);
     // A file link resolves by entry id (the route-relative reading would give
     // `/wiki/tools/setup` and `/`); a route link against the page's folder,
@@ -640,6 +677,7 @@ describe("relative page links on the agent surfaces", () => {
       "docs/guides/don't.md": "# Don't\n",
       "docs/guides/hi.md": "---\nslug: 'guides/say\"hi'\n---\n# Hi\n",
     });
+
     const raw = await buildRawMarkdown(project);
     expect(raw["/guides/cards"]?.mdx).toContain(
       "<Card href='/sub/guides/don%27t' title=\"Don't\" />"
@@ -655,6 +693,7 @@ describe("relative page links on the agent surfaces", () => {
       entry("wiki/index.md", "Wiki", "See [the tag](./a%3Cb%3E.md)."),
       entry("wiki/a<b>.md", "Tag", "# Tag"),
     ];
+
     const project = await scanFixture({
       "blume.config.ts": `export default {
   content: {
@@ -676,6 +715,7 @@ describe("relative page links on the agent surfaces", () => {
 `,
       "docs/index.md": "# Home\n",
     });
+
     const raw = await buildRawMarkdown(project);
     expect(raw["/wiki"]?.mdx).toContain("See [the tag](/wiki/a%3Cb%3E).");
   });

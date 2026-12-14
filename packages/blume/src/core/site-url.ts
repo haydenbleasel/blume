@@ -21,6 +21,7 @@ export const siteRoot = (site: string): string => trimEnd(site, "/");
 /** `site` + root-absolute `path` (already carrying any deployment base). */
 export const absoluteUrl = (site: string, path: string): string => {
   const root = siteRoot(site);
+
   // joinURL folds a lone "/" away entirely; the homepage keeps its slash
   // (`https://example.com/`), matching what every emitter always printed.
   return path === "/" ? `${root}/` : joinURL(root, path);

@@ -30,6 +30,7 @@ export const contentStrings = (
     data.config.i18n && currentLocale
       ? (data.uiByLocale[currentLocale] ?? data.ui)
       : data.ui;
+
   return {
     actions: { ...EN_UI.actions, ...dictionary.actions },
     changelog: { ...EN_UI.changelog, ...dictionary.changelog },

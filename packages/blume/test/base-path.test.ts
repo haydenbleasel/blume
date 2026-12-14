@@ -40,6 +40,7 @@ describe("island base-path helpers", () => {
     expect(isRootRelative("/guide")).toBe(true);
     expect(isRootRelative("/")).toBe(true);
     expect(isRootRelative("/a//b")).toBe(true);
+
     // Browsers drop tabs and newlines and read `\` as `/`, so each of these
     // is `//evil.test`.
     for (const route of [

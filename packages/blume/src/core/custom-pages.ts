@@ -35,21 +35,27 @@ const toPageRoutes = (
 ): CustomPageRoute[] => {
   files.sort();
   const routes: CustomPageRoute[] = [];
+
   for (const file of files) {
     const rel = relative(pagesRoot, file);
+
     if (isPrivatePage(rel)) {
       continue;
     }
+
     const withoutExt = rel.slice(0, rel.length - extname(rel).length);
     const parts = withoutExt.split("/");
+
     // Only a trailing `index` maps to its parent dir; a folder literally named
     // `index` (e.g. `index/foo.astro`) must keep its segment.
     if (parts.at(-1) === "index") {
       parts.pop();
     }
+
     const pattern = parts.length === 0 ? "/" : `/${parts.join("/")}`;
     routes.push({ entrypoint: file, pattern });
   }
+
   return routes;
 };
 
@@ -79,6 +85,7 @@ const PRIVATE_SEGMENT = /^[._]/u;
 /** Segments of a static, shareable page pattern; null for dynamic/private ones. */
 export const staticSegments = (pattern: string): string[] | null => {
   const segments = pattern.split("/").filter(Boolean);
+
   return segments.some(
     (part) => PRIVATE_SEGMENT.test(part) || part.includes("[")
   )
@@ -95,11 +102,14 @@ export const staticSegments = (pattern: string): string[] | null => {
  */
 export const customStaticRoutes = (pages: { pattern: string }[]): string[] => {
   const routes = new Set<string>();
+
   for (const { pattern } of pages) {
     const segments = staticSegments(pattern);
+
     if (segments !== null) {
       routes.add(segments.length === 0 ? "/" : `/${segments.join("/")}`);
     }
   }
+
   return [...routes];
 };

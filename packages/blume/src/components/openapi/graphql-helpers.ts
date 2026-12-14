@@ -65,6 +65,7 @@ export interface GraphqlSelection {
 /** Whether selecting this named type requires a sub-selection. */
 const isComposite = (document: GraphqlDocument, name: string): boolean => {
   const kind = document.types[name]?.kind;
+
   return kind === "object" || kind === "interface" || kind === "union";
 };
 
@@ -81,13 +82,17 @@ export const selectionSet = (
   depth: number = SELECTION_DEPTH
 ): GraphqlSelection[] | undefined => {
   const type = document.types[typeName];
+
   if (!(type && isComposite(document, typeName))) {
     return undefined;
   }
+
   if (type.kind === "union") {
     return [{ name: "__typename" }];
   }
+
   const selections: GraphqlSelection[] = [];
+
   for (const field of type.fields ?? []) {
     // A deprecated field stays out of the example. So does a field with an
     // argument that must be supplied — non-null and no default: there is
@@ -101,6 +106,7 @@ export const selectionSet = (
     ) {
       continue;
     }
+
     if (isComposite(document, field.type.name)) {
       if (depth > 1) {
         selections.push({
@@ -109,10 +115,13 @@ export const selectionSet = (
           type: field.type,
         });
       }
+
       continue;
     }
+
     selections.push({ name: field.name, type: field.type });
   }
+
   return selections.length > 0 ? selections : [{ name: "__typename" }];
 };
 
@@ -125,6 +134,7 @@ const printSelections = (
   selections
     .map((selection) => {
       const pad = INDENT.repeat(level);
+
       return selection.children
         ? `${pad}${selection.name} {\n${printSelections(selection.children, level + 1)}\n${pad}}`
         : `${pad}${selection.name}`;
@@ -142,16 +152,20 @@ export const exampleQuery = (
   kind: GraphqlOperationKind
 ): string => {
   const name = field.name.charAt(0).toUpperCase() + field.name.slice(1);
+
   const variables = field.args
     .map((arg) => `$${arg.name}: ${arg.type.display}`)
     .join(", ");
+
   const args = field.args.map((arg) => `${arg.name}: $${arg.name}`).join(", ");
   const head = `${kind} ${name}${variables ? `(${variables})` : ""}`;
   const call = `${field.name}${args ? `(${args})` : ""}`;
   const selections = selectionSet(document, field.type.name);
+
   const body = selections
     ? `${INDENT}${call} {\n${printSelections(selections, 2)}\n${INDENT}}`
     : `${INDENT}${call}`;
+
   return `${head} {\n${body}\n}`;
 };
 
@@ -163,9 +177,11 @@ export const exampleQuery = (
  */
 const wrapLists = (display: string, value: SpecValue): SpecValue => {
   let wrapped = value;
+
   for (let lists = display.split("[").length - 1; lists > 0; lists -= 1) {
     wrapped = [wrapped];
   }
+
   return wrapped;
 };
 
@@ -192,6 +208,7 @@ const sampleForRef = (
 ): SpecValue => {
   let named: SpecValue = SCALAR_SAMPLES.get(ref.name) ?? null;
   const type = document.types[ref.name];
+
   if (type?.kind === "enum") {
     named = type.enumValues?.[0]?.name ?? null;
   } else if (type?.kind === "input" && depth > 0) {
@@ -210,6 +227,7 @@ const sampleForRef = (
   } else if (named === null && namedNonNull(ref)) {
     named = "string";
   }
+
   return wrapLists(ref.display, named);
 };
 
@@ -239,6 +257,7 @@ const responseForSelections = (
   selections: GraphqlSelection[]
 ): GraphqlSampleObject => {
   const out: GraphqlSampleObject = {};
+
   for (const selection of selections) {
     if (selection.name === "__typename") {
       // A union's example names its first member; other composites name
@@ -246,19 +265,23 @@ const responseForSelections = (
       out.__typename = document.types[typeName]?.possibleTypes?.[0] ?? typeName;
       continue;
     }
+
     // SAFETY: every non-`__typename` selection is built with its field type.
     const ref = selection.type as GraphqlTypeRef;
+
     if (selection.children) {
       const nested = responseForSelections(
         document,
         ref.name,
         selection.children
       );
+
       out[selection.name] = wrapLists(ref.display, nested);
     } else {
       out[selection.name] = sampleForRef(document, ref, 0);
     }
   }
+
   return out;
 };
 
@@ -277,12 +300,14 @@ export const exampleResponse = (
 ): GraphqlExampleResponse => {
   const selections = selectionSet(document, field.type.name);
   const data: GraphqlSampleObject = {};
+
   if (selections) {
     const value = responseForSelections(document, field.type.name, selections);
     data[field.name] = wrapLists(field.type.display, value);
   } else {
     data[field.name] = sampleForRef(document, field.type, 0);
   }
+
   return { data };
 };
 
@@ -346,12 +371,15 @@ const routeMapsCache = new WeakMap<ApiSpecData, GraphqlRouteMaps>();
 
 const routeMaps = (spec: ApiSpecData): GraphqlRouteMaps => {
   let maps = routeMapsCache.get(spec);
+
   if (!maps) {
     maps = { operations: new Map(), types: new Map() };
+
     for (const ref of Object.values(spec.operations)) {
       if (ref.operationId === undefined) {
         continue;
       }
+
       if (isGraphqlOperationKind(ref.method)) {
         maps.operations.set(`${ref.method}:${ref.operationId}`, ref.route);
       } else {
@@ -360,8 +388,10 @@ const routeMaps = (spec: ApiSpecData): GraphqlRouteMaps => {
         maps.types.set(ref.operationId, ref.route);
       }
     }
+
     routeMapsCache.set(spec, maps);
   }
+
   return maps;
 };
 
@@ -392,9 +422,11 @@ export interface GraphqlUsage {
 /** The names a field mentions: its own type plus each argument's type. */
 const fieldMentionNames = (field: GraphqlField): Set<string> => {
   const names = new Set([field.type.name]);
+
   for (const arg of field.args) {
     names.add(arg.type.name);
   }
+
   return names;
 };
 
@@ -403,10 +435,12 @@ const usageFor = (
   name: string
 ): GraphqlUsage => {
   let usage = index.get(name);
+
   if (!usage) {
     usage = { operations: [], types: [] };
     index.set(name, usage);
   }
+
   return usage;
 };
 
@@ -418,19 +452,25 @@ const usageCache = new WeakMap<GraphqlDocument, Map<string, GraphqlUsage>>();
 
 const usageIndex = (document: GraphqlDocument): Map<string, GraphqlUsage> => {
   const cached = usageCache.get(document);
+
   if (cached) {
     return cached;
   }
+
   const index = new Map<string, GraphqlUsage>();
   const rootNames = new Map<string, GraphqlOperationKind>();
+
   for (const kind of GRAPHQL_OPERATION_KINDS) {
     const name = document.roots[kind];
+
     if (name !== undefined) {
       rootNames.set(name, kind);
     }
   }
+
   for (const type of Object.values(document.types)) {
     const rootKind = rootNames.get(type.name);
+
     if (rootKind !== undefined) {
       for (const field of type.fields ?? []) {
         for (const name of fieldMentionNames(field)) {
@@ -444,29 +484,37 @@ const usageIndex = (document: GraphqlDocument): Map<string, GraphqlUsage> => {
           }
         }
       }
+
       continue;
     }
+
     const mentioned = new Set<string>();
+
     for (const field of type.fields ?? []) {
       for (const name of fieldMentionNames(field)) {
         mentioned.add(name);
       }
     }
+
     for (const input of type.inputFields ?? []) {
       mentioned.add(input.type.name);
     }
+
     if (type.kind === "union") {
       for (const member of type.possibleTypes ?? []) {
         mentioned.add(member);
       }
     }
+
     for (const name of mentioned) {
       if (name !== type.name) {
         usageFor(index, name).types.push(type.name);
       }
     }
   }
+
   usageCache.set(document, index);
+
   return index;
 };
 

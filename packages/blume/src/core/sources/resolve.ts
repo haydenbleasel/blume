@@ -24,19 +24,24 @@ export {
   resolveSourceRoot,
   sourcesOfKind,
 } from "./collection.ts";
+
 export type { DocsCollection } from "./collection.ts";
 
 /** Allocate a unique, stable source name from a base (prefix or kind). */
 const uniqueNamer = (): ((base: string) => string) => {
   const used = new Set<string>();
+
   return (base) => {
     let name = base;
     let n = 2;
+
     while (used.has(name)) {
       name = `${base}-${n}`;
       n += 1;
     }
+
     used.add(name);
+
     return name;
   };
 };
@@ -63,10 +68,13 @@ export const snapshotKey = (
   runtime: SourceRuntime
 ): string => {
   const mode = runtime.preview ? "preview" : "published";
+
   if (adapter.kind === "custom") {
     return mode;
   }
+
   const { pollInterval: _paced, ...fetched } = adapter.options;
+
   return `${mode}-${hashText(JSON.stringify(fetched))}`;
 };
 
@@ -117,11 +125,14 @@ const buildSource = (
 ): ContentSource => {
   const ctx = (): SourceContext =>
     sourceContext(context, name, runtime, snapshotKey(adapter, runtime));
+
   switch (adapter.kind) {
     case "filesystem": {
       const { pollInterval: _ignored, ...options } = adapter.options;
+
       return filesystemSource({ ...options, name, projectRoot: context.root });
     }
+
     case "custom": {
       // An instance built by one of Blume's engine factories rebuilds itself
       // on this scan's context, so `custom(sanitySource({…}))` reads drafts
@@ -130,14 +141,18 @@ const buildSource = (
       // caching. Either way its name is made unique across the project for
       // id namespacing.
       const source = adapter.options.withContext?.(ctx()) ?? adapter.options;
+
       return source.name === name ? source : { ...source, name };
     }
+
     case "sanity": {
       return sanitySource({ ...adapter.options, name }, ctx());
     }
+
     case "notion": {
       return notionSource({ ...adapter.options, name }, ctx());
     }
+
     case "contentful": {
       // i18n and versions place an entry hyperlink's route as they do the
       // linked entry's page.
@@ -151,14 +166,18 @@ const buildSource = (
         ctx()
       );
     }
+
     case "payload": {
       return payloadSource({ ...adapter.options, name }, ctx());
     }
+
     case "strapi": {
       return strapiSource({ ...adapter.options, name }, ctx());
     }
+
     case "obsidian": {
       const { pollInterval: _ignored, ...options } = adapter.options;
+
       return obsidianSource(
         {
           ...options,
@@ -172,12 +191,14 @@ const buildSource = (
         ctx()
       );
     }
+
     case "github-releases": {
       return githubReleasesSource(
         { ...adapter.options, name, site: config.deployment.options.site },
         ctx()
       );
     }
+
     default: {
       // Only `mdx-remote` is left, and TypeScript has narrowed `adapter` to it.
       // It returns after the switch rather than from a last case block: Bun
@@ -186,6 +207,7 @@ const buildSource = (
       break;
     }
   }
+
   return mdxRemoteSource({ ...adapter.options, name }, ctx());
 };
 
@@ -194,6 +216,7 @@ const baseName = (adapter: ContentSourceAdapter): string => {
   if (adapter.kind === "custom") {
     return adapter.options.name;
   }
+
   // The name is the prefix as a route spells it: `/guides` and `guides/`
   // route under `guides`, so the source's staged entry ids, cache directory,
   // and asset URLs must use `guides` too.
@@ -213,21 +236,25 @@ export const resolveSources = (
   runtime: SourceRuntime
 ): ContentSource[] => {
   const nameFor = uniqueNamer();
+
   const sources = config.content.sources.map((adapter) =>
     buildSource(adapter, nameFor(baseName(adapter)), config, context, runtime)
   );
 
   const references = blumeReferences(config);
+
   if (references.length > 0) {
     // The reference publishes in the default locale (other locales show it as
     // a fallback), so that locale names what it adds to the sidebar.
     const { i18n } = config;
+
     const ui = i18n
       ? resolveUIStrings(i18n.defaultLocale, {
           defaultLocale: i18n.defaultLocale,
           overrides: i18n.ui,
         })
       : EN_UI;
+
     sources.push(
       openApiSource(
         references,

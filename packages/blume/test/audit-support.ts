@@ -112,6 +112,7 @@ interface ContextOptions {
 export const context = (options: ContextOptions = {}): AuditContext => {
   const pages = options.pages ?? [snapshot()];
   const redirects = options.redirects ?? [];
+
   // SAFETY: only the config fields the checks read are populated (see above);
   // the checks never touch the graph, manifest, or source machinery.
   const project = {
@@ -143,6 +144,7 @@ export const context = (options: ContextOptions = {}): AuditContext => {
 
   const byUrl = new Map(pages.map((page) => [page.url, page]));
   const files = options.files ?? new Map<string, number>();
+
   return {
     byUrl,
     files,

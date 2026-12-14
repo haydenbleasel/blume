@@ -17,8 +17,10 @@ class FakeClipboardItem {
 }
 
 let clipboardText: string | null = null;
+
 /** What `navigator.clipboard.write` does: resolve, or reject. */
 let clipboardWriteFails = false;
+
 /** The `ClipboardItem` payloads handed to `navigator.clipboard.write`. */
 const clipboardWrites: FakeClipboardItem[] = [];
 
@@ -33,13 +35,16 @@ const fakeNavigator = {
   clipboard: {
     write: async (items: FakeClipboardItem[]): Promise<void> => {
       clipboardWrites.push(...items);
+
       if (clipboardWriteFails) {
         throw new Error("blocked");
       }
+
       await Promise.all(items.map(commit));
     },
     writeText: (text: string): Promise<void> => {
       clipboardText = text;
+
       return Promise.resolve();
     },
   },
@@ -49,6 +54,7 @@ const navigatorDescriptor = Object.getOwnPropertyDescriptor(
   globalThis,
   "navigator"
 );
+
 const clipboardItemDescriptor = Object.getOwnPropertyDescriptor(
   globalThis,
   "ClipboardItem"
@@ -59,8 +65,10 @@ const installClipboardItem = (value: typeof FakeClipboardItem | null): void => {
   if (value === null) {
     // SAFETY: views globalThis as carrying just the faked constructor.
     delete (globalThis as { ClipboardItem?: unknown }).ClipboardItem;
+
     return;
   }
+
   Object.defineProperty(globalThis, "ClipboardItem", {
     configurable: true,
     value,
@@ -83,6 +91,7 @@ afterAll(() => {
     // SAFETY: views globalThis as carrying just the faked navigator.
     delete (globalThis as { navigator?: unknown }).navigator;
   }
+
   if (clipboardItemDescriptor) {
     Object.defineProperty(globalThis, "ClipboardItem", clipboardItemDescriptor);
   } else {
@@ -98,11 +107,14 @@ describe("copyDeferredText", () => {
     clipboardWriteFails = false;
     clipboardWrites.length = 0;
     let loaded = false;
+
     const load = () =>
       Bun.sleep(5).then(() => {
         loaded = true;
+
         return "deferred";
       });
+
     const result = copyDeferredText(load);
     // The write was issued synchronously — before the load settled — so it
     // still sits inside the click's user activation.

@@ -81,10 +81,13 @@ const imageUrlFromRef = (
   dataset: string
 ): string | null => {
   const match = ref.match(IMAGE_REF);
+
   if (!match?.groups) {
     return null;
   }
+
   const { id, dims, ext } = match.groups;
+
   return `https://cdn.sanity.io/images/${projectId}/${dataset}/${id}-${dims}.${ext}`;
 };
 
@@ -105,7 +108,9 @@ const resolveClient = (
   if (options.client) {
     return options.client;
   }
+
   let createClient: (config: SanityClientConfig) => SanityClientLike;
+
   try {
     // `require`, not `import()`: an ejected app scans in `astro:build:done`
     // (see `core/node-require.ts`).
@@ -122,6 +127,7 @@ const resolveClient = (
       severity: "error",
     });
   }
+
   return createClient({
     apiVersion: options.apiVersion ?? "2024-01-01",
     dataset: options.dataset,
@@ -142,11 +148,13 @@ export const sanitySource = (
   ctx?: SourceContext
 ): ContentSource => {
   const fields = options.fields ?? {};
+
   // When constructed directly (custom-source SPI) without a context, cache under
   // a name-derived dir relative to the project; the built-in type passes a ctx.
   const cache = snapshotCache(
     ctx?.cacheDir ?? join(".blume", "cache", options.name)
   );
+
   let snapshot = new Map<string, SourceEntry>();
 
   const toEntry = (doc: SanityDocument): SourceEntry => {
@@ -154,6 +162,7 @@ export const sanitySource = (
       asString(getPath(doc, fields.slug ?? "slug.current")) ??
       asString(doc._id) ??
       "untitled";
+
     // Fall back to the unique `_id` when a slug (e.g. a non-ASCII `slug.current`)
     // slugifies to empty, so distinct documents don't all collapse to the same
     // `untitled.md` ref and silently overwrite each other. Path-aware: a
@@ -164,12 +173,15 @@ export const sanitySource = (
 
     const data: SanityFrontmatter = {};
     const title = asString(getPath(doc, fields.title ?? "title"));
+
     const description = asString(
       getPath(doc, fields.description ?? "description")
     );
+
     if (title) {
       data.title = title;
     }
+
     if (description) {
       data.description = description;
     }
@@ -179,6 +191,7 @@ export const sanitySource = (
     // Serializer output is MDX (components, directives), so a source with
     // serializers writes its Portable Text entries as `.mdx`.
     let format: "md" | "mdx" = writesMdx(options.serializers) ? "mdx" : "md";
+
     if (isStringValue(body)) {
       // A Markdown field passes through as `.md`, its unsafe links reduced to
       // their labels, as the other CMS sources do (see `documentEntry`).
@@ -193,6 +206,7 @@ export const sanitySource = (
           // object; any other shape yields no `_ref` and the image is
           // skipped.
           const ref = (block.asset as { _ref?: string } | undefined)?._ref;
+
           return ref
             ? imageUrlFromRef(ref, options.projectId, options.dataset)
             : null;
@@ -200,7 +214,9 @@ export const sanitySource = (
         serializers: options.serializers,
       });
     }
+
     const raw = matter.stringify(markdown, data);
+
     return {
       body: { format, text: markdown },
       // Spread into a fresh literal: `SourceEntry.data` wants an
@@ -217,12 +233,14 @@ export const sanitySource = (
     refresh = ctx?.refresh ?? true
   ): Promise<SourceLoadResult> => {
     const empty: Diagnostic[] = [];
+
     const result = await loadWithCache(
       options.name,
       cache,
       async () => {
         const client = resolveClient(options, ctx?.preview ?? false);
         const docs = await client.fetch<SanityDocument[]>(options.query);
+
         // A private dataset answers a query without a token with no
         // documents rather than an error, so an empty result is the only
         // sign the token is missing.
@@ -235,20 +253,26 @@ export const sanitySource = (
               "Set SANITY_TOKEN to a token with read access if the dataset is private.",
           });
         }
+
         return docs.map(toEntry);
       },
       refresh
     );
+
     snapshot = new Map(result.entries.map((entry) => [entry.ref, entry]));
+
     return { ...result, diagnostics: [...result.diagnostics, ...empty] };
   };
 
   const read = async (ref: string): Promise<string> => {
     const cached = snapshot.get(ref);
+
     if (cached) {
       return cached.raw ?? cached.body.text;
     }
+
     const all = await cache.read();
+
     return all.find((e) => e.ref === ref)?.raw ?? "";
   };
 

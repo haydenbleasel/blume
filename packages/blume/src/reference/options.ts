@@ -203,7 +203,9 @@ export const rendererRemovedHint = {
     ) {
       return;
     }
+
     const others = issue.keys.filter((key) => key !== "renderer");
+
     return others.length > 0
       ? `${RENDERER_REMOVED_HINT} ${unrecognizedKeysMessage(others)}`
       : RENDERER_REMOVED_HINT;

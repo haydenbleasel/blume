@@ -29,6 +29,7 @@ const usagePolicy = (
   if (!signals) {
     return null;
   }
+
   return Object.fromEntries(
     USAGE_TOKENS.map(([key, token]) => [token, signals[key]] as const)
   );
@@ -47,6 +48,7 @@ const askApiUrl = (
   if (!endpoint) {
     return abs("/api/ask");
   }
+
   return site && endpoint.startsWith("/")
     ? absoluteUrl(site, endpoint)
     : endpoint;
@@ -106,6 +108,7 @@ const markdownArtifact = (
   const negotiates =
     config.deployment.options.output === "server" &&
     deployPlatform(config.deployment).negotiatesMarkdown;
+
   return negotiates
     ? { contentNegotiation: "text/markdown", pattern: abs("/{route}.md") }
     : { pattern: abs("/{route}.md") };
@@ -119,13 +122,16 @@ const apiArtifact = (
   if (!config.agents.api) {
     return null;
   }
+
   const api: ApiArtifact = {
     openapi: abs(OPENAPI_PATH),
     pages: abs(API_PAGES_PATH),
   };
+
   if (config.deployment.options.output === "server") {
     api.search = abs(API_SEARCH_PATH);
   }
+
   return api;
 };
 
@@ -135,20 +141,25 @@ const wellKnownArtifacts = (
   abs: (path: string) => string
 ): WellKnownArtifacts => {
   const artifacts: WellKnownArtifacts = {};
+
   if (config.agents.webBotAuth.keys.length > 0) {
     artifacts.httpMessageSignaturesDirectory = abs(
       "/.well-known/http-message-signatures-directory"
     );
   }
+
   if (hasAiCatalog(config)) {
     artifacts.aiCatalog = abs(AI_CATALOG_PATH);
   }
+
   if (hasApiCatalog(config)) {
     artifacts.apiCatalog = abs("/.well-known/api-catalog");
   }
+
   if (servesSkillsIndex(config)) {
     artifacts.agentSkills = abs("/.well-known/agent-skills/index.json");
   }
+
   return artifacts;
 };
 
@@ -165,6 +176,7 @@ export const buildAgentReadability = (
   project: BlumeProject
 ): AgentReadabilityManifest | null => {
   const { config } = project;
+
   if (!config.agents.agentReadability) {
     return null;
   }
@@ -173,44 +185,56 @@ export const buildAgentReadability = (
   // Every artifact is served under `deployment.base` — with or without a
   // `site`; concatenate rather than `new URL()` so the subpath is preserved.
   const deployBase = normalizeBasePath(config.deployment.options.base);
+
   const abs = (path: string): string => {
     const based = mountBasePath(deployBase, path);
+
     return site ? absoluteUrl(site, based) : based;
   };
 
   const artifacts: AgentArtifacts = {
     markdown: markdownArtifact(config, abs),
   };
+
   const api = apiArtifact(config, abs);
+
   if (api) {
     artifacts.api = api;
   }
+
   if (config.agents.llmsTxt.enabled) {
     artifacts.llmsFullTxt = abs("/llms-full.txt");
     artifacts.llmsTxt = abs("/llms.txt");
   }
+
   if (config.agents.mcp.enabled) {
     artifacts.mcp = {
       discovery: abs("/.well-known/mcp.json"),
       url: abs(config.agents.mcp.route),
     };
   }
+
   if (config.ai.assistant?.enabled) {
     artifacts.askApi = askApiUrl(config.ai.assistant.endpoint, site, abs);
   }
+
   Object.assign(artifacts, wellKnownArtifacts(config, abs));
+
   if (site && config.seo.sitemap) {
     artifacts.sitemap = abs("/sitemap.xml");
   }
+
   const feeds =
     site && config.seo.rss.enabled
       ? buildRssFeeds(project).map((feed) => abs(feed.path))
       : [];
+
   if (feeds.length > 0) {
     artifacts.feeds = feeds;
   }
 
   const version = project.manifest?.blumeVersion;
+
   const manifest: AgentReadabilityManifest = {
     artifacts,
     description: config.description,
@@ -220,9 +244,11 @@ export const buildAgentReadability = (
   };
 
   const usage = usagePolicy(config.agents.contentSignals);
+
   if (usage) {
     manifest.contentUsage = usage;
   }
+
   if (config.github) {
     manifest.repository = repoUrl(config.github);
   }

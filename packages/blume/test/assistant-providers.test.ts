@@ -33,10 +33,12 @@ const dirs: string[] = [];
 // reports through `onError`.
 const errorSpy = spyOn(console, "error").mockImplementation(() => {});
 const requests: Request[] = [];
+
 const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(
   // SAFETY: a stand-in for the one fetch signature the provider SDKs call.
   ((input: RequestInfo | URL, init?: RequestInit) => {
     requests.push(new Request(input, init));
+
     return Promise.resolve(
       Response.json(
         { error: { message: "Rejected by the test.", type: "invalid" } },
@@ -67,15 +69,19 @@ const loadRoute = async (
   const parsed = blumeConfigSchema.parse({
     ai: { assistant: { enabled: true, provider } },
   });
+
   // Ungrounded, so the route needs no retrieval corpus; the grounded path
   // builds the same provider.
   const backend = {
     ...resolveAskBackend(parsed.ai.assistant?.provider),
     grounded: false,
   };
+
   const resolve = (specifier: string): string =>
     JSON.stringify(pathToFileURL(Bun.resolveSync(specifier, PKG_ROOT)).href);
+
   const [sdk = ""] = provider.runtimeDeps;
+
   const source = askEndpointTemplate(backend)
     .replace(
       'import { getSecret } from "astro:env/server";',
@@ -89,12 +95,14 @@ const loadRoute = async (
     )
     .replace('from "ai";', `from ${resolve("ai")};`)
     .replace(`from ${JSON.stringify(sdk)};`, `from ${resolve(sdk)};`);
+
   const dir = await mkdtemp(join(tmpdir(), "blume-ask-providers-"));
   dirs.push(dir);
   const file = join(dir, "ask.ts");
   await writeFile(file, source, "utf-8");
   // SAFETY: the generated route exports its handler as `POST`.
   const route = (await import(file)) as { POST: AskRoute };
+
   return route.POST;
 };
 

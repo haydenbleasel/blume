@@ -29,10 +29,13 @@ export const spliceIconSprite = (html: string, sprite?: IconSprite): string =>
 export const onRequest: MiddlewareHandler = async (context, render) => {
   const response = await render();
   const sprite = iconSpriteFor(context.locals);
+
   if (!sprite) {
     return response;
   }
+
   const html = await response.text();
+
   return new Response(spliceIconSprite(html, sprite), {
     headers: response.headers,
     status: response.status,

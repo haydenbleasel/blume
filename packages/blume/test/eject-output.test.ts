@@ -30,6 +30,7 @@ const project = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -60,6 +61,7 @@ describe("eject dependencies", () => {
       ...cssPackages(read(root, "src/generated/app.css")),
       ...cssPackages(read(root, "src/generated/examples.css")),
     ];
+
     expect(imported).toEqual(
       expect.arrayContaining(["tailwindcss", "@tailwindcss/typography"])
     );
@@ -91,6 +93,7 @@ describe("eject dependencies", () => {
 `,
       "docs/index.md": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const { dependencies } = await eject(root);
     expect(dependencies).toContain("@ai-sdk/openai");
     expect(dependencies).not.toContain("@ai-sdk/openai-compatible");
@@ -131,11 +134,13 @@ describe("eject content assets", () => {
     expect(read(root, "astro.config.mjs")).toContain(
       '"blume:content-assets": fileURLToPath(new URL("./src/generated/content-assets.json", import.meta.url))'
     );
+
     // Paths are project-relative, like everything else eject writes, so the
     // app builds from any checkout.
     const assets: Record<string, string> = JSON.parse(
       readFileSync(map, "utf-8")
     );
+
     expect(assets).toEqual({ "docs/diagram.png": "docs/diagram.png" });
     expect(read(root, "src/generated/content-assets.json")).not.toContain(root);
     // Remote-source images live in the app's own public/ after eject, so the
@@ -160,14 +165,17 @@ const loadEndpoint = async (
     'import assets from "blume:content-assets";',
     `const assets = ${JSON.stringify(assets)};`
   );
+
   const file = join(root, "endpoint.ts");
   await writeFile(file, source);
+
   return import(file);
 };
 
 describe("contentAssetsEndpointTemplate without a staged directory", () => {
   it("serves only the mapped content images", async () => {
     const root = await project({ "docs/diagram.png": "png-bytes" });
+
     const endpoint = await loadEndpoint(root, {
       "docs/diagram.png": join(root, "docs/diagram.png"),
     });
@@ -175,12 +183,15 @@ describe("contentAssetsEndpointTemplate without a staged directory", () => {
     expect(await endpoint.getStaticPaths()).toEqual([
       { params: { asset: "content/docs/diagram.png" } },
     ]);
+
     const hit = await endpoint.GET({
       params: { asset: "content/docs/diagram.png" },
     });
+
     expect(hit.status).toBe(200);
     expect(hit.headers.get("Content-Type")).toBe("image/png");
     expect(await hit.text()).toBe("png-bytes");
+
     // Nothing outside the map resolves: with no staged directory there is no
     // second family of files to fall back to.
     const misses = await Promise.all(
@@ -191,6 +202,7 @@ describe("contentAssetsEndpointTemplate without a staged directory", () => {
         {},
       ].map((params) => endpoint.GET({ params }))
     );
+
     expect(misses.map((miss) => miss.status)).toEqual([404, 404, 404, 404]);
   });
 });

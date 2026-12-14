@@ -52,9 +52,11 @@ const writeProject = async (
       await writeFile(abs, content);
     })
   );
+
   if (!git) {
     return dir;
   }
+
   runGit(dir, ["init"]);
   runGit(dir, ["config", "user.email", "test@blume.dev"]);
   runGit(dir, ["config", "user.name", "Blume Test"]);
@@ -62,6 +64,7 @@ const writeProject = async (
   runGit(dir, ["add", "-A"]);
   runGit(dir, ["add", "-f", "docs/reference/kept.md"]);
   runGit(dir, ["-c", "commit.gpgsign=false", "commit", "-m", "docs"]);
+
   // Git's spelling of the root (macOS routes the temp dir through /private).
   return runGit(dir, ["rev-parse", "--show-toplevel"]);
 };
@@ -119,6 +122,7 @@ const editUrls = async (
   root: string
 ): Promise<Record<string, string | null>> => {
   const data = JSON.parse(buildRuntimeData(await scanProject(root)));
+
   return Object.fromEntries(
     data.routes.map((route: RouteEdit) => [route.path, route.editUrl])
   );

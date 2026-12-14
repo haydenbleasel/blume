@@ -72,17 +72,20 @@ export const collectAnswers = async (
       message: "Where should we create your project?",
       placeholder: "./my-docs",
     }));
+
   if (cancelled(directory)) {
     return null;
   }
 
   const root = resolve(defaults.cwd, directory);
+
   const title = await prompter.text({
     initialValue: titleize(basename(root)),
     message: "What's your docs site called?",
     validate: (value) =>
       value?.trim() ? undefined : "Give your docs site a name.",
   });
+
   if (cancelled(title)) {
     return null;
   }
@@ -102,6 +105,7 @@ export const collectAnswers = async (
         },
       ],
     }));
+
   if (cancelled(template)) {
     return null;
   }
@@ -134,13 +138,16 @@ export const collectAnswers = async (
     ],
     required: false,
   });
+
   if (cancelled(picked)) {
     return null;
   }
+
   // No selection desugars to the implicit local source, same as the schema.
   const sources: SourceKind[] = picked.length === 0 ? ["filesystem"] : picked;
 
   let contentDir = flags.contentDir ?? "docs";
+
   if (flags.contentDir === undefined && sources.includes("filesystem")) {
     const answer = await prompter.text({
       defaultValue: "docs",
@@ -148,9 +155,11 @@ export const collectAnswers = async (
       placeholder: "docs",
       validate: (value) => validateContentDir(root, value || "docs"),
     });
+
     if (cancelled(answer)) {
       return null;
     }
+
     contentDir = answer;
   }
 

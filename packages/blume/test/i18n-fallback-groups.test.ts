@@ -46,6 +46,7 @@ const sidebars = async (
       ...i18n,
     },
   });
+
   const root = await mkdtemp(join(tmpdir(), "blume-i18n-groups-"));
   dirs.push(root);
   const contentRoot = join(root, "docs");
@@ -57,6 +58,7 @@ const sidebars = async (
     })
   );
   const collection = resolveDocsCollection(resolved, contentRoot);
+
   const { pages } = await discoverContent({
     contentRoot,
     defaultType: resolved.content.defaultType,
@@ -64,13 +66,16 @@ const sidebars = async (
     i18n: resolved.i18n,
     include: collection.include,
   });
+
   const folderMeta = await discoverFolderMeta(contentRoot);
+
   const graph = buildContentGraph(pages, {
     folderMeta: folderMeta.meta,
     i18n: resolved.i18n,
     navigation: resolved.navigation,
     sharedFolderMeta: folderMeta.shared,
   });
+
   return Object.fromEntries(
     Object.entries(graph.navigationByLocale).map(([code, nav]) => [
       code,
@@ -84,6 +89,7 @@ const group = (nodes: NavNode[] | undefined, label: string) => {
   const node = (nodes ?? []).find(
     (candidate) => candidate.kind === "group" && candidate.label === label
   );
+
   return node?.kind === "group"
     ? {
         collapsed: node.collapsed,
@@ -106,11 +112,13 @@ describe("fallback-filled sidebar groups", () => {
       "tools/meta.ts":
         'export default { title: "Tooling", display: "group", collapsed: false, pages: ["b", "a"] };\n',
     });
+
     const expected = {
       collapsed: false,
       display: "group" as const,
       items: ["B", "A"],
     };
+
     expect(group(trees.en, "Tooling")).toStrictEqual(expected);
     expect(group(trees.fr, "Tooling")).toStrictEqual(expected);
   });
@@ -126,6 +134,7 @@ describe("fallback-filled sidebar groups", () => {
       "reference/index.mdx":
         "---\ntitle: Reference\nsidebar:\n  display: group\n---\n# Reference\n",
     });
+
     for (const code of ["en", "fr"]) {
       expect(group(trees[code], "Guides")?.display).toBe("page");
       expect(group(trees[code], "Reference")?.display).toBe("group");
@@ -141,6 +150,7 @@ describe("fallback-filled sidebar groups", () => {
       "guides/intro.mdx": page("Intro"),
       "guides/meta.ts": 'export default { display: "page" };\n',
     });
+
     expect(group(trees.en, "Guides")?.display).toBe("group");
     // fr's meta owns its group: no display of its own means the global mode,
     // not the fallback index's frontmatter or the fallback meta.
@@ -166,6 +176,7 @@ describe("fallback-filled sidebar groups", () => {
         ],
       }
     );
+
     expect(group(trees.de, "Outils")?.display).toBe("page");
     expect(group(trees.en, "Tools")?.display).toBe("flat");
   });
@@ -181,6 +192,7 @@ describe("fallback-filled sidebar groups", () => {
       },
       { fallbackLocale: null }
     );
+
     expect(group(trees.en, "Tooling")?.display).toBe("group");
     expect(group(trees.fr, "Tools")?.display).toBe("flat");
   });

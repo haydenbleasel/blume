@@ -18,6 +18,7 @@ afterAll(async () => {
 const routesWith = async (exclude: string[]): Promise<string[]> => {
   const root = await mkdtemp(join(tmpdir(), "blume-content-exclude-"));
   dirs.push(root);
+
   const files = {
     "blume.config.ts": `export default { content: { exclude: ${JSON.stringify(exclude)} } };\n`,
     "docs/.hidden.md": "# Hidden\n",
@@ -25,6 +26,7 @@ const routesWith = async (exclude: string[]): Promise<string[]> => {
     "docs/drafts/wip.md": "# WIP\n",
     "docs/index.md": "# Home\n",
   };
+
   await Promise.all(
     Object.entries(files).map(async ([path, content]) => {
       const target = join(root, path);
@@ -33,6 +35,7 @@ const routesWith = async (exclude: string[]): Promise<string[]> => {
     })
   );
   const project = await scanProject(root);
+
   return project.graph.pages.map((page) => page.route).toSorted();
 };
 

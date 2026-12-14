@@ -24,6 +24,7 @@ const project = async (config: string): Promise<string> => {
   await mkdir(join(root, "docs"), { recursive: true });
   await writeFile(join(root, "blume.config.ts"), config);
   await writeFile(join(root, "docs", "index.md"), "# Home\n");
+
   return root;
 };
 
@@ -77,6 +78,7 @@ describe("configured colors that aren't CSS colors", () => {
     const root = await project(
       `export default { theme: { accent: { light: "teal", dark: "var(--brand)" }, background: { dark: "#0a0a0a" } } };\n`
     );
+
     const { diagnostics } = await loadConfig(root);
     expect(diagnostics).toStrictEqual([]);
     expect(invalidColorSettings(blumeConfigSchema.parse({}))).toStrictEqual([]);
@@ -86,6 +88,7 @@ describe("configured colors that aren't CSS colors", () => {
     const config = blumeConfigSchema.parse({
       theme: { accent: { dark: "nope", light: "#6340ac" }, action: "x y" },
     });
+
     expect(invalidColorSettings(config)).toStrictEqual([
       { path: ["theme", "accent", "dark"], presets: true, value: "nope" },
       { path: ["theme", "action"], presets: true, value: "x y" },

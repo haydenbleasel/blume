@@ -8,6 +8,7 @@ const DATE = new Date("2026-07-21T00:00:00Z");
 /** How a date renders in English under a configured `dateFormat`. */
 const render = (dateFormat?: Record<string, string>): string => {
   const config = blumeConfigSchema.parse(dateFormat ? { dateFormat } : {});
+
   return new Intl.DateTimeFormat(
     "en",
     resolveDateFormatOptions(config.dateFormat)

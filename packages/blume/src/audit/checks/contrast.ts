@@ -72,6 +72,7 @@ const accentPairs = (fill: Rgba, page: Rgba, mode: ColorMode): TextPair[] => [
 /** The pairs a custom page background sets: body and secondary text on it. */
 const backgroundPairs = (page: Rgba, mode: ColorMode): TextPair[] => {
   const fix = `Pick a \`theme.background\` ${mode} color further from the text color.`;
+
   return [
     {
       fix,
@@ -96,37 +97,50 @@ const modeColors = (
   mode: ColorMode
 ): ModeColors => {
   const unread: ThemeColor[] = [];
+
   const read = (color: ThemeColor): Rgba | null => {
     const parsed = parseColor(color.value);
+
     if (!parsed) {
       unread.push(color);
     }
+
     return parsed;
   };
+
   const custom = theme.background?.[mode];
+
   const customPage =
     custom === undefined
       ? null
       : read({ key: "theme.background", value: custom });
+
   // Text on a page color the audit can't read can't be measured.
   if (custom !== undefined && !customPage) {
     return { pairs: [], unread };
   }
+
   const page = customPage ?? themeInk(mode, "background");
   const pairs = customPage ? backgroundPairs(customPage, mode) : [];
+
   const accent = read({
     key: "theme.accent",
     value: resolveAccent(theme)[mode],
   });
+
   if (accent) {
     pairs.push(...accentPairs(accent, page, mode));
   }
+
   const action = resolveAction(theme);
+
   const actionFill =
     action && read({ key: "theme.action", value: action[mode] });
+
   if (actionFill) {
     pairs.push(fillPair("theme.action", actionFill, page, mode));
   }
+
   return { pairs, unread };
 };
 
@@ -142,16 +156,21 @@ export const contrastChecks: CheckModule = {
   category: "accessibility",
   run(context) {
     const { theme } = context.project.config;
+
     const site = {
       file: context.project.context.configFile ?? undefined,
       url: "/",
     };
+
     const found: Diagnostic[] = [];
     const reported = new Set<string>();
+
     for (const mode of MODES) {
       const { pairs, unread } = modeColors(theme, mode);
+
       for (const color of unread) {
         const id = `${color.key}:${color.value}`;
+
         if (!reported.has(id)) {
           reported.add(id);
           found.push(
@@ -163,8 +182,10 @@ export const contrastChecks: CheckModule = {
           );
         }
       }
+
       for (const pair of pairs) {
         const ratio = contrastRatio(pair.text, pair.surface);
+
         if (ratio < MIN_TEXT_CONTRAST) {
           found.push(
             finding(
@@ -177,6 +198,7 @@ export const contrastChecks: CheckModule = {
         }
       }
     }
+
     return found;
   },
   tier: "static",

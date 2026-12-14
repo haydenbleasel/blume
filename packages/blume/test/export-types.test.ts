@@ -41,12 +41,15 @@ const DECLARATION_SOURCE = /(?<!\.d)\.tsx?$/u;
 const emitted = (): Set<string> => {
   const configPath = join(root, "tsconfig.build.json");
   const { config } = ts.readConfigFile(configPath, ts.sys.readFile);
+
   const { fileNames, options } = ts.parseJsonConfigFileContent(
     config,
     ts.sys,
     root
   );
+
   const src = join(root, "src");
+
   return new Set(
     ts
       .createProgram(fileNames, options)
@@ -75,9 +78,12 @@ const specifiers = (): Set<string> =>
       if (!source.includes("*")) {
         return DECLARATION_SOURCE.test(source) ? [join("blume", subpath)] : [];
       }
+
       const [prefix = "", suffix = ""] = source.split("*");
       const cwd = join(root, prefix);
+
       return [...new Bun.Glob(`**/*${suffix}`).scanSync({ cwd })]
+        .values()
         .map((file) => file.replaceAll("\\", "/"))
         .filter((file) => DECLARATION_SOURCE.test(file))
         .map((file) =>
@@ -85,31 +91,37 @@ const specifiers = (): Set<string> =>
             "blume",
             subpath.replaceAll("*", file.slice(0, -suffix.length || undefined))
           )
-        );
+        )
+        .toArray();
     })
   );
 
 describe("export declarations", () => {
   it("types every module reachable through an export from dist/types", () => {
     const declarations = emitted();
+
     const host: ts.ModuleResolutionHost = {
       ...ts.sys,
       fileExists: (file) =>
         declarations.has(normalize(file)) || ts.sys.fileExists(file),
     };
+
     const options: ts.CompilerOptions = {
       allowImportingTsExtensions: true,
       module: ts.ModuleKind.ESNext,
       moduleResolution: ts.ModuleResolutionKind.Bundler,
     };
+
     // Resolving from inside the package uses its self-reference, so the
     // `exports` map applies exactly as it does from a consumer's node_modules.
     const from = join(root, "src/index.ts");
 
     const all = [...specifiers()];
+
     const untyped = all.filter((specifier) => {
       const resolved = ts.resolveModuleName(specifier, from, options, host)
         .resolvedModule?.resolvedFileName;
+
       return !(resolved && declarations.has(normalize(resolved)));
     });
 

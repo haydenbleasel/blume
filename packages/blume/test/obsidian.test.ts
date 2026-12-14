@@ -26,6 +26,7 @@ const makeVault = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -105,9 +106,11 @@ describe("obsidianSource", () => {
       ...BASIC,
       "Templates/Daily.md": "# Daily",
     });
+
     const { entries } = await sourceFor(root, {
       exclude: ["Templates"],
     }).load();
+
     expect(entries.map((entry) => entry.ref)).not.toContain(
       "Templates/Daily.md"
     );
@@ -146,6 +149,7 @@ describe("obsidianSource", () => {
       // macOS stores this filename decomposed; Obsidian types it composed.
       ["Café.md".normalize("NFD")]: "# Cafe\n",
     });
+
     const { entries, diagnostics } = await sourceFor(root).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     expect(links?.body.text).toContain("(/café)");
@@ -157,6 +161,7 @@ describe("obsidianSource", () => {
       "Notes.md": "# Notes\n",
       "Sample.md": "Escaped: ``a ` [[Notes]] b`` end.\n",
     });
+
     const { entries } = await sourceFor(root).load();
     const sample = entries.find((entry) => entry.ref === "Sample.md");
     // A span opened with `` closes on the next ``, not on the single ` inside
@@ -169,6 +174,7 @@ describe("obsidianSource", () => {
       "Notes.md": "# Notes\n",
       "Sample.md": "Start `code\n[[Notes]]\nafter` end.\n",
     });
+
     const { entries } = await sourceFor(root).load();
     const sample = entries.find((entry) => entry.ref === "Sample.md");
     // CommonMark lets a span hold newlines, so the scan runs over a whole run
@@ -180,6 +186,7 @@ describe("obsidianSource", () => {
     const root = await makeVault({
       "Page.md": "## Install\n\nSee [[#Install]].\n",
     });
+
     const { entries, diagnostics } = await sourceFor(root).load();
     expect(entries[0]?.body.text).toContain("[Install](/page#install)");
     expect(diagnostics).toEqual([]);
@@ -189,6 +196,7 @@ describe("obsidianSource", () => {
     const root = await makeVault({
       "Page.md": "## Install\n\nSee [[#Nowhere]].\n",
     });
+
     const { entries, diagnostics } = await sourceFor(root).load();
     // The same rule as a missing heading in another note: the page link
     // survives, only the anchor is dropped.
@@ -209,6 +217,7 @@ describe("obsidianSource", () => {
       "Notes.md": "# Notes\n",
       "Sample.md": "A ` stray backtick before [[Notes]].\n",
     });
+
     const { entries } = await sourceFor(root).load();
     const sample = entries.find((entry) => entry.ref === "Sample.md");
     // An unclosed run opens no span, so what follows is ordinary text.
@@ -220,6 +229,7 @@ describe("obsidianSource", () => {
       "Links.md": "See [[Page#Setup]].\n",
       "Page.md": "## Setup %%revisit this%%\n\nText.\n",
     });
+
     const { entries, diagnostics } = await sourceFor(root).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     // The comment is stripped before Blume scans headings, so the shipped
@@ -233,6 +243,7 @@ describe("obsidianSource", () => {
       "Links.md": "See [[Odd]].\n",
       "Odd.md": '---\nslug: "/"\n---\n\n# Odd\n',
     });
+
     const { entries } = await sourceFor(root).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     // A slug that trims to nothing falls back to the path, in the pipeline and
@@ -245,9 +256,11 @@ describe("obsidianSource", () => {
       "Index.md": "# Home\n",
       "guides/Templates/Draft.md": "# Draft\n",
     });
+
     const { entries } = await sourceFor(root, {
       exclude: ["Templates"],
     }).load();
+
     expect(entries.map((entry) => entry.ref)).toEqual(["Index.md"]);
   });
 
@@ -315,6 +328,7 @@ describe("obsidianSource", () => {
       ),
       "Real.md": "# Real\n",
     });
+
     const { diagnostics, entries } = await sourceFor(root).load();
     const note = entries.find((entry) => entry.ref === "Note.md");
     // Obsidian hides the comment in reading view; a reader never sees the
@@ -336,6 +350,7 @@ describe("obsidianSource", () => {
       "Note.md": "Compare [[[Real]]] here.\n",
       "Real.md": "# Real\n",
     });
+
     const { diagnostics, entries } = await sourceFor(root).load();
     const note = entries.find((entry) => entry.ref === "Note.md");
     // Obsidian renders `[`, the link, `]`; the target was read as `[Real`.
@@ -348,6 +363,7 @@ describe("obsidianSource", () => {
       "Note.md": lines("First [[Target#Install]], then [[Target#Setup]].", ""),
       "Target.md": lines("## Install [#setup]", "", "## Setup", ""),
     });
+
     const { entries } = await sourceFor(root).load();
     const note = entries.find((entry) => entry.ref === "Note.md");
     // The renderer emits `setup` for the pinned heading and `setup-1` for the
@@ -374,6 +390,7 @@ describe("obsidianSource", () => {
       ),
       "Target.md": "# Target\n",
     });
+
     const { entries } = await sourceFor(root).load();
     const note = entries.find((entry) => entry.ref === "Note.md");
     // The item's content indent puts the fence four spaces deep, where a
@@ -400,6 +417,7 @@ describe("obsidianSource", () => {
       "Links.md": "See [[日本語]] and [[Café]].\n",
       "日本語.md": "# Japanese\n",
     });
+
     const { entries } = await sourceFor(root).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     // An ASCII-only slugger empties `日本語`, which then routes to `/` and
@@ -413,6 +431,7 @@ describe("obsidianSource", () => {
       "Custom.md": "---\nslug: renamed\n---\n\n# Custom\n",
       "Links.md": "See [[Custom]].\n",
     });
+
     const { entries } = await sourceFor(root).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     expect(links?.body.text).toContain("[Custom](/renamed)");
@@ -423,6 +442,7 @@ describe("obsidianSource", () => {
       "01 Intro.md": "# Intro\n",
       "Links.md": "See [[01 Intro]].\n",
     });
+
     const { entries } = await sourceFor(root).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     expect(links?.body.text).toContain("(/intro)");
@@ -434,6 +454,7 @@ describe("obsidianSource", () => {
       "Daily/2024-01-15.md": "# Two\n",
       "Links.md": "See [[2023-01-15]] and [[2024-01-15]].\n",
     });
+
     const { entries } = await sourceFor(root).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     expect(links?.body.text).toContain("(/daily/2023-01-15)");
@@ -445,6 +466,7 @@ describe("obsidianSource", () => {
       "Links.md": "See [[Notes]].\n",
       "Notes.md": "# Notes\n",
     });
+
     const { entries } = await sourceFor(root, { prefix: "/notes/" }).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     // `//notes//notes` would be read as a protocol-relative URL.
@@ -464,6 +486,7 @@ describe("obsidianSource", () => {
         ""
       ),
     });
+
     const { entries } = await sourceFor(root).load();
     const sample = entries.find((entry) => entry.ref === "Sample.md");
     // A boolean toggle would close the ~~~ fence on the inner ``` line and
@@ -477,6 +500,7 @@ describe("obsidianSource", () => {
       "a/Setup.md": "# A setup\n",
       "b/Setup.md": "# B setup\n",
     });
+
     const { entries, diagnostics } = await sourceFor(root).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     expect(links?.body.text).toContain("[Setup](/a/setup)");
@@ -494,6 +518,7 @@ describe("obsidianSource", () => {
       "a/index.md": "# A\n",
       "b/index.md": "# B\n",
     });
+
     // Two folder `index` notes are the documented route convention, not a
     // problem — only a bare `[[index]]` would have to pick one.
     const { diagnostics } = await sourceFor(root).load();
@@ -506,6 +531,7 @@ describe("obsidianSource", () => {
       "Setup.md": "# Root setup\n",
       "guides/Setup.md": "# Guide setup\n",
     });
+
     const { entries } = await sourceFor(root).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     expect(links?.body.text).toContain("(/guides/setup)");
@@ -516,6 +542,7 @@ describe("obsidianSource", () => {
       "Links.md": "See [[Notes#The read -- write fallback]].\n",
       "Notes.md": "## The read -- write fallback\n\nText.\n",
     });
+
     const { entries, diagnostics } = await sourceFor(root).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     // The renderer's smart punctuation turns `--` into an en dash, which
@@ -531,6 +558,7 @@ describe("obsidianSource", () => {
       "Links.md": "See [[Notes#Setup]].\n",
       "Notes.md": "## Setup\n\nOne.\n\n## Setup\n\nTwo.\n",
     });
+
     const { entries } = await sourceFor(root).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     // The slugger disambiguates the second one to `setup-1`; Obsidian itself
@@ -544,6 +572,7 @@ describe("obsidianSource", () => {
       "Links.md": "See [[Notes#Nowhere]].\n",
       "Notes.md": "## Install\n\nText.\n",
     });
+
     const { entries, diagnostics } = await sourceFor(root).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     expect(links?.body.text).toContain("[Nowhere](/notes)");
@@ -558,6 +587,7 @@ describe("obsidianSource", () => {
       "Links.md": "See [[Nowhere]] and [[Notes#Missing]].\n",
       "Notes.md": "## Install\n\nText.\n",
     });
+
     const { diagnostics } = await sourceFor(root).load();
     expect(diagnostics).toHaveLength(2);
     expect(diagnostics[0]?.message).toContain("missing note");
@@ -569,6 +599,7 @@ describe("obsidianSource", () => {
       "Guide.md": "## Install\n\nSteps.\n",
       "Links.md": "See [[Guide#Install|installation]].\n",
     });
+
     const { entries, diagnostics } = await sourceFor(root).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     // The heading capture stops at `|`, so the alias is the label and the
@@ -589,9 +620,11 @@ describe("obsidianSource", () => {
   it("links to an index note land on the folder route, not /index", async () => {
     const root = await makeVault(BASIC);
     const { entries } = await sourceFor(root).load();
+
     const guide = entries.find(
       (entry) => entry.ref === "guides/Getting Started.md"
     );
+
     expect(guide?.body.text).toContain("Back to [Index](/).");
   });
 
@@ -622,6 +655,7 @@ describe("obsidianSource", () => {
     const root = await makeVault({
       "Index.md": "Back to [[Index]].\n",
     });
+
     const { diagnostics } = await sourceFor(root).load();
     expect(diagnostics).toEqual([]);
   });
@@ -657,9 +691,11 @@ describe("obsidianSource", () => {
     const root = await makeVault(BASIC);
     const { entries } = await sourceFor(root).load();
     const index = entries.find((entry) => entry.ref === "Index.md");
+
     const guide = entries.find(
       (entry) => entry.ref === "guides/Getting Started.md"
     );
+
     expect(index?.data.description).toBe("The vault entry point.");
     expect(guide?.data.title).toBe("Getting started");
   });
@@ -682,6 +718,7 @@ describe("obsidianSource", () => {
     const root = await makeVault({
       "Index.md": "---\ntitle: Home\n---\n\nWelcome.\n",
     });
+
     const { entries } = await sourceFor(root).load();
     expect(entries[0]?.data.title).toBe("Home");
   });
@@ -691,6 +728,7 @@ describe("obsidianSource", () => {
     const source = sourceFor(root);
     const { entries } = await source.load();
     expect(source.staged).toBe(true);
+
     for (const entry of entries) {
       expect(entry.raw).toStartWith("---");
       expect(entry.hash).toBeTruthy();
@@ -702,9 +740,11 @@ describe("obsidianSource", () => {
     const root = await makeVault(BASIC);
     const { entries } = await sourceFor(root).load();
     const index = entries.find((entry) => entry.ref === "Index.md");
+
     const guide = entries.find(
       (entry) => entry.ref === "guides/Getting Started.md"
     );
+
     expect(index?.slug).toBe("index");
     expect(guide?.slug).toBe("guides/getting-started");
   });
@@ -749,6 +789,7 @@ describe("obsidianSource", () => {
 
   it("watch() returns a disposer that closes the watcher", async () => {
     const root = await makeVault(BASIC);
+
     // Lifecycle only: that the listener ignores `.obsidian` and Blume's own
     // output dirs is a property of the shared `ignoringWatchListener`, covered
     // by sources-watch.test.ts. Asserting a real fs.watch event here would be
@@ -756,15 +797,18 @@ describe("obsidianSource", () => {
     const stop = sourceFor(root).watch?.(() => {
       // Never invoked; no note is edited in this test.
     });
+
     expect(stop).toBeTypeOf("function");
     stop?.();
   });
 
   it("watch() on a missing vault is a no-op disposer", async () => {
     const root = await makeVault(BASIC);
+
     const stop = sourceFor(root, { vault: "not-a-vault" }).watch?.(() => {
       // Never invoked; the vault does not exist.
     });
+
     expect(() => stop?.()).not.toThrow();
   });
 
@@ -785,6 +829,7 @@ describe("obsidianSource", () => {
         ""
       ),
     });
+
     const { entries } = await sourceFor(root).load();
     // Obsidian's Properties UI writes these by default; the strict Blume meta
     // schema would reject them and fail the build for any realistic vault.
@@ -798,6 +843,7 @@ describe("obsidianSource", () => {
       "Links.md": "See [[guides/Setup]].\n",
       "docs/guides/Setup.md": "# Guide setup\n",
     });
+
     const { entries, diagnostics } = await sourceFor(root).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     // Obsidian's default "shortest path when possible" setting auto-writes
@@ -812,6 +858,7 @@ describe("obsidianSource", () => {
       "a/notes/Intro.md": "# A\n",
       "b/notes/Intro.md": "# B\n",
     });
+
     const { entries, diagnostics } = await sourceFor(root).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     expect(links?.body.text).toContain("(/a/notes/intro)");
@@ -826,6 +873,7 @@ describe("obsidianSource", () => {
       "Links.md": "See [[Setup]].\n",
       "setup.md": "# Root setup\n",
     });
+
     const { entries, diagnostics } = await sourceFor(root).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     // `Guides/Setup.md` sorts first, but the root note's full vault path is
@@ -840,6 +888,7 @@ describe("obsidianSource", () => {
       "Links.md": "See [[Other#^a1b2c3]] and [[Other#^a1b2c3|the summary]].\n",
       "Other.md": "Some text. ^a1b2c3\n",
     });
+
     const { entries, diagnostics } = await sourceFor(root).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     // Blocks render with no anchor to land on; the note link beats a spurious
@@ -854,6 +903,7 @@ describe("obsidianSource", () => {
       "Page.md":
         "A key point. ^point\n\nSee [[#^point]] and [[#^point|that point]].\n",
     });
+
     const { entries, diagnostics } = await sourceFor(root).load();
     // The caret never reaches the label — `[^point]` would read as a GFM
     // footnote reference.
@@ -874,6 +924,7 @@ describe("obsidianSource", () => {
         ""
       ),
     });
+
     const { entries } = await sourceFor(root).load();
     const sample = entries.find((entry) => entry.ref === "Sample.md");
     // A code span cannot cross a blank line (CommonMark 6.1); pairing these
@@ -895,6 +946,7 @@ describe("obsidianSource", () => {
         ""
       ),
     });
+
     const { entries } = await sourceFor(root).load();
     const sample = entries.find((entry) => entry.ref === "Sample.md");
     // Four spaces or a tab open an indented code block after a blank line, and
@@ -911,6 +963,7 @@ describe("obsidianSource", () => {
       "Notes.md": "# Notes\n",
       "Sample.md": lines("Prose.", "", "    ```", "", "After: [[Notes]].", ""),
     });
+
     const { entries } = await sourceFor(root).load();
     const sample = entries.find((entry) => entry.ref === "Sample.md");
     // A fence can be indented at most three spaces (CommonMark 4.5); four is
@@ -928,6 +981,7 @@ describe("obsidianSource", () => {
         ""
       ),
     });
+
     const { entries } = await sourceFor(root).load();
     const sample = entries.find((entry) => entry.ref === "Sample.md");
     // An indented code block cannot interrupt a paragraph (CommonMark 4.4);
@@ -949,6 +1003,7 @@ describe("obsidianSource", () => {
       "alpha.md": "# Alpha\n",
       "zed/Inner.md": "# Inner\n",
     });
+
     const { entries } = await sourceFor(root).load();
     // Obsidian's explorer order: subfolders first, then `Note 2` before
     // `Note 10`, with `alpha` sorting by letter rather than by case.
@@ -965,6 +1020,7 @@ describe("obsidianSource", () => {
       "Cafe.md": "# Plain\n",
       "Café.md": "# Accented\n",
     });
+
     const { entries } = await sourceFor(root).load();
     // Base-sensitivity comparison ignores the accent, so the two tie; the
     // code-point tiebreak keeps the order total whatever readdir returned.
@@ -980,6 +1036,7 @@ describe("obsidianSource", () => {
       "dist/out.md": "# Built\n",
       "node_modules/pkg/README.md": "# Dep\n",
     });
+
     // A vault rooted at the project must not publish dependency READMEs, and
     // the scan must agree with the watcher about what is content.
     const { entries } = await sourceFor(root).load();
@@ -991,6 +1048,7 @@ describe("obsidianSource", () => {
       "Links.md": "See [[Other.md]] and [[Other.md#Part]].\n",
       "Other.md": "## Part\n",
     });
+
     const { entries, diagnostics } = await sourceFor(root).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     expect(links?.body.text).toContain("[Other.md](/other)");
@@ -1008,6 +1066,7 @@ describe("obsidianSource", () => {
       ),
       "Other.md": "## Part\n",
     });
+
     const { entries, diagnostics } = await sourceFor(root).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     expect(links?.body.text).toContain("| [the other](/other) |");
@@ -1031,6 +1090,7 @@ describe("obsidianSource", () => {
         ""
       ),
     });
+
     const { entries, diagnostics } = await sourceFor(root).load();
     const links = entries.find((entry) => entry.ref === "Links.md");
     // Obsidian's autocomplete drops emphasis, code, and link syntax from the
@@ -1064,6 +1124,7 @@ describe("obsidianSource", () => {
         ""
       ),
     });
+
     const { entries } = await sourceFor(root).load();
     const steps = entries.find((entry) => entry.ref === "Steps.md");
     // Four spaces under a list item is the item's continuation paragraph
@@ -1081,6 +1142,7 @@ describe("obsidianSource", () => {
         ""
       ),
     });
+
     const { entries } = await sourceFor(root).load();
     const page = entries.find((entry) => entry.ref === "Page.md");
     // `\`` is a literal backtick (CommonMark 2.4), so the span opens at the
@@ -1105,6 +1167,7 @@ describe("obsidianSource", () => {
         ""
       ),
     });
+
     const { entries } = await sourceFor(root).load();
     const [divider] = entries;
     // Re-emitting the note must not re-parse the body as a second front
@@ -1130,9 +1193,11 @@ describe("obsidianSource", () => {
         ""
       ),
     });
+
     const { entries } = await sourceFor(root, {
       frontmatterKeys: ["status", "tags"],
     }).load();
+
     // Blume's page meta and the project's declared keys survive; Templater
     // dates, `publish`, Dataview fields and the rest would fail the strict
     // schema and abort the build. Obsidian's own properties are dropped even
@@ -1145,6 +1210,7 @@ describe("obsidianSource", () => {
       "Guide.md": "See [[fr/Guide]].\n",
       "fr/Guide.md": "Voir [[Guide]].\n",
     });
+
     const { i18n } = blumeConfigSchema.parse({
       i18n: {
         defaultLocale: "en",
@@ -1154,6 +1220,7 @@ describe("obsidianSource", () => {
         ],
       },
     });
+
     const { entries } = await sourceFor(root, { i18n }).load();
     const fr = entries.find((entry) => entry.ref === "fr/Guide.md");
     const en = entries.find((entry) => entry.ref === "Guide.md");
@@ -1170,9 +1237,11 @@ describe("obsidianSource", () => {
       "Guide.md": "See [[v1.0/Guide]].\n",
       "v1.0/Guide.md": "See [[Guide]].\n",
     });
+
     const { versions } = blumeConfigSchema.parse({
       versions: { archived: [{ id: "v1.0" }], current: { label: "v2.0" } },
     });
+
     const { entries } = await sourceFor(root, { versions }).load();
     const old = entries.find((entry) => entry.ref === "v1.0/Guide.md");
     const current = entries.find((entry) => entry.ref === "Guide.md");
@@ -1190,6 +1259,7 @@ describe("obsidianSource", () => {
       "Shared.$.md": "Back to [[Guide]].\n",
       "fr/Guide.md": "Voir [[Shared.$|Shared]] et [[Only]].\n",
     });
+
     const { i18n } = blumeConfigSchema.parse({
       i18n: {
         defaultLocale: "en",
@@ -1200,6 +1270,7 @@ describe("obsidianSource", () => {
         ],
       },
     });
+
     const { entries } = await sourceFor(root, { i18n }).load();
     const en = entries.find((entry) => entry.ref === "Guide.md");
     const fr = entries.find((entry) => entry.ref === "fr/Guide.md");
@@ -1221,10 +1292,12 @@ describe("obsidianSource", () => {
       "Doc.md": "---\nrfcOwner: core\n---\n\nBody.\n",
       "Rfc.md": "---\ntype: rfc\nrfcOwner: core\n---\n\nBody.\n",
     });
+
     const { entries } = await sourceFor(root, {
       defaultType: "doc",
       typeFrontmatterKeys: { rfc: ["rfcOwner"] },
     }).load();
+
     const doc = entries.find((entry) => entry.ref === "Doc.md");
     const rfc = entries.find((entry) => entry.ref === "Rfc.md");
     // The meta parse carves out only the entry's own type's keys; a key
@@ -1254,6 +1327,7 @@ describe("resolveSources (obsidian)", () => {
         ],
       },
     });
+
     const sources = resolveSources(config, projectContext, { mode: "build" });
     expect(sources[0]?.name).toBe("notes");
     expect(sources[0]?.prefix).toBe("notes");
@@ -1273,6 +1347,7 @@ describe("resolveSources (obsidian)", () => {
         ],
       },
     });
+
     const sources = resolveSources(config, projectContext, { mode: "build" });
     expect(sources[0]?.name).toBe("obsidian");
     expect(sources[0]?.prefix).toBeUndefined();
@@ -1283,6 +1358,7 @@ describe("resolveSources (obsidian)", () => {
       "fr/Guide.md":
         "---\ntype: rfc\nowner: docs\nrfcOwner: core\nstatus: draft\n---\n\nBody.\n",
     });
+
     const config = blumeConfigSchema.parse({
       content: {
         sources: [
@@ -1304,6 +1380,7 @@ describe("resolveSources (obsidian)", () => {
         ],
       },
     });
+
     const sources = resolveSources(config, projectContext, { mode: "build" });
     const loaded = await sources[0]?.load();
     const [guide] = loaded?.entries ?? [];

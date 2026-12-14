@@ -27,6 +27,7 @@ const serve = (bodies: Record<string, string>): string[] => {
       const url = String(input);
       requested.push(url);
       const body = bodies[url];
+
       return Promise.resolve(
         body === undefined
           ? new Response("missing", { status: 404, statusText: "Not Found" })
@@ -35,6 +36,7 @@ const serve = (bodies: Record<string, string>): string[] => {
     },
     { preconnect: originalFetch.preconnect }
   );
+
   return requested;
 };
 
@@ -65,6 +67,7 @@ const samplesOf = (
 
 const withDir = async (run: (dir: string) => Promise<void>): Promise<void> => {
   const dir = await mkdtemp(join(tmpdir(), "blume-openapi-sample-refs-"));
+
   try {
     await run(dir);
   } finally {
@@ -136,10 +139,12 @@ describe("x-codeSamples source $ref", () => {
       "https://api.test/samples/list.go": "go sample",
       "https://cdn.test/list.py": "py sample",
     });
+
     const { document, issues } = await parseSpec(
       "https://api.test/docs/openapi.json",
       "/"
     );
+
     expect(issues).toStrictEqual([]);
     expect(samplesOf(document)).toStrictEqual([
       { lang: "go", source: "go sample" },
@@ -221,6 +226,7 @@ describe("x-codeSamples source $ref", () => {
         join(dir, "openapi.json"),
         specWith([{ lang: "go", source: { $ref: "#/nope" } }])
       );
+
       const { diagnostics } = await openApiSource(
         [
           {
@@ -243,6 +249,7 @@ describe("x-codeSamples source $ref", () => {
         ],
         { cacheDir: join(dir, "cache"), mode: "build", projectRoot: dir }
       ).load();
+
       expect(
         diagnostics.map(({ code, severity }) => ({ code, severity }))
       ).toStrictEqual([

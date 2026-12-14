@@ -33,6 +33,7 @@ const CLOSING_LINE =
 // `{attributes}`: `:::tip Some title`. Sätteri drops that text.
 const OPENING_TEXT =
   /^[\t >]*(?<written>(?<fence>:{3,})(?<name>[a-z][\w-]*)(?<label>\[[^\]\n]*\])?(?<attributes>\{[^}\n]*\})?[\t ]+(?<text>\S.*?))\s*$/iu;
+
 const OPENING_TEXT_LINE =
   /^[\t >]*:{3,}[a-z][\w-]*(?:\[[^\]\n]*\])?(?:\{[^}\n]*\})?[\t ]+\S/imu;
 
@@ -86,12 +87,16 @@ const closingText = (
   const start = node.position?.start.line ?? 1;
   const end = node.position?.end.line ?? start;
   const content = node.children.at(-1)?.position?.end.line ?? start;
+
   const groups =
     end > content ? CLOSING_LINE.exec(lines[end - 1] ?? "")?.groups : undefined;
+
   if (!(groups?.text && groups.fence && groups.written)) {
     return [];
   }
+
   const longer = ":".repeat(groups.fence.length + 1);
+
   return [
     {
       code: "BLUME_DIRECTIVE_CLOSING_TEXT",
@@ -116,13 +121,16 @@ const openingText = (
 ): Finding[] => {
   const line = node.position?.start.line ?? 1;
   const groups = OPENING_TEXT.exec(lines[line - 1] ?? "")?.groups;
+
   if (
     !(groups?.fence && groups.name && groups.text && groups.written) ||
     calloutTypeFor(node.name) === null
   ) {
     return [];
   }
+
   const opener = `${groups.fence}${groups.name}`;
+
   return [
     {
       code: "BLUME_DIRECTIVE_OPENING_TEXT",
@@ -148,16 +156,20 @@ const spacedOpenings = (
 ): Finding[] => {
   const start = node.position?.start.line ?? 1;
   const end = node.position?.end.line ?? start;
+
   return lines.slice(start - 1, end).flatMap((text, index) => {
     const groups = SPACED_OPENING.exec(text)?.groups;
+
     if (
       !(groups?.fence && groups.name && groups.written) ||
       calloutTypeFor(groups.name) === null
     ) {
       return [];
     }
+
     const opener = `${groups.fence}${groups.name}`;
     const title = groups.title?.trim();
+
     return [
       {
         code: "BLUME_DIRECTIVE_SPACED_NAME",
@@ -185,17 +197,22 @@ const directiveFindings = (text: string): Finding[] => {
     [...text.matchAll(CONTAINER_OPENING)].some(
       (match) => calloutTypeFor(match.groups?.name ?? "") === null
     );
+
   if (!suspect) {
     return [];
   }
+
   let tree: Nodes;
+
   try {
     tree = mdxToMdast(text, { features: MDX_BODY_FEATURES });
   } catch {
     return [];
   }
+
   const lines = text.split("\n");
   const found: Finding[] = [];
+
   const walk = (node: Nodes): void => {
     if (node.type === "containerDirective") {
       found.push(
@@ -206,13 +223,16 @@ const directiveFindings = (text: string): Finding[] => {
     } else if (node.type === "paragraph") {
       found.push(...spacedOpenings(node, lines));
     }
+
     if ("children" in node) {
       for (const child of node.children) {
         walk(child);
       }
     }
   };
+
   walk(tree);
+
   return found.toSorted((a, b) => a.line - b.line);
 };
 
@@ -224,12 +244,16 @@ const directiveFindings = (text: string): Finding[] => {
 const mdOpenings = (node: Paragraph, lines: readonly string[]): Finding[] => {
   const start = node.position?.start.line ?? 1;
   const end = node.position?.end.line ?? start;
+
   return lines.slice(start - 1, end).flatMap((text, index) => {
     const groups = MD_OPENING.exec(text)?.groups;
+
     if (!(groups?.name && groups.written)) {
       return [];
     }
+
     const callout = calloutTypeFor(groups.name);
+
     return [
       {
         code: "BLUME_MD_DIRECTIVE",
@@ -252,11 +276,14 @@ const mdDirectiveFindings = (text: string): Finding[] => {
   if (!MD_OPENING_LINE.test(text)) {
     return [];
   }
+
   const tree: Nodes = markdownToMdast(text, {
     features: MARKDOWN_BODY_FEATURES,
   });
+
   const lines = text.split("\n");
   const found: Finding[] = [];
+
   const walk = (node: Nodes): void => {
     if (node.type === "paragraph") {
       found.push(...mdOpenings(node, lines));
@@ -266,7 +293,9 @@ const mdDirectiveFindings = (text: string): Finding[] => {
       }
     }
   };
+
   walk(tree);
+
   return found;
 };
 
@@ -298,15 +327,20 @@ export const directiveDiagnostics = (
   sourceName: string
 ): Diagnostic[] => {
   const page = entry.sourcePath ?? `${sourceName}:${entry.ref}`;
+
   const offset =
     entry.bodyLineOffset ?? strippedLineOffset(entry.raw, entry.body.text);
+
   const text = entry.expanded?.text ?? entry.body.text;
+
   const findings =
     entry.body.format === "mdx"
       ? directiveFindings(text)
       : mdDirectiveFindings(text);
+
   return findings.map(({ line, ...finding }) => {
     const origin = entry.expanded?.origins[line - 1];
+
     return {
       ...finding,
       file: origin?.file ?? page,

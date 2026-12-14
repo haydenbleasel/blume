@@ -27,6 +27,7 @@ import type { OramaIndexProvider } from "./query.ts";
 import { MCP_TOOLS } from "./tools.ts";
 
 export { createIndexProvider } from "./query.ts";
+
 export type { OramaIndexProvider } from "./query.ts";
 
 /**
@@ -39,10 +40,13 @@ export type { OramaIndexProvider } from "./query.ts";
 
 /** Every page resource is the page's agent Markdown. */
 const RESOURCE_MIME_TYPE = "text/markdown";
+
 /** The MCP spec's JSON-RPC code for an unknown resource URI. */
 const RESOURCE_NOT_FOUND = -32_002;
+
 /** URI scheme for page resources when no `deployment.site` is configured. */
 const LOCAL_RESOURCE_SCHEME = "blume:";
+
 /**
  * The largest request body the HTTP endpoint reads. A JSON-RPC call to these
  * tools is a few hundred bytes; the cap keeps one oversized POST from being
@@ -70,6 +74,7 @@ const inputSchemaFor = (schema: z.ZodType) => {
     additionalProperties: _closed,
     ...rest
   } = z.toJSONSchema(schema);
+
   return rest;
 };
 
@@ -132,6 +137,7 @@ type ToolArguments = NonNullable<
 /** A tool call's text result, marked as an error when `isError` is set. */
 const text = (value: string, isError = false) => {
   const content = [{ text: value, type: "text" as const }];
+
   return isError ? { content, isError: true } : { content };
 };
 
@@ -141,9 +147,11 @@ export const buildServer = (
   index: OramaIndexProvider
 ): Server => {
   const capabilities = { resources: {}, tools: {} };
+
   const serverOptions: ServerOptions = data.instructions
     ? { capabilities, instructions: data.instructions }
     : { capabilities };
+
   const server = new Server(
     { name: data.name, version: data.version },
     serverOptions
@@ -165,9 +173,11 @@ export const buildServer = (
         title: route.title,
         uri: resourceUri(route.route, data),
       };
+
       if (route.description) {
         resource.description = route.description;
       }
+
       return resource;
     }),
   }));
@@ -175,12 +185,14 @@ export const buildServer = (
   server.setRequestHandler(ReadResourceRequestSchema, (request) => {
     const { uri } = request.params;
     const markdown = getPageMarkdown(data, resourceRoute(uri, data));
+
     if (markdown === undefined) {
       throw new McpError(
         RESOURCE_NOT_FOUND,
         `No page found at "${uri}". Use resources/list or list_pages to find valid URIs.`
       );
     }
+
     return {
       contents: [{ mimeType: RESOURCE_MIME_TYPE, text: markdown, uri }],
     };
@@ -193,6 +205,7 @@ export const buildServer = (
         index,
         TOOL_INPUTS.search_docs.parse(args)
       );
+
       return text(JSON.stringify(results, null, 2));
     }
 
@@ -200,17 +213,20 @@ export const buildServer = (
       const input = TOOL_INPUTS.get_page.parse(args);
       const key = normalizeRoute(input.route, data);
       const markdown = getPageMarkdown(data, key);
+
       if (markdown === undefined) {
         return text(
           `No page found at "${key}". Use list_pages or search_docs to find valid routes.`,
           true
         );
       }
+
       return text(markdown);
     }
 
     if (name === "list_pages") {
       const listing = listPages(data, TOOL_INPUTS.list_pages.parse(args));
+
       return text(JSON.stringify(listing, null, 2));
     }
 
@@ -219,9 +235,11 @@ export const buildServer = (
         data,
         TOOL_INPUTS.get_navigation.parse(args)
       );
+
       if ("error" in result) {
         return text(result.error, true);
       }
+
       return text(JSON.stringify(result.navigation, null, 2));
     }
 
@@ -239,13 +257,16 @@ export const buildServer = (
     if (request.method !== "tools/call") {
       throw new McpError(ErrorCode.MethodNotFound, "Method not found");
     }
+
     const params = TOOL_CALL_PARAMS.safeParse(request.params);
+
     if (!params.success) {
       throw new McpError(
         ErrorCode.InvalidParams,
         "Invalid tools/call params: `name` must be a string and `arguments`, when given, an object."
       );
     }
+
     return await callTool(params.data.name, params.data.arguments ?? {});
   };
 
@@ -282,6 +303,7 @@ export const createMcpFetchHandler = (
     if (request.method === "OPTIONS") {
       return new Response(null, { headers: CORS_HEADERS, status: 204 });
     }
+
     if (request.method === "GET") {
       // No server-initiated streams are needed for read-only tools.
       return new Response("Method Not Allowed", {
@@ -294,8 +316,10 @@ export const createMcpFetchHandler = (
     // whatever a client sends; read it under the cap first and hand the
     // transport a copy.
     let forwarded = request;
+
     if (request.method === "POST") {
       const body = await readCappedText(request, MCP_BODY_LIMIT_BYTES);
+
       if (body === undefined) {
         return jsonRpcError(
           413,
@@ -303,6 +327,7 @@ export const createMcpFetchHandler = (
           "Request too large: the body must be at most 64 KB."
         );
       }
+
       forwarded = new Request(request.url, {
         body,
         headers: request.headers,
@@ -311,6 +336,7 @@ export const createMcpFetchHandler = (
     }
 
     const server = buildServer(data, index);
+
     const transport = new WebStandardStreamableHTTPServerTransport({
       enableJsonResponse: true,
       // The SDK enables stateless mode only when this is `undefined`; `null` is
@@ -318,13 +344,16 @@ export const createMcpFetchHandler = (
       // oxlint-disable-next-line sonarjs/no-undefined-assignment
       sessionIdGenerator: undefined,
     });
+
     await server.connect(transport);
     const response = await transport.handleRequest(forwarded);
 
     const headers = new Headers(response.headers);
+
     for (const [key, value] of Object.entries(CORS_HEADERS)) {
       headers.set(key, value);
     }
+
     return new Response(response.body, {
       headers,
       status: response.status,

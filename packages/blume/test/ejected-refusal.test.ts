@@ -35,9 +35,11 @@ const ejectedApp = async (lockfile?: string): Promise<string> => {
     `${EJECTED_CONFIG_HEADER}\nexport default {};\n`
   );
   await writeFile(join(root, "package.json"), '{ "name": "app" }\n');
+
   if (lockfile) {
     await writeFile(join(root, lockfile), "");
   }
+
   return root;
 };
 
@@ -59,12 +61,15 @@ const refusal = async (
   command: RuntimeCommand
 ): Promise<string> => {
   const errorSpy = spyOn(logger, "error").mockImplementation(silentLog);
+
   const exit = spyOn(process, "exit").mockImplementation(() => {
     throw new Error("exit");
   });
+
   try {
     await expect(refuseIfEjected(root, command)).rejects.toThrow("exit");
     expect(exit).toHaveBeenCalledWith(1);
+
     return String(errorSpy.mock.calls[0]?.[0]);
   } finally {
     exit.mockRestore();
@@ -102,17 +107,20 @@ const run = async (
   delete env.NODE_ENV;
   delete env.npm_config_user_agent;
   delete env.BLUME_RUNTIME_DIR;
+
   const proc = Bun.spawn(["bun", CLI, ...args], {
     cwd,
     env,
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [exitCode, stdout, stderr] = await Promise.all([
     proc.exited,
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
   ]);
+
   return { exitCode, output: `${stdout}${stderr}` };
 };
 

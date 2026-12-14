@@ -30,6 +30,7 @@ Text.
 
 ## API
 `;
+
     const result = pinHeadingAnchors(SOURCE, translated);
     expect(result.pinned).toBe(3);
     expect(result.skipped).toBeUndefined();
@@ -54,8 +55,10 @@ Text.
 
   it("pins setext headings on their last text line and keeps closing hashes and CRLF", () => {
     const source = "Intro\n=====\n\n## Setup ##\r\n";
+
     const translated =
       "Einleitung\nzweite Zeile\n=====\n\n## Einrichtung ##\r\n";
+
     const result = pinHeadingAnchors(source, translated);
     expect(result.pinned).toBe(2);
     expect(result.text).toBe(
@@ -107,6 +110,7 @@ title: Setup
 
 Text.
 `;
+
     const agent = `---
 title: Einrichtung
 ---
@@ -114,8 +118,10 @@ title: Einrichtung
 
 Text.
 `;
+
     const result = validateTranslation(source, agent);
     expect(result.ok).toBe(true);
+
     if (result.ok) {
       expect(result.text).toContain("## Reihenfolge [#ordering]\n");
       expect(result.text).toContain("title: Einrichtung");

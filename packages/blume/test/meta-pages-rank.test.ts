@@ -40,6 +40,7 @@ const childrenOf = (node: NavNode | undefined): NavNode[] =>
 describe("folder meta pages ranks", () => {
   it("keeps unlisted children's own order beside the listed ranks, without a duplicate warning", () => {
     const diagnostics: Diagnostic[] = [];
+
     const nav = buildNavigation(
       [
         page("guides/index.md", "/guides", "Overview"),
@@ -56,6 +57,7 @@ describe("folder meta pages ranks", () => {
         ]),
       }
     );
+
     // Listed children take ranks 0 and 1; the index stays first, prefixed
     // pages sort by their number among the ranks (Setup's 1 ties Intro's rank
     // and falls back to the label), and a child with no order goes last.
@@ -106,6 +108,7 @@ describe("folder meta pages ranks", () => {
         ]),
       }
     );
+
     // Beta and Alpha take their listed positions (0, 1) over their own
     // `order`; unlisted Gamma keeps its own order of 1.
     expect(labels(nav.sidebar)).toStrictEqual(["Beta", "Alpha", "Gamma"]);

@@ -74,6 +74,7 @@ export const themeInk = (
 export const labelOn = (fill: Rgba, mode: ColorMode): string => {
   const opaque = composite(fill, themeInk(mode, "background"));
   const onWhite = contrastRatio(own(WHITE), opaque);
+
   return onWhite >= MIN_TEXT_CONTRAST ||
     onWhite >= contrastRatio(themeInk(mode, "ink"), opaque)
     ? WHITE
@@ -83,6 +84,7 @@ export const labelOn = (fill: Rgba, mode: ColorMode): string => {
 /** {@link labelOn} for a CSS color; one this module can't parse keeps white. */
 export const readableOn = (fill: string, mode: ColorMode): string => {
   const color = parseColor(fill);
+
   return color ? labelOn(color, mode) : WHITE;
 };
 
@@ -183,6 +185,7 @@ const themeDarkCss = (
         : null
     ),
   ].filter(Boolean);
+
   return `:root[data-theme="dark"] {
 ${tokens.join("\n")}
 }
@@ -227,11 +230,13 @@ export const resolveRadius = (theme: ResolvedConfig["theme"]): string =>
 export const buildThemeCss = (theme: ResolvedConfig["theme"]): string => {
   const accent = resolveAccent(theme);
   const action = resolveAction(theme);
+
   const root = themeRootCss(theme, {
     accent: accent.light,
     action: action?.light ?? null,
     radius: RADII[theme.radius],
   });
+
   const dark = themeDarkCss(theme, {
     accent: accent.dark,
     action: action?.dark ?? null,
@@ -268,8 +273,10 @@ const modeSettings = (
   if (value?.light !== undefined && value.light === value.dark) {
     return [{ path, presets, value: value.light }];
   }
+
   return MODES.flatMap((mode) => {
     const color = value?.[mode];
+
     return color === undefined
       ? []
       : [{ path: [...path, mode], presets, value: color }];
@@ -296,6 +303,7 @@ export const invalidColorSettings = (
 ): ColorSetting[] => {
   const { theme } = config;
   const palette = config.seo.og.palette ?? {};
+
   return [
     ...modeSettings(["theme", "accent"], theme.accent, true),
     ...(theme.action === undefined
@@ -304,6 +312,7 @@ export const invalidColorSettings = (
     ...modeSettings(["theme", "background"], theme.background, false),
     ...OG_PALETTE_KEYS.flatMap((key) => {
       const value = palette[key];
+
       return value === undefined
         ? []
         : [

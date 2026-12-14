@@ -38,12 +38,14 @@ const upstream = Bun.serve({
     request.signal.addEventListener("abort", () => {
       upstreamAborted.resolve(true);
     });
+
     // One token, then the stream stays open: the model is still generating.
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
         controller.enqueue(new TextEncoder().encode(chunk("Hello")));
       },
     });
+
     return new Response(body, {
       headers: { "Content-Type": "text/event-stream" },
     });
@@ -82,14 +84,17 @@ const loadRoute = async (): Promise<AskRoute> => {
       },
     },
   });
+
   // Ungrounded, so the route needs no retrieval corpus; the grounded path
   // builds the same `streamText` call.
   const backend = {
     ...resolveAskBackend(parsed.ai.assistant?.provider),
     grounded: false,
   };
+
   const resolve = (specifier: string): string =>
     pathToFileURL(Bun.resolveSync(specifier, PKG_ROOT)).href;
+
   const source = askEndpointTemplate(backend)
     .replace(
       'import { getSecret } from "astro:env/server";',
@@ -106,12 +111,14 @@ const loadRoute = async (): Promise<AskRoute> => {
       'from "@ai-sdk/openai-compatible";',
       `from ${JSON.stringify(resolve("@ai-sdk/openai-compatible"))};`
     );
+
   const dir = await mkdtemp(join(tmpdir(), "blume-ask-abort-"));
   dirs.push(dir);
   const file = join(dir, "ask.ts");
   await writeFile(file, source, "utf-8");
   // SAFETY: the generated route exports its handler as `POST`.
   const route = (await import(file)) as { POST: AskRoute };
+
   return route.POST;
 };
 
@@ -119,6 +126,7 @@ describe("the generated assistant route", () => {
   it("stops the model call when the reader closes the panel, without logging an error", async () => {
     const POST = await loadRoute();
     const reader = new AbortController();
+
     const response = await POST({
       request: new Request("http://localhost/api/ask", {
         body: JSON.stringify({ messages: [{ content: "hi", role: "user" }] }),
@@ -127,11 +135,14 @@ describe("the generated assistant route", () => {
         signal: reader.signal,
       }),
     });
+
     expect(response.status).toBe(200);
     const text = response.body?.pipeThrough(new TextDecoderStream());
+
     if (!text) {
       throw new Error("The route answered without a body.");
     }
+
     const answer = text[Symbol.asyncIterator]();
     const first = await answer.next();
     expect(first.value).toBe("Hello");

@@ -177,6 +177,7 @@ describe("summaries", () => {
         upToDate: 8,
       })
     );
+
     expect(summary).toBe(
       "Translated 11 files into 2 locales · 1 failed · 1 partial · 1 adopted · 8 already up to date · 4m 12s · $0.41"
     );
@@ -187,6 +188,7 @@ describe("summaries", () => {
       runOf({ durationMs: 5100 }),
       workListOf()
     );
+
     expect(summary).toBe("Translated 1 file into 1 locale · 5.1s");
   });
 
@@ -203,6 +205,7 @@ describe("summaries", () => {
       ],
       upToDate: 14,
     });
+
     expect(checkSummaryLine(workList)).toBe(
       "2 missing · 1 stale · 1 untracked · 14 up to date"
     );
@@ -326,6 +329,7 @@ describe("translateReportJson", () => {
         })
       )
     );
+
     expect(json.translate.agent).toBe("claude");
     expect(json.translate.adopted).toBe(1);
     expect(json.translate.upToDate).toBe(2);
@@ -350,6 +354,7 @@ describe("createProgressRenderer", () => {
   it("rewrites the active line in place on a TTY and prints the end line", () => {
     const writes: string[] = [];
     let time = 0;
+
     const renderer = createProgressRenderer({
       isTTY: true,
       now: () => time,
@@ -386,11 +391,13 @@ describe("createProgressRenderer", () => {
 
   it("keeps painting the surviving lanes of a concurrent run", () => {
     const writes: string[] = [];
+
     const renderer = createProgressRenderer({
       isTTY: true,
       now: () => 0,
       write: (chunk) => writes.push(chunk),
     });
+
     renderer.onProgress({
       index: 0,
       item: page(),
@@ -427,10 +434,12 @@ describe("createProgressRenderer", () => {
 
   it("prints only permanent end lines off-TTY", () => {
     const writes: string[] = [];
+
     const renderer = createProgressRenderer({
       isTTY: false,
       write: (chunk) => writes.push(chunk),
     });
+
     renderer.onProgress({
       index: 0,
       item: page(),
@@ -455,10 +464,12 @@ describe("createProgressRenderer", () => {
 
   it("runs on the real clock when no `now` is injected", () => {
     const writes: string[] = [];
+
     const renderer = createProgressRenderer({
       isTTY: true,
       write: (chunk) => writes.push(chunk),
     });
+
     renderer.onProgress({
       index: 0,
       item: page(),
@@ -477,11 +488,13 @@ describe("createProgressRenderer", () => {
 
   it("stops a live spinner cleanly", () => {
     const writes: string[] = [];
+
     const renderer = createProgressRenderer({
       isTTY: true,
       now: () => 0,
       write: (chunk) => writes.push(chunk),
     });
+
     renderer.onProgress({
       index: 0,
       item: page(),

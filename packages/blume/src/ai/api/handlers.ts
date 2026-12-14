@@ -89,6 +89,7 @@ export const jsonResponse = (payload: ApiPayload, status = 200): Response =>
 /** The absolute (or root-relative) URL for a base-less path. */
 const siteUrl = (path: string, context: ApiSiteContext): string => {
   const based = mountBasePath(context.base, path);
+
   return context.site ? absoluteUrl(context.site, based) : based;
 };
 
@@ -103,21 +104,26 @@ const summarize = (route: McpRoute, data: McpData): ApiPageSummary => {
     title: route.title,
     url: urlFor(route.route, data),
   };
+
   if (route.description !== undefined) {
     summary.description = route.description;
   }
+
   if (route.facets) {
     summary.facets = route.facets;
   }
+
   if (data.archivedVersions) {
     summary.version = route.version;
   }
+
   return summary;
 };
 
 /** Every non-hidden page, in manifest order; the index is unfiltered. */
 export const buildPagesIndex = (data: McpData): ApiPagesIndex => {
   const pages = data.routes.map((route) => summarize(route, data));
+
   return {
     count: pages.length,
     generator: `blume@${data.version}`,
@@ -148,9 +154,11 @@ export const pageParams = (
 export const buildPage = (data: McpData, route: string): ApiPage | null => {
   const entry = data.routes.find((candidate) => candidate.route === route);
   const markdown = getPageMarkdown(data, route);
+
   if (!entry || markdown === undefined) {
     return null;
   }
+
   return { ...summarize(entry, data), markdown };
 };
 
@@ -170,6 +178,7 @@ const pageNotFoundResponse = (
 
 export const pageResponse = (data: McpData, route: string): Response => {
   const page = buildPage(data, route);
+
   return page ? jsonResponse(page) : pageNotFoundResponse(route, data);
 };
 
@@ -181,15 +190,19 @@ const PAGE_JSON_PATH = /^\/api\/docs\/pages\/(?<param>.+)\.json$/u;
  */
 const requestedPageRoute = (path: string): string | undefined => {
   const param = PAGE_JSON_PATH.exec(path)?.groups?.param;
+
   if (param === undefined) {
     return undefined;
   }
+
   let decoded = param;
+
   try {
     decoded = decodeURIComponent(param);
   } catch {
     // A malformed escape names no page either; report it as written.
   }
+
   return decoded === "index" ? "/" : `/${decoded}`;
 };
 
@@ -209,6 +222,7 @@ const listParam = (
     .flatMap((value) => value.split(","))
     .map((value) => value.trim())
     .filter((value) => value.length > 0);
+
   return values.length > 0 ? values : undefined;
 };
 
@@ -219,12 +233,15 @@ const filtersParam = (
   params: URLSearchParams
 ): Record<string, string> | undefined => {
   const entries: [string, string][] = [];
+
   for (const [key, value] of params) {
     const facet = FILTER_PARAM.exec(key)?.groups?.key;
+
     if (facet) {
       entries.push([facet, value]);
     }
   }
+
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 };
 
@@ -237,10 +254,12 @@ export const createSearchHandler = (
   data: McpData
 ): ((request: Request) => Promise<Response>) => {
   const index = createIndexProvider(data.documents, data.defaultLocale);
+
   return async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
     const params = url.searchParams;
     const query = (params.get("q") ?? "").trim();
+
     if (!query) {
       return problemResponse({
         code: "MISSING_QUERY",
@@ -251,6 +270,7 @@ export const createSearchHandler = (
         title: "Missing search query",
       });
     }
+
     const input = TOOL_INPUTS.search_docs.parse({
       contentTypes: listParam(params, "contentTypes"),
       filters: filtersParam(params),
@@ -259,12 +279,15 @@ export const createSearchHandler = (
       query,
       version: params.get("version") ?? undefined,
     });
+
     const results = await searchDocs(data, index, input);
+
     const payload: ApiSearchResponse = {
       count: results.length,
       query,
       results,
     };
+
     return jsonResponse(payload);
   };
 };
@@ -280,16 +303,20 @@ export const apiNotFoundResponse = (
   context: ApiSiteContext
 ): Response => {
   const { pathname } = new URL(request.url);
+
   // Per-page JSON is prerendered, so a route no page has falls through to
   // this catch-all on server output; answer it as the page miss it is.
   const baseless =
     context.base && pathname.startsWith(`${context.base}/`)
       ? pathname.slice(context.base.length)
       : pathname;
+
   const route = requestedPageRoute(baseless);
+
   if (route !== undefined) {
     return pageNotFoundResponse(route, context);
   }
+
   return problemResponse({
     code: "API_ROUTE_NOT_FOUND",
     detail: `No API route exists at ${pathname}.`,

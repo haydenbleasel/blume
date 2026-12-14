@@ -23,9 +23,11 @@ const isFunction = (value: SetupHook | undefined): value is SetupHook =>
 const makeDir = async (configSource?: string): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), "blume-config-"));
   dirs.push(dir);
+
   if (configSource !== undefined) {
     await writeFile(join(dir, "blume.config.ts"), configSource);
   }
+
   return dir;
 };
 
@@ -37,6 +39,7 @@ const loadError = async (dir: string): Promise<BlumeError> => {
     // are both wrapped), and every fixture passed here triggers one.
     return error as BlumeError;
   }
+
   throw new Error("expected loadConfig to throw");
 };
 
@@ -52,6 +55,7 @@ describe("defineConfig", () => {
       hooks: { "astro:config:setup": setup },
       name: "probe",
     } satisfies AstroIntegration;
+
     const config = { integrations: [integration], title: "Docs" };
 
     const defined = defineConfig(config);
@@ -82,6 +86,7 @@ describe("loadConfig", () => {
         integrations: [{ name: "probe", hooks: { "astro:config:setup": setup } }],
       };
     `);
+
     const result = await loadConfig(dir);
     const [integration] = result.config.integrations;
 
@@ -95,6 +100,7 @@ describe("loadConfig", () => {
     const dir = await makeDir(
       'export default { navigation: { repo: "github.com/acme" } };'
     );
+
     const error = await loadError(dir);
     expect(error.diagnostic.code).toBe("BLUME_CONFIG_INVALID");
   });
@@ -105,6 +111,7 @@ describe("loadConfig", () => {
     const dir = await makeDir(
       'export default { github: { host: "javascript:alert(1)", owner: "acme", repo: "docs" } };'
     );
+
     const error = await loadError(dir);
     expect(error.diagnostic.code).toBe("BLUME_CONFIG_INVALID");
   });
@@ -114,6 +121,7 @@ describe("loadConfig", () => {
     const dir = await makeDir(
       'export default { navigation: { repo: "javascript:alert(1)" } };'
     );
+
     const error = await loadError(dir);
     expect(error.diagnostic.code).toBe("BLUME_CONFIG_INVALID");
   });
@@ -122,6 +130,7 @@ describe("loadConfig", () => {
     const dir = await makeDir(
       'export default { github: { api: "ftp://acme.com", owner: "acme", repo: "docs" } };'
     );
+
     const error = await loadError(dir);
     expect(error.diagnostic.code).toBe("BLUME_CONFIG_INVALID");
   });
@@ -132,6 +141,7 @@ describe("loadConfig", () => {
     const dir = await makeDir(
       'export default { github: { host: "https://user:pass@acme.ghe.com/gh/?q=1#f", owner: "acme", repo: "docs" } };'
     );
+
     const result = await loadConfig(dir);
     expect(result.config.github?.host).toBe("https://acme.ghe.com");
   });
@@ -142,6 +152,7 @@ describe("loadConfig", () => {
     const dir = await makeDir(
       'export default { github: { api: "https://user:pass@ghe.acme.com/api/v3/?x=1#f", owner: "acme", repo: "docs" } };'
     );
+
     const result = await loadConfig(dir);
     expect(result.config.github?.api).toBe("https://ghe.acme.com/api/v3");
   });
@@ -156,6 +167,7 @@ describe("loadConfig", () => {
     const dir = await makeDir(
       'export default { integrations: ["not-an-integration"] };'
     );
+
     const result = await loadConfig(dir);
     // SAFETY: Blume only validates the array boundary; an invalid element
     // passes through unchanged for Astro to reject, so the resolved
@@ -178,16 +190,19 @@ describe("loadConfig", () => {
     const dir = await makeDir(
       "export default { feedback: { comments: true } };"
     );
+
     const result = await loadConfig(dir);
     expect(result.config.feedback).toStrictEqual({
       comments: true,
       enabled: true,
     });
+
     const off = await loadConfig(
       await makeDir(
         "export default { feedback: { comments: true, enabled: false } };"
       )
     );
+
     expect(off.config.feedback).toStrictEqual({
       comments: false,
       enabled: false,
@@ -221,6 +236,7 @@ describe("loadConfig", () => {
     const dir = await makeDir(
       "export default { title: 123, feedback: 5, description: [] };"
     );
+
     const error = await loadError(dir);
     expect(error.diagnostic.code).toBe("BLUME_CONFIG_INVALID");
     expect(error.diagnostic.message).toContain("more config issue");
@@ -243,6 +259,7 @@ describe("loadConfig", () => {
       `${OWNER_SCHEMA}
 export default { frontmatter: { extend: { owner } } };`
     );
+
     const result = await loadConfig(dir);
     expect(Object.keys(result.config.frontmatter.extend)).toStrictEqual([
       "owner",
@@ -253,6 +270,7 @@ export default { frontmatter: { extend: { owner } } };`
     const dir = await makeDir(
       'export default { frontmatter: { extend: { owner: "string" } } };'
     );
+
     const error = await loadError(dir);
     expect(error.diagnostic.code).toBe("BLUME_CONFIG_INVALID");
     expect(error.diagnostic.message).toContain("Standard Schema");
@@ -263,6 +281,7 @@ export default { frontmatter: { extend: { owner } } };`
       `${OWNER_SCHEMA}
 export default { frontmatter: { extend: { title: owner } } };`
     );
+
     const error = await loadError(dir);
     expect(error.diagnostic.code).toBe("BLUME_CONFIG_INVALID");
     expect(error.diagnostic.message).toContain("built-in frontmatter field");
@@ -273,6 +292,7 @@ export default { frontmatter: { extend: { title: owner } } };`
       `${OWNER_SCHEMA}
 export default { content: { types: { rfc: { frontmatter: { owner } } } } };`
     );
+
     const result = await loadConfig(dir);
     expect(
       Object.keys(result.config.content.types.rfc?.frontmatter ?? {})
@@ -284,6 +304,7 @@ export default { content: { types: { rfc: { frontmatter: { owner } } } } };`
       `${OWNER_SCHEMA}
 export default { content: { types: { rfc: { frontmatter: { title: owner } } } } };`
     );
+
     const error = await loadError(dir);
     expect(error.diagnostic.code).toBe("BLUME_CONFIG_INVALID");
     expect(error.diagnostic.message).toContain("built-in frontmatter field");
@@ -297,6 +318,7 @@ export default {
   frontmatter: { extend: { owner } },
 };`
     );
+
     const result = await loadConfig(dir);
     expect(result.config.content.types.rfc?.facets).toStrictEqual([
       "status",
@@ -309,6 +331,7 @@ export default {
       `${OWNER_SCHEMA}
 export default { content: { types: { rfc: { facets: ["status"], frontmatter: { owner } } } } };`
     );
+
     const error = await loadError(dir);
     expect(error.diagnostic.code).toBe("BLUME_CONFIG_INVALID");
     expect(error.diagnostic.message).toContain(
@@ -324,6 +347,7 @@ export default {
   frontmatter: { extend: { owner } },
 };`
     );
+
     const error = await loadError(dir);
     expect(error.diagnostic.code).toBe("BLUME_CONFIG_INVALID");
     expect(error.diagnostic.message).toContain(
@@ -342,6 +366,7 @@ export default {
     const dir = await makeDir(
       'export default { deployment: { site: "https://example.com" } };'
     );
+
     const result = await loadConfig(dir);
     expect(result.config.seo.og.enabled).toBe(true);
   });
@@ -353,9 +378,11 @@ export default {
 
   it("falls back to the dev server URL for deployment.site (dev only)", async () => {
     const dir = await makeDir();
+
     const result = await loadConfig(dir, {
       devServerUrl: "http://localhost:4321",
     });
+
     expect(result.config.deployment.options.site).toBe("http://localhost:4321");
     // The localhost fallback is a known site URL, so OG turns on with it.
     expect(result.config.seo.og.enabled).toBe(true);
@@ -368,12 +395,14 @@ export default {
     const offDir = await makeDir(
       'export default { deployment: { site: "https://example.com" }, seo: { og: { enabled: false } } };'
     );
+
     const off = await loadConfig(offDir);
     expect(off.config.seo.og.enabled).toBe(false);
 
     const onDir = await makeDir(
       "export default { seo: { og: { enabled: true } } };"
     );
+
     const on = await loadConfig(onDir);
     expect(on.config.seo.og.enabled).toBe(true);
   });
@@ -390,6 +419,7 @@ const vanishing = async (config: string) => {
     file,
     `import { unlinkSync } from "node:fs";\nunlinkSync(${JSON.stringify(file)});\nexport default ${config};\n`
   );
+
   return { dir, file };
 };
 
@@ -398,6 +428,7 @@ describe("a config file removed while it loads", () => {
     const { dir, file } = await vanishing(
       '{ theme: { accent: "deep purple" } }'
     );
+
     const { diagnostics } = await loadConfig(dir);
     expect(diagnostics).toStrictEqual([
       expect.objectContaining({
@@ -427,6 +458,7 @@ describe("a config file removed while it loads", () => {
 // fixtures inline them because a tmp-dir config can't resolve the package.
 const descriptor = (kind: string, options: string): string =>
   `{ kind: "${kind}", options: ${options}, requiredSecrets: [], runtimeDeps: [] }`;
+
 describe("reference config", () => {
   it("accepts an inline adapter descriptor and resolves its options", async () => {
     // The `blume/reference` factories return exactly this descriptor; the
@@ -434,6 +466,7 @@ describe("reference config", () => {
     const dir = await makeDir(
       'export default { reference: [{ kind: "openapi", options: { spec: "./openapi.json", route: "/api" }, requiredSecrets: [], runtimeDeps: [] }] };'
     );
+
     const result = await loadConfig(dir);
     expect(result.config.reference.map((adapter) => adapter.kind)).toEqual([
       "openapi",
@@ -448,6 +481,7 @@ describe("reference config", () => {
     const dir = await makeDir(
       'export default { asyncapi: { enabled: true, spec: "./asyncapi.yaml" }, openapi: { enabled: true, spec: "./openapi.json" } };'
     );
+
     const error = await loadError(dir);
     expect(error.diagnostic.code).toBe("BLUME_CONFIG_INVALID");
     expect(error.diagnostic.message).toContain("`asyncapi`, `openapi`");
@@ -463,6 +497,7 @@ describe("reference config", () => {
   openapi: { enabled: true, spec: "./openapi.json" },
 };
 `);
+
     const error = await loadError(dir);
     expect(error).toBeInstanceOf(ConfigValidationError);
     // SAFETY: asserted to be a ConfigValidationError on the line above.
@@ -485,6 +520,7 @@ describe("reference config", () => {
   },
 };
 `);
+
     const error = await loadError(dir);
     expect(error.diagnostic.message).toContain(
       "ai.llmsTxt moved to agents.llmsTxt."
@@ -506,6 +542,7 @@ describe("analytics config", () => {
     const dir = await makeDir(
       `export default { analytics: [${descriptor("vercel", "{}")}, ${descriptor("posthog", '{ key: "phc_test" }')}, ${descriptor("script", '{ src: "https://plausible.io/js/script.js", strategy: "defer", attributes: { "data-domain": "example.com" } }')}] };`
     );
+
     const result = await loadConfig(dir);
     expect(result.config.analytics.map((adapter) => adapter.kind)).toEqual([
       "vercel",
@@ -528,6 +565,7 @@ describe("analytics config", () => {
     const dir = await makeDir(
       `export default { analytics: [${descriptor("cloudflare", '{ token: "0123456789abcdef" }')}] };`
     );
+
     const result = await loadConfig(dir);
     expect(result.config.analytics[0]?.options).toEqual({
       token: "0123456789abcdef",
@@ -538,6 +576,7 @@ describe("analytics config", () => {
     const dir = await makeDir(
       `export default { analytics: [${descriptor("cloudflare", '{ token: "" }')}] };`
     );
+
     const error = await loadError(dir);
     expect(error).toBeInstanceOf(BlumeError);
     expect(error.diagnostic.code).toBe("BLUME_CONFIG_INVALID");
@@ -547,6 +586,7 @@ describe("analytics config", () => {
     const dir = await makeDir(
       'export default { analytics: { vercel: true, posthog: { key: "phc_test" } } };'
     );
+
     const error = await loadError(dir);
     expect(error.diagnostic.code).toBe("BLUME_CONFIG_INVALID");
     expect(error.diagnostic.message).toContain('"blume/analytics"');
@@ -556,6 +596,7 @@ describe("analytics config", () => {
     const dir = await makeDir(
       `export default { analytics: [${descriptor("script", '{ src: "https://x.test/a.js", content: "noop()" }')}] };`
     );
+
     const error = await loadError(dir);
     expect(error).toBeInstanceOf(BlumeError);
     expect(error.diagnostic.code).toBe("BLUME_CONFIG_INVALID");
@@ -565,6 +606,7 @@ describe("analytics config", () => {
     const dir = await makeDir(
       `export default { analytics: [${descriptor("script", '{ strategy: "defer" }')}] };`
     );
+
     const error = await loadError(dir);
     expect(error).toBeInstanceOf(BlumeError);
     expect(error.diagnostic.code).toBe("BLUME_CONFIG_INVALID");

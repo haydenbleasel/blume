@@ -23,10 +23,13 @@ const meta = { description: "A fixture.", name: "fixture" };
 /** A loader that counts its calls so the tests can see when the import ran. */
 const loader = (fixture: CommandDef) => {
   const calls = { count: 0 };
+
   const load = () => {
     calls.count += 1;
+
     return Promise.resolve({ fixture });
   };
+
   return { calls, load };
 };
 
@@ -52,6 +55,7 @@ describe("lazyCommand", () => {
 
   it("forwards setup, run, and cleanup to the loaded command", async () => {
     const seen: string[] = [];
+
     const { load } = loader({
       cleanup: () => {
         seen.push("cleanup");
@@ -63,6 +67,7 @@ describe("lazyCommand", () => {
         seen.push("setup");
       },
     });
+
     const command = lazyCommand(meta, load, "fixture");
     await command.setup?.(context);
     await command.run?.(context);
@@ -84,18 +89,24 @@ const capture = async (
   call: () => Promise<void> | undefined
 ): Promise<{ code: number | undefined; stderr: string }> => {
   let stderr = "";
+
   const write = spyOn(process.stderr, "write").mockImplementation((chunk) => {
     stderr += String(chunk);
+
     return true;
   });
+
   const exit = spyOn(process, "exit").mockImplementation(() => {
     throw new Error("exit");
   });
+
   try {
     await call();
+
     return { code: undefined, stderr };
   } catch {
     const [first] = exit.mock.calls;
+
     return { code: Number(first?.[0]), stderr };
   } finally {
     exit.mockRestore();
@@ -106,16 +117,20 @@ const capture = async (
 describe("lazyCommand flag and error handling", () => {
   it("rejects a flag the command doesn't declare before running its setup", async () => {
     const seen: string[] = [];
+
     const { load } = loader({
       args: { isolated: { type: "boolean" } },
       setup: () => {
         seen.push("setup");
       },
     });
+
     const command = lazyCommand(meta, load, "fixture");
+
     const { code, stderr } = await capture(() =>
       command.setup?.({ ...context, rawArgs: ["--isolatd"] })
     );
+
     expect(code).toBe(1);
     expect(seen).toEqual([]);
     expect(stderr).toContain("BLUME_UNKNOWN_OPTION");
@@ -127,9 +142,11 @@ describe("lazyCommand flag and error handling", () => {
   it("names the command by its key when its meta has no name", async () => {
     const { load } = loader({});
     const command = lazyCommand({}, load, "fixture");
+
     const { stderr } = await capture(() =>
       command.setup?.({ ...context, rawArgs: ["--nope"] })
     );
+
     expect(stderr).toContain("blume fixture doesn't know the option --nope.");
   });
 
@@ -151,6 +168,7 @@ describe("lazyCommand flag and error handling", () => {
         });
       },
     });
+
     const command = lazyCommand(meta, load, "fixture");
     const { code, stderr } = await capture(() => command.run?.(context));
     expect(code).toBe(1);
@@ -164,6 +182,7 @@ describe("lazyCommand flag and error handling", () => {
         throw new Error("boom");
       },
     });
+
     const command = lazyCommand(meta, load, "fixture");
     const { code, stderr } = await capture(() => command.run?.(context));
     expect(code).toBe(1);
@@ -190,21 +209,25 @@ describe("command registry", () => {
       }
       console.log(JSON.stringify(report));
     `;
+
     const proc = Bun.spawn([process.execPath, "-e", script], {
       stderr: "pipe",
       stdout: "pipe",
     });
+
     const [exitCode, stderr, stdout] = await Promise.all([
       proc.exited,
       new Response(proc.stderr).text(),
       new Response(proc.stdout).text(),
     ]);
+
     expect(stderr).toBe("");
     expect(exitCode).toBe(0);
     const report: Record<string, string> = JSON.parse(stdout);
     expect(Object.keys(report).toSorted()).toEqual(
       Object.keys(commandMeta).toSorted()
     );
+
     for (const [name, args] of Object.entries(report)) {
       expect(args, `${name}`).toBe("[object Object]");
     }

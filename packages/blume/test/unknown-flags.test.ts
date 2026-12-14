@@ -115,6 +115,7 @@ describe("unknownFlagsDiagnostic", () => {
       [{ flag: "--isolatd", suggestion: "--isolated" }],
       args
     );
+
     expect(diagnostic.code).toBe("BLUME_UNKNOWN_OPTION");
     expect(diagnostic.severity).toBe("error");
     expect(diagnostic.message).toBe(
@@ -132,6 +133,7 @@ describe("unknownFlagsDiagnostic", () => {
       [{ flag: "--a" }, { flag: "--b" }],
       { id: { description: "", type: "positional" } }
     );
+
     expect(diagnostic.message).toBe(
       "blume version doesn't know the options --a, --b."
     );

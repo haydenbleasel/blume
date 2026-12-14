@@ -19,8 +19,10 @@ process.env.BASE_URL = "/";
 
 let cells: unknown[] = [];
 let cursor = 0;
+
 /** What the mocked useEffect stores: an effect returning an optional cleanup. */
 type Effect = () => (() => void) | undefined;
+
 let effects: Effect[] = [];
 let cleanups: (() => void)[] = [];
 
@@ -46,18 +48,22 @@ mock.module("react", () => ({
   useRef: <T>(initial: T) => {
     const index = cursor;
     cursor += 1;
+
     if (!(index in cells)) {
       cells[index] = { current: initial };
     }
+
     return cells[index];
   },
   // Like React, a function initial state is called once, for the first value.
   useState: <T>(initial: T | (() => T)) => {
     const index = cursor;
     cursor += 1;
+
     if (!(index in cells)) {
       cells[index] = isLazyInitial(initial) ? initial() : initial;
     }
+
     const set = (nextState: T | ((current: T) => T)) => {
       // SAFETY: this cell was seeded by this same useState slot, so it holds
       // whatever T that slot's caller stores.
@@ -65,6 +71,7 @@ mock.module("react", () => ({
         ? nextState(cells[index] as T)
         : nextState;
     };
+
     return [cells[index], set];
   },
 }));
@@ -135,7 +142,9 @@ const JSX_RUNTIME = {
   jsxDEV: jsx,
   jsxs: jsx,
 };
+
 mock.module("react/jsx-runtime", () => JSX_RUNTIME);
+
 mock.module("react/jsx-dev-runtime", () => JSX_RUNTIME);
 
 mock.module("react-dom", () => ({
@@ -180,6 +189,7 @@ const browserGlobals = globalThis as {
   MutationObserver?: unknown;
   window?: unknown;
 };
+
 browserGlobals.HTMLElement = FakeElement;
 
 /** The window/media event shapes the island's listeners read. */
@@ -196,13 +206,16 @@ interface FakeEventInit {
   preventDefault?: () => void;
   target?: { closest: (selector: string) => object | null };
 }
+
 type Listener = (event: FakeEventInit) => void;
+
 const windowListeners = new Map<string, Listener[]>();
 
 // The overlay-mode focus sweep asks matchMedia whether the desktop dock is
 // active. Desktop by default so unrelated tests skip the sweep entirely.
 let mediaMatches = true;
 let mediaListeners: Listener[] = [];
+
 const fakeWindow = {
   addEventListener(type: string, listener: Listener) {
     windowListeners.set(type, [...(windowListeners.get(type) ?? []), listener]);
@@ -228,6 +241,7 @@ const fakeWindow = {
     );
   },
 };
+
 browserGlobals.window = fakeWindow;
 
 /** The `document.body` fields the island's overlay sweep touches. */
@@ -235,6 +249,7 @@ interface FakeBody {
   children: FakeElement[];
   dataset: { blumeAssistant?: string };
 }
+
 const fakeBody: FakeBody = { children: [], dataset: {} };
 
 /**
@@ -248,7 +263,9 @@ interface FakeDocument {
   body: FakeBody;
   removeEventListener: (type: string, listener: Listener) => void;
 }
+
 const documentListeners = new Map<string, Listener[]>();
+
 const fakeDocument: FakeDocument = {
   activeElement: null,
   addEventListener(type: string, listener: Listener) {
@@ -265,9 +282,11 @@ const fakeDocument: FakeDocument = {
     );
   },
 };
+
 browserGlobals.document = fakeDocument;
 
 type MutationBatch = { addedNodes: unknown[] }[];
+
 interface RecordedObserver {
   disconnect: () => void;
   disconnected: boolean;
@@ -275,7 +294,9 @@ interface RecordedObserver {
   observe: (target: FakeBody) => void;
   observed: FakeBody | null;
 }
+
 let mutationObservers: RecordedObserver[] = [];
+
 /**
  * Stands in for MutationObserver: the island's sweep constructs one per open;
  * tests feed mutation batches through `notify` and assert `disconnected`.
@@ -295,18 +316,23 @@ const fakeMutationObserver = function fakeMutationObserver(
     },
     observed: null,
   };
+
   mutationObservers.push(observer);
+
   return observer;
 };
+
 browserGlobals.MutationObserver = fakeMutationObserver;
 
 // An Apple platform (⌘ hint) with a recording clipboard. Defined before the
 // island is imported, since `IS_APPLE` is computed at module scope.
 const clipboardWrites: string[] = [];
+
 const navigatorDescriptor = Object.getOwnPropertyDescriptor(
   globalThis,
   "navigator"
 );
+
 Object.defineProperty(globalThis, "navigator", {
   configurable: true,
   value: {
@@ -330,6 +356,7 @@ const runCleanups = () => {
   for (const cleanup of cleanups) {
     cleanup();
   }
+
   cleanups = [];
 };
 
@@ -345,12 +372,15 @@ const render = (): StubNode => {
   effects = [];
   const tree = Assistant(props);
   runCleanups();
+
   for (const effect of effects) {
     const cleanup = effect();
+
     if (isCleanup(cleanup)) {
       cleanups.push(cleanup);
     }
   }
+
   return tree;
 };
 
@@ -371,6 +401,7 @@ const fresh = (nextProps: AskProps = {}): StubNode => {
   // Two passes: the first flips the post-mount portal guard, the second
   // renders the portaled panel.
   render();
+
   return render();
 };
 
@@ -423,15 +454,20 @@ const findAll = (
     for (const child of node) {
       findAll(child, predicate, out);
     }
+
     return out;
   }
+
   if (!isElement(node)) {
     return out;
   }
+
   if (predicate(node)) {
     out.push(node);
   }
+
   findAll(node.props.children, predicate, out);
+
   return out;
 };
 
@@ -440,9 +476,11 @@ const find = (
   predicate: (el: StubElement) => boolean
 ): StubElement => {
   const [first] = findAll(node, predicate);
+
   if (!first) {
     throw new Error("expected element not found in rendered tree");
   }
+
   return first;
 };
 
@@ -462,6 +500,7 @@ const answerHtml = (el: StubNode): string => {
   const [inner] = findAll(el, (node) =>
     Boolean(node.props.dangerouslySetInnerHTML)
   );
+
   return String(inner?.props.dangerouslySetInnerHTML?.__html ?? "");
 };
 
@@ -495,12 +534,14 @@ const setFetch = (
 /** A streaming 200 response delivering `chunks` through a ReadableStream. */
 const streamResponse = (chunks: string[]): Response => {
   const encoder = new TextEncoder();
+
   return new Response(
     new ReadableStream({
       start(controller) {
         for (const chunk of chunks) {
           controller.enqueue(encoder.encode(chunk));
         }
+
         controller.close();
       },
     }),
@@ -512,6 +553,7 @@ const streamResponse = (chunks: string[]): Response => {
 const manualStream = () => {
   const encoder = new TextEncoder();
   let controller!: ReadableStreamDefaultController<Uint8Array>;
+
   const response = new Response(
     new ReadableStream<Uint8Array>({
       start(c) {
@@ -520,6 +562,7 @@ const manualStream = () => {
     }),
     { status: 200 }
   );
+
   return {
     abort: () =>
       controller.error(
@@ -537,6 +580,7 @@ afterAll(() => {
   delete browserGlobals.window;
   delete browserGlobals.document;
   delete browserGlobals.HTMLElement;
+
   if (navigatorDescriptor) {
     Object.defineProperty(globalThis, "navigator", navigatorDescriptor);
   }
@@ -590,6 +634,7 @@ describe("Assistant empty state", () => {
         you: "Me",
       },
     });
+
     for (const label of [
       "Robot",
       "Wipe",
@@ -600,6 +645,7 @@ describe("Assistant empty state", () => {
     ]) {
       expect(byLabel(tree, label)).toBeDefined();
     }
+
     expect(
       findAll(tree, (el) => el.props.dangerouslySetInnerHTML?.__html === "<b/>")
     ).toHaveLength(1);
@@ -622,9 +668,11 @@ describe("Assistant open/close", () => {
     expect(fakeBody.dataset.blumeAssistant).toBeUndefined();
 
     let prevented = 0;
+
     const preventDefault = () => {
       prevented += 1;
     };
+
     dispatch("keydown", {
       ctrlKey: false,
       key: "I",
@@ -770,16 +818,20 @@ describe("Assistant open/close", () => {
     // Growing into the desktop dock releases the sweep — the docked panel is
     // non-modal and the page stays interactive.
     mediaMatches = true;
+
     for (const listener of mediaListeners) {
       listener({});
     }
+
     expect(sibling.hasAttribute("inert")).toBe(false);
 
     // Shrinking back re-applies it.
     mediaMatches = false;
+
     for (const listener of mediaListeners) {
       listener({});
     }
+
     expect(sibling.hasAttribute("inert")).toBe(true);
 
     // Closing unsubscribes and releases.
@@ -831,9 +883,11 @@ describe("Assistant open/close", () => {
     // Growing into the dock releases the sweep; a node arriving then must
     // stay interactive — the docked panel is non-modal on purpose.
     mediaMatches = true;
+
     for (const listener of mediaListeners) {
       listener({});
     }
+
     const late = new FakeElement();
     observer.notify([{ addedNodes: [late] }]);
     expect(late.hasAttribute("inert")).toBe(false);
@@ -869,6 +923,7 @@ const ask = async (response: () => Response): Promise<string> => {
   await settle();
   tree = render();
   const [answer] = answers(tree);
+
   return answerHtml(answer);
 };
 
@@ -877,16 +932,19 @@ describe("Assistant conversation", () => {
     const requests: { init?: RequestInit; url: string }[] = [];
     setFetch((url, init) => {
       requests.push({ init, url });
+
       return Promise.resolve(
         streamResponse(["See [Guide](/guide)", " for more."])
       );
     });
+
     let tree = fresh({
       suggestions: [
         { icon: "<svg>s</svg>", label: "How do I deploy?" },
         { icon: null, label: "What is Blume?" },
       ],
     });
+
     // One resolved suggestion icon; the null one renders label-only.
     expect(
       findAll(
@@ -899,6 +957,7 @@ describe("Assistant conversation", () => {
       tree,
       (el) => el.type === "button" && hasClass(el, "text-start")
     );
+
     first?.props.onClick();
     await settle();
     tree = render();
@@ -922,6 +981,7 @@ describe("Assistant conversation", () => {
     const bodies: string[] = [];
     setFetch((_url, init) => {
       bodies.push(String(init?.body));
+
       return Promise.resolve(streamResponse(["It starts a server."]));
     });
     let tree = fresh();
@@ -975,10 +1035,12 @@ describe("Assistant conversation", () => {
     submit(tree);
     await settle();
     tree = render();
+
     const [link] = findAll(
       tree,
       (el) => el.props.children === "Contact support"
     );
+
     const href = String(link?.props.href);
     expect(href).toStartWith(
       "mailto:help@example.com?subject=Question%20from%20the%20docs&body="
@@ -994,10 +1056,12 @@ describe("Assistant conversation", () => {
     submit(tree);
     await settle();
     tree = render();
+
     const [web] = findAll(
       tree,
       (el) => el.props.children === "Contact support"
     );
+
     expect(String(web?.props.href)).toMatch(
       /^https:\/\/example\.com\/support\?thread=[\da-f]{16}$/u
     );
@@ -1008,6 +1072,7 @@ describe("Assistant conversation", () => {
     let calls = 0;
     setFetch(() => {
       calls += 1;
+
       return Promise.resolve(streamResponse(["ok"]));
     });
     let tree = fresh();
@@ -1113,6 +1178,7 @@ describe("Assistant clear during a streaming answer", () => {
     let signal: AbortSignal | undefined;
     setFetch((_url, init) => {
       signal = init?.signal ?? undefined;
+
       return Promise.resolve(stream.response);
     });
     let tree = fresh();
@@ -1170,6 +1236,7 @@ describe("Assistant clear during a streaming answer", () => {
     setFetch((_url, init) => {
       // Mirror real fetch: aborting the signal rejects the pending read.
       init?.signal?.addEventListener("abort", stream.abort);
+
       return Promise.resolve(stream.response);
     });
     let tree = fresh();

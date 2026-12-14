@@ -32,19 +32,22 @@ import { operationSignature } from "./signature.ts";
 // deliberately not escaped: it isn't MDX-special on its own, and escaping it
 // turns a `> Note:` blockquote into literal "&gt; Note:" text.
 const MDX_UNSAFE = /[<{}]/gu;
+
 const ENTITIES = new Map([
   ["<", "&lt;"],
   ["{", "&#123;"],
   ["}", "&#125;"],
 ]);
+
 // MDX also parses lines starting with `import`/`export` as ESM ("import the
 // SDK…" is common spec prose). Entity-escape the keyword's first letter so the
 // construct can't match; it still renders as the literal word.
 const MDX_ESM_KEYWORD = /^(?<keyword>import|export)\b/gmu;
+
 const escapeProse = (text: string): string =>
   text
-    .replace(MDX_UNSAFE, (char) => ENTITIES.get(char) ?? char)
-    .replace(
+    .replaceAll(MDX_UNSAFE, (char) => ENTITIES.get(char) ?? char)
+    .replaceAll(
       MDX_ESM_KEYWORD,
       (keyword) => `&#${keyword.codePointAt(0)};${keyword.slice(1)}`
     );
@@ -66,12 +69,14 @@ const escapeProse = (text: string): string =>
  */
 const codeSpans = (text: string, tree: Root): [number, number][] => {
   const spans: [number, number][] = [];
+
   const collect = (node: Nodes): void => {
     if (node.type === "inlineCode" || node.type === "code") {
       // fromMarkdown always stamps positions; -1 is an unreachable guard.
       const start = node.position?.start.offset ?? -1;
       const end = node.position?.end.offset ?? -1;
       const head = text.slice(Math.max(start, 0), Math.max(end, 0)).trimStart();
+
       if (
         start >= 0 &&
         (node.type === "inlineCode" ||
@@ -80,15 +85,19 @@ const codeSpans = (text: string, tree: Root): [number, number][] => {
       ) {
         spans.push([start, end]);
       }
+
       return;
     }
+
     if ("children" in node) {
       for (const child of node.children) {
         collect(child);
       }
     }
   };
+
   collect(tree);
+
   return spans;
 };
 
@@ -104,27 +113,33 @@ const HTML_MASK = "";
 const mdxSafe = (text: string): string => {
   const tree = fromMarkdown(text);
   const unsafe = unsafeLinkSpans(tree);
+
   const insideUnsafe = (offset: number): boolean =>
     unsafe.some((span) => offset >= span.start && offset < span.end);
+
   // Code spans come from a parse with every `<` masked. The emitted MDX
   // escapes each `<` outside code to `&lt;`, so no line of it is an HTML
   // block — but CommonMark reads `<div>` as one and never looks for the code
   // spans inside it, which would leave their braces to be escaped and shown
   // as a literal `&#123;`. The mask is one code unit, so offsets line up.
   const masked = text.replaceAll("<", HTML_MASK);
+
   const segments = [
     ...codeSpans(masked, fromMarkdown(masked))
       .filter(([start]) => !insideUnsafe(start))
       .map(([start, end]) => ({ end, start, text: text.slice(start, end) })),
     ...unsafe,
   ].toSorted((a, b) => a.start - b.start);
+
   let out = "";
   let cursor = 0;
+
   for (const segment of segments) {
     out += escapeProse(text.slice(cursor, segment.start));
     out += segment.text;
     cursor = segment.end;
   }
+
   return out + escapeProse(text.slice(cursor));
 };
 
@@ -143,21 +158,27 @@ const FENCE_OPEN = /^ {0,3}(?<fence>`{3,}|~{3,})/u;
  */
 const closeOpenFence = (text: string): string => {
   const last = fromMarkdown(text.replaceAll("<", HTML_MASK)).children.at(-1);
+
   if (last?.type !== "code") {
     return text;
   }
+
   // fromMarkdown always stamps positions; 0 is an unreachable guard.
   const block = text.slice(last.position?.start.offset ?? 0);
   const fence = FENCE_OPEN.exec(block)?.groups?.fence;
+
   // No fence: indented code, which MDX reads as a paragraph.
   if (!fence) {
     return text;
   }
+
   const lines = block.split("\n");
+
   const closer = new RegExp(
     `^ {0,3}${fence[0]}{${fence.length},}[ \\t\\r]*$`,
     "u"
   );
+
   return lines.length > 1 && closer.test(lines.at(-1) ?? "")
     ? text
     : `${text}\n${fence}`;
@@ -174,6 +195,7 @@ const headingsOf = (node: Nodes): Heading[] => {
   if (node.type === "heading") {
     return [node];
   }
+
   return "children" in node ? node.children.flatMap(headingsOf) : [];
 };
 
@@ -190,6 +212,7 @@ const headingsOf = (node: Nodes): Heading[] => {
 const demoteHeadings = (text: string, by: number): string => {
   let out = "";
   let cursor = 0;
+
   for (const heading of headingsOf(
     fromMarkdown(text.replaceAll("<", HTML_MASK))
   )) {
@@ -200,9 +223,10 @@ const demoteHeadings = (text: string, by: number): string => {
     const depth = Math.min(heading.depth + by, MAX_HEADING_DEPTH);
     out += `${text.slice(cursor, start)}${"#".repeat(depth)} ${text
       .slice(from, to)
-      .replace(HEADING_BREAK, " ")}`.trimEnd();
+      .replaceAll(HEADING_BREAK, " ")}`.trimEnd();
     cursor = heading.position?.end.offset ?? start;
   }
+
   return out + text.slice(cursor);
 };
 
@@ -241,16 +265,18 @@ export interface RenderedPage {
 const META_DESCRIPTION_MAX = 160;
 const WHITESPACE = /\s+/gu;
 const TRAILING_WORD = /\s+\S*$/u;
+
 // A list item's own closing mark, dropped where the items join into one line.
 const ITEM_END = /[.;。；]$/u;
 
 /** Markdown as single-line plain text. */
 const flatten = (node: Nodes): string =>
-  mdastToString(node).replace(WHITESPACE, " ").trim();
+  mdastToString(node).replaceAll(WHITESPACE, " ").trim();
 
 /** The innermost last node of `node`: the one its text ends in. */
 const lastLeaf = (node: Nodes): Nodes => {
   const last = "children" in node ? node.children.at(-1) : undefined;
+
   return last ? lastLeaf(last) : node;
 };
 
@@ -260,6 +286,7 @@ const lastLeaf = (node: Nodes): Nodes => {
  */
 const leadsIn = (paragraph: Paragraph): boolean => {
   const leaf = lastLeaf(paragraph);
+
   return leaf.type === "text" && endsInLeadIn(leaf.value);
 };
 
@@ -270,14 +297,18 @@ const listProse = (list: List): string =>
       const paragraph = item.children.find(
         (child) => child.type === "paragraph"
       );
+
       if (!paragraph) {
         return "";
       }
+
       const text = flatten(paragraph);
+
       // A closing mark in inline code (`SELECT 1;`) is part of the literal.
       if (lastLeaf(paragraph).type !== "text") {
         return text;
       }
+
       // A nested list's lead-in ("Modes:") closes like any other.
       return (leadsIn(paragraph) ? asSentence(text) : text).replace(
         ITEM_END,
@@ -302,15 +333,20 @@ const plainProse = (markdown: string): string => {
   const { children } = fromMarkdown(markdown);
   const index = children.findIndex((node) => node.type === "paragraph");
   const paragraph = children[index];
+
   if (paragraph?.type !== "paragraph") {
     return children[0] ? flatten(children[0]) : "";
   }
+
   const text = flatten(paragraph);
+
   if (!leadsIn(paragraph)) {
     return text;
   }
+
   const next = children[index + 1];
   const items = next?.type === "list" ? listProse(next) : "";
+
   return items ? `${text} ${items}` : asSentence(text);
 };
 
@@ -319,17 +355,21 @@ const clip = (text: string, max: number): string => {
   if (max <= 0) {
     return "";
   }
+
   if (stringWidth(text) <= max) {
     return text;
   }
+
   const head = columnsPrefix(text, max - 1);
   const onWordBoundary = head.replace(TRAILING_WORD, "");
+
   // One very long token — an endpoint path has no spaces — would be dropped
   // whole, leaving a stub. Hard-cut it instead of losing it.
   return `${stringWidth(onWordBoundary) >= max / 2 ? onWordBoundary : head}…`;
 };
 
 const apiName = (spec: ApiSpecData): string => spec.title || spec.label;
+
 /** The spec's name as "the ___" in generated prose (see `apiNamePhrase`). */
 const apiPhrase = (spec: ApiSpecData): string => apiNamePhrase(apiName(spec));
 
@@ -366,9 +406,11 @@ const operationDescription = (
       META_DESCRIPTION_MAX
     );
   }
+
   // AsyncAPI operations act on a channel, not an HTTP endpoint; GraphQL pages
   // document a root field or a named type.
   let subject: string;
+
   if (spec.kind === "asyncapi") {
     subject = `${operation.method} operation on ${operation.path}`;
   } else if (spec.kind === "graphql") {
@@ -379,13 +421,16 @@ const operationDescription = (
     // A webhook is a request the API sends, named rather than pathed.
     subject = `${operation.method.toUpperCase()} ${operation.path} ${operation.webhook ? "webhook" : "endpoint"}`;
   }
+
   const suffix = `Reference for the ${subject} in the ${apiPhrase(spec)}.`;
+
   // Room for the joining space and the period `closeSentence` may add, so a
   // title-like summary ("Get a flag") ends before the suffix begins.
   const prose = clip(
     plainProse(operation.description || operation.summary),
     META_DESCRIPTION_MAX - stringWidth(suffix) - 2
   );
+
   // `plainProse` has already closed a lead-in colon, so one still at the end
   // is a literal (`tenant:`) and keeps its period after it.
   return clip(
@@ -410,44 +455,56 @@ export const operationMdx = (
 ): RenderedPage => {
   const method = operation.method.toUpperCase();
   const graphql = spec.kind === "graphql";
+
   // A GraphQL page IS its field/type — `query pets` would double the badge the
   // page already renders; the other kinds title an endpoint or channel action.
   const fallbackTitle = graphql
     ? operation.path
     : operationSignature(spec, operation);
+
   const title = operation.summary || fallbackTitle;
+
   // Skip the body description when it only repeats the summary (the `<h1>`) —
   // common in specs that set summary and description to the same string.
   const description =
     operation.description.trim() === operation.summary.trim()
       ? ""
       : operation.description;
+
   const flags: Pick<RenderedPageData, "ai" | "deprecated"> = {};
+
   if (reference?.includeInLlms === false) {
     flags.ai = { exclude: true };
   }
+
   if (operation.deprecated) {
     flags.deprecated = true;
   }
+
   const searchFlags: Pick<
     NonNullable<RenderedPageData["search"]>,
     "exclude"
   > = {};
+
   if (reference?.includeInSearch === false) {
     searchFlags.exclude = true;
   }
+
   const seo: RenderedPageData["seo"] = {
     description: operationDescription(spec, operation, {
       suffix: reference?.seoDescriptionSuffix !== false,
       title,
     }),
   };
+
   if (reference?.noindex) {
     seo.noindex = true;
   }
+
   // An operation without a summary is labeled as its page is titled, by its
   // method and path: the path alone repeats for `GET /pets` and `POST /pets`.
   const sidebar: RenderedPageData["sidebar"] = { label: title };
+
   // GraphQL operation kinds badge like HTTP methods, but a type page's kind
   // already heads its sidebar group ("Objects", "Enums", …) — an `OBJECT`
   // badge on every row would only repeat it, so type pages get none. The
@@ -456,10 +513,13 @@ export const operationMdx = (
   if (!graphql || isGraphqlOperationKind(operation.method)) {
     sidebar.badge = method;
   }
+
   const tags = graphql ? [operation.tag] : [operation.tag, method];
+
   if (operation.webhook) {
     tags.push("Webhook");
   }
+
   return {
     body: withDescription(
       description,
@@ -496,12 +556,14 @@ export const overviewMdx = (
   // `store`) must render one section, not the same operation list twice.
   const sections: typeof spec.tags = [];
   const known = new Set<string>();
+
   for (const tag of spec.tags) {
     if (!known.has(tag.slug)) {
       known.add(tag.slug);
       sections.push(tag);
     }
   }
+
   for (const operation of operations) {
     if (!known.has(operation.tagSlug)) {
       known.add(operation.tagSlug);
@@ -512,14 +574,18 @@ export const overviewMdx = (
       });
     }
   }
+
   const tagSections: string[] = [];
+
   for (const tag of sections) {
     if (!operations.some((operation) => operation.tagSlug === tag.slug)) {
       continue;
     }
+
     const description = tag.description.trim()
       ? [descriptionMdx(tag.description, 2)]
       : [];
+
     tagSections.push(
       [
         `## ${mdxSafe(tag.name)}`,
@@ -528,21 +594,27 @@ export const overviewMdx = (
       ].join("\n\n")
     );
   }
+
   const flags: Pick<RenderedPageData, "ai" | "search"> = {};
+
   if (reference?.includeInLlms === false) {
     flags.ai = { exclude: true };
   }
+
   if (reference?.includeInSearch === false) {
     flags.search = { exclude: true };
   }
+
   const seo: RenderedPageData["seo"] = {
     description:
       clip(plainProse(spec.description), META_DESCRIPTION_MAX) ||
       `${apiPhrase(spec)} reference.`,
   };
+
   if (reference?.noindex) {
     seo.noindex = true;
   }
+
   return {
     body: [
       withDescription(

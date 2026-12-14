@@ -54,10 +54,12 @@ const asMdastPlugin = (plugin: { name: string }): MdastPluginDefinition =>
 const viewsOf = async (source: string, withFrontmatter = true) => {
   const data: Record<string, { frontmatter: Record<string, PageView[]> }> =
     withFrontmatter ? { astro: { frontmatter: {} } } : {};
+
   await mdxToJs(source, {
     data,
     mdastPlugins: [asMdastPlugin(viewsPlugin())],
   });
+
   return data;
 };
 
@@ -122,10 +124,12 @@ const runInit = (options: {
 }) => {
   const set: Record<string, string> = {};
   const select = { value: "" };
+
   const switcher = {
     getAttribute: () => options.views ?? null,
     querySelector: () => (options.withSelect === false ? null : select),
   };
+
   const document = {
     body: {
       setAttribute: (name: string, value: string) => {
@@ -136,15 +140,18 @@ const runInit = (options: {
       closest: () => (options.closest === false ? null : switcher),
     },
   };
+
   // Keyed, so the script's inline literals can't drift from the constants.
   const localStorage = {
     getItem: (key: string) => {
       if (options.storageThrows) {
         throw new Error("blocked");
       }
+
       return key === VIEW_STORAGE_KEY ? (options.stored ?? null) : null;
     },
   };
+
   const location = { search: options.search ?? "" };
   // oxlint-disable-next-line no-new-func -- runs the inline script as the page would
   new Function("document", "localStorage", "location", VIEW_INIT_SCRIPT)(
@@ -152,6 +159,7 @@ const runInit = (options: {
     localStorage,
     location
   );
+
   return { body: set["data-blume-view"], select: select.value };
 };
 
@@ -217,6 +225,7 @@ describe("the page template", () => {
       mathEnabled: false,
       needsReact: false,
     });
+
     expect(template).toContain(`remarkPluginFrontmatter?.${VIEWS_KEY}`);
     expect(template).toContain(
       "{views.length > 1 && <ViewSwitcher label={ui.content.selectView} views={views} />}"

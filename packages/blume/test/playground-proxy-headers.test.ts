@@ -26,26 +26,32 @@ const AMBIENT = {
 /** Send one proxied GET and return the headers that reached upstream. */
 const forwarded = async (headers: Record<string, string>): Promise<Headers> => {
   let sent: Headers | undefined;
+
   const upstream = Object.assign(
     (_input: string | URL | Request, init?: RequestInit) => {
       sent = new Headers(init?.headers);
+
       return Promise.resolve(new Response("ok"));
     },
     { preconnect: fetch.preconnect }
   );
+
   const handler = createPlaygroundProxyHandler(
     ["https://api.example"],
     upstream
   );
+
   await handler(
     new Request(
       `http://docs.local/_api-proxy?url=${encodeURIComponent("https://api.example/pets")}`,
       { headers }
     )
   );
+
   if (!sent) {
     throw new Error("nothing was sent upstream");
   }
+
   return sent;
 };
 
@@ -67,6 +73,7 @@ describe("playground proxy request headers", () => {
         "",
       ].join(", "),
     });
+
     // The playground's own Authorization replaces the ambient one in the
     // browser, so what arrives here is the credential the reader typed.
     expect(Object.fromEntries(sent)).toStrictEqual({

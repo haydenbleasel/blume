@@ -35,6 +35,7 @@ describe("renderDiff", () => {
       new: 'const value = "newInline";',
       old: 'const value = "oldInline";',
     });
+
     expect(html).toContain("oldInline");
     expect(html).toContain("newInline");
   });
@@ -75,6 +76,7 @@ describe("renderDiff", () => {
       tokenColors: [],
       type: "dark" as const,
     };
+
     const options = {
       lang: "ts",
       new: "let value = 2;",
@@ -85,6 +87,7 @@ describe("renderDiff", () => {
       ...options,
       theme: { dark: theme, light: "github-light" },
     });
+
     const second = await renderDiff({
       ...options,
       theme: { dark: structuredClone(theme), light: "github-light" },
@@ -106,6 +109,7 @@ describe("renderDiff", () => {
       tokenColors: [],
       type: "dark" as const,
     };
+
     const options = {
       lang: "ts",
       new: "let value = 2;",
@@ -132,6 +136,7 @@ describe("renderDiff", () => {
       name: "acme-shared",
       tokenColors: [],
     };
+
     const options = {
       lang: "ts",
       new: "let value = 2;",
@@ -142,6 +147,7 @@ describe("renderDiff", () => {
       ...options,
       theme: { dark: shared, light: shared },
     });
+
     const fromCopies = await renderDiff({
       ...options,
       theme: {
@@ -180,6 +186,7 @@ describe("renderDiff", () => {
       after: join(root, "after.ts"),
       before: join(root, "before.ts"),
     });
+
     expect(html).toContain("beforeFile");
     expect(html).toContain("afterFile");
   });
@@ -190,6 +197,7 @@ describe("renderDiff", () => {
       before: "before.ts",
       root,
     });
+
     expect(html).toContain("afterFile");
   });
 

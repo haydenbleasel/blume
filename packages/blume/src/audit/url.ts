@@ -21,6 +21,7 @@ export type ServedContext = Pick<AuditContext, "byUrl" | "files" | "project">;
  */
 const serverRoutes = (context: ServedContext): string[] => {
   const mcp = context.project.config.agents?.mcp;
+
   return mcp?.enabled ? [normalizePath(mcp.route)] : [];
 };
 
@@ -84,6 +85,7 @@ export const decodePath = (path: string): string => {
 export const isHttpUrl = (input: string): boolean => {
   try {
     const { protocol } = new URL(input);
+
     return protocol === "http:" || protocol === "https:";
   } catch {
     return false;
@@ -95,6 +97,7 @@ export const siteOrigin = (site?: string): string | null => {
   if (!site) {
     return null;
   }
+
   try {
     return new URL(site).origin;
   } catch {
@@ -121,24 +124,30 @@ export const resolveHref = (
   deployBase = ""
 ): ResolvedHref => {
   const target = href.trim();
+
   if (target === "" || target.startsWith("#")) {
     return { kind: "ignored" };
   }
+
   if (NON_HTTP_SCHEME.test(target)) {
     return { kind: "ignored" };
   }
 
   // Protocol-relative (`//host/x`) is an absolute URL with the page's scheme.
   const absolute = /^https?:\/\//iu.test(target) || target.startsWith("//");
+
   if (absolute) {
     let parsed: URL;
+
     try {
       parsed = new URL(target.startsWith("//") ? `https:${target}` : target);
     } catch {
       return { kind: "ignored" };
     }
+
     if (origin && parsed.origin === origin) {
       const served = decodePath(parsed.pathname);
+
       if (!underBase(deployBase, served)) {
         return {
           absolute: true,
@@ -146,12 +155,14 @@ export const resolveHref = (
           path: normalizePath(served),
         };
       }
+
       return {
         hash: parsed.hash.slice(1),
         kind: "self-origin",
         path: normalizePath(stripBasePath(deployBase, served)),
       };
     }
+
     return { kind: "external", url: parsed.toString() };
   }
 
@@ -166,12 +177,15 @@ export const resolveHref = (
   // reads this way.
   const base = `https://blume.invalid${pageUrl}`;
   let resolved: URL;
+
   try {
     resolved = new URL(target, base);
   } catch {
     return { kind: "ignored" };
   }
+
   const served = decodePath(resolved.pathname);
+
   // Only a root-relative href names the served path outright; a relative one
   // (`./auth`) was resolved against the base-less page URL above, so it
   // inherits the page's base by construction.
@@ -182,6 +196,7 @@ export const resolveHref = (
       path: normalizePath(served),
     };
   }
+
   return {
     hash: resolved.hash.slice(1),
     kind: "internal",

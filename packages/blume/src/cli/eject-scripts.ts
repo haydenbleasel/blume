@@ -48,6 +48,7 @@ export const blumeDependencyRanges = (): DependencyRanges => {
     peerDependencies: Record<string, string>;
     version: string;
   };
+
   return {
     ...manifest.peerDependencies,
     ...manifest.dependencies,
@@ -83,11 +84,13 @@ export const updatePackageScripts = async (
 ): Promise<string[]> => {
   const pkgPath = join(root, "package.json");
   let pkg: PackageManifest;
+
   try {
     pkg = JSON.parse(await readFile(pkgPath, "utf-8"));
   } catch {
     return [];
   }
+
   const scripts = pkg.scripts ?? {};
   pkg.scripts = {
     ...scripts,
@@ -96,6 +99,7 @@ export const updatePackageScripts = async (
     preview: "astro preview",
   };
   const added = dependencies.filter((name) => !declares(pkg, name));
+
   if (added.length > 0) {
     // Sorted, the way package managers write the field.
     pkg.dependencies = Object.fromEntries(
@@ -105,7 +109,9 @@ export const updatePackageScripts = async (
       }).toSorted(([a], [b]) => (a < b ? -1 : 1))
     );
   }
+
   await writeFile(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`, "utf-8");
+
   return added;
 };
 
@@ -127,10 +133,13 @@ const BLUME_1_EJECTED_CONFIG_HEADER =
  */
 export const isEjectedProject = (root: string): boolean => {
   const config = join(root, "astro.config.mjs");
+
   if (!existsSync(config)) {
     return false;
   }
+
   const source = readFileSync(config, "utf-8");
+
   return (
     source.startsWith(EJECTED_CONFIG_HEADER) ||
     source.startsWith(BLUME_1_EJECTED_CONFIG_HEADER)
@@ -150,6 +159,7 @@ const ejectedEquivalent = (
   command: RuntimeCommand
 ): string => {
   const { build, dev, exec } = commandsFor(pm);
+
   return {
     build,
     check: `${exec} astro check`,
@@ -174,6 +184,7 @@ export const refuseIfEjected = async (
   if (!isEjectedProject(root)) {
     return;
   }
+
   const pm = await detectProjectPackageManager(root);
   logger.error(
     `This project was ejected to a standalone Astro app, so \`blume ${command}\` would run a regenerated copy of the site instead of it. Run \`${ejectedEquivalent(pm, command)}\` instead.`

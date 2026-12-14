@@ -18,11 +18,13 @@ const run = async (
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [exitCode, stdout, stderr] = await Promise.all([
     proc.exited,
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
   ]);
+
   return { exitCode, output: stdout + stderr };
 };
 
@@ -32,6 +34,7 @@ describe("package artifact", () => {
     const manifest = JSON.parse(
       await readFile(join(PACKAGE_ROOT, "package.json"), "utf-8")
     ) as PackageManifest;
+
     expect(manifest.files).toContain("AGENTS.md");
     expect(manifest.files).toContain("skills");
 
@@ -40,13 +43,16 @@ describe("package artifact", () => {
     const skillEntries = await readdir(join(REPO_ROOT, "skills"), {
       withFileTypes: true,
     });
+
     const skills = skillEntries
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
       .toSorted();
+
     expect(skills.length).toBeGreaterThan(0);
 
     const guidance = await readFile(join(PACKAGE_ROOT, "AGENTS.md"), "utf-8");
+
     for (const skill of skills) {
       expect(guidance).toContain(`./skills/${skill}/SKILL.md`);
     }
@@ -59,6 +65,7 @@ describe("package artifact", () => {
     const packed = await run(["pm", "pack", "--dry-run", "--ignore-scripts"]);
     expect(packed.exitCode).toBe(0);
     expect(packed.output).toMatch(/^packed \S+ AGENTS\.md$/mu);
+
     for (const skill of skills) {
       expect(packed.output).toMatch(
         new RegExp(`^packed \\S+ skills/${skill}/SKILL\\.md$`, "mu")

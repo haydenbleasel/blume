@@ -42,6 +42,7 @@ const fixture = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -58,10 +59,12 @@ const upgrade = async (
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [exitCode, stderr] = await Promise.all([
     proc.exited,
     new Response(proc.stderr).text(),
   ]);
+
   return { exitCode, stderr };
 };
 
@@ -84,6 +87,7 @@ const prompt = pointer ? fs.readFileSync(pointer, "utf8") : handoff;
 fs.writeFileSync(path.join(__dirname, "${name}.txt"), prompt);
 process.exit(${exitCode});`
   );
+
   return dir;
 };
 
@@ -104,6 +108,7 @@ describe("blume upgrade", () => {
       "docs/index.md": "# Home\n",
       "package.json": packageJson("^0.9.0"),
     });
+
     const { exitCode, stderr } = await upgrade(root, {}, "--no-install");
     expect(exitCode).toBe(1);
     expect(stderr).toContain(`Bumped blume ^0.9.0 → ^${CLI_VERSION}`);
@@ -121,6 +126,7 @@ describe("blume upgrade", () => {
       "docs/index.md": "# Home\n",
       "package.json": packageJson(`^${CLI_VERSION}`),
     });
+
     const { exitCode, stderr } = await upgrade(root, {});
     expect(exitCode).toBe(0);
     expect(stderr).toContain(`Ready for Blume ${CLI_VERSION}`);
@@ -132,6 +138,7 @@ describe("blume upgrade", () => {
       "blume.config.ts": "export default {};\n",
       "docs/index.md": "# Home\n",
     });
+
     const { exitCode, stderr } = await upgrade(root, {});
     expect(exitCode).toBe(0);
     expect(stderr).toContain("No `blume` dependency");
@@ -152,11 +159,14 @@ describe("blume upgrade", () => {
       "docs/index.md": "# Home\n",
       "package.json": packageJson("^0.9.0"),
     });
+
     const bin = await fakeBin(root, "npm", 1);
+
     const { exitCode, stderr } = await upgrade(root, {
       PATH: pathWithBin(bin),
       npm_config_user_agent: "npm/10.9.0 node/v22.12.0",
     });
+
     expect(stderr).toContain("Installing failed; run `npm install` yourself.");
     // The config already fits, so the run still succeeds.
     expect(exitCode).toBe(0);
@@ -169,12 +179,15 @@ describe("blume upgrade", () => {
       "docs/index.md": "# Home\n",
       "package.json": packageJson(`^${CLI_VERSION}`),
     });
+
     const bin = await fakeBin(root, "claude");
+
     const { exitCode, stderr } = await upgrade(
       root,
       { PATH: pathWithBin(bin) },
       "--claude"
     );
+
     expect(exitCode).toBe(0);
     expect(stderr).toContain("Handing the upgrade to Claude Code");
     const prompt = await readFile(join(bin, "claude.txt"), "utf-8");
@@ -192,12 +205,15 @@ describe("blume upgrade", () => {
       "docs/index.md": "# Home\n",
       "package.json": packageJson(`^${CLI_VERSION}`),
     });
+
     const bin = await fakeBin(root, "codex", 3);
+
     const { exitCode } = await upgrade(
       root,
       { PATH: pathWithBin(bin) },
       "--codex"
     );
+
     expect(exitCode).toBe(3);
   });
 
@@ -207,11 +223,13 @@ describe("blume upgrade", () => {
       "docs/index.md": "# Home\n",
       "package.json": packageJson(`^${CLI_VERSION}`),
     });
+
     const { exitCode, stderr } = await upgrade(
       root,
       { PATH: await pathWithoutAgents() },
       "--claude"
     );
+
     expect(exitCode).toBe(1);
     expect(stderr).toContain("was not found on PATH");
   });

@@ -70,12 +70,15 @@ const SEGMENT_SPA_PAGEVIEWS = spaPageviews(
 export const segmentHead = (options: SegmentOptions): HeadScript[] => {
   const { cdn, key, ...load } = options;
   const origin = (cdn ?? SEGMENT_DEFAULT_CDN).replace(/\/+$/u, "");
+
   const loadCall =
     Object.keys(load).length === 0
       ? `analytics.load(${inlineJson(key)});`
       : `analytics.load(${inlineJson(key)},${inlineJson(load)});`;
+
   const cdnAssign =
     cdn === undefined ? "" : `analytics._cdn=${inlineJson(origin)};`;
+
   return [
     {
       attributes: {},

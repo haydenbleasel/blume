@@ -80,6 +80,7 @@ export const exampleScanRoots = (
 ): string[] => {
   const path = relative(root, examplesDir);
   const outside = path.startsWith("..") || isAbsolute(path);
+
   return outside ? [root, examplesDir] : [root];
 };
 
@@ -99,6 +100,7 @@ const splitGlobBase = (pattern: string) => {
   // is never magic, so the magic char always lands in a segment — `findIndex`
   // is never -1 here.
   const firstMagic = segments.findIndex((segment) => GLOB_MAGIC.test(segment));
+
   return {
     base: segments.slice(0, firstMagic).join("/"),
     rest: segments.slice(firstMagic).join("/"),
@@ -130,13 +132,17 @@ export const discoverExamples = async (
   const { base, rest } = GLOB_MAGIC.test(pattern)
     ? splitGlobBase(pattern)
     : { base: pattern, rest: DEFAULT_EXAMPLE_GLOB };
+
   const dir = join(root, base);
+
   const matches = await glob([rest], {
     absolute: true,
     cwd: dir,
     onlyFiles: true,
   });
+
   const files = matches.toSorted();
+
   const sources = await pMap(files, (file) => readFile(file, "utf-8"), {
     concurrency: READ_CONCURRENCY,
   });
@@ -150,18 +156,23 @@ export const discoverExamples = async (
   const collectExample = (file: string, source: string): void => {
     const ext = file.match(EXAMPLE_FILE)?.groups?.ext;
     const framework = ext ? FRAMEWORK_BY_EXT[ext] : undefined;
+
     if (!(ext && framework)) {
       return;
     }
+
     // Strip the trailing `.<ext>` to form the `<Component path>` key.
     const path = relative(dir, file).slice(0, -(ext.length + 1));
     const existing = seen.get(path);
+
     if (existing) {
       warnings.push(
         `Two examples both resolve to "${path}" ("${existing}" and "${file}"); ignoring the second. Give them distinct paths.`
       );
+
       return;
     }
+
     seen.set(path, file);
     examples.push({
       client:

@@ -92,6 +92,7 @@ export const runAgentHeadless = (
     });
 
     let hardKill: ReturnType<typeof setTimeout> | undefined;
+
     const deadline = setTimeout(() => {
       timedOut = true;
       child.kill("SIGTERM");
@@ -101,6 +102,7 @@ export const runAgentHeadless = (
       );
       hardKill.unref();
     }, options.timeoutMs);
+
     deadline.unref();
 
     child.once("error", (error) => {
@@ -118,6 +120,7 @@ export const runAgentHeadless = (
       // Once the process is gone the SIGKILL follow-up has nothing to do, and
       // firing it later could signal an unrelated process that reused the pid.
       clearTimeout(hardKill);
+
       if (timedOut) {
         clearTimeout(deadline);
         resolve({ code: code ?? 1, stderr, stdout, timedOut });
@@ -163,13 +166,17 @@ export const writeMcpConfig = async (
     args: [process.argv[1] ?? "", "mcp-stdio", "--data", snapshotPath],
     command: process.execPath,
   };
+
   const configPath = join(dir, "mcp-config.json");
+
   const config = {
     mcpServers: {
       [MCP_SERVER_NAME]: { args: resolved.args, command: resolved.command },
     },
   };
+
   await writeFile(configPath, JSON.stringify(config, null, 2));
+
   return {
     configPath,
     serverArgs: resolved.args,
@@ -206,10 +213,12 @@ const claudeArgs = (context: InvocationContext): string[] => {
     "--setting-sources",
     "",
   ];
+
   if (context.mcp) {
     const allowed = MCP_TOOL_NAMES.map(
       (tool) => `mcp__${MCP_SERVER_NAME}__${tool}`
     ).join(",");
+
     return [
       ...base,
       "--mcp-config",
@@ -222,6 +231,7 @@ const claudeArgs = (context: InvocationContext): string[] => {
       CLAUDE_READER_MAX_TURNS,
     ];
   }
+
   return [
     ...base,
     "--disallowedTools",
@@ -264,6 +274,7 @@ const codexArgs = (context: InvocationContext): string[] => {
     "--output-last-message",
     context.lastMessagePath,
   ];
+
   if (context.mcp) {
     // `-c` values parse as TOML; JSON string/array literals are valid TOML
     // values, so JSON.stringify produces exactly the quoting codex expects.
@@ -280,6 +291,7 @@ const codexArgs = (context: InvocationContext): string[] => {
       "-",
     ];
   }
+
   return [...base, "-"];
 };
 
@@ -305,6 +317,7 @@ const claudeResultSchema = z.object({
 
 const tail = (value: string, max = 300): string => {
   const trimmed = value.trim();
+
   return trimmed.length > max ? trimmed.slice(-max) : trimmed;
 };
 
@@ -321,6 +334,7 @@ export const readAgentOutput = async (
   if (result.timedOut) {
     return { detail: "timed out", isError: true, text: "" };
   }
+
   if (result.code !== 0) {
     return {
       detail: tail(result.stderr) || `exited with code ${result.code}`,
@@ -331,6 +345,7 @@ export const readAgentOutput = async (
 
   if (kind === "claude") {
     let parsed: unknown;
+
     try {
       parsed = JSON.parse(result.stdout);
     } catch {
@@ -340,7 +355,9 @@ export const readAgentOutput = async (
         text: "",
       };
     }
+
     const payload = claudeResultSchema.safeParse(parsed);
+
     if (!payload.success) {
       return {
         detail: "unexpected --output-format json shape",
@@ -348,6 +365,7 @@ export const readAgentOutput = async (
         text: "",
       };
     }
+
     return {
       costUsd: payload.data.total_cost_usd,
       isError: payload.data.is_error,
@@ -356,15 +374,18 @@ export const readAgentOutput = async (
   }
 
   let text: string;
+
   try {
     const raw = await readFile(lastMessagePath, "utf-8");
     text = raw.trim();
   } catch {
     return { detail: "no last message written", isError: true, text: "" };
   }
+
   if (text === "") {
     return { detail: "empty last message", isError: true, text: "" };
   }
+
   return { isError: false, text };
 };
 
@@ -385,15 +406,20 @@ export type Verdict = z.infer<typeof verdictSchema>;
 export const parseVerdict = (text: string): Verdict | undefined => {
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
+
   if (start === -1 || end <= start) {
     return;
   }
+
   let parsed: unknown;
+
   try {
     parsed = JSON.parse(text.slice(start, end + 1));
   } catch {
     return;
   }
+
   const result = verdictSchema.safeParse(parsed);
+
   return result.success ? result.data : undefined;
 };

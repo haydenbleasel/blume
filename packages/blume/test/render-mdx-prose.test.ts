@@ -46,6 +46,7 @@ const topLevel = (body: string): string[] => {
   const tree = mdxToMdast(body, { features: MDX_FEATURES }) as {
     children: { name?: string; type: string }[];
   };
+
   return tree.children.map((node) => node.name ?? node.type);
 };
 
@@ -105,6 +106,7 @@ describe("spec descriptions that leave a code fence open", () => {
       description: "Overview\n\n```bash\ncurl https://x.dev",
       tags: [{ description: "Pets.\n\n```\nopen", name: "Pets", slug: "pets" }],
     });
+
     expect(topLevel(page.body)).toStrictEqual([
       "paragraph",
       "code",

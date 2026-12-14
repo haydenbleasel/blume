@@ -12,6 +12,7 @@ const { footer } = blumeConfigSchema.parse({
     ],
   },
 });
+
 const links = footer?.links ?? [];
 
 const i18n = {
@@ -19,6 +20,7 @@ const i18n = {
   hideDefaultLocalePrefix: true,
   locales: [{ code: "en" }, { code: "fr" }],
 };
+
 const routes = new Set(["/guide", "/fr/guide", "/only-en"]);
 
 describe(footerLinks, () => {
@@ -40,6 +42,7 @@ describe(footerLinks, () => {
       locale: "de",
       routes,
     });
+
     expect(guide).toStrictEqual({ href: "/guide#setup", label: "Guide" });
   });
 

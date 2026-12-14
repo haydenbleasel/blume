@@ -45,6 +45,7 @@ export const writeAgentReport = async (
   const dir = await mkdtemp(join(tmpdir(), "blume-audit-"));
   const path = join(dir, "report.json");
   await writeFile(path, reportJson(result, root));
+
   return path;
 };
 
@@ -90,9 +91,11 @@ export const launchAgent = async (
   if (platform !== "win32") {
     return await spawnAgent(bin, [prompt]);
   }
+
   const dir = await mkdtemp(join(tmpdir(), "blume-audit-"));
   const promptPath = join(dir, "prompt.md");
   await writeFile(promptPath, prompt);
+
   return await spawnAgent(bin, [
     `Read ${promptPath} and follow its instructions exactly.`,
   ]);
@@ -118,6 +121,7 @@ export const launchInstalledAgent = async (
     if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") {
       throw error;
     }
+
     return null;
   }
 };

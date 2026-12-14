@@ -77,6 +77,7 @@ const HEADING_STYLES = new Map([
 /** A span's text and the marks Markdown has syntax for. */
 const spanRun = (span: PortableTextSpan): InlineRun => {
   const marks = span.marks ?? [];
+
   return {
     marks: {
       bold: marks.includes("strong"),
@@ -106,18 +107,23 @@ const renderChildren = (block: PortableTextBlock): string => {
   const defs = new Map(
     (block.markDefs ?? []).map((def) => [def._key, def] as const)
   );
+
   const linked: LinkedSpans[] = [];
+
   for (const span of block.children ?? []) {
     const link = (span.marks ?? [])
       .map((mark) => defs.get(mark))
       .findLast((def) => def?._type === "link");
+
     const last = linked.at(-1);
+
     if (last && last.link === link) {
       last.runs.push(spanRun(span));
     } else {
       linked.push({ link, runs: [spanRun(span)] });
     }
   }
+
   return guardBlockStart(
     renderInline(
       linked.flatMap(({ link, runs }) => linkParts(runs, link?.href))
@@ -142,15 +148,19 @@ const listMarker = (block: PortableTextBlock): string =>
  */
 const listIndents = (blocks: PortableTextBlock[]): number[] => {
   const columns: number[] = [];
+
   return blocks.map((block) => {
     if (!block.listItem) {
       columns.length = 0;
+
       return 0;
     }
+
     const depth = Math.min(Math.max(0, (block.level ?? 1) - 1), columns.length);
     const indent = columns[depth - 1] ?? 0;
     columns.length = depth;
     columns.push(indent + listMarker(block).length + 1);
+
     return indent;
   });
 };
@@ -161,14 +171,18 @@ const renderBlock = (
   indent: number
 ): string => {
   const custom = options.serializers?.[block._type];
+
   if (custom) {
     return custom(block);
   }
+
   if (block._type === "image") {
     const url = options.imageUrl?.(block);
     const alt = isAltText(block.alt) ? block.alt : "";
+
     return url ? image(alt, url) : "";
   }
+
   if (block._type !== "block") {
     return unsupported(
       `Portable Text block: ${block._type}`,
@@ -177,12 +191,15 @@ const renderBlock = (
   }
 
   const inline = renderChildren(block);
+
   if (block.listItem) {
     return `${" ".repeat(indent)}${listMarker(block)} ${inline}`;
   }
+
   if (block.style === "blockquote") {
     return `> ${inline}`;
   }
+
   return `${HEADING_STYLES.get(block.style ?? "normal") ?? ""}${inline}`;
 };
 
@@ -192,19 +209,25 @@ export const portableTextToMarkdown = (
   options: PortableTextOptions = {}
 ): string => {
   const indents = listIndents(blocks);
+
   const lines = blocks.map((block, i) =>
     renderBlock(block, options, indents[i] ?? 0)
   );
+
   // List items are single-newline separated; everything else gets a blank line.
   const out: string[] = [];
+
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i] ?? "";
     const prevList = Boolean(blocks[i - 1]?.listItem);
     const thisList = Boolean(blocks[i]?.listItem);
+
     if (i > 0) {
       out.push(prevList && thisList ? "\n" : "\n\n");
     }
+
     out.push(line);
   }
+
   return `${out.join("")}\n`;
 };

@@ -53,6 +53,7 @@ const touch = async (rel: string): Promise<string> => {
   const path = join(srcDir, rel);
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, "x", "utf-8");
+
   return normalize(path);
 };
 
@@ -114,6 +115,7 @@ const writeProject = async (files: Record<string, string>): Promise<string> => {
   const root = await mkdtemp(join(tmpdir(), "blume-gen-"));
   projectDirs.push(root);
   await writeTree(root, files);
+
   return root;
 };
 
@@ -166,6 +168,7 @@ describe("detectNeedsReact", () => {
       "docs/index.md": "# Home\n",
       "islands/Counter.tsx": "export default () => null;\n",
     });
+
     expect(await detectNeedsReact(root)).toBe(true);
   });
 });
@@ -180,6 +183,7 @@ describe("detectUsesMath", () => {
     const root = await writeProject({
       "docs/index.md": "# Home\n\n$$\na^2 + b^2 = c^2\n$$\n",
     });
+
     expect(await detectUsesMath(root)).toBe(true);
   });
 
@@ -187,6 +191,7 @@ describe("detectUsesMath", () => {
     const root = await writeProject({
       "docs/index.mdx": '# Home\n\n<Math code="a^2" />\n',
     });
+
     expect(await detectUsesMath(root)).toBe(true);
   });
 
@@ -210,6 +215,7 @@ describe("collectStaged", () => {
     const project = await scanProject(
       await writeProject({ "docs/index.md": "# Home\n" })
     );
+
     expect(collectStaged(project).size).toBe(0);
   });
 
@@ -223,6 +229,7 @@ describe("collectStaged", () => {
         "# Guide\n\n![chart](./chart.png)\n\n    ![shown](./chart.png)\n",
       "vault/chart.png": "png-bytes",
     });
+
     const project = await scanProject(root);
     const staged = collectStaged(project);
     // The body materializes into `.blume/content`, where `./chart.png` does
@@ -251,6 +258,7 @@ describe("buildRuntimeData — header actions", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.navigation.actions).toEqual([
       { href: "/status", label: "Status" },
@@ -279,6 +287,7 @@ describe("buildRuntimeData — header actions", () => {
         "fr/docs/index.md": "# Accueil\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     const { fr } = data.navigationByLocale;
     expect(fr.featured[0].href).toBe("/fr/changelog");
@@ -305,6 +314,7 @@ describe("buildRuntimeData — header actions", () => {
         "fr/docs/index.md": "# Accueil\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     const { fr } = data.navigationByLocale;
     expect(fr.actions[0].href).toBe("//cdn.example.com/status");
@@ -324,6 +334,7 @@ describe("buildRuntimeData — header actions", () => {
         "fr/docs/index.md": "# Accueil\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.navigationByLocale.fr.cta.href).toBe(
       "https://example.com/signup"
@@ -334,6 +345,7 @@ describe("buildRuntimeData — header actions", () => {
     const project = await scanProject(
       await writeProject({ "docs/index.md": "# Home\n" })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.navigation.actions).toEqual([]);
     expect(data.navigation.cta).toBeNull();
@@ -352,6 +364,7 @@ describe("buildRuntimeData — navigation.repo", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.navigation.repoUrl).toBe("https://github.com/acme");
     // The manifest's own repository stays tied to `github`, which needs a real
@@ -367,6 +380,7 @@ describe("buildRuntimeData — navigation.repo", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.navigation.repoUrl).toBe("https://github.com/acme/docs");
   });
@@ -379,6 +393,7 @@ describe("buildRuntimeData — navigation.repo", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.navigation.repoUrl).toBeNull();
   });
@@ -421,16 +436,20 @@ describe("buildRuntimeData", () => {
     const off = await scanProject(
       await writeProject({ "docs/index.md": "# Home\n" })
     );
+
     expect(JSON.parse(buildRuntimeData(off)).config.narration).toBeNull();
+
     const browser = await scanProject(
       await writeProject({
         "blume.config.ts": "export default { narration: true };\n",
         "docs/index.md": "# Home\n",
       })
     );
+
     expect(JSON.parse(buildRuntimeData(browser)).config.narration).toEqual({
       generated: false,
     });
+
     const generated = await scanProject(
       await writeProject({
         "blume.config.ts":
@@ -438,6 +457,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     expect(JSON.parse(buildRuntimeData(generated)).config.narration).toEqual({
       generated: true,
     });
@@ -447,6 +467,7 @@ describe("buildRuntimeData", () => {
     const project = await scanProject(
       await writeProject({ "docs/index.md": "# Home\n" })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.title).toBe("Documentation");
     expect(data.config.i18n).toBeNull();
@@ -464,9 +485,11 @@ describe("buildRuntimeData", () => {
     expect(data.navigation.repoUrl).toBeNull();
     expect(data.uiByLocale).toEqual({});
     expect(data.feeds).toEqual([]);
+
     const home = data.routes.find(
       (route: { editUrl: string | null; path: string }) => route.path === "/"
     );
+
     expect(home.editUrl).toBeNull();
   });
 
@@ -474,6 +497,7 @@ describe("buildRuntimeData", () => {
     const project = await scanProject(
       await writeProject({ "docs/index.md": "# Home\n" })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.discovery).toStrictEqual({
       agentReadability: true,
@@ -491,6 +515,7 @@ describe("buildRuntimeData", () => {
         await scanProject(await writeProject({ "docs/index.md": "# Home\n" }))
       )
     );
+
     expect(plain.config.identity).toBeNull();
 
     const project = await scanProject(
@@ -505,6 +530,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.identity).toStrictEqual({
       organization: {
@@ -533,6 +559,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.discovery.sitemap).toBe(true);
   });
@@ -547,6 +574,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.discovery).toStrictEqual({
       agentReadability: false,
@@ -561,6 +589,7 @@ describe("buildRuntimeData", () => {
     const project = await scanProject(
       await writeProject({ "docs/index.md": "# Home\n" })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.dateFormat).toStrictEqual({ dateStyle: "long" });
   });
@@ -575,6 +604,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.dateFormat).toStrictEqual({
       day: "2-digit",
@@ -599,6 +629,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.search.popular).toStrictEqual([
       { icon: "rocket", label: "Start", route: "/guides/start" },
@@ -623,6 +654,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     // Curated hrefs are authored root-relative, so they gain the base — the
     // sidebar fallback's routes are already based. An author-written base is
@@ -649,14 +681,18 @@ describe("buildRuntimeData", () => {
       "site/docs/index.md": "# Home\n",
       "vault/Note.md": "# Note\n",
     });
+
     const project = await scanProject(join(parent, "site"));
     const data = JSON.parse(buildRuntimeData(project));
+
     const home = data.routes.find(
       (route: { path: string }) => route.path === "/"
     );
+
     const note = data.routes.find(
       (route: { path: string }) => route.path === "/note"
     );
+
     expect(home.editUrl).toBe(
       "https://github.com/acme/docs/edit/main/docs/index.md"
     );
@@ -677,6 +713,7 @@ describe("buildRuntimeData", () => {
 `,
       "docs/index.md": "# Home\n",
     });
+
     const project = await scanProject(root);
     const data = JSON.parse(buildRuntimeData(project));
     // A trailing slash would double the separator in every link built by
@@ -697,11 +734,14 @@ describe("buildRuntimeData", () => {
 `,
       "docs/index.md": "# Home\n",
     });
+
     const project = await scanProject(root);
     const data = JSON.parse(buildRuntimeData(project));
+
     const home = data.routes.find(
       (route: { path: string }) => route.path === "/"
     );
+
     expect(data.config.repoUrl).toBe("https://acme.ghe.com/acme/docs");
     expect(home.editUrl).toBe(
       "https://acme.ghe.com/acme/docs/edit/main/docs/index.md"
@@ -733,11 +773,14 @@ describe("buildRuntimeData", () => {
       "repo/apps/site/docs/index.md": "# Home\n",
       "repo/notes/Note.md": "# Note\n",
     });
+
     const project = await scanProject(join(parent, "repo", "apps", "site"));
     const data = JSON.parse(buildRuntimeData(project));
+
     const editUrl = (path: string): string | null =>
       data.routes.find((route: { path: string }) => route.path === path)
         .editUrl;
+
     // `github.dir` places the project inside the repo, so a vault beside the
     // app resolves to an in-repo path; one above the repo root still has
     // nothing to edit.
@@ -758,11 +801,14 @@ describe("buildRuntimeData", () => {
 `,
       "docs/index.md": "# Home\n",
     });
+
     const project = await scanProject(root);
     const data = JSON.parse(buildRuntimeData(project));
+
     const home = data.routes.find(
       (route: { path: string }) => route.path === "/"
     );
+
     // `dir` is a bare string in the schema. Reading `/apps/site` as absolute
     // would drop the link from every page of a site that has always written
     // it that way, with no diagnostic; the edge slashes are trimmed instead.
@@ -778,6 +824,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     expect(JSON.parse(buildRuntimeData(project)).config.footer).toBeNull();
   });
 
@@ -789,6 +836,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     expect(JSON.parse(buildRuntimeData(project)).config.footer).toEqual({
       copyright: "© 2026 Acme",
       links: [],
@@ -811,11 +859,14 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.repoUrl).toBe("https://github.com/acme/docs");
+
     const home = data.routes.find(
       (route: { editUrl: string | null; path: string }) => route.path === "/"
     );
+
     expect(home.editUrl).toBe(
       "https://github.com/acme/docs/edit/main/docs/index.md"
     );
@@ -861,6 +912,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.i18n.defaultLocale).toBe("en");
     expect(data.config.i18n.fallbackLocale).toBe("en");
@@ -879,6 +931,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     expect(JSON.parse(buildRuntimeData(plain)).ui.changelog).toStrictEqual({
       description: "Every Acme release.",
       empty: "No changelog entries yet.",
@@ -901,6 +954,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(translated));
     expect(data.ui.changelog.title).toBe("Release notes");
     expect(data.uiByLocale.fr.changelog.title).toBe("Notes de version");
@@ -921,6 +975,7 @@ describe("buildRuntimeData", () => {
         "public/logo.svg": '<svg id="brand"></svg>',
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.logo.svg).toContain('id="brand"');
     expect(data.config.logo.href).toBe("/");
@@ -949,6 +1004,7 @@ describe("buildRuntimeData", () => {
         "public/og-logo.svg": '<svg id="og-brand"></svg>',
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.og.logo).toContain('id="og-brand"');
     expect(data.config.og.palette).toEqual({
@@ -968,6 +1024,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.og.logo).toBeUndefined();
   });
@@ -985,6 +1042,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.og.fonts).toBeUndefined();
   });
@@ -999,6 +1057,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     // A GitHub Pages project site lives under the base; the bare host is the
     // platform's shared apex, not this site (#139).
@@ -1015,6 +1074,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.og.site).toBe("docs.acme.com");
   });
@@ -1026,6 +1086,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.og.site).toBeUndefined();
   });
@@ -1042,6 +1103,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.og.site).toBe("example.com/docs");
     expect(data.config.og.description).toBe("Card subtitle");
@@ -1061,6 +1123,7 @@ describe("buildRuntimeData", () => {
         "public/logo.svg": '<svg id="brand"></svg>',
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.og.site).toBeUndefined();
     expect(data.config.og.description).toBeUndefined();
@@ -1075,6 +1138,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.og.description).toBe("The docs.");
   });
@@ -1087,6 +1151,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     expect(configured.themeFontsConfigured).toBeTrue();
 
     const defaulted = await scanProject(
@@ -1095,6 +1160,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     expect(defaulted.themeFontsConfigured).toBeFalse();
   });
 
@@ -1110,6 +1176,7 @@ describe("buildRuntimeData", () => {
         "public/light.svg": '<svg height="191" width="1214"></svg>',
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.logo.dimensions).toEqual({
       dark: { height: 96, width: 608 },
@@ -1131,6 +1198,7 @@ describe("buildRuntimeData", () => {
         "public/light.svg": "<svg><path /></svg>",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.logo.dimensions).toBeUndefined();
   });
@@ -1142,6 +1210,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.logo.svg).toBeUndefined();
     expect(data.config.logo.light).toBe("/missing.svg");
@@ -1155,6 +1224,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.logo.light).toBe("/missing.svg");
     expect(data.config.logo.text).toBe("Acme Docs");
@@ -1168,6 +1238,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     // Explicit "" is preserved (the brand renders the mark alone); an omitted
     // `text` would be dropped from the JSON and fall back to the site title.
@@ -1181,6 +1252,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.logo.text).toBe("Acme");
     expect(data.config.logo.light).toBeUndefined();
@@ -1195,6 +1267,7 @@ describe("buildRuntimeData", () => {
         "icon.png": "FAKEPNG",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.banner).toEqual({
       content: "Heads up",
@@ -1225,6 +1298,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.banner).toEqual({
       content: { de: "Neu", en: "New" },
@@ -1241,6 +1315,7 @@ describe("buildRuntimeData", () => {
         "public/favicon.svg": "<svg></svg>",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.favicon).toEqual({
       href: "/favicon.svg",
@@ -1256,6 +1331,7 @@ describe("buildRuntimeData", () => {
         "public/favicon.svg": "<svg></svg>",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.favicon).toEqual({
       dark: { href: "/favicon-dark.svg", type: "image/svg+xml" },
@@ -1272,6 +1348,7 @@ describe("buildRuntimeData", () => {
         "public/icon.svg": "<svg></svg>",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.favicon).toEqual({
       href: "/icon.svg",
@@ -1287,6 +1364,7 @@ describe("buildRuntimeData", () => {
         "icon.png": "FAKEPNG",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.favicon.href.startsWith("data:image/png;base64,")).toBe(
       true
@@ -1304,6 +1382,7 @@ describe("buildRuntimeData", () => {
         "public/icon-dark.svg": "<svg></svg>",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.favicon).toEqual({
       href: "/icon-dark.svg",
@@ -1318,6 +1397,7 @@ describe("buildRuntimeData", () => {
         "public/icon.svg": "<svg></svg>",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.favicon.dark).toBeUndefined();
   });
@@ -1328,6 +1408,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.favicon.href.startsWith("data:image/png;base64,")).toBe(
       true
@@ -1345,6 +1426,7 @@ describe("buildRuntimeData", () => {
         "public/apple-icon.png": "FAKEPNG",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.appleIcon).toEqual({
       href: "/apple-icon.png",
@@ -1359,6 +1441,7 @@ describe("buildRuntimeData", () => {
         "public/apple-icon.jpg": "FAKEJPG",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.appleIcon).toEqual({
       href: "/apple-icon.jpg",
@@ -1373,6 +1456,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(
       data.config.appleIcon.href.startsWith("data:image/png;base64,")
@@ -1385,6 +1469,7 @@ describe("buildRuntimeData", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const data = JSON.parse(buildRuntimeData(project));
     expect(data.config.appleIcon).toBeNull();
     // The favicon is independent and still falls back to the bundled default.
@@ -1436,8 +1521,10 @@ describe("generateRuntime", () => {
       `,
       "docs/index.md": "# Home\n",
     });
+
     const project = await scanProject(root);
     await generateRuntime(project);
+
     const generated = await readFile(
       join(project.context.outDir, "astro.config.mjs"),
       "utf-8"
@@ -1457,8 +1544,10 @@ describe("generateRuntime", () => {
       "docs/b.mdx": "# B\n\n<include>./_snippets/shared.mdx</include>\n",
       "docs/index.md": "# Home\n",
     });
+
     const project = await scanProject(root);
     await generateRuntime(project);
+
     // SAFETY: the file under test was just written by `generateRuntime`,
     // which serializes exactly this shape.
     const graph = JSON.parse(
@@ -1467,16 +1556,19 @@ describe("generateRuntime", () => {
         "utf-8"
       )
     ) as Record<string, string[]>;
+
     const partial = join(root, "docs", "_snippets", "shared.mdx");
     expect(graph[partial]?.toSorted()).toEqual([
       join(root, "docs", "a.mdx"),
       join(root, "docs", "b.mdx"),
     ]);
+
     // The generated config wires the HMR plugin at that graph path.
     const config = await readFile(
       join(project.context.outDir, "astro.config.mjs"),
       "utf-8"
     );
+
     expect(config).toContain("includeHmrPlugin(");
     expect(config).toContain("includes.json");
   });
@@ -1488,6 +1580,7 @@ describe("generateRuntime", () => {
       };\n`,
       "docs/index.md": "# Home\n",
     });
+
     const configPath = join(root, "blume.config.ts");
     const firstProject = await scanProject(root);
     await generateRuntime(firstProject);
@@ -1524,11 +1617,14 @@ describe("generateRuntime", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     await generateRuntime(project);
+
     const endpoint = await readFile(
       join(project.context.outDir, "src", "pages", "og", "[...slug].png.ts"),
       "utf-8"
     );
+
     expect(endpoint).toContain('"name":"Geist"');
     // The untouched body default derives too, so the card matches the site.
     expect(endpoint).toContain('"name":"Inter"');
@@ -1549,6 +1645,7 @@ describe("generateRuntime", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     expect(generateRuntime(project)).rejects.toThrow(/ghost\.woff2/u);
   });
 
@@ -1573,11 +1670,14 @@ describe("generateRuntime", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     await generateRuntime(project);
+
     const route = await readFile(
       join(project.context.outDir, "src", "pages", "api", "ask.ts"),
       "utf-8"
     );
+
     expect(route).toContain(
       'import { createOpenRouter } from "@openrouter/ai-sdk-provider";'
     );
@@ -1587,11 +1687,13 @@ describe("generateRuntime", () => {
     // OpenRouter's models call tools, so the docs tools are on by default.
     expect(route).toContain("createAskContext(askData, { tools: true })");
     expect(route).toContain("tools: askTools(body.page),");
+
     // The provider SDK is declared in the generated manifest.
     const manifest = await readFile(
       join(project.context.outDir, "package.json"),
       "utf-8"
     );
+
     expect(manifest).toContain('"@openrouter/ai-sdk-provider"');
   });
 
@@ -1615,11 +1717,14 @@ describe("generateRuntime", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     await generateRuntime(project);
+
     const route = await readFile(
       join(project.context.outDir, "src", "pages", "api", "ask.ts"),
       "utf-8"
     );
+
     expect(route).toContain('model: provider("inkeep-qa-expert"),');
     expect(route).not.toContain("blume:ask-data");
   });
@@ -1681,12 +1786,15 @@ describe("generateRuntime", () => {
       expect(text).toBeDefined();
       expect(() => JSON.parse(text ?? "")).not.toThrow();
     }
+
     expect(JSON.parse(readRuntimeModule("blume:data") ?? "")).toHaveProperty(
       "routes"
     );
+
     for (const file of RUNTIME_MODULE_FILES.values()) {
       expect(has(`src/generated/${file}`)).toBe(false);
     }
+
     // ensureDepsLink symlinked the package's node_modules into .blume.
     expect(has("node_modules")).toBe(true);
 
@@ -1703,6 +1811,7 @@ describe("generateRuntime", () => {
       join(out, "src/pages/[...slug].astro"),
       "utf-8"
     );
+
     expect(catchAll).toContain("Math.astro");
     expect(catchAll).not.toContain("Assistant");
 
@@ -1733,16 +1842,21 @@ describe("generateRuntime", () => {
         "index.md": "# Home\n",
       })
     );
+
     await generateRuntime(project);
+
     const astroConfig = await readFile(
       join(project.context.outDir, "astro.config.mjs"),
       "utf-8"
     );
+
     expect(astroConfig).not.toContain(".astro/**");
+
     const contentConfig = await readFile(
       join(project.context.outDir, "src/content.config.ts"),
       "utf-8"
     );
+
     expect(contentConfig).toContain('"!.blume/**"');
   });
 
@@ -1750,6 +1864,7 @@ describe("generateRuntime", () => {
     const project = await scanProject(
       await writeProject({ "docs/index.md": "# Home\n" })
     );
+
     const out = project.context.outDir;
     await generateRuntime(project);
     expect(
@@ -1773,6 +1888,7 @@ describe("generateRuntime", () => {
         "examples/theme.css": ":root {\n  --primary: hotpink;\n}\n",
       })
     );
+
     const out = project.context.outDir;
     const result = await generateRuntime(project);
 
@@ -1781,10 +1897,12 @@ describe("generateRuntime", () => {
     ).toBe(true);
     const map = await readFile(join(out, "src/generated/examples.ts"), "utf-8");
     expect(map).toContain('export const examplesBase = "/docs/blume-examples"');
+
     const sheet = await readFile(
       join(out, "src/generated/examples.css"),
       "utf-8"
     );
+
     expect(sheet).toContain("--primary: hotpink;");
     expect(result.warnings.some((w) => w.includes("examples.css"))).toBe(false);
   });
@@ -1820,10 +1938,12 @@ describe("generateRuntime", () => {
     const generated = join(out, "src/generated");
     const glob = "**/*.{astro,jsx,svelte,ts,tsx,vue}";
     const uiSrc = relative(generated, join(workspace, "packages/ui/src"));
+
     const examplesSheet = await readFile(
       join(generated, "examples.css"),
       "utf-8"
     );
+
     // The examples directory joins the root in the preview sheet's scan.
     expect(examplesSheet).toContain(`@source "${root}/${glob}";`);
     expect(examplesSheet).toContain(
@@ -1851,6 +1971,7 @@ describe("generateRuntime", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const result = await generateRuntime(project);
     expect(
       result.warnings.some((w) =>
@@ -1866,6 +1987,7 @@ describe("generateRuntime", () => {
         "pages/404.astro": "<h1>Gone</h1>\n",
       })
     );
+
     const out = project.context.outDir;
     await generateRuntime(project);
     // The user's injected `/404` is the only one, so Blume writes no default —
@@ -1887,6 +2009,7 @@ describe("generateRuntime", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const out = project.context.outDir;
     await generateRuntime(project);
     const has = (rel: string): boolean => existsSync(join(out, rel));
@@ -1895,10 +2018,12 @@ describe("generateRuntime", () => {
     expect(
       await readFile(join(out, "src/pages/api/[...path].ts"), "utf-8")
     ).toContain('{"base":"","site":"https://example.com"}');
+
     const spec = await readFile(
       join(out, "src/pages/openapi.json.ts"),
       "utf-8"
     );
+
     expect(spec).toContain('"/api/docs/search": {');
     expect(spec).toContain('"/docs-mcp": {');
     expect(spec).toContain('"url": "https://example.com"');
@@ -1916,6 +2041,7 @@ describe("generateRuntime", () => {
         "public/openapi.json": "{}\n",
       })
     );
+
     const out = project.context.outDir;
     await generateRuntime(project);
     const has = (rel: string): boolean => existsSync(join(out, rel));
@@ -1937,6 +2063,7 @@ describe("generateRuntime", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const out = project.context.outDir;
     await generateRuntime(project);
     const has = (rel: string): boolean => existsSync(join(out, rel));
@@ -1956,6 +2083,7 @@ describe("generateRuntime", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const out = project.context.outDir;
     await generateRuntime(project);
     const has = (rel: string): boolean => existsSync(join(out, rel));
@@ -1974,6 +2102,7 @@ describe("generateRuntime", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const out = project.context.outDir;
     await generateRuntime(project);
     expect(existsSync(join(out, "src/pages/404.astro"))).toBe(false);
@@ -2020,6 +2149,7 @@ describe("generateRuntime", () => {
         "docs/mcp.md": "# MCP\n",
       })
     );
+
     const result = await generateRuntime(project);
     expect(
       result.warnings.some((w) =>
@@ -2040,6 +2170,7 @@ describe("generateRuntime", () => {
         "pages/mcp.astro": "---\n---\n<h1>Custom MCP page</h1>\n",
       })
     );
+
     const result = await generateRuntime(project);
     expect(
       result.warnings.some((w) =>
@@ -2060,11 +2191,14 @@ describe("generateRuntime", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     await generateRuntime(grouped);
+
     const fragmentPage = join(
       grouped.context.outDir,
       "src/pages/blume-nav/[version]/[locale]/[id].astro"
     );
+
     expect(existsSync(fragmentPage)).toBe(true);
     expect(
       await readFile(
@@ -2079,6 +2213,7 @@ describe("generateRuntime", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     await generateRuntime(flat);
     expect(
       existsSync(
@@ -2102,11 +2237,14 @@ describe("generateRuntime", () => {
         "docs/index.md": "# Home\n\n```ts\nconst a = 1;\n```\n",
       })
     );
+
     await generateRuntime(project);
+
     const css = await readFile(
       join(project.context.outDir, "src/generated/app.css"),
       "utf-8"
     );
+
     expect(css).toContain('pre[data-language][data-icon="typescript"])::after');
     expect(css).not.toContain('data-icon="python"');
   });
@@ -2117,11 +2255,14 @@ describe("generateRuntime", () => {
     const project = await scanProject(
       await writeProject({ "docs/index.md": "# Home\n" })
     );
+
     await generateRuntime(project);
+
     const css = await readFile(
       join(project.context.outDir, "src/generated/app.css"),
       "utf-8"
     );
+
     expect(css).toContain(
       `@source "${project.context.root}/**/*.{astro,jsx,mdx,ts,tsx}";`
     );
@@ -2135,11 +2276,14 @@ describe("generateRuntime", () => {
         "docs/index.mdx": "# Home\n\n```mermaid\ngraph TD; A-->B\n```\n",
       })
     );
+
     await generateRuntime(withFence);
+
     const on = await readFile(
       join(withFence.context.outDir, "src/generated/features.ts"),
       "utf-8"
     );
+
     expect(on).toContain(
       'import("blume/components/content/mermaid-element.ts")'
     );
@@ -2153,20 +2297,25 @@ describe("generateRuntime", () => {
     const without = await scanProject(
       await writeProject({ "docs/index.md": "# Home\n\nNo diagrams here.\n" })
     );
+
     await generateRuntime(without);
+
     const off = await readFile(
       join(without.context.outDir, "src/generated/features.ts"),
       "utf-8"
     );
+
     expect(off).toContain(
       "loadMermaid: (() => Promise<unknown>) | null = null;"
     );
     // export.epub is off by default, so the EPUB bundle stays out too.
     expect(off).not.toContain("() => import(");
+
     const config = await readFile(
       join(without.context.outDir, "astro.config.mjs"),
       "utf-8"
     );
+
     expect(config).not.toContain('"blume > pele"');
     expect(config).not.toContain('"blume > epub-gen-memory/bundle"');
     expect(config).toContain('"blume:features": ');
@@ -2182,13 +2331,16 @@ describe("generateRuntime", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const out = project.context.outDir;
     await generateRuntime(project);
     expect(existsSync(join(out, "src/pages/api/search.ts"))).toBe(true);
+
     const client = await readFile(
       join(out, "src/generated/search-client.ts"),
       "utf-8"
     );
+
     expect(client).toContain("api/search");
     // A server provider ships no static index — the module is unpublished.
     expect(readRuntimeModule("blume:search-index")).toBeUndefined();
@@ -2202,6 +2354,7 @@ describe("generateRuntime", () => {
         "islands/Widget.vue": "<template><div /></template>\n",
       })
     );
+
     const out = project.context.outDir;
     const result = await generateRuntime(project);
     expect(result.warnings.some((w) => w.includes("@astrojs/vue"))).toBe(true);
@@ -2224,6 +2377,7 @@ describe("generateRuntime", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const result = await generateRuntime(project);
     expect(
       result.warnings.some(
@@ -2242,6 +2396,7 @@ describe("generateRuntime", () => {
       // A lockfile pins the package manager the suggestion names.
       "pnpm-lock.yaml": "lockfileVersion: '9.0'\n",
     });
+
     const project = await scanProject(root, { mode: "build" });
     const failure = await generateRuntime(project).catch((error) => error);
     expect(failure).toBeInstanceOf(BlumeError);
@@ -2270,6 +2425,7 @@ describe("generateRuntime", () => {
 `,
       })
     );
+
     const result = await generateRuntime(project);
     expect(result.warnings.some((w) => w.includes("@astrojs/netlify"))).toBe(
       false
@@ -2286,6 +2442,7 @@ describe("generateRuntime", () => {
         "docs/index.md": "# Home\n",
       })
     );
+
     const result = await generateRuntime(project);
     expect(result.warnings.some((w) => w.includes("Deployment adapter"))).toBe(
       false
@@ -2297,16 +2454,20 @@ describe("generateRuntime", () => {
     const out = project.context.outDir;
     await generateRuntime(project);
     expect(existsSync(join(out, "content/remote/guide.mdx"))).toBe(true);
+
     const contentConfig = await readFile(
       join(out, "src/content.config.ts"),
       "utf-8"
     );
+
     expect(contentConfig).toContain("const staged = defineCollection(");
+
     // Nothing in this project authors math, so the catch-all skips <Math>.
     const catchAll = await readFile(
       join(out, "src/pages/[...slug].astro"),
       "utf-8"
     );
+
     expect(catchAll).not.toContain("Math.astro");
   });
 
@@ -2316,10 +2477,12 @@ describe("generateRuntime", () => {
     const project = await scanStaged("# Guide\n\n$$\nE = mc^2\n$$\n");
     const out = project.context.outDir;
     await generateRuntime(project);
+
     const catchAll = await readFile(
       join(out, "src/pages/[...slug].astro"),
       "utf-8"
     );
+
     expect(catchAll).toContain("Math.astro");
   });
 
@@ -2348,6 +2511,7 @@ export default { mdx: { Counter: { component: Counter, client: "visible" } } };
           '---\ntitle: Page\n---\n\nUse the <Fancy /> widget.\n\n<Component path="missing" />\n\n<Badge text="beta" />\n',
       })
     );
+
     const out = project.context.outDir;
     const result = await generateRuntime(project);
     // The hydrated override was analyzed and emitted as a per-override wrapper.
@@ -2366,11 +2530,13 @@ export default { mdx: { Counter: { component: Counter, client: "visible" } } };
         w.includes('<Component path="missing"> in /page names no example')
       )
     ).toBe(true);
+
     // A childless built-in given a prop it doesn't take is flagged at its
     // line, with its code.
     const unknownProp = result.warnings.find((w) =>
       w.includes("BLUME_UNKNOWN_PROP")
     );
+
     expect(unknownProp).toContain("docs/page.mdx:9:1");
   });
 
@@ -2382,7 +2548,9 @@ export default { mdx: { Counter: { component: Counter, client: "visible" } } };
         "docs/index.md": "# Home\n",
       })
     );
+
     let failure: BlumeError | undefined;
+
     try {
       await generateRuntime(project);
     } catch (error) {
@@ -2390,6 +2558,7 @@ export default { mdx: { Counter: { component: Counter, client: "visible" } } };
         failure = error;
       }
     }
+
     expect(failure?.diagnostic.code).toBe("BLUME_COMPONENTS_INVALID");
     expect(failure?.diagnostic.file).toBe(project.context.componentsFile ?? "");
     expect(failure?.diagnostic.message).toContain(
@@ -2505,6 +2674,7 @@ describe("generateRuntime preflight and write failures", () => {
     const project = await scanProject(
       await writeProject({ "docs/index.md": "# Home\n" })
     );
+
     const out = project.context.outDir;
     // A directory squatting on a generated file path: `rename` can't replace a
     // directory with a file, so the atomic write fails after the temp file is

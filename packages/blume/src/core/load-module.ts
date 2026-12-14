@@ -39,9 +39,11 @@ let aliases: Record<string, string> | undefined;
 export const blumeModuleAliases = (): Record<string, string> => {
   if (!aliases) {
     const root = packageRoot();
+
     const { exports } = blumeExportsSchema.parse(
       JSON.parse(readFileSync(join(root, "package.json"), "utf-8"))
     );
+
     aliases = Object.fromEntries(
       Object.entries(exports).map(([subpath, target]) => [
         join("blume", subpath).replace(/\*.*$/u, ""),
@@ -49,6 +51,7 @@ export const blumeModuleAliases = (): Record<string, string> => {
       ])
     );
   }
+
   return aliases;
 };
 
@@ -71,6 +74,7 @@ const lazyImport = (
   options: JitiOptions
 ): ((file: string) => Promise<{ default?: unknown }>) => {
   let jiti: Jiti | undefined;
+
   return async (file) => {
     jiti ??= createJiti(import.meta.url, {
       ...options,
@@ -78,6 +82,7 @@ const lazyImport = (
       moduleCache: false,
     });
     const { prepareStackTrace } = Error;
+
     try {
       return await jiti.import<{ default?: unknown }>(file);
     } finally {
@@ -94,8 +99,10 @@ const lazyImport = (
 // oxlint-disable-next-line anti-slop/no-unknown-returns -- user-authored modules can export anything; callers validate the loaded value at their own boundary
 export const createModuleLoader = (): ((file: string) => Promise<unknown>) => {
   const load = lazyImport({});
+
   return async (file: string) => {
     const loaded = await load(file);
+
     return loaded?.default ?? loaded;
   };
 };
@@ -119,8 +126,10 @@ export const createDefaultExportLoader: typeof createModuleLoader = () => {
     fsCache: join(tmpdir(), "jiti-blume-default-export"),
     interopDefault: false,
   });
+
   return async (file: string) => {
     const loaded = await load(file);
+
     return loaded.default ?? undefined;
   };
 };

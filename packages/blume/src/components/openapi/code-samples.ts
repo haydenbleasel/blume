@@ -49,9 +49,11 @@ const SHELL_LANGS = new Set(["bash", "sh", "shell", "zsh"]);
 /** The display name and highlighter for a sample's `lang`. */
 const describe = (lang: string): SampleLanguageInfo => {
   const lower = lang.toLowerCase();
+
   if (SHELL_LANGS.has(lower)) {
     return { label: "Shell", lang: "bash" };
   }
+
   // A language Blume doesn't generate keeps its own name, and Shiki tries
   // it as written (it knows most languages by their common names).
   return sampleLanguageInfo(lower) ?? { label: lang, lang: lower };
@@ -66,32 +68,43 @@ export const customCodeSamples = (
   operation: CodeSamplesCarrier
 ): CustomCodeSample[] => {
   const raw = operation["x-codeSamples"] ?? operation["x-code-samples"];
+
   if (!Array.isArray(raw)) {
     return [];
   }
+
   const entries = raw.filter(isRawSample).map((entry) => {
     const language = describe(entry.lang);
+
     return {
       base: entry.label?.trim() || language.label,
       language,
       source: entry.source.replace(/\n$/u, ""),
     };
   });
+
   const counts = new Map<string, number>();
+
   for (const { base } of entries) {
     counts.set(base, (counts.get(base) ?? 0) + 1);
   }
+
   const used = new Set<string>();
+
   return entries.map(({ base, language, source }, index) => {
     const first =
       (counts.get(base) ?? 0) > 1 && base !== language.label
         ? `${base} · ${language.label}`
         : base;
+
     let label = first;
+
     for (let n = 2; used.has(label); n += 1) {
       label = `${first} (${n})`;
     }
+
     used.add(label);
+
     return { key: `x-${index}`, label, lang: language.lang, source };
   });
 };

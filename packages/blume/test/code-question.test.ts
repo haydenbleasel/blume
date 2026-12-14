@@ -22,10 +22,12 @@ describe(withCode, () => {
     expect(withCode("Q", { language: "md", source: markdown })).toBe(
       `Q\n\n\`\`\`\`\`md\n${markdown}\n\`\`\`\`\``
     );
+
     const long = withCode("Q", {
       language: "",
       source: "x".repeat(MAX_ATTACHED_CODE + 10),
     });
+
     expect(long).toBe(
       `Q\n\n\`\`\`\n${"x".repeat(MAX_ATTACHED_CODE)}\n…\n\`\`\``
     );
@@ -38,6 +40,7 @@ describe(splitCode, () => {
       language: "py",
       source: "print(1)\n```",
     });
+
     expect(splitCode(content)).toStrictEqual({
       code: { language: "py", source: "print(1)\n```" },
       text: "Why?",

@@ -37,7 +37,9 @@ const loadBody = async (body: string, site?: string): Promise<string> => {
     },
     ctxFor(await tempDir("own-origin"))
   );
+
   const { entries } = await source.load();
+
   return entries[0]?.body.text ?? "";
 };
 
@@ -90,6 +92,7 @@ describe("resolveSources: github-releases site", () => {
     fetchSpy = spyOn(globalThis, "fetch").mockImplementation(
       releasesFetch("[docs](https://acme.dev/docs/x)")
     );
+
     const config = blumeConfigSchema.parse({
       content: {
         sources: [
@@ -99,7 +102,9 @@ describe("resolveSources: github-releases site", () => {
       },
       deployment: { site: "https://acme.dev" },
     });
+
     const root = await tempDir("own-origin-resolve");
+
     // SAFETY: resolveSources reads only root, contentRoot, and outDir from the
     // project context; the remaining fields are never touched.
     const context = {
@@ -107,6 +112,7 @@ describe("resolveSources: github-releases site", () => {
       outDir: `${root}/.blume`,
       root,
     } as ProjectContext;
+
     const [, source] = resolveSources(config, context, { mode: "build" });
     const loaded = await source?.load();
     expect(loaded?.entries[0]?.body.text).toBe("[docs](/docs/x)");

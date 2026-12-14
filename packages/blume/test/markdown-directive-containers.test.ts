@@ -12,6 +12,7 @@ import { MDX_FEATURES } from "../src/markdown/features.ts";
 import { blumeMdxProcessor } from "../src/markdown/index.ts";
 
 const dirs: string[] = [];
+
 afterAll(async () => {
   await Promise.all(dirs.map((d) => rm(d, { force: true, recursive: true })));
 });
@@ -25,9 +26,11 @@ const render = async (source: string, root?: string): Promise<string> => {
   const renderer = await blumeMdxProcessor({
     contentRoot: root,
   }).createRenderer({});
+
   const result = await renderer.render(source, {
     fileURL: root ? pathToFileURL(join(root, "page.mdx")) : undefined,
   });
+
   return result.code.trim();
 };
 
@@ -43,6 +46,7 @@ const compileJsx = async (source: string): Promise<string> => {
     jsx: true,
     mdastPlugins: [asMdastPlugin(directiveToCalloutPlugin())],
   });
+
   return code;
 };
 
@@ -51,6 +55,7 @@ describe("a container directive that isn't a callout", () => {
     const html = await render(
       "Before.\n\n:::details[Summary]{open}\nHidden **body** at 10:30.\n\n- item\n:::\n\nAfter.\n"
     );
+
     expect(html).toBe(
       [
         "<p>Before.</p>",
@@ -107,6 +112,7 @@ describe("nested container directives", () => {
     const code = await compileJsx(
       "::::note\nOuter.\n\n:::tip[Inner]\nInner body.\n:::\n::::\n"
     );
+
     expect(code).toContain('<Callout type="note">');
     expect(code).toContain('<Callout type="tip" title="Inner">');
     expect(code).toContain('{"Inner body."}');
@@ -116,6 +122,7 @@ describe("nested container directives", () => {
     const code = await compileJsx(
       "::::note\n:::details\nIn a note.\n:::\n::::\n\n::::details\n:::tip\nIn details.\n:::\n::::\n"
     );
+
     expect(code).toContain(
       '<Callout type="note"><_components.p>{":::details"}</_components.p><_components.p>{"In a note."}</_components.p><_components.p>{":::"}</_components.p></Callout>'
     );

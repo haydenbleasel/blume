@@ -29,10 +29,13 @@ const SECTIONS = ["getting-started", "guides", "reference", "concepts"];
  * positive.
  */
 const MODULUS = 2_147_483_647;
+
 const random = (seed: number): (() => number) => {
   let state = seed % MODULUS;
+
   return () => {
     state = (state * 48_271) % MODULUS;
+
     return state / MODULUS;
   };
 };
@@ -42,7 +45,9 @@ const sentence = (next: () => number, words: number): string => {
     { length: words },
     () => WORDS[Math.floor(next() * WORDS.length)]
   );
+
   const [first = "docs", ...rest] = picked;
+
   return `${first[0]?.toUpperCase()}${first.slice(1)} ${rest.join(" ")}.`;
 };
 
@@ -86,6 +91,7 @@ export const SAMPLE_PAGE_HTML = `${pageRoute(1).slice(1)}/index.html`;
 
 const pageFile = (index: number, total: number): string => {
   const route = pageRoute(((index % total) + total) % total);
+
   return `docs${route}.${index % 5 === 0 ? "md" : "mdx"}`;
 };
 
@@ -136,6 +142,7 @@ export const pageSource = (index: number, total: number): string => {
   const next = random(index + 1);
   const mdx = index % 5 !== 0;
   const wrap = (index + 1) % total;
+
   const body = [
     "---",
     `title: Page ${index}`,
@@ -175,6 +182,7 @@ export const pageSource = (index: number, total: number): string => {
     mdx ? mdxExtras(index, next) : codeFence(index + total),
     "",
   ];
+
   return body.join("\n");
 };
 
@@ -194,6 +202,7 @@ export const createFixture = async (options: {
   pages: number;
 }): Promise<Fixture> => {
   const root = await mkdtemp(join(options.packageRoot, "blume-bench-"));
+
   const files: [string, string][] = [
     [
       "blume.config.ts",
@@ -223,6 +232,7 @@ export const createFixture = async (options: {
       pageSource(index, options.pages),
     ]),
   ];
+
   await Promise.all(
     files.map(async ([relativePath, content]) => {
       const path = join(root, relativePath);
@@ -236,6 +246,7 @@ export const createFixture = async (options: {
     join(root, "node_modules/blume"),
     "junction"
   );
+
   return {
     cleanup: () => rm(root, { force: true, recursive: true }),
     root,

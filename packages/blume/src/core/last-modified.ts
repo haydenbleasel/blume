@@ -76,25 +76,33 @@ export const parseGitLog = (output: string): GitDates => {
   // earlier file at that path, deleted before this one was created.
   const added = new Set<string>();
   let current: string | null = null;
+
   for (const line of output.split("\n")) {
     if (line.startsWith("\0")) {
       current = line.slice(1);
       continue;
     }
+
     const [status = "", from = "", to] = line.split("\t");
     const path = to ?? from;
+
     if (!(current && path)) {
       continue;
     }
+
     const name = currentNames.get(path) ?? path;
+
     if (!added.has(name)) {
       published.set(name, current);
+
       if (status === "A") {
         added.add(name);
       }
     }
+
     if (status.startsWith("R")) {
       currentNames.set(from, name);
+
       if (!renamedAt.has(name)) {
         renamedAt.set(name, current);
       }
@@ -102,11 +110,13 @@ export const parseGitLog = (output: string): GitDates => {
       modified.set(name, current);
     }
   }
+
   for (const [name, date] of renamedAt) {
     if (!modified.has(name)) {
       modified.set(name, date);
     }
   }
+
   return { modified, published };
 };
 
@@ -173,17 +183,21 @@ export const gitFileDates = (
   if (sourcePaths.length === 0 || contentRoots.length === 0) {
     return noDates();
   }
+
   // The caller that bounded `contentRoots` already resolved the repo root;
   // reuse it rather than spawning `rev-parse` a second time per scan.
   const gitRoot =
     repositoryRoot === undefined ? gitRepositoryRoot(root) : repositoryRoot;
+
   if (gitRoot === null) {
     return noDates();
   }
+
   // Git names paths by their real location, so the pathspecs and the paths
   // read back against the log are compared in that spelling too (see
   // `realPath`).
   const top = realPath(gitRoot);
+
   try {
     const output = execFileSync(
       // oxlint-disable-next-line sonarjs/no-os-command-from-path -- git is a required dev-tool dependency resolved from PATH
@@ -205,17 +219,22 @@ export const gitFileDates = (
       ],
       { encoding: "utf-8", env: gitEnv(), maxBuffer: 256 * 1024 * 1024 }
     );
+
     const byRepoPath = parseGitLog(output);
     const result = noDates();
+
     for (const sourcePath of sourcePaths) {
       const repoPath = relative(top, realPath(sourcePath));
+
       for (const key of ["modified", "published"] as const) {
         const iso = byRepoPath[key].get(repoPath);
+
         if (iso) {
           result[key].set(sourcePath, iso);
         }
       }
     }
+
     return result;
   } catch {
     return noDates();
@@ -265,6 +284,7 @@ export const lastModifiedShallowWarning = (
   if (undatedCount === 0 || !isShallowGitRepository(root)) {
     return [];
   }
+
   return [
     {
       code: "BLUME_SHALLOW_GIT_HISTORY",

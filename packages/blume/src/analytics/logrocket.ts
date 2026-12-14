@@ -57,10 +57,12 @@ export const logrocket = (options: LogrocketOptions): LogrocketAdapter => ({
  */
 export const logrocketHead = (options: LogrocketOptions): HeadScript[] => {
   const { id, ...init } = options;
+
   const call =
     Object.keys(init).length === 0
       ? `window.LogRocket.init(${inlineJson(id)})`
       : `window.LogRocket.init(${inlineJson(id)},${inlineJson(init)})`;
+
   return [
     {
       attributes: { crossorigin: "anonymous", src: LOGROCKET_SCRIPT_SRC },

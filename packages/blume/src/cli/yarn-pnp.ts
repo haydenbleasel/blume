@@ -8,14 +8,18 @@ import type { Diagnostic } from "../core/types.ts";
 /** Whether `root` or one of its ancestors holds a Yarn Plug'n'Play manifest. */
 const hasPnpManifest = (root: string): boolean => {
   let dir = root;
+
   while (true) {
     if (existsSync(join(dir, ".pnp.cjs")) || existsSync(join(dir, ".pnp.js"))) {
       return true;
     }
+
     const parent = dirname(dir);
+
     if (parent === dir) {
       return false;
     }
+
     dir = parent;
   }
 };
@@ -38,9 +42,11 @@ export const yarnPnpDiagnostic = (
   const underPnp =
     pnpVersion !== undefined ||
     (hasPnpManifest(root) && packageDirFrom("blume", root) === null);
+
   if (!underPnp) {
     return null;
   }
+
   return {
     code: "BLUME_YARN_PNP",
     message:

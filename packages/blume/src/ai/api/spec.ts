@@ -464,6 +464,7 @@ const serverUrl = (input: ApiSpecInput): string => {
       ? absoluteUrl(input.site, input.base)
       : siteRoot(input.site);
   }
+
   return input.base || "/";
 };
 
@@ -521,6 +522,7 @@ export const buildApiSpec = (input: ApiSpecInput): ApiSpecDocument => {
       },
     ],
   ];
+
   if (input.search) {
     pathEntries.push([
       API_SEARCH_PATH,
@@ -544,6 +546,7 @@ export const buildApiSpec = (input: ApiSpecInput): ApiSpecDocument => {
       },
     ]);
   }
+
   pathEntries.push([
     "/{route}.md",
     {
@@ -564,6 +567,7 @@ export const buildApiSpec = (input: ApiSpecInput): ApiSpecDocument => {
       },
     },
   ]);
+
   if (input.llmsTxt) {
     pathEntries.push(
       [
@@ -598,6 +602,7 @@ export const buildApiSpec = (input: ApiSpecInput): ApiSpecDocument => {
       ]
     );
   }
+
   if (input.agentReadability) {
     pathEntries.push([
       "/agent-readability.json",
@@ -618,6 +623,7 @@ export const buildApiSpec = (input: ApiSpecInput): ApiSpecDocument => {
       },
     ]);
   }
+
   if (input.mcpRoute) {
     pathEntries.push([
       input.mcpRoute,
@@ -676,6 +682,7 @@ export const buildApiSpec = (input: ApiSpecInput): ApiSpecDocument => {
     version: input.version,
     "x-generator": `blume@${input.version}`,
   };
+
   const document: ApiSpecDocument = {
     components: { schemas },
     info,
@@ -685,11 +692,13 @@ export const buildApiSpec = (input: ApiSpecInput): ApiSpecDocument => {
     servers: [{ description: input.name, url: serverUrl(input) }],
     tags,
   };
+
   if (input.site) {
     document.externalDocs = {
       description: `${input.name} documentation`,
       url: absoluteUrl(input.site, mountBasePath(input.base, "/")),
     };
   }
+
   return document;
 };

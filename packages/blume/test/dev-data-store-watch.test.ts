@@ -26,6 +26,7 @@ type Listener = (path: string) => void;
 const setup = () => {
   const events: string[] = [];
   const listeners: { event: string; listener: Listener }[] = [];
+
   const graph = (name: string) => ({
     moduleGraph: {
       getModuleById: (id: string) => (id === DATA_STORE ? { id } : undefined),
@@ -34,6 +35,7 @@ const setup = () => {
       },
     },
   });
+
   const integration = blumeIntegration({ pages: [] });
   // SAFETY: the hook reads only `config.root`/`config.srcDir` and calls
   // `injectTypes`, all provided here.
@@ -59,6 +61,7 @@ const setup = () => {
       },
     },
   } as never);
+
   return {
     emit: (event: "add" | "change", path: string) => {
       for (const entry of listeners) {

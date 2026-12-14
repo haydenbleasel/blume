@@ -13,7 +13,9 @@ export const normalizeHostArgs = (rawArgs: readonly string[]): string[] =>
     if (arg !== "--host") {
       return arg;
     }
+
     const next = rawArgs[index + 1];
+
     return next === undefined || next.startsWith("-") ? "--host=" : arg;
   });
 

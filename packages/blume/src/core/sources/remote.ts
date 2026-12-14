@@ -59,6 +59,7 @@ export const remoteSource = (
   const cache = snapshotCache(
     ctx?.cacheDir ?? join(".blume", "cache", options.name)
   );
+
   let snapshot = new Map<string, SourceEntry>();
 
   const load = async (
@@ -68,29 +69,38 @@ export const remoteSource = (
     // Set only once a fetch succeeds, so a failed one that falls back to the
     // snapshot reports nothing about pages it never delivered.
     let warnings: Diagnostic[] = [];
+
     const result = await loadWithCache(
       options.name,
       cache,
       async () => {
         const found: Diagnostic[] = [];
+
         const entries = await options.fetchEntries((diagnostic) => {
           found.push(diagnostic);
         });
+
         warnings = found;
+
         return entries;
       },
       refresh
     );
+
     snapshot = new Map(result.entries.map((entry) => [entry.ref, entry]));
+
     return { ...result, diagnostics: [...result.diagnostics, ...warnings] };
   };
 
   const read = async (ref: string): Promise<string> => {
     const cached = snapshot.get(ref);
+
     if (cached) {
       return cached.raw ?? cached.body.text;
     }
+
     const all = await cache.read();
+
     return all.find((entry) => entry.ref === ref)?.raw ?? "";
   };
 
@@ -132,6 +142,7 @@ export const stagedEntry = (
   format: "md" | "mdx" = "md"
 ): SourceEntry => {
   const raw = matter.stringify(markdown, data);
+
   return {
     body: { format, text: markdown },
     // Spread into a fresh literal: `SourceEntry.data` wants an
@@ -184,13 +195,16 @@ export const fetchJson = async (
   client: RestClient
 ): Promise<JsonValue> => {
   const doFetch = client.fetchImpl ?? globalThis.fetch;
+
   const res = await doFetch(url, {
     headers: { accept: "application/json", ...client.headers },
     signal: AbortSignal.timeout(REMOTE_TIMEOUT_MS),
   });
+
   if (!res.ok) {
     throw new Error(`${url} responded ${res.status} ${res.statusText}`.trim());
   }
+
   // SAFETY: the endpoint answered 2xx with a JSON body; whatever shape it
   // holds is narrowed by the caller's predicates before use.
   return (await res.json()) as JsonValue;
@@ -201,11 +215,13 @@ export const queryString = (
   params: Record<string, string | undefined>
 ): string => {
   const search = new URLSearchParams();
+
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined) {
       search.set(key, value);
     }
   }
+
   return search.toString();
 };
 
@@ -264,22 +280,29 @@ export const documentEntry = (
   const data: RemoteFrontmatter = {};
   const title = asString(getPath(doc, fields.title));
   const description = asString(getPath(doc, fields.description));
+
   if (title) {
     data.title = title;
   }
+
   if (description) {
     data.description = description;
   }
+
   if (draft) {
     data.draft = true;
   }
+
   const order = fields.order ? asNumber(getPath(doc, fields.order)) : undefined;
+
   if (order !== undefined) {
     data.sidebar = { order };
   }
+
   const body = getPath(doc, fields.body);
   let markdown = "";
   let format: "md" | "mdx" = "md";
+
   if (isStringValue(body)) {
     // The CMS's Markdown is its editors', not the site author's: a link whose
     // destination isn't a web, mail, or relative address (`javascript:`)
@@ -289,6 +312,7 @@ export const documentEntry = (
     markdown = lower(body);
     format = lowersToMdx ? "mdx" : "md";
   }
+
   return stagedEntry(
     slug,
     data,

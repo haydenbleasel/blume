@@ -62,6 +62,7 @@ const RANGE_MAJOR = /^[\s<=>^~v]*(?<major>\d+)/u;
 /** The major version a dependency range pins, or null when it names none. */
 export const rangeMajor = (range: string): number | null => {
   const major = RANGE_MAJOR.exec(range)?.groups?.major;
+
   return major === undefined ? null : Number(major);
 };
 
@@ -77,13 +78,16 @@ const NPM_ALIAS = /^npm:.+@(?<range>[^@]*)$/u;
  */
 export const manualBumpAdvice = (range: string, version: string): string => {
   const catalog = CATALOG_RANGE.exec(range)?.groups?.name;
+
   if (catalog === undefined) {
     return `package.json installs blume through the alias \`${range}\`, which \`blume upgrade\` doesn't rewrite: set the alias's version to ^${version}, then reinstall.`;
   }
+
   const entry =
     catalog === "" || catalog === "default"
       ? "`catalog`"
       : `\`catalogs.${catalog}\``;
+
   return `package.json takes blume from the pnpm catalog (\`${range}\`), which \`blume upgrade\` can't bump: set blume to ^${version} under ${entry} in pnpm-workspace.yaml if it isn't already, then reinstall.`;
 };
 
@@ -92,6 +96,7 @@ export const manualBumpAdvice = (range: string, version: string): string => {
 const INDENT = /^(?<indent>[ \t]+)"/mu;
 
 const REGEXP_SPECIAL = /[$()*+.?[\\\]^{|}]/gu;
+
 const escapeRegExp = (value: string): string =>
   value.replaceAll(REGEXP_SPECIAL, String.raw`\$&`);
 
@@ -110,10 +115,13 @@ const replaceRange = (
   const entry = new RegExp(`"blume"\\s*:\\s*${escapeRegExp(value)}`, "gu");
   entry.lastIndex = Math.max(text.indexOf(JSON.stringify(field)), 0);
   const match = entry.exec(text);
+
   if (!match) {
     return null;
   }
+
   const end = match.index + match[0].length;
+
   return `${text.slice(0, end - value.length)}${JSON.stringify(to)}${text.slice(end)}`;
 };
 
@@ -131,32 +139,42 @@ export const bumpBlumeDependency = async (
   version: string
 ): Promise<DependencyBump> => {
   const path = join(root, "package.json");
+
   if (!existsSync(path)) {
     return { status: "missing" };
   }
+
   const text = await readFile(path, "utf-8");
   // SAFETY: package.json is a JSON object; only its dependency maps, which
   // map package names to range strings, are read.
   const pkg = JSON.parse(text) as PackageJson;
+
   const field = DEPENDENCY_FIELDS.find(
     (name) => pkg[name]?.blume !== undefined
   );
+
   const from = field ? pkg[field]?.blume : undefined;
+
   if (!(field && from)) {
     return { status: "missing" };
   }
+
   if (CATALOG_RANGE.test(from)) {
     return { range: from, status: "manual" };
   }
+
   const aliased = NPM_ALIAS.exec(from)?.groups?.range;
   const current = rangeMajor(aliased ?? from);
   const target = rangeMajor(version);
+
   if (current === null || target === null || current >= target) {
     return { range: from, status: "current" };
   }
+
   if (aliased !== undefined) {
     return { range: from, status: "manual" };
   }
+
   const to = `^${version}`;
   const indent = INDENT.exec(text)?.groups?.indent ?? "  ";
   const updated = { ...pkg, [field]: { ...pkg[field], blume: to } };
@@ -165,6 +183,7 @@ export const bumpBlumeDependency = async (
     replaceRange(text, field, from, to) ??
       `${JSON.stringify(updated, null, indent)}\n`
   );
+
   return { field, from, status: "bumped", to };
 };
 
@@ -190,6 +209,7 @@ export const removedBuildFlags = (args: readonly string[]): string[] => [
   ...new Set(
     args.flatMap((arg) => {
       const flag = REMOVED_BUILD_FLAG.exec(arg)?.groups?.flag;
+
       return flag ? [flag] : [];
     })
   ),
@@ -202,16 +222,19 @@ export const flagList = (flags: string[]): string =>
 /** What replaces each removed flag: the `deployment` config. */
 export const removedBuildFlagsAdvice = (flags: string[]): string => {
   const advice: string[] = [];
+
   if (flags.includes("adapter") || flags.includes("output")) {
     advice.push(
       'name the host in blume.config.ts with `deployment: vercel()` (or `netlify()`, `cloudflare()`, `node()`) from "blume/deploy" — a host adapter builds for the server, and `output: "static"` keeps it static'
     );
   }
+
   if (flags.includes("base")) {
     advice.push(
       'set the subpath with `deployment: { base: "/docs" }`, or the host adapter\'s `base` option'
     );
   }
+
   return `Drop ${flagList(flags)} and ${advice.join("; ")}.`;
 };
 
@@ -225,9 +248,11 @@ const WHITESPACE = /\s+/u;
 const buildArgs = (script: string): string[] =>
   script.split(COMMAND_SEPARATOR).flatMap((command) => {
     const words = command.trim().split(WHITESPACE);
+
     const at = words.findIndex(
       (word, index) => BLUME_BIN.test(word) && words[index + 1] === "build"
     );
+
     return at === -1 ? [] : words.slice(at + 2);
   });
 
@@ -245,19 +270,25 @@ const lineOf = (text: string, index: number): number =>
  */
 const scriptFindings = async (root: string): Promise<Diagnostic[]> => {
   const path = join(root, "package.json");
+
   if (!existsSync(path)) {
     return [];
   }
+
   const text = await readFile(path, "utf-8");
   const pkg = scriptsSchema.safeParse(JSON.parse(text));
   const scripts = pkg.success ? pkg.data.scripts : {};
   const scriptsAt = text.indexOf('"scripts"');
+
   return Object.entries(scripts).flatMap(([name, script]) => {
     const flags = removedBuildFlags(buildArgs(script));
+
     if (flags.length === 0) {
       return [];
     }
+
     const at = text.indexOf(JSON.stringify(name), scriptsAt);
+
     return [
       {
         code: "BLUME_BUILD_FLAG_REMOVED",
@@ -281,6 +312,7 @@ const findingsOf = async (
 ): Promise<Diagnostic[]> => {
   try {
     await check();
+
     return [];
   } catch (error) {
     if (
@@ -289,9 +321,11 @@ const findingsOf = async (
     ) {
       return error.issues;
     }
+
     if (error instanceof BlumeError) {
       return [error.diagnostic];
     }
+
     throw error;
   }
 };
@@ -308,6 +342,7 @@ export const collectUpgradeFindings = async (
   root: string
 ): Promise<Diagnostic[]> => {
   const componentsFile = findComponentsFile(root);
+
   return [
     ...(await findingsOf(async () => {
       await loadConfig(root);
@@ -329,7 +364,9 @@ const plainFinding = (finding: Diagnostic, root: string): string => {
   const where = finding.file
     ? `${relative(root, finding.file)}${finding.line === undefined ? "" : `:${finding.line}`}`
     : "blume.config.ts";
+
   const fix = finding.suggestion ? `\n  Fix: ${finding.suggestion}` : "";
+
   return `- ${where} (${finding.code})\n  ${finding.message.replaceAll("\n", "\n  ")}${fix}`;
 };
 

@@ -45,6 +45,7 @@ export interface MdxSyntaxError {
 // Sätteri's message: `line:column: reason (source:rule)`.
 const POSITIONED =
   /^(?<line>\d+):(?<column>\d+): (?<reason>[\s\S]*?)(?: \([\w-]+:[\w-]+\))?$/u;
+
 // A position inside the reason (`… for \`<img>\` (2:1)`).
 const INNER_POSITION = / \((?<line>\d+):(?<column>\d+)\)/gu;
 
@@ -60,10 +61,12 @@ const INNER_POSITION = / \((?<line>\d+):(?<column>\d+)\)/gu;
 export const mdxSyntaxError = (text: string): MdxSyntaxError | null => {
   try {
     dropHandle(createMdxMdastHandle(text, MDX_BODY_FEATURES, false));
+
     return null;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const groups = POSITIONED.exec(message)?.groups;
+
     return {
       column: Number(groups?.column ?? 1),
       line: Number(groups?.line ?? 1),
@@ -91,6 +94,7 @@ const sitesIn =
   (file: string, lineOffset: number, origins?: readonly LineOrigin[]): SiteOf =>
   (line, column) => {
     const origin = origins?.[line - 1];
+
     return origin
       ? { column, file: origin.file, line: origin.line }
       : { column, file, line: line + lineOffset };
@@ -104,6 +108,7 @@ const sitesIn =
 const placedReason = (reason: string, at: Site, siteOf: SiteOf): string =>
   reason.replaceAll(INNER_POSITION, (written, line: string, column: string) => {
     const inner = siteOf(Number(line), Number(column));
+
     return inner.file === at.file ? ` (${inner.line}:${column})` : "";
   });
 
@@ -117,12 +122,15 @@ const syntaxSuggestion = (reason: string): string => {
   if (EXPRESSION_REASON.test(reason)) {
     return "In .mdx, `{` starts a JavaScript expression. To show a brace as text, escape it (`\\{`) or put the text in inline code.";
   }
+
   if (COMMENT_REASON.test(reason)) {
     return "Write the comment as `{/* … */}`.";
   }
+
   if (LINK_REASON.test(reason)) {
     return "Write the link as `[text](https://…)`.";
   }
+
   return "MDX reads HTML as JSX: close every element (`<br />`, `<img … />`) and match each closing tag. A page that needs no components can be a .md file instead.";
 };
 
@@ -137,6 +145,7 @@ export const mdxSyntaxDiagnostic = (
 ): Diagnostic => {
   const at = siteOf(error.line, error.column);
   const reason = placedReason(error.reason, at, siteOf);
+
   return {
     code: "BLUME_MDX_SYNTAX",
     column: at.column,
@@ -171,6 +180,7 @@ export const mdxSyntaxCheck = (
   if (entry.body.format !== "mdx") {
     return { diagnostics: [], unparsable: false };
   }
+
   // Where the parsed text's lines sit in the files, worked out only for a
   // page that fails: counting the lines of its front matter means splitting
   // its whole file, which every page that parses would pay for.
@@ -180,21 +190,28 @@ export const mdxSyntaxCheck = (
       entry.bodyLineOffset ?? strippedLineOffset(entry.raw, entry.body.text),
       origins
     );
+
   const { expanded } = entry;
+
   const body = expanded
     ? substituteVariables(entry.body.text, variables)
     : entry.body.text;
+
   const own = mdxSyntaxError(body);
+
   if (own) {
     return {
       diagnostics: [mdxSyntaxDiagnostic(own, siteOf(), { severity: "error" })],
       unparsable: true,
     };
   }
+
   const spliced = expanded ? mdxSyntaxError(expanded.text) : null;
+
   if (!(expanded && spliced)) {
     return { diagnostics: [], unparsable: false };
   }
+
   return {
     diagnostics: [
       mdxSyntaxDiagnostic(spliced, siteOf(expanded.origins), {
@@ -232,6 +249,7 @@ const compiledText = async (page: FailedPage): Promise<CompiledText> => {
   const raw = await readFile(page.sourcePath, "utf-8");
   const body = matter(raw).content;
   const offset = strippedLineOffset(raw, body);
+
   const expansion =
     page.contentRoot && hasIncludeStatements(body)
       ? await expandIncludes(body, {
@@ -240,7 +258,9 @@ const compiledText = async (page: FailedPage): Promise<CompiledText> => {
           sourcePath: page.sourcePath,
         })
       : null;
+
   const written = expansion?.text ?? body;
+
   return {
     siteOf: sitesIn(page.sourcePath, offset, expansion?.origins),
     text: substituteVariables(written, page.variables),
@@ -264,14 +284,17 @@ const expressionsOf = (node: Nodes): string[] => {
   if (node.type === "mdxFlowExpression" || node.type === "mdxTextExpression") {
     return [node.value];
   }
+
   if (node.type === "mdxJsxFlowElement" || node.type === "mdxJsxTextElement") {
     return node.attributes.flatMap((attribute) => {
       if (attribute.type === "mdxJsxExpressionAttribute") {
         return [attribute.value];
       }
+
       return isExpression(attribute.value) ? [attribute.value.value] : [];
     });
   }
+
   return [];
 };
 
@@ -288,28 +311,35 @@ const expressionReading = (
   name: string
 ): FoundExpression | null => {
   let tree: Nodes;
+
   try {
     tree = mdxToMdast(text, { features: MDX_BODY_FEATURES });
   } catch {
     return null;
   }
+
   const visit = (node: Nodes): FoundExpression | null => {
     const expression = expressionsOf(node).find((source) =>
       readsName(source, name)
     );
+
     if (expression !== undefined) {
       return { expression: `{${expression.trim()}}`, node };
     }
+
     if ("children" in node) {
       for (const child of node.children) {
         const found = visit(child);
+
         if (found) {
           return found;
         }
       }
     }
+
     return null;
   };
+
   return visit(tree);
 };
 
@@ -338,36 +368,46 @@ export const locateMdxFailure = async (
   failure: MdxFailure
 ): Promise<MdxFailureSite | null> => {
   let compiled: CompiledText;
+
   try {
     compiled = await compiledText(page);
   } catch {
     return null;
   }
+
   const { siteOf, text, written } = compiled;
+
   if (failure.kind === "undefined-name") {
     const found = expressionReading(text, failure.name);
     const start = found?.node.position?.start;
+
     if (!(found && start)) {
       return null;
     }
+
     // A substituted variable earlier on the line moves the column, so it's
     // read from the line as written when the expression is there.
     const at =
       written.split("\n")[start.line - 1]?.indexOf(found.expression) ?? -1;
+
     return {
       ...siteOf(start.line, at === -1 ? start.column : at + 1),
       expression: found.expression,
     };
   }
+
   const error = mdxSyntaxError(text);
+
   if (!error) {
     return null;
   }
+
   const diagnostic = mdxSyntaxDiagnostic(error, siteOf, {
     includedIn:
       siteOf(error.line).file === page.sourcePath ? undefined : page.name,
     severity: "error",
   });
+
   return {
     column: diagnostic.column,
     diagnostic,

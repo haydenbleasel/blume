@@ -37,6 +37,7 @@ const fixture = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -53,10 +54,12 @@ const migrate = async (
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [exitCode, stderr] = await Promise.all([
     proc.exited,
     new Response(proc.stderr).text(),
   ]);
+
   return { exitCode, stderr };
 };
 
@@ -79,6 +82,7 @@ const prompt = pointer ? fs.readFileSync(pointer, "utf8") : handoff;
 fs.writeFileSync(path.join(__dirname, "prompt.txt"), prompt);
 process.exit(${exitCode});`
   );
+
   return dir;
 };
 
@@ -91,11 +95,13 @@ describe("blume migrate", () => {
   it("detects the source and hands the skill to Claude Code", async () => {
     const root = await fixture(FUMADOCS);
     const bin = await fakeAgent(root, "claude");
+
     const { exitCode, stderr } = await migrate(
       root,
       { PATH: pathWithBin(bin) },
       "--claude"
     );
+
     expect(exitCode).toBe(0);
     expect(stderr).toContain(
       "Migrating from Fumadocs (detected from fumadocs-core in package.json)."
@@ -109,12 +115,14 @@ describe("blume migrate", () => {
   it("uses a named source with Codex", async () => {
     const root = await fixture({ "docs.json": "{}" });
     const bin = await fakeAgent(root, "codex");
+
     const { exitCode, stderr } = await migrate(
       root,
       { PATH: pathWithBin(bin) },
       "docusaurus",
       "--codex"
     );
+
     expect(exitCode).toBe(0);
     expect(stderr).toContain("Migrating from Docusaurus.");
     const prompt = await readFile(join(bin, "prompt.txt"), "utf-8");
@@ -124,11 +132,13 @@ describe("blume migrate", () => {
   it("asks the agent to inventory a repo it can't place", async () => {
     const root = await fixture({ "README.md": "# Docs\n" });
     const bin = await fakeAgent(root, "claude");
+
     const { exitCode, stderr } = await migrate(
       root,
       { PATH: pathWithBin(bin) },
       "--claude"
     );
+
     expect(exitCode).toBe(0);
     expect(stderr).toContain("Couldn't detect the docs framework");
     const prompt = await readFile(join(bin, "prompt.txt"), "utf-8");
@@ -138,11 +148,13 @@ describe("blume migrate", () => {
   it("passes the agent's failing exit code through", async () => {
     const root = await fixture(FUMADOCS);
     const bin = await fakeAgent(root, "claude", 2);
+
     const { exitCode } = await migrate(
       root,
       { PATH: pathWithBin(bin) },
       "--claude"
     );
+
     expect(exitCode).toBe(2);
   });
 
@@ -191,11 +203,13 @@ describe("blume migrate", () => {
 
   it("explains how to install a missing agent CLI", async () => {
     const root = await fixture(FUMADOCS);
+
     const { exitCode, stderr } = await migrate(
       root,
       { PATH: await pathWithoutAgents() },
       "--codex"
     );
+
     expect(exitCode).toBe(1);
     expect(stderr).toContain("was not found on PATH");
   });

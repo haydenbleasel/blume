@@ -22,10 +22,12 @@ export type JsxElement = Extract<
   Nodes,
   { type: "mdxJsxFlowElement" | "mdxJsxTextElement" }
 >;
+
 type AttributeValue = Extract<
   JsxElement["attributes"][number],
   { type: "mdxJsxAttribute" }
 >["value"];
+
 type ExpressionValue = Extract<AttributeValue, { type: string }>;
 
 /** Whether an attribute's value is a `{…}` expression, not a string or nothing. */
@@ -35,8 +37,10 @@ export const isExpression = (value: AttributeValue): value is ExpressionValue =>
 // An `on*` prop, and a body that may hold one with an expression value.
 const EVENT_HANDLER = /^on[A-Z]/u;
 const HANDLER_HINT = /\son[A-Z]\w*\s*=\s*\{/u;
+
 // An expression that is only a string literal, which renders as that string.
 const STRING_LITERAL = /^\s*(?<quote>["'`])[\s\S]*\k<quote>\s*$/u;
+
 // An intrinsic element: a lowercase name, not a member like `motion.div`.
 const HTML_ELEMENT = /^[a-z][\w-]*$/u;
 
@@ -77,6 +81,7 @@ const unknownProps = (node: JsxElement, accepted: readonly string[]) => {
   ) {
     return [];
   }
+
   return node.attributes.flatMap((attribute) =>
     attribute.type === "mdxJsxAttribute" &&
     !attribute.name.includes(":") &&
@@ -95,13 +100,16 @@ const elementUse = (
   const accepted = BUILTIN_CHILD_PROPS.get(tag);
   let kind: ElementUse["kind"] = "prop";
   let props: string[] = [];
+
   if (HTML_ELEMENT.test(tag)) {
     kind = "handler";
     props = handlerProps(node);
   } else if (accepted) {
     props = unknownProps(node, accepted);
   }
+
   const start = node.position?.start;
+
   return props.length > 0
     ? {
         column: start?.column ?? 1,
@@ -126,29 +134,36 @@ export const extractElementUses = (
   if (!(HANDLER_HINT.test(body) || CHILDLESS_HINT.test(body))) {
     return [];
   }
+
   let tree: Nodes;
+
   try {
     tree = mdxToMdast(body, { features: MDX_BODY_FEATURES });
   } catch {
     return [];
   }
+
   const uses: ElementUse[] = [];
+
   const walk = (node: Nodes): void => {
     if (
       node.type === "mdxJsxFlowElement" ||
       node.type === "mdxJsxTextElement"
     ) {
       const use = elementUse(node, lineOffset);
+
       if (use) {
         uses.push(use);
       }
     }
+
     if ("children" in node) {
       for (const child of node.children) {
         walk(child);
       }
     }
   };
+
   try {
     walk(tree);
   } catch {
@@ -156,5 +171,6 @@ export const extractElementUses = (
     // fail the scan.
     return [];
   }
+
   return uses;
 };

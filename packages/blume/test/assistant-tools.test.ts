@@ -108,6 +108,7 @@ describe(readerScope, () => {
       route: "/sv/översikt",
       title: "Översikt",
     };
+
     const data: AskData = { ...DATA, documents: [swedish] };
     const routes = new Map([[swedish.route, swedish]]);
     expect(
@@ -128,15 +129,19 @@ describe(readerScope, () => {
   it("scopes the model's own searches the same way", async () => {
     const home = createAskTools(I18N)({ path: "/" });
     const options = { context: {}, messages: [], toolCallId: "1" };
+
     const english = await home.search_docs?.execute?.(
       { query: "Narration Erzählung" },
       options
     );
+
     expect(english).toContain("## [Narration](/docs/narration)");
     expect(english).not.toContain("/de/docs/narration");
+
     const german = await createAskTools(I18N)({
       path: "/de",
     }).search_docs?.execute?.({ query: "Narration Erzählung" }, options);
+
     expect(german).toContain("## [Erzählung](/de/docs/narration)");
     expect(german).not.toContain("(/docs/narration)");
   });
@@ -153,6 +158,7 @@ describe(readPage, () => {
     expect(
       readPage(DATA, byRoute, "https://docs.example.com/docs/narration?x=1")
     ).toStartWith("## [Narration](/docs/narration)");
+
     // A route as its heading cites it, percent-encoded where it needs it.
     const beta = {
       content: "# Setup",
@@ -161,6 +167,7 @@ describe(readPage, () => {
       route: "/docs/setup (beta)",
       title: "Setup",
     };
+
     expect(
       readPage(DATA, new Map([[beta.route, beta]]), "/docs/setup%20%28beta%29")
     ).toStartWith("## [Setup](/docs/setup%20%28beta%29)");
@@ -217,10 +224,12 @@ describe("grounding with tools", () => {
 
   it("tells the model about the tools, and still grounds a question nothing matched", async () => {
     const ground = createAskContext(DATA, { tools: true });
+
     const matched = await ground(
       [{ content: "How do voices work?", role: "user" }],
       { path: "/docs/narration" }
     );
+
     expect(matched).toContain("call search_docs with a focused query");
     expect(matched).toContain("<docs>");
     const unmatched = await ground([{ content: "zzqx", role: "user" }]);
@@ -277,9 +286,11 @@ const upstream = Bun.serve({
   async fetch(request) {
     const body = await request.json();
     requests.push(body);
+
     const toolResult = body.messages.find(
       (message: { role: string }) => message.role === "tool"
     );
+
     const stream = toolResult
       ? [
           completion({
@@ -307,6 +318,7 @@ const upstream = Bun.serve({
           completion({}, "tool_calls"),
           "data: [DONE]\n\n",
         ];
+
     return new Response(stream.join(""), {
       headers: { "Content-Type": "text/event-stream" },
     });
@@ -340,6 +352,7 @@ const loadRoute = async (): Promise<AskRoute> => {
       },
     },
   });
+
   const backend = resolveAskBackend(parsed.ai.assistant?.provider);
   // An OpenAI-compatible backend leaves the tools off unless asked.
   expect(backend.toolsByDefault).toBe(false);
@@ -347,6 +360,7 @@ const loadRoute = async (): Promise<AskRoute> => {
   dirs.push(dir);
   const dataFile = join(dir, "ask-data.json");
   await writeFile(dataFile, JSON.stringify(DATA), "utf-8");
+
   const source = askEndpointTemplate(backend, {
     tools: parsed.ai.assistant?.tools,
   })
@@ -366,17 +380,20 @@ const loadRoute = async (): Promise<AskRoute> => {
       'from "@ai-sdk/openai-compatible";',
       `from ${resolve("@ai-sdk/openai-compatible")};`
     );
+
   expect(source).toContain("stopWhen: stepCountIs(ASK_MAX_STEPS)");
   const file = join(dir, "ask.ts");
   await writeFile(file, source, "utf-8");
   // SAFETY: the generated route exports its handler as `POST`.
   const route = (await import(file)) as { POST: AskRoute };
+
   return route.POST;
 };
 
 describe("the generated assistant route with tools", () => {
   it("lets the model search the docs, then answers from what it found", async () => {
     const POST = await loadRoute();
+
     const response = await POST({
       request: new Request("http://localhost/api/ask", {
         body: JSON.stringify({
@@ -387,14 +404,17 @@ describe("the generated assistant route with tools", () => {
         method: "POST",
       }),
     });
+
     expect(response.status).toBe(200);
     expect(await response.text()).toBe("Found it: no key needed.");
     expect(requests).toHaveLength(2);
     // The model was offered both tools, and got the search result back.
     expect(requests[0]?.tools).toHaveLength(2);
+
     const toolMessage = requests[1]?.messages.find(
       (message) => message.role === "tool"
     );
+
     expect(toolMessage?.content).toContain("## [Narration](/docs/narration)");
   });
 });

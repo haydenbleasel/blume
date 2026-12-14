@@ -48,9 +48,11 @@ const inlineNodeParts = (node: JsonObject): InlinePart[] => {
         },
       ];
     }
+
     case "link": {
       return linkParts(inlineParts(children(node)), asString(node.url));
     }
+
     default: {
       return inlineParts(children(node));
     }
@@ -63,15 +65,19 @@ const blockText = (nodes: JsonObject[]): string =>
 
 const renderList = (node: JsonObject): string => {
   const ordered = asString(node.format) === "ordered";
+
   return children(node)
     .map((item, index) => {
       const kids = children(item);
       const line = blockText(kids.filter((kid) => typeOf(kid) !== "list"));
+
       const sub = kids
         .filter((kid) => typeOf(kid) === "list")
         .map((list) => renderList(list))
         .join("\n");
+
       const body = sub ? `${line}\n${sub}` : line;
+
       return listItem(ordered ? `${index + 1}.` : "-", body);
     })
     .join("\n");
@@ -83,9 +89,11 @@ const renderImage = (
 ): string => {
   const file = asObject(node.image);
   const url = file ? asString(file.url) : undefined;
+
   if (!(file && url)) {
     return "";
   }
+
   return image(
     asString(file.alternativeText) ?? asString(file.name) ?? "",
     absoluteUrl(url, options.baseUrl)
@@ -100,25 +108,32 @@ const renderBlock = (
     case "paragraph": {
       return blockText(children(node));
     }
+
     case "heading": {
       return `${headingPrefix(asNumber(node.level) ?? 1)}${blockText(children(node))}`;
     }
+
     case "quote": {
       return blockquote(blockText(children(node)));
     }
+
     case "list": {
       return renderList(node);
     }
+
     case "code": {
       // Code children are plain text nodes; their text is literal.
       const code = children(node)
         .map((child) => asString(child.text) ?? "")
         .join("");
+
       return codeFence(code, asString(node.language) ?? "");
     }
+
     case "image": {
       return renderImage(node, options);
     }
+
     default: {
       return unsupported(`Strapi block: ${typeOf(node)}`);
     }

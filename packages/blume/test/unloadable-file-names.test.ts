@@ -26,6 +26,7 @@ const tree = async (files: Record<string, string>): Promise<string> => {
       await writeFile(join(root, rel), text);
     })
   );
+
   return root;
 };
 
@@ -55,6 +56,7 @@ describe("content files Astro's loader can't read", () => {
       "index.md": "# Home\n",
       "sdks/c#.md": "# C sharp\n",
     });
+
     const { diagnostics, entries } = await loadDocs(root);
     // `%` loads fine — the loader escapes it — so only the `#` paths drop.
     expect(entries.map((entry) => entry.ref)).toStrictEqual([
@@ -83,12 +85,14 @@ describe("content files Astro's loader can't read", () => {
       "faq/why?.md": "# Why\n",
       "index.md": "# Home\n",
     });
+
     const { diagnostics, pages } = await discoverContent({
       contentRoot: root,
       defaultType: "doc",
       exclude: [],
       include: ["**/*.{md,mdx}"],
     });
+
     // No page publishes at `/faq/why` to render "Page not found".
     expect(pages.map((page) => page.route)).toStrictEqual(["/"]);
     expect(diagnostics).toMatchObject([
@@ -107,6 +111,7 @@ describe("content files Astro's loader can't read", () => {
       "C#.md": "# C sharp\n",
       "Notes.md": "# Notes\n",
     });
+
     const { diagnostics, entries } = await loadVault(root);
     expect(entries.map((entry) => entry.ref)).toStrictEqual(["Notes.md"]);
     expect(diagnostics).toMatchObject([
@@ -123,6 +128,7 @@ describe("content files Astro's loader can't read", () => {
       "Links.md": "See [[Why?]].\n",
       "Why?.md": "# Why\n",
     });
+
     const { diagnostics, entries } = await loadVault(root);
     expect(entries.map((entry) => entry.body.text)).toStrictEqual([
       "See Why?.",

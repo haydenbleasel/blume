@@ -17,9 +17,11 @@ import { sanity } from "../src/sources/sanity.ts";
 import { withEnv } from "./cms-fixtures.ts";
 
 const dirs: string[] = [];
+
 const tempDir = async (): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), "blume-sanity-"));
   dirs.push(dir);
+
   return dir;
 };
 
@@ -98,6 +100,7 @@ describe("portableTextToMarkdown", () => {
         imageUrl: (block) => {
           // SAFETY: the image fixture above declares `asset._ref` as a string.
           const ref = (block.asset as { _ref?: string })._ref;
+
           return ref ? `https://cdn/${ref}` : null;
         },
       }
@@ -115,6 +118,7 @@ describe("portableTextToMarkdown", () => {
       [{ _type: "callout", text: "Heads up" }, { _type: "mystery" }],
       { serializers: { callout: (b) => `<Callout>${b.text}</Callout>` } }
     );
+
     expect(md).toContain("<Callout>Heads up</Callout>");
     expect(md).toContain("unsupported Portable Text block: mystery");
   });
@@ -180,6 +184,7 @@ describe("sanitySource", () => {
       },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     expect(entries[0]?.ref).toBe("getting-started.md");
     expect(entries[0]?.body).toStrictEqual({
@@ -200,6 +205,7 @@ describe("sanitySource", () => {
         },
         ctxFor(await tempDir())
       );
+
       const { diagnostics, entries } = await anonymous.load();
       expect(entries).toStrictEqual([]);
       expect(diagnostics).toMatchObject([
@@ -222,6 +228,7 @@ describe("sanitySource", () => {
         },
         ctxFor(await tempDir())
       );
+
       // With a token, an empty result is the query's own answer.
       const { diagnostics } = await authorized.load();
       expect(diagnostics).toStrictEqual([]);
@@ -263,9 +270,11 @@ describe("sanitySource", () => {
 
   it("watch polls fresh past the dev cache and fires on a changed document", async () => {
     let calls = 0;
+
     const client: SanityClientLike = {
       fetch: () => {
         calls += 1;
+
         // SAFETY: same generic-fetch contract as `clientReturning` — the test
         // always resolves with the fixture doc it builds here.
         return Promise.resolve([
@@ -273,6 +282,7 @@ describe("sanitySource", () => {
         ] as never);
       },
     };
+
     const source = sanitySource(
       {
         client,
@@ -284,12 +294,15 @@ describe("sanitySource", () => {
       },
       { ...ctxFor(await tempDir()), refresh: false }
     );
+
     await source.load();
 
     let changes = 0;
+
     const stop = source.watch?.(() => {
       changes += 1;
     });
+
     await sleep(80);
     stop?.();
     expect(changes).toBeGreaterThanOrEqual(1);
@@ -305,6 +318,7 @@ describe("sanitySource", () => {
         },
       ],
     };
+
     const source = sanitySource(
       {
         client: clientReturning([withImage]),
@@ -315,6 +329,7 @@ describe("sanitySource", () => {
       },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     expect(entries[0]?.body.text).toContain(
       "https://cdn.sanity.io/images/p1/production/deadbeef-640x480.jpg"
@@ -323,6 +338,7 @@ describe("sanitySource", () => {
 
   it("serves the cached snapshot when the query fails", async () => {
     const cacheDir = await tempDir();
+
     const seed: SourceEntry[] = [
       {
         body: { format: "md", text: "# Cached" },
@@ -331,12 +347,14 @@ describe("sanitySource", () => {
         ref: "cached.md",
       },
     ];
+
     await mkdir(cacheDir, { recursive: true });
     await writeFile(join(cacheDir, "entries.json"), JSON.stringify(seed));
 
     const failing: SanityClientLike = {
       fetch: () => Promise.reject(new Error("unauthorized")),
     };
+
     const source = sanitySource(
       {
         client: failing,
@@ -347,6 +365,7 @@ describe("sanitySource", () => {
       },
       ctxFor(cacheDir)
     );
+
     const { entries, diagnostics } = await source.load();
     expect(entries).toHaveLength(1);
     expect(diagnostics.map((d) => d.code)).toContain("BLUME_SOURCE_OFFLINE");
@@ -366,6 +385,7 @@ describe("sanitySource (field + client resolution edge cases)", () => {
       },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     // getPath walked into the string `meta` and bailed → no title resolved.
     expect(entries[0]?.data.title).toBeUndefined();
@@ -386,6 +406,7 @@ describe("sanitySource (field + client resolution edge cases)", () => {
       },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     const refs = entries.map((entry) => entry.ref).toSorted();
     // The ASCII-only slugify used to collapse these to "" and route by _id;
@@ -407,6 +428,7 @@ describe("sanitySource (field + client resolution edge cases)", () => {
       },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     const refs = entries.map((entry) => entry.ref).toSorted();
     // Pure punctuation still has nothing to keep: each falls back to its
@@ -429,6 +451,7 @@ describe("sanitySource (field + client resolution edge cases)", () => {
       },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     expect(entries[0]?.ref).toBe("guides/getting-started.md");
   });
@@ -449,6 +472,7 @@ describe("sanitySource (field + client resolution edge cases)", () => {
       },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     expect(entries[0]?.body.text).not.toContain("cdn.sanity.io");
   });
@@ -477,6 +501,7 @@ describe("sanitySource (field + client resolution edge cases)", () => {
       },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     const text = entries[0]?.body.text ?? "";
     expect(text).toContain("After the image");
@@ -495,6 +520,7 @@ describe("sanitySource (field + client resolution edge cases)", () => {
       },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     expect(entries.map((entry) => entry.ref)).toStrictEqual(["untitled.md"]);
     expect(entries[0]?.data.title).toBe("Projected");
@@ -513,6 +539,7 @@ describe("sanitySource (field + client resolution edge cases)", () => {
       },
       ctxFor(await tempDir())
     );
+
     await source.load();
     const raw = await source.read?.("getting-started.md");
     expect(raw).toContain("title: Hi");
@@ -528,6 +555,7 @@ describe("sanitySource (field + client resolution edge cases)", () => {
       throw new Error("Cannot find package '@sanity/client'");
     });
     const cacheDir = await tempDir();
+
     const seed: SourceEntry[] = [
       {
         body: { format: "md", text: "# Cached" },
@@ -536,12 +564,15 @@ describe("sanitySource (field + client resolution edge cases)", () => {
         ref: "cached.md",
       },
     ];
+
     await mkdir(cacheDir, { recursive: true });
     await writeFile(join(cacheDir, "entries.json"), JSON.stringify(seed));
+
     const source = sanitySource(
       { dataset: "production", name: "guides", projectId: "p1", query: "*" },
       ctxFor(cacheDir)
     );
+
     const { diagnostics, entries } = await source.load();
     expect(entries).toHaveLength(1);
     expect(diagnostics.map((d) => d.code)).toContain("BLUME_SOURCE_OFFLINE");
@@ -555,10 +586,12 @@ describe("sanitySource (field + client resolution edge cases)", () => {
           Promise.resolve([{ _id: "made", body: [], title: "Made" }]),
       }),
     }));
+
     const source = sanitySource(
       { dataset: "production", name: "guides", projectId: "p1", query: "*" },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     expect(entries[0]?.data.title).toBe("Made");
   });
@@ -578,6 +611,7 @@ describe("resolveSources (sanity)", () => {
         ],
       },
     });
+
     const context: ProjectContext = {
       componentsFile: null,
       configFile: null,

@@ -43,6 +43,7 @@ export const styledValue = (value: JsonValue): StyledValue => {
   if (Array.isArray(value)) {
     return { items: value.map(memberText), kind: "list" };
   }
+
   if (isJsonObject(value)) {
     return {
       entries: Object.entries(value).map(([key, member]) => [
@@ -52,6 +53,7 @@ export const styledValue = (value: JsonValue): StyledValue => {
       kind: "object",
     };
   }
+
   return { kind: "scalar", text: memberText(value) };
 };
 
@@ -64,15 +66,18 @@ export const styledValue = (value: JsonValue): StyledValue => {
 export const parseStyledValue = (text: string, type: string): StyledValue => {
   if (type === "array" || type === "object") {
     let parsed: JsonValue;
+
     try {
       parsed = JSON.parse(text);
     } catch {
       return { kind: "scalar", text };
     }
+
     if (type === "array" ? Array.isArray(parsed) : isJsonObject(parsed)) {
       return styledValue(parsed);
     }
   }
+
   return { kind: "scalar", text };
 };
 
@@ -97,9 +102,11 @@ const joined = (
   if (value.kind === "scalar") {
     return encode(value.text);
   }
+
   if (value.kind === "list") {
     return value.items.map(encode).join(explode ? separator : ",");
   }
+
   return explode
     ? value.entries
         .map(([key, member]) => `${encode(key)}=${encode(member)}`)
@@ -122,33 +129,40 @@ export const queryPairs = (
   explode: boolean
 ): string[] => {
   const key = encodeURIComponent(name);
+
   if (value.kind === "object" && style === "deepObject") {
     return value.entries.map(
       ([entry, member]) =>
         `${key}[${encodeURIComponent(entry)}]=${encodeURIComponent(member)}`
     );
   }
+
   if (value.kind === "list" && explode) {
     return value.items.map((item) => `${key}=${encodeURIComponent(item)}`);
   }
+
   if (value.kind === "object" && explode) {
     return value.entries.map(
       ([entry, member]) =>
         `${encodeURIComponent(entry)}=${encodeURIComponent(member)}`
     );
   }
+
   let delimiter = ",";
+
   if (style === "spaceDelimited") {
     delimiter = "%20";
   } else if (style === "pipeDelimited") {
     delimiter = "|";
   }
+
   const text =
     value.kind === "scalar"
       ? encodeURIComponent(value.text)
       : (value.kind === "list" ? value.items : value.entries.flat())
           .map(encodeURIComponent)
           .join(delimiter);
+
   return [`${key}=${text}`];
 };
 
@@ -167,15 +181,20 @@ export const templateValue = (
   if (style === "label") {
     return `.${joined(value, explode, encode, ".")}`;
   }
+
   if (style !== "matrix") {
     return joined(value, explode, encode, ",");
   }
+
   const key = encode(name);
+
   if (value.kind === "list" && explode) {
     return value.items.map((item) => `;${key}=${encode(item)}`).join("");
   }
+
   if (value.kind === "object" && explode) {
     return `;${joined(value, true, encode, ";")}`;
   }
+
   return `;${key}=${joined(value, false, encode, ",")}`;
 };

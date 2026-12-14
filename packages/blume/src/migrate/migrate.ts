@@ -77,12 +77,15 @@ interface PackageJson {
 /** Every dependency the project's `package.json` names, or none when unreadable. */
 const dependencyNames = async (root: string): Promise<Set<string>> => {
   const path = join(root, "package.json");
+
   if (!existsSync(path)) {
     return new Set();
   }
+
   try {
     // SAFETY: package.json is a JSON object; only its dependency maps are read.
     const pkg = JSON.parse(await readFile(path, "utf-8")) as PackageJson;
+
     return new Set([
       ...Object.keys(pkg.dependencies ?? {}),
       ...Object.keys(pkg.devDependencies ?? {}),
@@ -220,16 +223,21 @@ export const detectMigrateSource = async (
   root: string
 ): Promise<DetectedSource | null> => {
   const deps = await dependencyNames(root);
+
   for (const { deps: tells = [], files = [], source } of SIGNALS) {
     const file = files.find((name) => existsSync(join(root, name)));
+
     if (file) {
       return { evidence: file, source };
     }
+
     const dep = tells.find((name) => deps.has(name));
+
     if (dep) {
       return { evidence: `${dep} in package.json`, source };
     }
   }
+
   return null;
 };
 
@@ -254,16 +262,20 @@ export const migratePrompt = (options: {
   version: string;
 }): string => {
   const { detected, skillDir, source, version } = options;
+
   const evidence =
     detected && detected.source === source
       ? ` (detected from ${detected.evidence})`
       : "";
+
   const sourceLine = source
     ? `The source is ${MIGRATE_SOURCE_NAMES[source]}${evidence}. Its exact mappings are in ${join(skillDir, "references", `${source}.md`)}.`
     : `The source framework wasn't detected, so inventory the repo first. If it's ${MIGRATE_SOURCES.map((id) => MIGRATE_SOURCE_NAMES[id]).join(", ")}, read that framework's file in ${join(skillDir, "references")}; otherwise follow the skill's mental model directly.`;
+
   const urlRule =
     (source && URL_RULES[source]) ??
     "Keep every page, and add a redirect for any URL that moves.";
+
   return `Migrate this documentation project to Blume ${version}.
 
 Follow the blume-migrate skill: read ${join(skillDir, "SKILL.md")} first and work through its migration workflow. Wherever the skill says \`<skill>\`, it means ${skillDir}.

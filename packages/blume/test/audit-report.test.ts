@@ -63,6 +63,7 @@ describe("catalog", () => {
       { column: 1, file: "/docs/a.mdx", line: 3, url: "/docs/a" },
       "Page has no <title>."
     );
+
     expect(diagnostic).toMatchObject({
       code: "BLUME_AUDIT_TITLE_MISSING",
       file: "/docs/a.mdx",
@@ -82,6 +83,7 @@ describe("catalog", () => {
       "detail",
       "a specific fix"
     );
+
     expect(diagnostic.suggestion).toBe("a specific fix");
   });
 });
@@ -93,6 +95,7 @@ describe("rollup", () => {
       finding("BLUME_AUDIT_TITLE_MISSING", { url: "/a" }, "x"),
       finding("BLUME_AUDIT_TITLE_MISSING", { url: "/b" }, "x"),
     ]);
+
     expect(groups).toHaveLength(2);
     expect(groups[0]).toMatchObject({
       count: 2,
@@ -109,6 +112,7 @@ describe("rollup", () => {
       finding("BLUME_AUDIT_TITLE_MISSING", { url: "/a" }, "x"),
       finding("BLUME_AUDIT_LOW_WORD_COUNT", { url: "/a" }, "x"),
     ]);
+
     expect(groups.map((group) => group.category)).toEqual([
       "content",
       "content",
@@ -123,6 +127,7 @@ describe("rollup", () => {
       finding("BLUME_AUDIT_DESCRIPTION_MISSING", { url: "/a" }, "x"),
       finding("BLUME_AUDIT_DESCRIPTION_MISSING", { url: "/b" }, "x"),
     ]);
+
     expect(groups.map((group) => [group.id, group.count])).toEqual([
       ["BLUME_AUDIT_DESCRIPTION_MISSING", 2],
       ["BLUME_AUDIT_TITLE_LENGTH", 1],
@@ -143,6 +148,7 @@ describe("formatReport", () => {
     const staticChecks = CHECKS.filter(
       (check) => check.tier === "static"
     ).length;
+
     const text = strip(formatReport(result([]), "/root"));
     expect(text).toContain(
       `${(staticChecks * 10).toLocaleString("en-US")} audits`
@@ -153,10 +159,12 @@ describe("formatReport", () => {
     // Network checks that never ran must not be counted as audits performed —
     // that would inflate the headline with work the audit didn't do.
     const offline = auditCount(result([]));
+
     const online = auditCount({
       ...result([]),
       tiers: { external: true, network: true, static: true },
     });
+
     expect(online).toBeGreaterThan(offline);
   });
 
@@ -166,15 +174,18 @@ describe("formatReport", () => {
     const redirects = CHECKS.filter(
       (check) => check.category === "redirects" && check.tier === "static"
     ).length;
+
     const only = { ...result([]), only: ["redirects"] };
     expect(auditCount(only)).toBe(redirects * 10);
     const text = strip(formatReport(only, "/root"));
     expect(text).toContain(`${redirects * 10} audits`);
+
     // The skipped tiers count only the checks the filter left in, and a tier
     // it left none in isn't listed.
     const network = CHECKS.filter(
       (check) => check.category === "redirects" && check.tier === "network"
     ).length;
+
     expect(text).toContain(
       `network      skipped — pass --url <origin> (${network} checks)`
     );
@@ -195,6 +206,7 @@ describe("formatReport", () => {
     const diagnostics = Array.from({ length: 6 }, (_, index) =>
       finding("BLUME_AUDIT_TITLE_MISSING", { url: `/p${index}` }, "x")
     );
+
     const text = strip(formatReport(result(diagnostics), "/root"));
     expect(text).toContain("Title tag missing or empty");
     expect(text).toContain("6 pages");
@@ -207,9 +219,11 @@ describe("formatReport", () => {
     const diagnostics = Array.from({ length: 6 }, (_, index) =>
       finding("BLUME_AUDIT_TITLE_MISSING", { url: `/p${index}` }, "x")
     );
+
     const text = strip(
       formatReport(result(diagnostics), "/root", { verbose: true })
     );
+
     expect(text).toContain("/p5");
     expect(text).not.toContain("--verbose)");
   });
@@ -225,9 +239,11 @@ describe("formatReport", () => {
         "Link to ./missing resolves to /docs/missing, which the build does not serve."
       ),
     ];
+
     const verbose = strip(
       formatReport(result(diagnostics), "/root", { verbose: true })
     );
+
     expect(verbose).toContain("/docs/missing, which the build does not serve");
     // The default report stays a compact rollup.
     const compact = strip(formatReport(result(diagnostics), "/root"));
@@ -247,6 +263,7 @@ describe("formatReport", () => {
         "/root"
       )
     );
+
     expect(text).toContain("/docs/a");
     expect(text).toContain("docs/a.mdx:3");
   });
@@ -264,6 +281,7 @@ describe("formatReport", () => {
       origin: "https://docs.example.com",
       tiers: { external: false, network: true, static: true },
     };
+
     const text = strip(formatReport(online, "/root"));
     expect(text).toContain("10 pages · dist + https://docs.example.com");
     expect(text).not.toContain("offline");
@@ -285,6 +303,7 @@ describe("reportJson", () => {
         "/root"
       )
     );
+
     expect(payload.summary).toEqual({ error: 1, info: 0, warning: 0 });
     expect(payload.diagnostics[0]).toMatchObject({
       code: "BLUME_AUDIT_TITLE_MISSING",
@@ -314,6 +333,7 @@ describe("reportJson", () => {
         "/root"
       )
     );
+
     expect(payload.diagnostics[0].file).toBeUndefined();
     expect(payload.diagnostics[0].url).toBe("/x");
   });

@@ -35,6 +35,7 @@ const fixture = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -51,11 +52,13 @@ const auditEnv = async (
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [exitCode, stderr, stdout] = await Promise.all([
     proc.exited,
     new Response(proc.stderr).text(),
     new Response(proc.stdout).text(),
   ]);
+
   return { exitCode, stderr, stdout };
 };
 
@@ -88,6 +91,7 @@ const prompt = pointer ? fs.readFileSync(pointer, "utf8") : handoff;
 fs.writeFileSync(path.join(__dirname, "prompt.txt"), prompt);
 process.exit(${exitCode});`
   );
+
   return dir;
 };
 
@@ -195,6 +199,7 @@ describe("blume audit", () => {
 
   it("rejects an --only or --skip term that names no check or category", async () => {
     const root = await fixture(site());
+
     const { exitCode, stderr } = await audit(
       root,
       "--only",
@@ -202,6 +207,7 @@ describe("blume audit", () => {
       "--skip",
       "links"
     );
+
     expect(exitCode).toBe(1);
     expect(stderr).toContain('"link" (did you mean "links"?), "nonsense"');
     expect(stderr).toContain("blume audit --list-checks");
@@ -212,6 +218,7 @@ describe("blume audit", () => {
       ...site(),
       "blume.config.ts": "export default {\n  title: 42,\n};\n",
     });
+
     const { exitCode, stderr } = await audit(root);
     expect(exitCode).toBe(1);
     expect(stderr).toContain("BLUME_CONFIG_INVALID");
@@ -246,19 +253,23 @@ describe("blume audit", () => {
     const root = await fixture(site());
 
     const only = await audit(root, "--json", "--only", "link_to_broken");
+
     const onlyCodes = new Set(
       JSON.parse(only.stdout).diagnostics.map((d: { code: string }) => d.code)
     );
+
     expect([...onlyCodes]).toEqual(["BLUME_AUDIT_LINK_TO_BROKEN"]);
     // The headline counts the one check, against each page, not every check.
     expect(JSON.parse(only.stdout).audit.audits).toBe(2);
 
     const skipped = await audit(root, "--json", "--skip", "link_to_broken");
+
     const skippedCodes = new Set(
       JSON.parse(skipped.stdout).diagnostics.map(
         (d: { code: string }) => d.code
       )
     );
+
     expect(skippedCodes.has("BLUME_AUDIT_LINK_TO_BROKEN")).toBe(false);
     expect(skipped.exitCode).toBe(0);
   });
@@ -267,14 +278,18 @@ describe("blume audit", () => {
     // citty keeps only the last value of a repeated string flag, so this runs
     // the real CLI: every `--ignore`, in either spelling, has to count.
     const requested: string[] = [];
+
     const server = Bun.serve({
       fetch(request) {
         requested.push(new URL(request.url).pathname);
+
         return new Response("gone", { status: 404 });
       },
       port: 0,
     });
+
     const origin = `http://localhost:${server.port}`;
+
     try {
       const root = await fixture({
         ...healthyLinks(),
@@ -288,6 +303,7 @@ describe("blume audit", () => {
           ].join("\n")
         ),
       });
+
       const { exitCode, stdout } = await audit(
         root,
         "--json",
@@ -298,9 +314,11 @@ describe("blume audit", () => {
         `${origin}/placeholder/**`,
         `--ignore=${origin}/local`
       );
+
       const messages = JSON.parse(stdout).diagnostics.map(
         (d: { message: string }) => d.message
       );
+
       expect(messages).toEqual([
         `${origin}/gone is unreachable (HTTP 404), linked from 1 page(s).`,
       ]);
@@ -314,9 +332,11 @@ describe("blume audit", () => {
   it("filters by category as well as by id", async () => {
     const root = await fixture(site());
     const { stdout } = await audit(root, "--json", "--only", "links");
+
     const codes = JSON.parse(stdout).diagnostics.map(
       (d: { code: string }) => d.code
     );
+
     expect(codes.length).toBeGreaterThan(0);
     expect(codes.every((code: string) => code.startsWith("BLUME_AUDIT_"))).toBe(
       true
@@ -336,6 +356,7 @@ describe("blume audit", () => {
       "blume.config.ts": CONFIG,
       "docs/index.mdx": "---\ntitle: Home\n---\n\nBody.\n",
     });
+
     const { exitCode, stderr } = await audit(root);
     expect(exitCode).toBe(1);
     expect(stderr).toContain("Run `blume build` first");
@@ -344,6 +365,7 @@ describe("blume audit", () => {
   it("hands the full report to Claude Code with --claude", async () => {
     const root = await fixture(site());
     const bin = await agentBin(root, "claude");
+
     const { exitCode, stderr, stdout } = await auditEnv(
       root,
       { PATH: pathWithBin(bin) },
@@ -356,10 +378,12 @@ describe("blume audit", () => {
     expect(stderr + stdout).toContain("Claude Code");
 
     const prompt = await readFile(join(bin, "prompt.txt"), "utf-8");
+
     const reportPath =
       /(?:The full audit report is at |Read )(?<path>.+?report\.json)/u.exec(
         prompt
       )?.groups?.path;
+
     expect(reportPath).toBeDefined();
 
     // The prompt points at the machine report, and the report carries every
@@ -377,11 +401,13 @@ describe("blume audit", () => {
   it("propagates the agent's exit code with --codex", async () => {
     const root = await fixture(site());
     const bin = await agentBin(root, "codex", 7);
+
     const { exitCode, stderr, stdout } = await auditEnv(
       root,
       { PATH: pathWithBin(bin) },
       "--codex"
     );
+
     expect(exitCode).toBe(7);
     expect(stderr + stdout).toContain("Codex");
   });
@@ -389,6 +415,7 @@ describe("blume audit", () => {
   it("does not launch an agent when there is nothing to fix", async () => {
     const root = await fixture(healthyLinks());
     const bin = await agentBin(root, "claude");
+
     const { exitCode, stderr } = await auditEnv(
       root,
       { PATH: pathWithBin(bin) },
@@ -396,6 +423,7 @@ describe("blume audit", () => {
       "--only",
       "link_to_broken"
     );
+
     expect(exitCode).toBe(0);
     expect(stderr).toContain("No issues found");
     await expect(readFile(join(bin, "prompt.txt"), "utf-8")).rejects.toThrow();
@@ -414,6 +442,7 @@ describe("blume audit", () => {
 
   it("says how to install the agent when its CLI is missing", async () => {
     const root = await fixture(site());
+
     // A PATH with only the runtime on it — wherever the developer installed
     // their real agent CLI, it isn't here.
     const { exitCode, stderr, stdout } = await auditEnv(
@@ -421,6 +450,7 @@ describe("blume audit", () => {
       { PATH: dirname(process.execPath) },
       "--claude"
     );
+
     expect(exitCode).toBe(1);
     expect(stderr + stdout).toContain(
       "npm install -g @anthropic-ai/claude-code"
@@ -436,6 +466,7 @@ describe("blume audit", () => {
       "dist/_home/Footer/index.html":
         "<!doctype html><footer><p>A fragment, not a page.</p></footer>",
     });
+
     const { stdout } = await audit(root, "--json");
     const payload = JSON.parse(stdout);
     expect(payload.audit.pages).toBe(2);

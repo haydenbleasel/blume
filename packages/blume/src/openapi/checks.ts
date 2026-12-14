@@ -66,6 +66,7 @@ const parametersOf = (
   operation: OperationObject
 ): Parameter[] => {
   const components = document.components?.parameters ?? {};
+
   return [
     ...listOf<ParameterEntry>(item.parameters),
     ...listOf<ParameterEntry>(operation.parameters),
@@ -74,7 +75,9 @@ const parametersOf = (
       "$ref" in entry
         ? PARAMETER_REF.exec(entry.$ref)?.groups?.name
         : undefined;
+
     const parameter = (refName ? components[refName] : undefined) ?? entry;
+
     return "in" in parameter ? [parameter] : [];
   });
 };
@@ -93,7 +96,9 @@ const pathParameterIssues = (
   const used = new Set(
     [...path.matchAll(PATH_TEMPLATE)].map((match) => match.groups?.name ?? "")
   );
+
   const issues: SpecIssue[] = [];
+
   for (const name of used) {
     if (!declared.has(name)) {
       issues.push({
@@ -103,6 +108,7 @@ const pathParameterIssues = (
       });
     }
   }
+
   for (const name of declared) {
     if (!used.has(name)) {
       issues.push({
@@ -112,6 +118,7 @@ const pathParameterIssues = (
       });
     }
   }
+
   return issues;
 };
 
@@ -135,21 +142,26 @@ const securitySchemeIssues = (
   const defined = document.components?.securitySchemes ?? {};
   const root = new Set(requiredSchemes(document.security));
   const issues: SpecIssue[] = [];
+
   for (const scheme of new Set([...root, ...requirers.keys()])) {
     if (Object.hasOwn(defined, scheme)) {
       continue;
     }
+
     const operations = requirers.get(scheme) ?? [];
     const more = operations.length - NAMED_OPERATIONS;
+
     const where = root.has(scheme)
       ? "The spec's root `security` requires"
       : `${operations.slice(0, NAMED_OPERATIONS).join(", ")}${more > 0 ? ` and ${more} more` : ""} ${operations.length === 1 ? "requires" : "require"}`;
+
     issues.push({
       code: "BLUME_OPENAPI_UNKNOWN_SECURITY_SCHEME",
       message: `${where} the "${scheme}" security scheme, which \`components.securitySchemes\` doesn't define, so the Authorization section can't describe it and requests send no credential for it.`,
       suggestion: `Define "${scheme}" in \`components.securitySchemes\`, or fix the name in \`security\`.`,
     });
   }
+
   return issues;
 };
 
@@ -214,10 +226,12 @@ const localServerUrl = (server: ServerEntry): string | undefined => {
   if (!isName(server.url)) {
     return undefined;
   }
+
   // SAFETY: a parsed spec is JSON, and `withServerDefaults` checks the shape
   // of the `variables` map it reads.
   const variables = server.variables as AsyncApiSpecValue;
   const url = withServerDefaults(server.url, variables);
+
   try {
     return LOCAL_HOST.test(new URL(url).hostname) ? url : undefined;
   } catch {
@@ -242,21 +256,28 @@ const localServerIssues = (document: ApiDocument): SpecIssue[] => {
             item.servers,
             ...HTTP_METHODS.map((method) => {
               const operation = item[method];
+
               return isObject(operation) ? operation.servers : undefined;
             }),
           ]
         : []
     ),
   ];
+
   const urls = new Set(
     lists.flatMap((servers) => listOf(servers).map(localServerUrl))
   );
-  return [...urls].filter(isName).map((url) => ({
-    code: "BLUME_OPENAPI_LOCAL_SERVER",
-    message: `The spec's server ${url} is a local address, so the reference publishes it as the server Try it sends requests to and the code samples call, which readers can't reach.`,
-    suggestion:
-      "List the API's public URL in the spec's `servers`, or replace it with an overlay (an action with `target: $.servers[0]` and `update: { url: \"https://api.example.com\" }`).",
-  }));
+
+  return urls
+    .values()
+    .filter(isName)
+    .map((url) => ({
+      code: "BLUME_OPENAPI_LOCAL_SERVER",
+      message: `The spec's server ${url} is a local address, so the reference publishes it as the server Try it sends requests to and the code samples call, which readers can't reach.`,
+      suggestion:
+        "List the API's public URL in the spec's `servers`, or replace it with an overlay (an action with `target: $.servers[0]` and `update: { url: \"https://api.example.com\" }`).",
+    }))
+    .toArray();
 };
 
 /**
@@ -268,13 +289,16 @@ export const specIssues = (document: ApiDocument): SpecIssue[] => {
   const issues: SpecIssue[] = [...xWebhooksIssues(document)];
   // Scheme name -> the operations whose own `security` lists it.
   const requirers = new Map<string, string[]>();
+
   const visit = (name: string, item: PathItem, webhook: boolean): void => {
     if (!isObject(item) || "$ref" in item) {
       return;
     }
+
     const additional = isObject(item.additionalOperations)
       ? Object.keys(item.additionalOperations)
       : [];
+
     if (additional.length > 0) {
       issues.push(
         additionalOperationsIssue(
@@ -283,16 +307,22 @@ export const specIssues = (document: ApiDocument): SpecIssue[] => {
         )
       );
     }
+
     for (const method of HTTP_METHODS) {
       const operation = item[method];
+
       if (!isObject(operation)) {
         continue;
       }
+
       const signature = operationLabel(name, method, webhook);
+
       for (const scheme of requiredSchemes(operation.security)) {
         requirers.set(scheme, [...(requirers.get(scheme) ?? []), signature]);
       }
+
       const parameters = parametersOf(document, item, operation);
+
       // A webhook is keyed by its name, not a path: it has no template.
       if (!webhook) {
         issues.push(
@@ -308,17 +338,21 @@ export const specIssues = (document: ApiDocument): SpecIssue[] => {
           )
         );
       }
+
       if (parameters.some((parameter) => parameter.in === "querystring")) {
         issues.push(querystringIssue(signature));
       }
     }
   };
+
   for (const [path, item] of Object.entries(document.paths ?? {})) {
     visit(path, item, false);
   }
+
   for (const [name, item] of Object.entries(document.webhooks ?? {})) {
     visit(name, item, true);
   }
+
   return [
     ...issues,
     ...securitySchemeIssues(document, requirers),
@@ -371,17 +405,22 @@ const nullablePointers = (
       nullablePointers(item, `${pointer}/${index}`, false)
     );
   }
+
   if (!isJsonObject(node)) {
     return [];
   }
+
   return Object.entries(node).flatMap(([key, value]) => {
     const at = `${pointer}/${pointerToken(key)}`;
+
     if (names) {
       return nullablePointers(value, at, false);
     }
+
     if (key === "nullable" && isBoolean(value)) {
       return [at];
     }
+
     return DATA_KEYS.has(key) || key.startsWith("x-")
       ? []
       : nullablePointers(value, at, NAME_MAPS.has(key));
@@ -399,14 +438,19 @@ const nullablePointers = (
 export const nullableIssues = (document: JsonValue): SpecIssue[] => {
   const version =
     isJsonObject(document) && isName(document.openapi) ? document.openapi : "";
+
   if (!NO_NULLABLE.test(version)) {
     return [];
   }
+
   const pointers = nullablePointers(document, "#", false);
+
   if (pointers.length === 0) {
     return [];
   }
+
   const more = pointers.length - NAMED_OPERATIONS;
+
   return [
     {
       code: "BLUME_OPENAPI_NULLABLE",

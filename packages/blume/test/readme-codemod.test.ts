@@ -20,6 +20,7 @@ const SCRIPTS = join(
   "blume-migrate",
   "scripts"
 );
+
 const CODEMOD = join(SCRIPTS, "readme-codemod.mjs");
 
 const roots: string[] = [];
@@ -40,6 +41,7 @@ const project = async (files: Record<string, string>): Promise<string> => {
       await writeFile(file, content);
     })
   );
+
   return root;
 };
 
@@ -47,6 +49,7 @@ const run = (...args: string[]): string => {
   const result = spawnSync("node", [CODEMOD, ...args], { encoding: "utf-8" });
   expect(result.stderr).toBe("");
   expect(result.status).toBe(0);
+
   return result.stdout;
 };
 
@@ -326,6 +329,7 @@ describe("readme-codemod", () => {
         "> ❗️ Last line without a newline"
       ).trimEnd(),
     });
+
     await writeFile(
       join(root, "glossary.json"),
       JSON.stringify([
@@ -342,6 +346,7 @@ describe("readme-codemod", () => {
       join(root, "glossary.json"),
       root
     );
+
     const text = body(root, "docs/(Guides)/page.mdx");
 
     // The H1 repeating the title goes; the others move down a level, but not
@@ -474,6 +479,7 @@ describe("readme-codemod", () => {
       title: "Keys",
       type: "info",
     };
+
     const root = await project({
       "docs/Guides/_order.yaml": "- page\n- other\n",
       "docs/Guides/other.md": page(["title: Other"], "Other."),
@@ -668,6 +674,7 @@ describe("readme-codemod", () => {
       },
       tags: [{ name: "Pets" }],
     };
+
     const root = await project({
       "docs/Guides/_order.yaml": "- start\n",
       "docs/Guides/start.md": page(
@@ -702,9 +709,11 @@ describe("readme-codemod", () => {
 
     run("--write", root);
     expect(existsSync(join(root, "reference/Pets API"))).toBe(false);
+
     const overlay = JSON.parse(
       read(root, "reference/overlays/pets.overlay.json")
     );
+
     expect(overlay.actions).toEqual([
       {
         description:
@@ -745,6 +754,7 @@ describe("readme-codemod", () => {
         },
       })
     );
+
     const report = run(
       "--routes",
       routes,
@@ -753,6 +763,7 @@ describe("readme-codemod", () => {
       "--write",
       root
     );
+
     const redirects = JSON.parse(read(root, "readme-redirects.json"));
     expect(redirects).toContainEqual({
       from: "/reference/getpet",
@@ -838,6 +849,7 @@ describe("readme-codemod", () => {
       "  );",
       "};",
     ].join("\n");
+
     const root = await project({
       "custom_blocks/Notice.md": page(
         ["name: Notice"],
@@ -890,14 +902,18 @@ describe("readme-codemod", () => {
 
   it("maps every Font Awesome icon to a Lucide name Blume ships", async () => {
     const source = await readFile(CODEMOD, "utf-8");
+
     const table = source.slice(
       source.indexOf("const FONT_AWESOME = {"),
       source.indexOf("};", source.indexOf("const FONT_AWESOME = {"))
     );
+
     const names = [...table.matchAll(/:\s*"(?<name>[a-z0-9-]+)"/gu)].map(
       (match) => match.groups?.name ?? ""
     );
+
     expect(names.length).toBeGreaterThan(100);
+
     const { aliases = {}, icons } = JSON.parse(
       await readFile(
         join(
@@ -911,6 +927,7 @@ describe("readme-codemod", () => {
         "utf-8"
       )
     );
+
     const missing = names.filter((name) => !(name in icons || name in aliases));
     expect(missing).toEqual([]);
   });

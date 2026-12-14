@@ -31,6 +31,7 @@ describe("canonical on noindex pages", () => {
       pages: [snapshot({ indexable: false, robots: "noindex", url: "/a" })],
       site: SITE,
     });
+
     expect(await run(indexabilityChecks, ctx)).not.toContain(
       "CANONICAL_MISSING"
     );
@@ -70,9 +71,11 @@ describe("robots.txt on the live site", () => {
         : new Response("not found", { status: 404 }),
     port: 0,
   });
+
   afterAll(() => {
     server.stop(true);
   });
+
   const live = (robots: boolean) => ({
     ...context({ pages: [snapshot({ url: "/" })], seo: { robots } }),
     origin: `http://localhost:${server.port}`,
@@ -113,6 +116,7 @@ describe("URL style and locale prefixes", () => {
       i18n,
       pages: [snapshot({ url: "/pt-BR" }), snapshot({ url: "/pt-BR/guide" })],
     });
+
     expect(await run(urlChecks, ctx)).toEqual([]);
   });
 
@@ -125,6 +129,7 @@ describe("URL style and locale prefixes", () => {
         snapshot({ url: "/pt-PT/guide" }),
       ],
     });
+
     expect(await run(urlChecks, ctx)).toEqual(["URL_STYLE", "URL_STYLE"]);
   });
 
@@ -149,6 +154,7 @@ describe("fixes for generated API reference pages", () => {
         }),
       ],
     });
+
     const found = await findings(contentChecks, ctx);
     expect(found.map((finding) => [finding.code, finding.suggestion])).toEqual([
       [
@@ -166,6 +172,7 @@ describe("fixes for generated API reference pages", () => {
     const ctx = context({
       pages: [snapshot({ descriptions: [LONG], route: manifestRoute() })],
     });
+
     const [finding] = await findings(contentChecks, ctx);
     expect(finding?.suggestion).toContain("frontmatter");
   });

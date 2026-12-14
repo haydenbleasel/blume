@@ -35,14 +35,17 @@ export const variablesPlugin = (variables: ContentVariables) => {
     (node: MdastNode, ctx: VariableContext): void => {
       for (const key of keys) {
         const value = node[key];
+
         if (value !== undefined && isText(value)) {
           const next = substituteVariables(value, variables);
+
           if (next !== value) {
             ctx.setProperty(node, key, next);
           }
         }
       }
     };
+
   return {
     code: replaceIn(FIELDS.code),
     definition: replaceIn(FIELDS.definition),

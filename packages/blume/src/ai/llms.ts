@@ -60,15 +60,18 @@ const tabRank = (
 ): number => {
   let rank = tabs.length;
   let length = -1;
+
   if (route === undefined) {
     return rank;
   }
+
   for (const [index, { path }] of tabs.entries()) {
     if (isUnderPath(route, path) && path.length > length) {
       rank = index;
       ({ length } = path);
     }
   }
+
   return rank;
 };
 
@@ -77,6 +80,7 @@ const groupRoute = (node: NavNode): string | undefined => {
   if (node.kind === "page") {
     return node.route;
   }
+
   return (
     node.path ??
     node.route ??
@@ -91,6 +95,7 @@ const groupRoute = (node: NavNode): string | undefined => {
  */
 const sectionTab = (nav: Navigation, route: string): NavTab | undefined => {
   let match: NavTab | undefined;
+
   for (const tab of nav.tabs) {
     if (
       isUnderPath(route, tab.path) &&
@@ -100,6 +105,7 @@ const sectionTab = (nav: Navigation, route: string): NavTab | undefined => {
       match = tab;
     }
   }
+
   return match;
 };
 
@@ -118,47 +124,57 @@ const oneLine = (text: string): string => text.replaceAll(/\s+/gu, " ").trim();
 const agentResourceLines = (project: BlumeProject): string[] => {
   const { config } = project;
   const { site } = config.deployment.options;
+
   const url = (path: string): string =>
     pageUrl(path, site, normalizeBasePath(config.deployment.options.base));
+
   const lines = [
     `- [llms-full.txt](${url("/llms-full.txt")}): The full Markdown of every page in one file.`,
     `- [Page Markdown](${url("/index.md")}): Append \`.md\` to any page URL to fetch that page as raw Markdown.`,
   ];
+
   if (config.agents.api) {
     lines.push(
       `- [JSON API](${url(API_PAGES_PATH)}): Page index of the JSON docs API; each entry links the page's JSON and Markdown forms. Described by the OpenAPI document at ${url(OPENAPI_PATH)}.`
     );
   }
+
   if (config.agents.mcp.enabled) {
     lines.push(
       `- [MCP server](${url(config.agents.mcp.route)}): Streamable HTTP Model Context Protocol server with search_docs, get_page, list_pages, and get_navigation tools, plus every page as a resource. Discovery document: ${url("/.well-known/mcp.json")}`
     );
   }
+
   if (servesSkillsIndex(config)) {
     lines.push(
       `- [Agent skills](${url(AGENT_SKILLS_INDEX_PATH)}): Agent Skills discovery index of the skills this site publishes.`
     );
   }
+
   if (hasApiCatalog(config)) {
     lines.push(
       `- [API catalog](${url(API_CATALOG_PATH)}): RFC 9727 linkset of the APIs documented here.`
     );
   }
+
   if (hasAiCatalog(config)) {
     lines.push(
       `- [AI catalog](${url(AI_CATALOG_PATH)}): ARD manifest of the agent-facing resources on this site (MCP server, skills, APIs).`
     );
   }
+
   if (config.agents.agentReadability) {
     lines.push(
       `- [agent-readability.json](${url("/agent-readability.json")}): Manifest of every agent-facing artifact on this site.`
     );
   }
+
   if (site && config.seo.sitemap) {
     lines.push(
       `- [Sitemap](${url("/sitemap.xml")}): Every indexable page URL with its last-modified date.`
     );
   }
+
   return lines;
 };
 
@@ -194,12 +210,15 @@ const indexedNavigations = (
   project: BlumeProject
 ): { label?: string; nav: Navigation }[] => {
   const { i18n, versions } = project.config;
+
   const current: { label?: string; nav: Navigation }[] = i18n
     ? i18n.locales.flatMap(({ code, label }) => {
         const nav = project.graph.navigationByLocale[code];
+
         if (!nav) {
           return [];
         }
+
         return [
           { label: code === i18n.defaultLocale ? undefined : label, nav },
         ];
@@ -209,12 +228,15 @@ const indexedNavigations = (
   const archived = (versions?.archived ?? []).flatMap((version) => {
     const byLocale = project.graph.navigationByVersion[version.id] ?? {};
     const versionLabel = `${version.label ?? version.id} (archived)`;
+
     return Object.entries(byLocale).flatMap(([code, nav]) => {
       const locale = i18n?.locales.find((entry) => entry.code === code);
+
       const label =
         locale && code !== i18n?.defaultLocale
           ? `${locale.label} — ${versionLabel}`
           : versionLabel;
+
       return [{ label, nav }];
     });
   });
@@ -265,6 +287,7 @@ const renderLlmsIndex = (
     // `seo.description` (a generated reference page) still gets one.
     const description = metaDescription(page);
     const summary = description ? `: ${description}` : "";
+
     return `- [${linkText(page.title)}](${pageUrl(page.route, site, base)})${summary}`;
   };
 
@@ -273,6 +296,7 @@ const renderLlmsIndex = (
     order.push(page.route);
     const { description, title } = page.document;
     const summary = description ? `: ${description}` : "";
+
     return `- [${linkText(title)}](${pageUrl(page.route, site, base)})${summary}`;
   };
 
@@ -302,23 +326,31 @@ const renderLlmsIndex = (
   const renderLevel = (nodes: NavNode[], depth: number): string[] => {
     const list: string[] = [];
     const groupBlocks: string[] = [];
+
     for (const node of nodes) {
       if (node.kind === "page") {
         const page = byRoute.get(node.route);
+
         if (page && !seen.has(page.route)) {
           list.push(line(page));
         }
+
         continue;
       }
+
       // An explicit-config group may link its index page on the group itself
       // (`root`) rather than as a child; keep it at the top of the section.
       const rootPage = node.route ? byRoute.get(node.route) : undefined;
+
       const rootLine =
         rootPage && !seen.has(rootPage.route) ? line(rootPage) : null;
+
       const blocks = renderLevel(node.children, depth + 1);
+
       if (rootLine) {
         blocks.unshift(rootLine);
       }
+
       if (blocks.length > 0) {
         groupBlocks.push(
           `${"#".repeat(Math.min(depth, 6))} ${node.label}`,
@@ -326,6 +358,7 @@ const renderLlmsIndex = (
         );
       }
     }
+
     return list.length > 0 ? [list.join("\n"), ...groupBlocks] : groupBlocks;
   };
 
@@ -339,18 +372,22 @@ const renderLlmsIndex = (
   ): string[] => {
     const loose = nav.sidebar.filter((node) => node.kind === "page");
     const looseBlocks = renderLevel(loose, depth + 1);
+
     const sections: IndexSection[] = nav.sidebar
       .filter((node) => node.kind === "group")
       .map((group) => ({
         rank: tabRank(nav.tabs, groupRoute(group)),
         render: () => renderLevel([group], depth),
       }));
+
     if (withCustomPages) {
       const byTab = new Map<NavTab | undefined, BuiltAgentPage[]>();
+
       for (const page of customPages) {
         const tab = sectionTab(nav, page.route);
         byTab.set(tab, [...(byTab.get(tab) ?? []), page]);
       }
+
       for (const [tab, pages] of byTab) {
         sections.push({
           rank: tab ? nav.tabs.indexOf(tab) : nav.tabs.length,
@@ -359,6 +396,7 @@ const renderLlmsIndex = (
         });
       }
     }
+
     return [
       ...(looseBlocks.length > 0
         ? [`${"#".repeat(depth)} Docs`, ...looseBlocks]
@@ -370,20 +408,25 @@ const renderLlmsIndex = (
   };
 
   const blocks: string[] = [];
+
   for (const { label, nav } of indexedNavigations(project)) {
     if (label) {
       const localized = renderNav(nav, 3, false);
+
       if (localized.length > 0) {
         blocks.push(`## ${label}`, ...localized);
       }
+
       continue;
     }
+
     blocks.push(...renderNav(nav, 2, true));
   }
 
   // Custom pages no tree took (a locale tree missing its navigation) keep a
   // section of their own.
   const unplaced = customPages.filter((page) => !customSeen.has(page.route));
+
   if (unplaced.length > 0) {
     blocks.push(...customSection(PAGES_SECTION, unplaced, undefined, 2));
   }
@@ -393,6 +436,7 @@ const renderLlmsIndex = (
   const leftover = eligible
     .filter((page) => !seen.has(page.route))
     .toSorted((a, b) => a.route.localeCompare(b.route));
+
   if (leftover.length > 0) {
     blocks.push(
       blocks.length > 0 ? "## Other" : "## Docs",
@@ -405,6 +449,7 @@ const renderLlmsIndex = (
   // unless RSS is enabled and an absolute `site` is set — the same condition
   // under which agent-readability.json lists `artifacts.feeds`.
   const feeds = buildRssFeeds(project);
+
   if (feeds.length > 0) {
     blocks.push(
       "## RSS Feeds",
@@ -420,6 +465,7 @@ const renderLlmsIndex = (
   // The published skills, each with its description — the one place a skill
   // states when an agent should reach for it.
   const skills = options.skills ?? [];
+
   if (skills.length > 0) {
     blocks.push(
       "## Agent skills",
@@ -437,10 +483,12 @@ const renderLlmsIndex = (
   const header = config.description
     ? `# ${config.title}\n\n> ${config.description}`
     : `# ${config.title}`;
+
   // `details` is the llms.txt spec's free-form block between the summary and
   // the file sections — "when to use this" guidance in the site's own words.
   const { details } = config.agents.llmsTxt;
   const lead = details ? `${header}\n\n${details}` : header;
+
   return { order, text: `${[lead, ...blocks].join("\n\n")}\n` };
 };
 
@@ -465,6 +513,7 @@ const withoutTitleHeading = (body: string, title: string): string => {
   const lines = body.split("\n");
   const span = ATX_HEADING.test(lines[0] ?? "") ? 1 : 2;
   const [heading] = extractHeadings(lines.slice(0, span).join("\n"));
+
   return heading?.depth === 1 && heading.text === title
     ? lines.slice(span).join("\n").trimStart()
     : body;
@@ -487,18 +536,21 @@ const buildFull = async (
   order: readonly string[]
 ): Promise<string> => {
   const { config } = project;
+
   const url = (route: string): string =>
     pageUrl(
       route,
       config.deployment.options.site,
       normalizeBasePath(config.deployment.options.base)
     );
+
   const position = new Map(order.map((route, index) => [route, index]));
   const components = projectComponentSerializers(project);
   const rewriteLinks = relativeLinkRewriter(project);
 
   const contentSection = async (page: PageRecord): Promise<string> => {
     let raw = await readExpandedEntryText(project, page);
+
     // Colocated `./image.png` references resolve to nothing for a reader of
     // llms-full.txt; point them at the served originals instead.
     if (page.sourcePath) {
@@ -510,6 +562,7 @@ const buildFull = async (
         sourcePath: page.sourcePath,
       });
     }
+
     // Page links too: a reader of one flat file has no page URL to resolve
     // `./install` against, and `/install` needs the base the site is
     // served under.
@@ -518,11 +571,13 @@ const buildFull = async (
     // agent-facing output, agents-only unwrapped), then downlevel supported
     // components to plain Markdown.
     const parsed = matter(raw);
+
     const body = downlevelComponents(
       applyAgentVisibility(parsed.content),
       components,
       parsed.data
     ).trim();
+
     return fullSection(page.title, url(page.route), body);
   };
 
@@ -543,6 +598,7 @@ const buildFull = async (
   ].toSorted(
     (a, b) => (position.get(a.route) ?? 0) - (position.get(b.route) ?? 0)
   );
+
   const sections = await Promise.all(entries.map((entry) => entry.render()));
 
   const header = config.description
@@ -558,6 +614,7 @@ export const buildLlmsFiles = async (
   options: LlmsIndexOptions = {}
 ): Promise<{ index: string; full: string }> => {
   const index = renderLlmsIndex(project, options);
+
   return {
     full: await buildFull(project, options.pages ?? [], index.order),
     index: index.text,

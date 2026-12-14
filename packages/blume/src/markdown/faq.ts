@@ -42,15 +42,18 @@ const plainText = (node: MdastNode): string => {
   if (SKIPPED.has(node.type)) {
     return "";
   }
+
   if (
     (node.type === "text" || node.type === "inlineCode") &&
     isText(node.value)
   ) {
     return node.value;
   }
+
   const children = Array.isArray(node.children)
     ? node.children.filter(isNode)
     : [];
+
   return children.map(plainText).join(node.type === "list" ? " " : "");
 };
 
@@ -61,13 +64,17 @@ const squash = (text: string): string => text.replaceAll(/\s+/gu, " ").trim();
 export const pageFaq = (nodes: readonly MdastNode[]): FaqEntry[] => {
   const entries: FaqEntry[] = [];
   let current: { blocks: string[]; question: string } | null = null;
+
   const close = (): void => {
     const answer = current ? squash(current.blocks.join(" ")) : "";
+
     if (current && answer) {
       entries.push({ answer, question: current.question });
     }
+
     current = null;
   };
+
   for (const node of nodes) {
     if (node.type === "heading" && node.depth === 2) {
       close();
@@ -77,23 +84,29 @@ export const pageFaq = (nodes: readonly MdastNode[]): FaqEntry[] => {
       current.blocks.push(plainText(node));
     }
   }
+
   close();
+
   return entries;
 };
 
 /** Whether the page's front matter turns its FAQ on (`seo.faq: true`). */
 const wantsFaq = (frontmatter: Record<string, MdastValue>): boolean => {
   const { seo } = frontmatter;
+
   return isNode(seo) && seo.faq === true;
 };
 
 export const faqPlugin = () => ({
   after(root: FaqRoot, ctx: FaqContext) {
     const frontmatter = ctx.data?.astro?.frontmatter;
+
     if (!(frontmatter && wantsFaq(frontmatter))) {
       return;
     }
+
     const entries = pageFaq(root.children);
+
     if (entries.length > 0) {
       frontmatter[FAQ_KEY] = entries.map((entry) => ({ ...entry }));
     }

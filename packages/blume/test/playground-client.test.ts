@@ -26,10 +26,13 @@ import type { FakeEl } from "./fake-dom.ts";
 // --- fake globals -----------------------------------------------------------
 
 let fetchCalls: { init: RequestInit; url: string }[] = [];
+
 let fetchImpl: () => Promise<Response> = () =>
   Promise.resolve(new Response("{}"));
+
 const fakeFetch = (url: string, init: RequestInit): Promise<Response> => {
   fetchCalls.push({ init, url });
+
   return fetchImpl();
 };
 
@@ -204,6 +207,7 @@ const createFixture = (
       ["data-proxy-config", proxyConfig ?? ""],
     ].filter(([, value]) => value !== "")
   );
+
   const root = el("blume-playground", attributes);
   root.append(
     el(
@@ -223,6 +227,7 @@ const createFixture = (
   root.append(server, custom);
 
   const params: Record<string, FakeEl> = {};
+
   for (const param of model.params) {
     const input = el("input", { "data-param": `${param.in}:${param.name}` });
     input.value = param.value;
@@ -231,6 +236,7 @@ const createFixture = (
   }
 
   const auth: Record<string, FakeEl> = {};
+
   for (const input of model.auth) {
     if (input.kind === "basic") {
       const username = el("input", { "data-auth-username": input.id });
@@ -244,16 +250,20 @@ const createFixture = (
       root.append(value);
     }
   }
+
   const remember = el("input", { "data-auth-remember": "", type: "checkbox" });
+
   const samplesAuthBox = el("input", {
     "data-samples-auth": "",
     type: "checkbox",
   });
+
   root.append(remember, samplesAuthBox);
 
   const fields: Record<string, FakeEl> = {};
   let bodyArea: FakeEl | undefined;
   let bodyErrors: FakeEl | undefined;
+
   if (model.body?.fields) {
     for (const field of model.body.fields) {
       const input = el("input", { "data-body-field": field.name });
@@ -272,6 +282,7 @@ const createFixture = (
   const response = el("div", { "data-response": "" });
   root.append(sendButton, response);
   panel.append(curl, js, weird, root);
+
   return {
     auth,
     bodyArea,
@@ -399,10 +410,12 @@ describe("flat body assembly", () => {
     // `Number("")` is 0 and would invent a value the reader never typed, hiding
     // the miss the API is supposed to report.
     const model = flatModel();
+
     for (const field of must(must(model.body).fields)) {
       field.required = true;
       field.value = "";
     }
+
     const fixture = createFixture(model);
     init(fixture);
     await clickSend(fixture);
@@ -439,10 +452,12 @@ describe("flat body assembly", () => {
 
   it("sends no body when every field is empty and optional", async () => {
     const model = flatModel();
+
     for (const field of must(must(model.body).fields)) {
       field.required = false;
       field.value = "";
     }
+
     const fixture = createFixture(model);
     init(fixture);
     await clickSend(fixture);
@@ -495,11 +510,14 @@ const corsText = async (config: string): Promise<string> => {
   let calls = 0;
   fetchImpl = () => {
     calls += 1;
+
     return calls === 1
       ? Promise.reject(new TypeError("Failed to fetch"))
       : Promise.resolve(new Response(null));
   };
+
   await clickSend(fixture);
+
   return fixture.response.textContent;
 };
 
@@ -587,6 +605,7 @@ describe("send + response rendering", () => {
       bearerModel(),
       "https://cors.example.com/fetch?key=abc"
     );
+
     init(fixture);
     await clickSend(fixture);
     const url = new URL(must(fetchCalls[0]).url);
@@ -677,10 +696,12 @@ describe("send + response rendering", () => {
     let calls = 0;
     fetchImpl = () => {
       calls += 1;
+
       return calls === 1
         ? Promise.reject(new TypeError("Failed to fetch"))
         : Promise.resolve(new Response(null));
     };
+
     await clickSend(fixture);
     expect(fixture.response.textContent).toContain("cross-origin");
     expect(fixture.response.textContent).toContain(
@@ -803,6 +824,7 @@ describe("send + response rendering", () => {
       path: "/pets",
       servers: ["https://api.example.com"],
     };
+
     const fixture = createFixture(model, "/_api-proxy");
     init(fixture);
     edit(fixture, must(fixture.bodyArea));
@@ -839,6 +861,7 @@ describe("send + response rendering", () => {
       path: "/notes",
       servers: ["https://api.example.com"],
     };
+
     const fixture = createFixture(model);
     init(fixture);
     must(fixture.bodyArea).value = "<note>not JSON</note>";

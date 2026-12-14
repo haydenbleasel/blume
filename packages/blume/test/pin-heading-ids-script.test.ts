@@ -148,6 +148,7 @@ const fixture = async (): Promise<string> => {
     ["/new-place", "new-place.mdx"],
     ["/links", "links.mdx"],
   ].map(([path, file]) => ({ path, sourcePath: join(docs, file ?? "") }));
+
   await put(
     join(root, ".blume", "blume.manifest.json"),
     JSON.stringify({ contentRoot: docs, routes, version: 1 })
@@ -218,6 +219,7 @@ const fixture = async (): Promise<string> => {
     oldPage(['<h2 id="moved-here-1">Moved: here</h2>'])
   );
   await put(join(old, "links", "index.html"), oldPage([]));
+
   return root;
 };
 
@@ -225,6 +227,7 @@ const fixture = async (): Promise<string> => {
 const childEnv = (): NodeJS.ProcessEnv => {
   const env = { ...process.env };
   delete env.BLUME_RUNTIME_DIR;
+
   return env;
 };
 
@@ -246,6 +249,7 @@ const runScriptAsync = async (
     cwd,
     env: childEnv(),
   });
+
   return stdout;
 };
 
@@ -272,6 +276,7 @@ const jsonReport = (cwd: string, ...args: string[]): Report => {
   const result = runScript(cwd, ...args, "--json");
   expect(result.stderr).toBe("");
   expect(result.status).toBe(0);
+
   // SAFETY: --json prints exactly this shape (jsonReport in the script).
   return JSON.parse(result.stdout) as Report;
 };
@@ -288,6 +293,7 @@ describe("pin-heading-ids", () => {
       "--map",
       "dist/blume-redirects.json"
     );
+
     expect(dry.write).toBe(false);
     expect(
       dry.pins.map((pin) => `${pin.route} ${pin.from} -> ${pin.to}`)
@@ -324,12 +330,14 @@ describe("pin-heading-ids", () => {
       "dist/blume-redirects.json",
       "--write"
     );
+
     expect(written.status).toBe(0);
     expect(written.stdout).toContain("5 heading line(s) pinned in 4 file(s)");
     expect(written.stdout).toContain("Rebuild and run again");
 
     const read = (file: string): Promise<string> =>
       readFile(join(root, "docs", file), "utf-8");
+
     expect(await read("index.mdx")).toContain(
       "## AppConfig:OCSP:Enabled [#appconfig-ocsp-enabled]\n"
     );
@@ -360,9 +368,11 @@ describe("pin-heading-ids", () => {
         const source = await readFile(join(root, pin.file), "utf-8");
         const line = source.split("\n")[pin.line - 1] ?? "";
         const unescaped = line.replaceAll(/\\(?<brace>[{}])/gu, "$<brace>");
+
         return parseHeadingMarkers(unescaped).id;
       })
     );
+
     expect(parsedIds).toEqual(dry.pins.map((pin) => pin.to));
   });
 
@@ -386,10 +396,12 @@ describe("pin-heading-ids", () => {
       ].join("\n")
     );
     const manifestPath = join(root, ".blume", "blume.manifest.json");
+
     // SAFETY: the fixture wrote this manifest with exactly these fields.
     const manifest = JSON.parse(await readFile(manifestPath, "utf-8")) as {
       routes: { path: string; sourcePath: string }[];
     };
+
     manifest.routes.push({
       path: "/api",
       sourcePath: join(root, "docs", "api.md"),
@@ -499,22 +511,27 @@ describe("pin-heading-ids", () => {
 
   it("fetches a live site one page at a time and caches what it read", async () => {
     const root = await fixture();
+
     const pages = new Map([
       ["/", await readFile(join(root, "old", "index.html"), "utf-8")],
       ["/notes", await readFile(join(root, "old", "notes.html"), "utf-8")],
     ]);
+
     let requests = 0;
+
     const server = createServer((request, response) => {
       requests += 1;
       const page = pages.get(request.url ?? "");
       response.writeHead(page ? 200 : 404, { "content-type": "text/html" });
       response.end(page ?? "missing");
     });
+
     server.listen(0, "127.0.0.1");
     await once(server, "listening");
     // SAFETY: a server listening on a TCP port reports an AddressInfo, not a pipe name.
     const { port } = server.address() as AddressInfo;
     const site = `http://127.0.0.1:${port}/`;
+
     try {
       const first = await runScriptAsync(root, "--old", site, "--delay", "1");
       expect(first).toContain(
@@ -550,10 +567,12 @@ describe("pin-heading-ids", () => {
       ].join("\n")
     );
     const manifestPath = join(root, ".blume", "blume.manifest.json");
+
     // SAFETY: the fixture wrote this manifest with exactly these fields.
     const manifest = JSON.parse(await readFile(manifestPath, "utf-8")) as {
       routes: { path: string; sourcePath: string }[];
     };
+
     manifest.routes.push({
       path: "/install",
       sourcePath: join(root, "docs", "install.md"),
@@ -598,10 +617,12 @@ describe("pin-heading-ids", () => {
       )
     );
     const manifestPath = join(root, ".blume", "blume.manifest.json");
+
     // SAFETY: the fixture wrote this manifest with exactly these fields.
     const manifest = JSON.parse(await readFile(manifestPath, "utf-8")) as {
       routes: { path: string; sourcePath: string }[];
     };
+
     manifest.routes.push({
       path: "/install",
       sourcePath: join(root, "docs", "install.md"),
@@ -643,6 +664,7 @@ describe("pin-heading-ids", () => {
     const vercel = runScript(root, "--old", "old", "--json");
     await mkdir(join(dist, "server"), { recursive: true });
     const node = runScript(root, "--old", "old", "--json");
+
     for (const result of [vercel, node]) {
       expect(result.status).toBe(0);
       expect(result.stderr).toContain("reading");

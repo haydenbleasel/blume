@@ -16,17 +16,22 @@ const declaredProps = (tag: string): string[] => {
     join(import.meta.dir, "../src/components/content", `${tag}.astro`),
     "utf-8"
   );
+
   const [, frontmatter = ""] = source.split("---");
+
   const members = /interface Props \{(?<body>[\s\S]*?)\n\}/u.exec(frontmatter)
     ?.groups?.body;
+
   if (members !== undefined) {
     return [...members.matchAll(/^ {2}(?<name>\w+)\??:/gmu)].map(
       (match) => match.groups?.name ?? ""
     );
   }
+
   const names =
     /const \{(?<names>[^}]*)\} = Astro\.props/u.exec(frontmatter)?.groups
       ?.names ?? "";
+
   return names
     .split(",")
     .map((part) => part.trim().split(/[\s:=]/u)[0] ?? "")
@@ -51,6 +56,7 @@ describe("extractElementUses", () => {
       "",
       'Inline <span onFocus={handler} onclick="run()">x</span>.',
     ].join("\n");
+
     expect(extractElementUses(body, 4)).toStrictEqual([
       {
         column: 1,
@@ -70,6 +76,7 @@ describe("extractElementUses", () => {
       "<Counter onClick={() => 1} />\n",
       "```mdx\n<button onClick={() => 1}>x</button>\n```\n",
     ];
+
     for (const body of quiet) {
       expect(extractElementUses(body)).toStrictEqual([]);
     }
@@ -85,6 +92,7 @@ describe("extractElementUses", () => {
       "",
       "<Column wide />",
     ].join("\n");
+
     expect(extractElementUses(body)).toStrictEqual([
       {
         column: 1,
@@ -114,6 +122,7 @@ describe("extractElementUses", () => {
       // MDX can't parse the page, which fails with its own error.
       '<Badge text="x" />\n\n<button onClick={() => 1}>Unclosed\n',
     ];
+
     for (const body of quiet) {
       expect(extractElementUses(body)).toStrictEqual([]);
     }
@@ -133,6 +142,7 @@ describe("normalizeEntry event handlers", () => {
 
   it("warns about a handler, at its line in the page or its partial", () => {
     const body = "Intro.\n\n<button onClick={() => go()}>Go</button>\n";
+
     const { diagnostics, pages } = normalizeEntry(
       {
         body: { format: "mdx", text: body },
@@ -143,6 +153,7 @@ describe("normalizeEntry event handlers", () => {
       },
       ctx
     );
+
     expect(diagnostics).toStrictEqual([
       {
         code: "BLUME_MDX_EVENT_HANDLER",
@@ -172,6 +183,7 @@ describe("normalizeEntry event handlers", () => {
       },
       ctx
     );
+
     expect(partial.diagnostics).toMatchObject([
       {
         file: "/docs/_part.mdx",
@@ -191,6 +203,7 @@ describe("normalizeEntry event handlers", () => {
       },
       ctx
     );
+
     expect(diagnostics).toStrictEqual([]);
     expect(pages[0]?.unknownProps).toStrictEqual([
       { column: 1, kind: "prop", line: 1, props: ["text"], tag: "Badge" },
@@ -206,6 +219,7 @@ describe("normalizeEntry event handlers", () => {
       },
       ctx
     );
+
     expect(diagnostics[0]?.file).toBe("docs:remote.mdx");
   });
 });

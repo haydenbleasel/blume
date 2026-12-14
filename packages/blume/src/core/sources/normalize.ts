@@ -191,20 +191,28 @@ const addRouteSegment = (
   if (part === "") {
     return;
   }
+
   const group = ordered ? orderedGroupLabel(part) : groupLabel(part);
+
   if (group !== null) {
     groups.push(group);
+
     return;
   }
+
   const clean = ordered ? cleanName(part, former) : part;
+
   if (clean === "index") {
     return;
   }
+
   const safe = sanitizeSegment(clean);
+
   // A part that was nothing but stripped characters cannot name a segment.
   if (safe === "") {
     return;
   }
+
   segments.push(safe);
 };
 
@@ -241,11 +249,13 @@ const mapRoute = (
   for (const part of prefix ? prefix.split("/") : []) {
     addRouteSegment(part, segments, groups, false, false);
   }
+
   for (const part of withoutExt.split("/")) {
     addRouteSegment(part, segments, groups, ordered, former);
   }
 
   const route = segments.length === 0 ? "/" : `/${segments.join("/")}`;
+
   return { groups, route, segments };
 };
 
@@ -253,17 +263,21 @@ const mapRoute = (
 // heading like `## What is C#` keeps its trailing `#`. Up to 3 leading spaces
 // are allowed; 4+ is an indented code block.
 const ATX_HEADING = /^ {0,3}(?<hashes>#{1,6})\s+(?<text>.+?)(?:\s+#+)?\s*$/u;
+
 // A setext underline: a run of `=` (level 1) or `-` (level 2) alone on a line,
 // up to 3 leading spaces. It only forms a heading directly under paragraph
 // text — see `scanHeadingLine`.
 const SETEXT_UNDERLINE = /^ {0,3}(?<marker>=+|-+)\s*$/u;
+
 // Lines that end a paragraph without being one (CommonMark): blank lines are
 // checked separately; these cover list items, blockquotes, and thematic
 // breaks, so a `---` after any of them stays a thematic break, not an
 // underline promoting the list/quote text to a heading.
 const PARAGRAPH_INTERRUPT = /^ {0,3}(?:[-+*][ \t]|\d{1,9}[.)][ \t]|>)/u;
+
 const THEMATIC_BREAK =
   /^ {0,3}(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/u;
+
 // `<Prompt>` renders its children into a permanently `hidden` DOM node (see
 // `Prompt.astro`) — the agent-facing prompt text is never visible page
 // content, only read by client JS for the copy button. Any `##` inside it
@@ -276,6 +290,7 @@ const THEMATIC_BREAK =
 // mention). The lookahead rejects longer tag names that share the prefix,
 // like `<PromptCard>` or `<Prompt-Custom>`.
 const PROMPT_OPEN = /^<Prompt(?![\w-])/u;
+
 // Unanchored: while inside a prompt the close tag may trail the hidden
 // children text (`...copy this.</Prompt>`), not just sit on its own line.
 const PROMPT_CLOSE = /<\/Prompt>/u;
@@ -327,6 +342,7 @@ export const trailingCurlyMarker = (
   text: string
 ): TrailingCurlyMarker | undefined => {
   const bare = BARE_CURLY_MARKER.exec(text);
+
   if (bare?.groups?.id !== undefined && bare.groups.marker !== undefined) {
     return {
       attributes: false,
@@ -335,11 +351,14 @@ export const trailingCurlyMarker = (
       marker: bare.groups.marker,
     };
   }
+
   const list = HEADING_ATTRIBUTE_LIST.exec(text);
   const marker = list?.groups?.marker ?? "";
+
   const id = [...marker.matchAll(ATTRIBUTES)]
     .find(([attribute]) => attribute.startsWith("#"))?.[0]
     .slice(1);
+
   return list && id !== undefined
     ? { attributes: true, id, index: list.index, marker }
     : undefined;
@@ -360,12 +379,14 @@ export const trailingCurlyMarker = (
 // text in `.md` and `.mdx` alike.
 const HTML_ID =
   /(?<=(?:^|[^\\])(?:\\\\)*)<[a-z][a-z0-9-]*(?:\s[^<>]*?)?\sid=(?:(?<quote>["'])(?<quoted>[^"'<>]+)\k<quote>|\{(?<jsxQuote>["'])(?<jsx>[^"'<>]+)\k<jsxQuote>\}|(?<bare>[^\s"'=<>`{}]+))/gu;
+
 // An `<a name="…">`, read like `HTML_ID`: a browser scrolls a fragment to an
 // `a` element whose `name` matches it (the HTML spec's indicated part of the
 // document), so it's an anchor target too. On any other element, `name` is
 // no target.
 const HTML_A_NAME =
   /(?<=(?:^|[^\\])(?:\\\\)*)<a(?:\s[^<>]*?)?\sname=(?:(?<quote>["'])(?<quoted>[^"'<>]+)\k<quote>|\{(?<jsxQuote>["'])(?<jsx>[^"'<>]+)\k<jsxQuote>\}|(?<bare>[^\s"'=<>`{}]+))/gu;
+
 // Commented-out markup renders nothing; matched across lines once the
 // scannable lines are joined back together. Shared with the search
 // extractor so both agree on what a comment is.
@@ -426,14 +447,19 @@ const finishPromptTag = (
   state: HeadingScanState
 ): void => {
   const end = line.indexOf(">", start);
+
   if (end === -1) {
     state.promptTag = true;
+
     return;
   }
+
   state.promptTag = false;
+
   if (line[end - 1] === "/" || line.includes("</Prompt>", end)) {
     return;
   }
+
   state.promptDepth += 1;
 };
 
@@ -461,9 +487,11 @@ const HEADING_FEATURES = {
   frontmatter: false,
   gfm: true,
 };
+
 const HEADING_PARSE = {
   features: { ...HEADING_FEATURES, smartPunctuation: true },
 };
+
 const HEADING_TEXT_PARSE = {
   features: { ...HEADING_FEATURES, smartPunctuation: false },
 };
@@ -474,6 +502,7 @@ const HEADING_TEXT_PARSE = {
 // ellipses smart punctuation rewrites. A heading with none of them renders as
 // written, so it skips the parse.
 const INLINE_MARKUP = /[\\`*_~^[\]<&'"]|--|\.\.\./u;
+
 // The subset smart punctuation rewrites (`"a"` → `“a”`, `--` → `–`, `...` → `…`).
 const SMART_PUNCTUATION = /['"]|--|\.\.\./u;
 
@@ -515,22 +544,30 @@ const labelKey = (label: string): string =>
 const refDefinitionLabels = (lines: readonly string[]): Set<string> => {
   const labels = new Set<string>();
   let fence: FenceState = null;
+
   for (const [index, line] of lines.entries()) {
     const next = nextFenceState(line, fence);
+
     if (fence !== null || next !== null) {
       fence = next;
       continue;
     }
+
     const groups = line.match(REF_DEFINITION)?.groups;
+
     if (groups?.label === undefined || groups.label.trim() === "") {
       continue;
     }
+
     const destination = groups.rest ?? "";
+
     if (destination === "" && (lines[index + 1] ?? "").trim() === "") {
       continue;
     }
+
     labels.add(labelKey(groups.label));
   }
+
   return labels;
 };
 
@@ -545,13 +582,16 @@ const definitionsFor = (raw: string, labels: ReadonlySet<string>): string => {
   if (!raw.includes("[")) {
     return "";
   }
+
   const folded = raw.replaceAll(/\s+/gu, " ").toLowerCase();
   let definitions = "";
+
   for (const label of labels) {
     if (folded.includes(label)) {
       definitions += `\n\n[${label}]: /`;
     }
   }
+
   return definitions;
 };
 
@@ -564,6 +604,7 @@ const definitionsFor = (raw: string, labels: ReadonlySet<string>): string => {
  */
 const footnoteNumbers = (body: string): Map<string, number> => {
   const numbers = new Map<string, number>();
+
   const visit = (nodes: readonly Nodes[]): void => {
     for (const node of nodes) {
       if (node.type === "footnoteReference") {
@@ -575,8 +616,10 @@ const footnoteNumbers = (body: string): Map<string, number> => {
       }
     }
   };
+
   const tree = markdownToMdast(body, HEADING_PARSE);
   visit("children" in tree ? tree.children : []);
+
   return numbers;
 };
 
@@ -608,20 +651,25 @@ const inlineText = (nodes: readonly Nodes[], context: HeadingContext): string =>
       ) {
         return "";
       }
+
       if (node.type === "break") {
         return "\n";
       }
+
       if (node.type === "footnoteReference") {
         // A reference the body's own parse never numbered (a heading the scan
         // finds inside an HTML block) is no footnote to the renderer either.
         const number = context.footnotes().get(node.identifier);
+
         return number === undefined
           ? `[^${node.label ?? node.identifier}]`
           : String(number);
       }
+
       if ("children" in node) {
         return inlineText(node.children, context);
       }
+
       return "value" in node ? node.value : "";
     })
     .join("");
@@ -655,12 +703,15 @@ const headingContent = (
   let badges = false;
   let badgeDepth = 0;
   let closesAnchor = false;
+
   for (const [index, child] of children.entries()) {
     if (closesAnchor) {
       closesAnchor = false;
       continue;
     }
+
     const tag = child.type === "html" ? rawHeadingTag(child.value) : null;
+
     if (
       tag?.kind === "anchor-open" &&
       (tag.selfClosing || isAnchorClose(children[index + 1]))
@@ -669,10 +720,13 @@ const headingContent = (
       closesAnchor = !tag.selfClosing;
       continue;
     }
+
     kept += 1;
+
     if (tag?.kind === "badge") {
       badges = true;
       pieces.push(null);
+
       if (!tag.selfClosing) {
         badgeDepth = Math.max(0, badgeDepth + (tag.closing ? -1 : 1));
       }
@@ -680,6 +734,7 @@ const headingContent = (
       pieces.push(inlineText([child], context));
     }
   }
+
   return {
     target: kept === 0 ? undefined : target,
     text: badges ? joinHeadingText(pieces) : pieces.join(""),
@@ -701,6 +756,7 @@ interface RenderedHeading {
 /** A heading whose source is its text: one text node, markers stripped. */
 const plainHeading = (raw: string): RenderedHeading => {
   const markers = parseHeadingMarkers(raw);
+
   // A heading that is nothing but markers keeps them as literal text.
   return markers.text === ""
     ? { text: raw }
@@ -727,7 +783,9 @@ const renderHeading = (
   if (!INLINE_MARKUP.test(raw)) {
     return plainHeading(raw);
   }
+
   const source = form === "atx" ? `# ${raw}` : `${raw}\n=`;
+
   const tree = markdownToMdast(
     escapePinnedIds(
       `${source}${definitionsFor(raw, context.labels)}`,
@@ -735,24 +793,31 @@ const renderHeading = (
     ),
     parse
   );
+
   const heading = "children" in tree ? tree.children.at(0) : undefined;
+
   // The scan's paragraph tracking is coarser than the parser's: underlined
   // text that opens with an HTML block or a definition is no heading to the
   // renderer. It is read as written.
   if (heading?.type !== "heading") {
     return plainHeading(raw);
   }
+
   const { children } = heading;
   const { target, text } = headingContent(children, context);
   const last = children.at(-1);
+
   if (last?.type !== "text") {
     return { id: target, text };
   }
+
   const markers = parseHeadingMarkers(last.value);
   const stripped = last.value.length - markers.text.length;
+
   if (stripped === 0 || (markers.text === "" && children.length === 1)) {
     return { id: target, text };
   }
+
   return {
     id: markers.id ?? target,
     text: text.slice(0, text.length - stripped),
@@ -790,14 +855,19 @@ const toHeading = (
   context: HeadingContext
 ): ScannedHeading => {
   const rendered = renderHeading(raw, form, context, HEADING_PARSE);
+
   const display = SMART_PUNCTUATION.test(raw)
     ? renderHeading(raw, form, context, HEADING_TEXT_PARSE).text
     : rendered.text;
+
   const text = display.replaceAll(/[\t\n\f\r ]+/gu, " ").trim();
+
   if (rendered.id !== undefined) {
     occupySlug(slugger, rendered.id);
+
     return { heading: { depth, slug: rendered.id, text }, pinned: true };
   }
+
   return {
     heading: { depth, slug: headingSlug(slugger, rendered.text), text },
     pinned: false,
@@ -822,6 +892,7 @@ const noteCurlyMarker = (
   state: HeadingScanState
 ): void => {
   const found = trailingCurlyMarker(text);
+
   if (found) {
     const { attributes, id, marker } = found;
     state.curlyMarkers.push({ attributes, id, line, marker });
@@ -839,6 +910,7 @@ const scanContentLine = (
   // Inline code is masked so a documented `<a id="…">` isn't an anchor.
   state.anchorLines.push(line.replaceAll(INLINE_CODE, ""));
   const atx = line.match(ATX_HEADING);
+
   if (atx?.groups) {
     const depth = atx.groups.hashes?.length ?? 1;
     const text = (atx.groups.text ?? "").trim();
@@ -850,9 +922,12 @@ const scanContentLine = (
     );
     noteCurlyMarker(text, state.line, state);
     state.paragraph = [];
+
     return;
   }
+
   const setext = line.match(SETEXT_UNDERLINE);
+
   if (setext?.groups && state.paragraph.length > 0) {
     // Setext wins over thematic break when it closes a paragraph (CommonMark);
     // a multi-line paragraph renders as one heading. Its lines keep their line
@@ -870,19 +945,24 @@ const scanContentLine = (
     );
     noteCurlyMarker(text, state.paragraphStart, state);
     state.paragraph = [];
+
     return;
   }
+
   if (
     line.trim() === "" ||
     THEMATIC_BREAK.test(line) ||
     PARAGRAPH_INTERRUPT.test(line)
   ) {
     state.paragraph = [];
+
     return;
   }
+
   if (state.paragraph.length === 0) {
     state.paragraphStart = state.line;
   }
+
   state.paragraph.push(line.trim());
 };
 
@@ -908,23 +988,32 @@ const scanCommentLine = (line: string, state: HeadingScanState): boolean => {
     if (line.includes("-->")) {
       state.comment = null;
     }
+
     return true;
   }
+
   if (state.comment === "jsx") {
     if (JSX_COMMENT_CLOSE.test(line)) {
       state.comment = null;
     }
+
     return true;
   }
+
   if (HTML_COMMENT_OPEN.test(line) && !line.includes("-->")) {
     state.comment = "html";
+
     return true;
   }
+
   const jsx = JSX_COMMENT_OPEN.exec(line);
+
   if (jsx && !JSX_COMMENT_CLOSE.test(line.slice(jsx[0].length))) {
     state.comment = "jsx";
+
     return true;
   }
+
   return false;
 };
 
@@ -946,38 +1035,51 @@ const scanHeadingLine = (
   ) {
     state.anchorLines.push(line.replaceAll(INLINE_CODE, ""));
     state.paragraph = [];
+
     return;
   }
+
   const next = nextFenceState(line, state.fence);
+
   // Skip fence delimiter lines themselves and anything inside a fence. A fence
   // also ends any open paragraph, so no underline can reach across it.
   if (state.fence !== null || next !== null) {
     state.fence = next;
     state.paragraph = [];
+
     return;
   }
+
   // Prompt tags may be indented arbitrarily (MDX has no indented code
   // blocks), so they match against the trimmed line. A tag line can't also
   // be a heading, so each just updates the state and moves on, same as a
   // fence delimiter line. Outside a prompt, a `</Prompt>` line is plain text.
   const trimmed = line.trimStart();
+
   if (state.promptTag) {
     finishPromptTag(trimmed, 0, state);
     state.paragraph = [];
+
     return;
   }
+
   if (PROMPT_OPEN.test(trimmed)) {
     finishPromptTag(trimmed, "<Prompt".length, state);
     state.paragraph = [];
+
     return;
   }
+
   if (state.promptDepth > 0) {
     if (PROMPT_CLOSE.test(line)) {
       state.promptDepth -= 1;
     }
+
     state.paragraph = [];
+
     return;
   }
+
   scanContentLine(line, state, slugger, headings, context);
 };
 
@@ -1016,6 +1118,7 @@ export interface BodyScan {
 export const scanBody = (body: string): BodyScan => {
   const headings: Heading[] = [];
   const slugger = new GithubSlugger();
+
   const state: HeadingScanState = {
     anchorLines: [],
     comment: null,
@@ -1031,13 +1134,16 @@ export const scanBody = (body: string): BodyScan => {
 
   const lines = body.split("\n");
   let footnotes: Map<string, number> | undefined;
+
   const context: HeadingContext = {
     footnotes: () => {
       footnotes ??= footnoteNumbers(lines.join("\n"));
+
       return footnotes;
     },
     labels: refDefinitionLabels(lines),
   };
+
   for (const [index, line] of lines.entries()) {
     state.line = index + 1;
     scanHeadingLine(line, state, slugger, headings, context);
@@ -1048,15 +1154,18 @@ export const scanBody = (body: string): BodyScan => {
   // can splice its neighbors into a new `<!--` (`<!-<!-- x -->->`), and a
   // space keeps a tag from fusing with an `id=` that only a comment separated.
   const markup = state.anchorLines.join("\n").replaceAll(HTML_COMMENT, " ");
+
   for (const match of [
     ...markup.matchAll(HTML_ID),
     ...markup.matchAll(HTML_A_NAME),
   ].toSorted((a, b) => a.index - b.index)) {
     const id = match.groups?.quoted ?? match.groups?.jsx ?? match.groups?.bare;
+
     if (id !== undefined) {
       anchors.add(id);
     }
   }
+
   return {
     anchors: [...anchors],
     curlyMarkers: state.curlyMarkers,
@@ -1071,27 +1180,32 @@ export const extractHeadings = (body: string): Heading[] =>
 // A backslash escape: before ASCII punctuation, a backslash makes the
 // character literal (CommonMark), and the renderer drops it.
 const ESCAPED = /\\(?<char>[!-/:-@[-`{-~])/gu;
+
 // One character of a bare link destination: an escape (`\(` is a literal
 // parenthesis, opening no group), a backslash that escapes nothing, or any
 // other character but a parenthesis or whitespace. The alternatives never
 // overlap, so a long run can't backtrack.
 const DESTINATION_CHAR = String.raw`\\[!-/:-@[-\x60{-~]|\\(?![!-/:-@[-\x60{-~])|[^()\s\\]`;
+
 // A link destination as written (CommonMark): `<…>`, which may hold spaces
 // and unbalanced parentheses (Prettier writes this form for a URL with
 // either), or a run that doesn't start with `<` and admits one level of
 // balanced parens, so a Wikipedia-style URL (`/wiki/Foo_(bar)`) isn't
 // truncated at its first `)`. {@link destinationLink} reads it.
 const DESTINATION = String.raw`<(?:\\[!-/:-@[-\x60{-~]|\\(?![!-/:-@[-\x60{-~])|[^<>\n\\])*>|(?!<)(?:${DESTINATION_CHAR}|\((?:${DESTINATION_CHAR})*\))+`;
+
 // A bare destination on its own, for telling whether a target can be written
 // back without angle brackets (see `writeDestination`).
 const BARE_DESTINATION = new RegExp(
   String.raw`^(?!<)(?:${DESTINATION_CHAR}|\((?:${DESTINATION_CHAR})*\))+$`,
   "u"
 );
+
 // A link title (CommonMark): `"…"`, `'…'`, or `(…)`, each holding backslash
 // escapes. Every alternative starts with its own delimiter, so they never
 // overlap.
 const TITLE = String.raw`"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|\((?:[^()\\]|\\[\s\S])*\)`;
+
 // What follows a link's `[label]`: the destination, an optional title, and
 // the spaces CommonMark allows around both, in parentheses. The destination
 // holds no whitespace and the title starts with a delimiter, so each space
@@ -1107,12 +1221,14 @@ const MD_LINK = new RegExp(
   String.raw`\[(?<label>(?:[^[\]]|\[[^\]]*\])*)\]${DESTINATION_TAIL}`,
   "dgu"
 );
+
 // An image inside a link label; its target was matched (and so validated) as a
 // link of its own before labels admitted nesting, and still should be.
 const LABEL_IMAGE = new RegExp(
   String.raw`!\[[^\]]*\]${DESTINATION_TAIL}`,
   "dgu"
 );
+
 // An image embed, the way the include and content-asset rewriters move one:
 // every destination form (`<…>`, escapes, a title in any of its quotes),
 // read and written back by `rewriteImageTargets`.
@@ -1142,6 +1258,7 @@ interface ReadDestination {
 const readDestination = (written: string): ReadDestination => {
   const angled = written.startsWith("<");
   const source = angled ? written.slice(1, -1) : written;
+
   return { angled, source, target: source.replaceAll(ESCAPED, "$<char>") };
 };
 
@@ -1155,9 +1272,11 @@ const writeDestination = (target: string, angled: boolean): string => {
   if (!angled && BARE_DESTINATION.test(target) && !target.includes("\\")) {
     return target;
   }
+
   if (!(angled || /[\s<>]/u.test(target))) {
     return target.replaceAll(/[\\()]/gu, String.raw`\$&`);
   }
+
   return `<${target.replaceAll(/[\\<>]/gu, String.raw`\$&`)}>`;
 };
 
@@ -1176,17 +1295,21 @@ const rewriteImageTargets = (
 ): string => {
   let out = "";
   let cursor = 0;
+
   for (const match of masked.matchAll(MD_IMAGE)) {
     const written = match.groups?.target ?? "";
     const { angled, target } = readDestination(written);
     const next = rewrite(target);
+
     if (next === null) {
       continue;
     }
+
     const at = match.index + targetStart(match);
     out += line.slice(cursor, at) + writeDestination(next, angled);
     cursor = at + written.length;
   }
+
   return out + line.slice(cursor);
 };
 
@@ -1201,17 +1324,21 @@ const destinationLink = (
   at: Pick<PageLink, "column" | "line">
 ): PageLink | undefined => {
   const { angled, source, target } = readDestination(written);
+
   if (target === "") {
     return undefined;
   }
+
   const link: PageLink = {
     column: at.column + (angled ? 1 : 0),
     line: at.line,
     target,
   };
+
   if (source.length !== target.length) {
     link.sourceLength = source.length;
   }
+
   return link;
 };
 
@@ -1223,6 +1350,7 @@ const DEFINITION_DESTINATION = new RegExp(
   String.raw`^(?:${DESTINATION})(?=\s|$)`,
   "u"
 );
+
 // A whole definition on its line: the destination, then at most a title.
 // Anything else after it makes the line paragraph text (CommonMark).
 const DEFINITION_LINE = new RegExp(
@@ -1252,27 +1380,34 @@ const scanDefinition = (
   defined: Set<string>
 ): boolean => {
   const groups = line.match(REF_DEFINITION)?.groups;
+
   if (groups?.label === undefined || groups.label.startsWith("^")) {
     return false;
   }
+
   const rest = groups.rest ?? "";
   const written = rest.match(DEFINITION_DESTINATION)?.[0];
   const key = labelKey(groups.label);
+
   if (written === undefined || key === "") {
     return false;
   }
+
   if (!defined.has(key)) {
     defined.add(key);
+
     // `rest` runs to the end of the line, so the destination starts where it
     // does.
     const link = destinationLink(written, {
       column: line.length - rest.length + 1,
       line: lineNumber,
     });
+
     if (link) {
       links.push(link);
     }
   }
+
   return true;
 };
 
@@ -1290,6 +1425,7 @@ const scanLinkLine = (
   for (const match of masked.matchAll(MD_LINK)) {
     // `target` is a required group of `MD_LINK`, so every match carries one.
     const written = match.groups?.target ?? "";
+
     // Locate the target by its group's index rather than searching for its
     // text — a label that contains the same text (e.g. `[/a/b](/a/b)`) would
     // otherwise report the column inside the label.
@@ -1297,6 +1433,7 @@ const scanLinkLine = (
       column: match.index + targetStart(match) + 1,
       line: lineNumber,
     });
+
     if (entry) {
       // `MD_LINK` matches the `[label](target)` tail of an image embed too;
       // the preceding `!` is what marks the target as going through the
@@ -1304,27 +1441,34 @@ const scanLinkLine = (
       if (masked[match.index - 1] === "!") {
         entry.image = true;
       }
+
       links.push(entry);
     }
+
     // An image nested in the label (`[![alt](/img.png)](/target)`) carries its
     // own target; surface it too so a missing image is still caught.
     const label = `[${match.groups?.label ?? ""}`;
+
     for (const image of label.matchAll(LABEL_IMAGE)) {
       // As above: `LABEL_IMAGE` always captures its `target`.
       const imageWritten = image.groups?.target ?? "";
+
       const imageLink = destinationLink(imageWritten, {
         column: match.index + image.index + targetStart(image) + 1,
         line: lineNumber,
       });
+
       if (imageLink) {
         links.push({ ...imageLink, image: true });
       }
     }
   }
+
   // A definition's `<…>` destination is no autolink either.
   if (scanDefinition(masked, lineNumber, links, defined)) {
     return;
   }
+
   for (const match of masked.matchAll(AUTOLINK)) {
     const target = match.groups?.target ?? "";
     links.push({ column: match.index + 2, line: lineNumber, target });
@@ -1412,10 +1556,12 @@ const COMMENTS = { md: HTML_COMMENT, mdx: JSX_COMMENT } as const;
 const lineStartsOf = (lines: readonly string[]): number[] => {
   const starts: number[] = [];
   let at = 0;
+
   for (const line of lines) {
     starts.push(at);
     at += line.length + 1;
   }
+
   return starts;
 };
 
@@ -1431,14 +1577,17 @@ const positionIn = (
 ): Pick<PageLink, "column" | "line"> => {
   let low = 0;
   let high = lineStarts.length - 1;
+
   while (low < high) {
     const mid = Math.ceil((low + high) / 2);
+
     if ((lineStarts[mid] ?? 0) <= at) {
       low = mid;
     } else {
       high = mid - 1;
     }
   }
+
   return {
     column: at - (lineStarts[low] ?? 0) + 1,
     line: lineOffset + low + 1,
@@ -1489,6 +1638,7 @@ const keepParse = (text: string, out: string): string => {
   if (out !== text && lastParsed?.text === text) {
     lastParsed = { code: lastParsed.code, text: out };
   }
+
   return out;
 };
 
@@ -1503,30 +1653,39 @@ const indentedCodeLines = (lines: readonly string[]): Set<number> => {
   if (!lines.some(mayNeedMask)) {
     return new Set();
   }
+
   const text = lines.join("\n");
+
   if (lastParsed?.text === text) {
     return lastParsed.code;
   }
+
   const code = new Set<number>();
   const lineStarts = lineStartsOf(lines);
+
   const lineAt = ({ line, offset }: { line: number; offset?: number }) =>
     offset === undefined ? line - 1 : positionIn(lineStarts, offset, -1).line;
+
   const visit = (nodes: readonly Nodes[]): void => {
     for (const node of nodes) {
       if (node.type === "code" && node.position) {
         const last = lineAt(node.position.end);
+
         for (let line = lineAt(node.position.start); line <= last; line += 1) {
           code.add(line);
         }
       }
+
       if ("children" in node) {
         visit(node.children);
       }
     }
   };
+
   const tree = markdownToMdast(text, CODE_PARSE);
   visit("children" in tree ? tree.children : []);
   lastParsed = { code, text };
+
   return code;
 };
 
@@ -1541,15 +1700,19 @@ const maskCode = (
 ): string => {
   let fence: FenceState = null;
   const indented = format === "md" ? indentedCodeLines(lines) : undefined;
+
   const masked = lines.map((line, index) => {
     const next = nextFenceState(line, fence);
     const inFence = fence !== null || next !== null;
     fence = next;
+
     return inFence || indented?.has(index)
       ? " ".repeat(line.length)
       : line.replaceAll(INLINE_CODE, (span) => " ".repeat(span.length));
   });
+
   const text = masked.join("\n");
+
   return format
     ? text.replaceAll(COMMENTS[format], (comment) =>
         comment.replaceAll(/[^\n]/gu, " ")
@@ -1571,11 +1734,14 @@ const mediaSourceLinks = (
   [...text.matchAll(ELEMENT_SRC)].flatMap((match): PageLink[] => {
     const target = match.groups?.double ?? match.groups?.single ?? "";
     const tag = match.groups?.tag;
+
     if (target === "" || tag === undefined) {
       return [];
     }
+
     // The value ends one character (its closing quote) before the match does.
     const at = match.index + match[0].length - target.length - 1;
+
     return [
       {
         ...positionIn(lineStarts, at, lineOffset),
@@ -1598,6 +1764,7 @@ export const rewriteImageEmbeds = (
 ): string => {
   const lines = text.split("\n");
   const masked = maskCode(lines, format).split("\n");
+
   return keepParse(
     text,
     lines
@@ -1612,6 +1779,7 @@ export const rewriteImageEmbeds = (
 const cardImages = (text: string): { at: number; target: string }[] =>
   [...text.matchAll(CARD_IMG)].map((match) => {
     const target = match.groups?.double ?? match.groups?.single ?? "";
+
     // The value ends one character (its closing quote) before the match does.
     return { at: match.index + match[0].length - target.length - 1, target };
   });
@@ -1632,15 +1800,19 @@ export const rewriteCardImages = (
   if (!text.includes("<Card")) {
     return text;
   }
+
   let out = "";
   let cursor = 0;
+
   for (const { at, target } of cardImages(maskCode(text.split("\n"), format))) {
     const next = rewrite(target);
+
     if (next !== null) {
       out += text.slice(cursor, at) + next;
       cursor = at + target.length;
     }
   }
+
   return keepParse(text, out + text.slice(cursor));
 };
 
@@ -1655,10 +1827,12 @@ interface Splice {
 const applySplices = (text: string, splices: readonly Splice[]): string => {
   let out = "";
   let cursor = 0;
+
   for (const splice of splices.toSorted((a, b) => a.at - b.at)) {
     out += text.slice(cursor, splice.at) + splice.text;
     cursor = splice.at + splice.length;
   }
+
   return out + text.slice(cursor);
 };
 
@@ -1678,22 +1852,27 @@ export const rewriteElementUrls = (
   if (!(text.includes("href=") || text.includes("src="))) {
     return text;
   }
+
   const splices: Splice[] = [];
+
   for (const match of maskCode(text.split("\n"), format).matchAll(
     ELEMENT_URL
   )) {
     const value = match.groups?.double ?? match.groups?.single ?? "";
+
     const next = rewrite({
       attribute: match.groups?.attribute ?? "",
       tag: match.groups?.tag ?? "",
       value,
     });
+
     if (next !== null) {
       // The value ends one character (its closing quote) before the match.
       const at = match.index + match[0].length - value.length - 1;
       splices.push({ at, length: value.length, text: next });
     }
   }
+
   return keepParse(text, applySplices(text, splices));
 };
 
@@ -1713,6 +1892,7 @@ const definitionDestination = (
   const groups = line.match(REF_DEFINITION)?.groups;
   const rest = groups?.label?.startsWith("^") ? "" : (groups?.rest ?? "");
   const written = rest.match(DEFINITION_DESTINATION)?.[0];
+
   return written === undefined
     ? undefined
     : { at: line.length - rest.length, written };
@@ -1736,10 +1916,13 @@ export const rewriteLinkTargets = (
   if (!(text.includes("](") || text.includes("]:"))) {
     return text;
   }
+
   const splices: Splice[] = [];
+
   const add = (at: number, written: string): void => {
     const { angled, target } = readDestination(written);
     const next = rewrite(target);
+
     if (next !== null) {
       splices.push({
         at,
@@ -1748,11 +1931,14 @@ export const rewriteLinkTargets = (
       });
     }
   };
+
   const lines = text.split("\n");
   const masked = maskCode(lines, format);
   const lineStarts = lineStartsOf(lines);
+
   for (const [index, line] of masked.split("\n").entries()) {
     const start = lineStarts[index] ?? 0;
+
     for (const match of line.matchAll(MD_LINK)) {
       if (line[match.index - 1] !== "!") {
         add(
@@ -1761,16 +1947,20 @@ export const rewriteLinkTargets = (
         );
       }
     }
+
     const definition = definitionDestination(line);
+
     if (definition) {
       add(start + definition.at, definition.written);
     }
   }
+
   for (const match of masked.matchAll(WRAPPED_LINK)) {
     if (masked[match.index - 1] !== "!") {
       add(match.index + targetStart(match), match.groups?.target ?? "");
     }
   }
+
   return keepParse(text, applySplices(text, splices));
 };
 
@@ -1792,11 +1982,13 @@ export interface LinkDefinition {
 export const linkDefinitions = (text: string): LinkDefinition[] => {
   const definitions = new Map<string, LinkDefinition>();
   const lines = text.split("\n");
+
   for (const [index, line] of maskCode(lines).split("\n").entries()) {
     const groups = line.match(REF_DEFINITION)?.groups;
     const label = groups?.label ?? "^";
     const key = labelKey(label);
     const rest = groups?.rest ?? "";
+
     if (
       label.startsWith("^") ||
       key === "" ||
@@ -1805,10 +1997,12 @@ export const linkDefinitions = (text: string): LinkDefinition[] => {
     ) {
       continue;
     }
+
     // The real line's text, at the same offset the masked one's starts.
     const written = (lines[index] ?? "").slice(line.length - rest.length);
     definitions.set(key, { key, text: `[${label}]: ${written}` });
   }
+
   return [...definitions.values()];
 };
 
@@ -1828,19 +2022,24 @@ const multilineLinks = (
 ): PageLink[] => {
   const links: PageLink[] = [];
   const lineStarts = lineStartsOf(lines);
+
   for (const match of text.matchAll(ELEMENT_HREF)) {
     const target = match.groups?.double ?? match.groups?.single ?? "";
     // The value ends one character (its closing quote) before the match does.
     const at = match.index + match[0].length - target.length - 1;
+
     const link: PageLink = {
       ...positionIn(lineStarts, at, lineOffset),
       target,
     };
+
     if (match.groups?.anchor) {
       link.raw = true;
     }
+
     links.push(link);
   }
+
   links.push(
     ...mediaSourceLinks(text, lineStarts, lineOffset),
     ...cardImages(text).flatMap(({ at, target }): PageLink[] =>
@@ -1849,21 +2048,26 @@ const multilineLinks = (
         : [{ ...positionIn(lineStarts, at, lineOffset), image: true, target }]
     )
   );
+
   for (const match of text.matchAll(WRAPPED_LINK)) {
     const written = match.groups?.target ?? "";
     const at = match.index + targetStart(match);
+
     const link = destinationLink(
       written,
       positionIn(lineStarts, at, lineOffset)
     );
+
     if (link) {
       // As on one line, a preceding `!` makes it an image embed.
       if (text[match.index - 1] === "!") {
         link.image = true;
       }
+
       links.push(link);
     }
   }
+
   return links;
 };
 
@@ -1883,9 +2087,11 @@ export const extractLinks = (
   const defined = new Set<string>();
   const lines = body.split("\n");
   const text = maskCode(lines, format);
+
   for (const [index, line] of text.split("\n").entries()) {
     scanLinkLine(line, lineOffset + index + 1, links, defined);
   }
+
   return [...links, ...multilineLinks(text, lines, lineOffset)];
 };
 
@@ -1910,12 +2116,15 @@ export const extractExampleUses = (
   if (!body.includes("<Component")) {
     return [];
   }
+
   const lines = body.split("\n");
   const lineStarts = lineStartsOf(lines);
+
   return [...maskCode(lines).matchAll(COMPONENT_PATH)].map((match) => {
     const path = match.groups?.double ?? match.groups?.single ?? "";
     // The value ends one character (its closing quote) before the match does.
     const at = match.index + match[0].length - path.length - 1;
+
     return { ...positionIn(lineStarts, at, lineOffset), path };
   });
 };
@@ -1925,6 +2134,7 @@ export const extractExampleUses = (
 // isn't a real usage. Single quotes are left alone so prose apostrophes don't
 // swallow a real tag between two words.
 const DOUBLE_QUOTED = /"[^"]*"/gu;
+
 // An escaped `Promise\<App>` renders `Promise<App>` as text, so it uses no
 // component (see `HTML_ID`); `\\<App>` is an escaped backslash, then a tag.
 const JSX_OPEN = /(?<=(?:^|[^\\])(?:\\\\)*)<(?<tag>[A-Z][A-Za-z0-9]*)/gu;
@@ -1942,26 +2152,33 @@ const scanTagLine = (
   tags: Set<string>
 ): FenceState => {
   const next = nextFenceState(line, fence);
+
   // Skip fence delimiter lines themselves and anything inside a fence.
   if (fence !== null || next !== null) {
     return next;
   }
+
   const clean = line.replaceAll(INLINE_CODE, "").replaceAll(DOUBLE_QUOTED, "");
+
   for (const match of clean.matchAll(JSX_OPEN)) {
     const tag = match.groups?.tag;
+
     if (tag) {
       tags.add(tag);
     }
   }
+
   return next;
 };
 
 export const extractComponentTags = (body: string): string[] => {
   const tags = new Set<string>();
   let fence: FenceState = null;
+
   for (const line of body.split("\n")) {
     fence = scanTagLine(line, fence, tags);
   }
+
   return [...tags];
 };
 
@@ -2004,13 +2221,17 @@ const remapExpandedLinks = <T extends Located>(
 ): T[] =>
   links.map((link) => {
     const origin = origins[link.line - 1];
+
     if (!origin) {
       return link;
     }
+
     const remapped: T = { ...link, line: origin.line };
+
     if (origin.file !== sourcePath) {
       remapped.file = origin.file;
     }
+
     return remapped;
   });
 
@@ -2057,12 +2278,15 @@ const curlyMarkerDiagnostics = (
   sourceName: string
 ): Diagnostic[] =>
   markers
+    .values()
     .filter(({ attributes }) => !attributes)
-    .map(({ id, line, marker }) => {
+    .map(({ id, line, marker }): Diagnostic => {
       const origin = entry.expanded?.origins[line - 1];
       const page = entry.sourcePath ?? `${sourceName}:${entry.ref}`;
+
       const inPartial =
         origin !== undefined && origin.file !== entry.sourcePath;
+
       return {
         code: "BLUME_MDX_CURLY_ANCHOR",
         file: origin?.file ?? page,
@@ -2073,7 +2297,8 @@ const curlyMarkerDiagnostics = (
         severity: "error",
         suggestion: `Write \`[#${id}]\` or escape it as \`\\{#${id}\\}\` — both pin the same anchor in .md and .mdx.`,
       };
-    });
+    })
+    .toArray();
 
 /**
  * Warnings for the spaced `{ #id }` and kramdown `{: #id }` heading markers
@@ -2090,9 +2315,11 @@ const mdCurlyMarkerDiagnostics = (
   sourceName: string
 ): Diagnostic[] =>
   markers
+    .values()
     .filter(({ id, marker }) => marker !== `{#${id}}`)
-    .map(({ attributes, id, line, marker }) => {
+    .map(({ attributes, id, line, marker }): Diagnostic => {
       const origin = entry.expanded?.origins[line - 1];
+
       return {
         code: "BLUME_MD_CURLY_ANCHOR",
         file: origin?.file ?? entry.sourcePath ?? `${sourceName}:${entry.ref}`,
@@ -2105,7 +2332,8 @@ const mdCurlyMarkerDiagnostics = (
             : ""
         }`,
       };
-    });
+    })
+    .toArray();
 
 const LIST = new Intl.ListFormat("en", { type: "conjunction" });
 
@@ -2124,6 +2352,7 @@ const eventHandlerDiagnostics = (
 ): Diagnostic[] =>
   handlers.map(({ column, file, line, props, tag }) => {
     const names = LIST.format(props.map((prop) => `\`${prop}\``));
+
     return {
       code: "BLUME_MDX_EVENT_HANDLER",
       column,
@@ -2144,13 +2373,17 @@ const deriveTitle = (
   // On one line, as every surface shows a title: a folded YAML one
   // (`title: >`) ends in a line break, and a literal one (`|`) holds more.
   const title = meta.title?.replaceAll(/\s+/gu, " ").trim();
+
   if (title) {
     return title;
   }
+
   const firstHeading = headings.find((h) => h.depth === 1) ?? headings[0];
+
   if (firstHeading) {
     return firstHeading.text;
   }
+
   const parts = id.split("/");
   const base = parts.at(-1) ?? id;
   const stem = stripNumericPrefix(base.replace(extname(base), ""));
@@ -2158,9 +2391,11 @@ const deriveTitle = (
   // the sidebar gives that folder (`guides/index.md` is "Guides"). The
   // content root's own index has no folder to borrow from.
   const folder = stem === "index" ? parts.at(-2) : undefined;
+
   if (folder !== undefined) {
     return titleCase(stripNumericPrefix(orderedGroupLabel(folder) ?? folder));
   }
+
   return titleCase(stem);
 };
 
@@ -2175,6 +2410,7 @@ export const isStringValue = (
 /** Mount a source-relative path under the source's route prefix. */
 const withPrefix = (prefix: string | undefined, path: string): string => {
   const clean = prefix ? trimSlashes(prefix) : "";
+
   return clean ? `${clean}/${path}` : path;
 };
 
@@ -2222,9 +2458,11 @@ export const placeEntryRef = (
   const { version, rest } = ctx.versions
     ? detectVersionRef(ref, ctx.versions)
     : { rest: ref, version: "" };
+
   const { navPath, locales } = ctx.i18n
     ? localePlacement(rest, ext, ctx.i18n)
     : { locales: [""], navPath: rest };
+
   return { locales, navPath, version };
 };
 
@@ -2280,21 +2518,26 @@ export const resolveEntryRoute = (
   const { locales, navPath, version } = placeEntryRef(entry.ref, ext, ctx);
   const slugInput = frontmatterSlug ?? entry.slug;
   const slug = slugInput ? trimSlashes(slugInput) : "";
+
   // A frontmatter slug is a route spelled out; an adapter's `entry.slug` is
   // one too unless the source's names are ordered file names (a vault note's
   // path), which lose their prefixes like the ref does.
   const ordered = slug
     ? ctx.orderingPrefixes === true && frontmatterSlug === undefined
     : ctx.orderingPrefixes === true;
+
   const input = slug ? `${slug}${ext}` : navPath;
+
   const {
     segments,
     groups,
     route: versionKey,
   } = mapRoute(ctx.prefix, input, ordered);
+
   const former = ordered
     ? mapRoute(ctx.prefix, input, true, true).route
     : versionKey;
+
   return {
     formerLogicalRoute:
       former === versionKey ? undefined : versionizeRoute(former, version),
@@ -2341,6 +2584,7 @@ const segmentKey = (
   segment: PropertyKey | { readonly key: PropertyKey }
 ): string | number => {
   const key = isKeyCarrier(segment) ? segment.key : segment;
+
   return isSymbolKey(key) ? String(key) : key;
 };
 
@@ -2359,8 +2603,10 @@ const validateCustomKeys = (
 ): CustomKeyValidation => {
   const custom: NonNullable<PageRecord["custom"]> = {};
   const issues: CustomKeyIssue[] = [];
+
   for (const [key, schema] of Object.entries(extend)) {
     const outcome = schema["~standard"].validate(data[key]);
+
     if (outcome instanceof Promise) {
       issues.push({
         message: "Async schemas are not supported for custom frontmatter keys.",
@@ -2368,6 +2614,7 @@ const validateCustomKeys = (
       });
       continue;
     }
+
     if (outcome.issues !== undefined) {
       issues.push(
         ...outcome.issues.map((issue) => ({
@@ -2377,12 +2624,14 @@ const validateCustomKeys = (
       );
       continue;
     }
+
     // Preserve the validated (schema-output) value; skip keys that are absent
     // and stay absent, so `.optional()` extras don't materialize as undefined.
     if (outcome.value !== undefined || Object.hasOwn(data, key)) {
       custom[key] = outcome.value;
     }
   }
+
   return {
     custom: Object.keys(custom).length > 0 ? custom : undefined,
     issues,
@@ -2429,13 +2678,16 @@ const parseEntryMeta = (
   const entryType = isStringValue(entry.data.type)
     ? entry.data.type
     : ctx.defaultType;
+
   const typeExtend = ctx.typeFrontmatter?.[entryType];
+
   // Config validation rejects a key declared both site-wide and per-type, so
   // this merge never has to pick a winner.
   const extend =
     ctx.frontmatterExtend || typeExtend
       ? { ...ctx.frontmatterExtend, ...typeExtend }
       : undefined;
+
   const known = extend
     ? Object.fromEntries(
         Object.entries(entry.data).filter(
@@ -2446,6 +2698,7 @@ const parseEntryMeta = (
 
   const result = pageMetaSchema.safeParse(known);
   const customResult = extend ? validateCustomKeys(entry.data, extend) : null;
+
   const issues = [
     ...(result.success ? slugIssues(result.data.slug) : []),
     ...(customResult?.issues ?? []),
@@ -2463,11 +2716,13 @@ const parseEntryMeta = (
     (entry.sourcePath && existsSync(entry.sourcePath)
       ? readFileSync(entry.sourcePath, "utf-8")
       : undefined);
+
   const location = {
     code: "BLUME_FRONTMATTER_INVALID",
     file: entry.sourcePath ?? `${ctx.source.name}:${entry.ref}`,
     source,
   };
+
   return {
     diagnostics: [
       ...(result.success ? [] : diagnosticsFromZod(result.error, location)),
@@ -2495,6 +2750,7 @@ export const normalizeEntry = (
   const ext = format === "mdx" ? ".mdx" : ".md";
 
   const parsed = parseEntryMeta(entry, ctx);
+
   if (parsed.diagnostics) {
     return { diagnostics: parsed.diagnostics, pages: [] };
   }
@@ -2518,12 +2774,14 @@ export const normalizeEntry = (
     prefix: ctx.source.prefix,
     versions: ctx.versions,
   });
+
   // Extraction runs on the include-expanded body when the scan expanded one,
   // so a partial's headings anchor-index and TOC under every including page
   // and its components register for the runtime import map.
   const bodyText = entry.expanded?.text ?? entry.body.text;
   const scanned = scanBody(bodyText);
   const { curlyMarkers, headings } = scanned;
+
   // On a scan for `blume validate`, the fragments built-in components answer
   // to (`<AccordionItem id>`) too; components exist only in `.mdx`.
   const anchors =
@@ -2541,9 +2799,12 @@ export const normalizeEntry = (
           ]),
         ]
       : scanned.anchors;
+
   const { staged } = ctx.source;
+
   const elements =
     format === "mdx" ? entryLinks(entry, extractElementUses) : [];
+
   const unknownProps = elements.filter((use) => use.kind === "prop");
 
   const base = {
@@ -2596,6 +2857,7 @@ export const normalizeEntry = (
       ctx.basePath ?? "",
       localizedRoute(logical, locale, ctx.i18n)
     );
+
   const pages = locales.map((locale) => ({
     ...base,
     formerRoute:

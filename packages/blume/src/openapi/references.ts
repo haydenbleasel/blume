@@ -117,10 +117,12 @@ const isBlumeReference = (ref: ReferenceSource): ref is BlumeReferenceSource =>
 // NFC cannot always compose away (Devanagari vowel signs, Turkish `İ`'s
 // lowercased combining dot).
 const NON_SLUG = /[^\p{L}\p{M}\p{N}]+/gu;
+
 // Format characters (ZWNJ, ZWJ, bidi controls) separate no words — hyphenating
 // them would split Persian/Indic compounds the way ASCII stripping split
 // `Größe` — so they are dropped, not replaced.
 const FORMAT_CHARS = /\p{Cf}/gu;
+
 // A combining mark at the start of the slug has no base letter to attach to
 // (it would glue onto the preceding `/` in a URL), and a marks-only slug must
 // come out empty so callers' fallbacks (`operations`, `reference`) fire.
@@ -138,8 +140,8 @@ export const slugify = (text: string): string =>
     text
       .normalize("NFC")
       .toLowerCase()
-      .replace(FORMAT_CHARS, "")
-      .replace(NON_SLUG, "-"),
+      .replaceAll(FORMAT_CHARS, "")
+      .replaceAll(NON_SLUG, "-"),
     "-"
   ).replace(LEADING_MARKS, "");
 
@@ -166,6 +168,7 @@ const displayOf = (adapter: ResolvedReferenceAdapter): ReferenceDisplay => {
   if (adapter.kind === "scalar") {
     return NO_DISPLAY;
   }
+
   return {
     codeSamples: adapter.options.codeSamples,
     // GraphQL field tables have no nesting, so `graphql()` takes no
@@ -220,6 +223,7 @@ const sourceRowsOf = (adapter: ResolvedReferenceAdapter): SourceRow[] => {
       endpoint: source.endpoint ?? adapter.options.endpoint,
     }));
   }
+
   if (adapter.kind === "scalar") {
     return adapter.options.sources.map((source) => ({
       ...source,
@@ -228,6 +232,7 @@ const sourceRowsOf = (adapter: ResolvedReferenceAdapter): SourceRow[] => {
       seoDescriptionSuffix: false,
     }));
   }
+
   return adapter.options.sources;
 };
 
@@ -246,6 +251,7 @@ const referencesFor = (
       (sources.length > 1 ? `${defaultLabel} ${index + 1}` : defaultLabel);
 
     let route: string;
+
     if (source.route) {
       route = normalizeRoute(source.route);
     } else if (sources.length === 1) {
@@ -268,21 +274,27 @@ const referencesFor = (
       slug: routeSlug(route),
       spec: source.spec,
     };
+
     if (adapter.kind === "scalar") {
       reference.scalar = scalarOptionsOf(adapter.options);
     }
+
     if (source.label !== undefined) {
       reference.groupLabel = source.label;
     }
+
     if (source.endpoint !== undefined) {
       reference.endpoint = source.endpoint;
     }
+
     if (source.auth !== undefined) {
       reference.auth = source.auth;
     }
+
     if (source.overlays !== undefined) {
       reference.overlays = source.overlays;
     }
+
     return reference;
   });
 };
@@ -326,28 +338,35 @@ const blumeReferenceOf = (
   if (!isBlumeReference(ref)) {
     return null;
   }
+
   const kept = seen.get(ref.route);
+
   if (kept) {
     (kept.collisions ??= []).push(
       `Two API reference sources resolve to ${ref.route}; keeping the first.`
     );
+
     return null;
   }
+
   // Distinct routes can slugify identically (`/api/v1` and `/api-v1` both
   // yield `api-v1`). The slug keys the `blume:openapi` data module, so a
   // collision would let one spec silently overwrite the other while the
   // loser's pages still point at the shared key — disambiguate.
   let { slug } = ref;
   let n = 2;
+
   while (usedSlugs.has(slug)) {
     slug = `${ref.slug}-${n}`;
     n += 1;
   }
+
   usedSlugs.add(slug);
   const accepted = slug === ref.slug ? ref : { ...ref, slug };
   // Keep the accepted object (not the original) so a later collision's warning
   // lands on the reference the caller actually receives.
   seen.set(ref.route, accepted);
+
   return accepted;
 };
 
@@ -358,12 +377,15 @@ export const blumeReferences = (
   const seen = new Map<string, BlumeReferenceSource>();
   const usedSlugs = new Set<string>();
   const result: BlumeReferenceSource[] = [];
+
   for (const ref of resolveReferences(config)) {
     const accepted = blumeReferenceOf(ref, seen, usedSlugs);
+
     if (accepted) {
       result.push(accepted);
     }
   }
+
   return result;
 };
 

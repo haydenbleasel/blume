@@ -106,6 +106,7 @@ interface EntryView {
 
 const entryView = (item: JsonObject): EntryView => {
   const sys = asObject(item.sys) ?? {};
+
   return {
     id: asString(sys.id) ?? "",
     view: { ...asObject(item.fields), sys },
@@ -136,6 +137,7 @@ export const contentfulSource = (
       undefined,
       { i18n: options.i18n, prefix: options.prefix, versions: options.versions }
     );
+
     return localizedRoute(
       route.logicalRoute,
       route.locales[0] ?? "",
@@ -154,6 +156,7 @@ export const contentfulSource = (
     // unpublished, archived, or deleted target, and the page renders without
     // it.
     const missing = new Set<string>();
+
     const entry = documentEntry(
       view,
       fields,
@@ -168,17 +171,22 @@ export const contentfulSource = (
                 routes.get(asString(getPath(target, "sys.id")) ?? ""),
               resolveAsset: (assetId) => {
                 const asset = assets.get(assetId);
+
                 if (!asset) {
                   missing.add(`asset "${assetId}"`);
+
                   return null;
                 }
+
                 return assetFromEntry(asset);
               },
               resolveEntry: (entryId) => {
                 const target = linked.get(entryId);
+
                 if (!target) {
                   missing.add(`entry "${entryId}"`);
                 }
+
                 return target ?? null;
               },
               serializers: options.serializers,
@@ -187,6 +195,7 @@ export const contentfulSource = (
       false,
       writesMdx(options.serializers)
     );
+
     for (const link of missing) {
       warn({
         code: "BLUME_SOURCE_UNRESOLVED_LINK",
@@ -196,10 +205,12 @@ export const contentfulSource = (
           "Publish the linked asset or entry, or remove the link: the Delivery API returns only published content.",
       });
     }
+
     return entry;
   };
 
   const preview = ctx?.preview ?? false;
+
   const previewToken = (): string | undefined =>
     options.previewToken ?? process.env.CONTENTFUL_PREVIEW_TOKEN;
 
@@ -224,22 +235,27 @@ export const contentfulSource = (
     const token = preview
       ? previewToken()
       : (options.token ?? process.env.CONTENTFUL_ACCESS_TOKEN);
+
     // The Delivery API answers nothing without a token (`assertConfigured`
     // already required the preview one).
     if (!token) {
       throw missingSecretError(options.name, "CONTENTFUL_ACCESS_TOKEN");
     }
+
     const client: RestClient = {
       fetchImpl: options.fetchImpl,
       headers: { authorization: `Bearer ${token}` },
     };
+
     const host = preview
       ? (options.previewHost ?? PREVIEW_HOST)
       : (options.host ?? DELIVERY_HOST);
+
     const base = `https://${host}/spaces/${options.space}/environments/${options.environment ?? "master"}/entries`;
     const pages: EntriesPage[] = [];
     let skip = 0;
     let more = true;
+
     while (more) {
       // The user's params go first so the paging controls always win — a
       // `params` key that shadowed them would refetch the same page forever.
@@ -251,11 +267,14 @@ export const contentfulSource = (
         locale: options.locale,
         skip: String(skip),
       });
+
       // oxlint-disable-next-line no-await-in-loop -- pages are sequential: each response says whether another exists.
       const page = asObject(await fetchJson(`${base}?${query}`, client));
+
       if (!page) {
         throw new Error("Contentful returned a non-object response");
       }
+
       const items = objectsIn(page.items);
       pages.push({
         assets: byId(objectsIn(getPath(page, "includes.Asset"))),
@@ -267,16 +286,19 @@ export const contentfulSource = (
       skip += items.length;
       more = items.length > 0 && skip < (asNumber(page.total) ?? 0);
     }
+
     // A link can reach an entry a later page delivers, so every entry's route
     // is known before any body lowers.
     const routes = new Map(
       pages.flatMap(({ items }) =>
         items.map((item): [string, string] => {
           const { id, view } = entryView(item);
+
           return [id, routeOf(view, id)];
         })
       )
     );
+
     return pages.flatMap((page) =>
       page.items.map((item) => toEntry(item, page, routes, warn))
     );

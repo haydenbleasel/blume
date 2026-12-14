@@ -100,6 +100,7 @@ export const inlineCode = (text: string): string =>
       .slice(1, -1)
       .split(" ")
       .map((word) => `<span class="whitespace-nowrap">${word}</span>`);
+
     return `<code class="font-mono text-[0.925em] text-foreground">${words.join(" ")}</code>`;
   });
 

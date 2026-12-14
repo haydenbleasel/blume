@@ -126,6 +126,7 @@ interface PlayerPage {
 const parseCues = (json: string | undefined): NarrationCues | null => {
   try {
     const value: unknown = JSON.parse(json ?? "");
+
     return isNarrationCues(value) ? value : null;
   } catch {
     return null;
@@ -145,12 +146,14 @@ export const readPlayerPage = (html: string): PlayerPage | null => {
   const audioBase = data["data-audio-base"];
   const article = player?.parentNode;
   const cues = parseCues(data["data-cues"]);
+
   if (
     !(player && manifest && audioBase && cues) ||
     !(article instanceof HTMLElement)
   ) {
     return null;
   }
+
   return {
     article,
     audioBase,
@@ -196,6 +199,7 @@ export const clipKey = (
 ): string => {
   const { instructions, model, providerOptions, voice } = provider.options;
   const gateway = provider.kind === "gateway";
+
   return createHash("sha256")
     .update(
       JSON.stringify({
@@ -224,7 +228,9 @@ export const clipKey = (
 export const gatewaySpeaker = (provider: GatewayNarrationProvider): Speak => {
   const { apiKeyEnv, headers, instructions, model, providerOptions, voice } =
     provider.options;
+
   const gateway = createGateway({ apiKey: process.env[apiKeyEnv], headers });
+
   return async (text, lang) => {
     const { audio } = await generateSpeech({
       instructions,
@@ -235,6 +241,7 @@ export const gatewaySpeaker = (provider: GatewayNarrationProvider): Speak => {
       text,
       voice,
     });
+
     return audio.uint8Array;
   };
 };
@@ -250,9 +257,11 @@ const withoutEmptyBearer = async (
   init?: RequestInit
 ): Promise<Response> => {
   const headers = new Headers(init?.headers);
+
   if (headers.get("authorization") === "Bearer") {
     headers.delete("authorization");
   }
+
   return await fetch(input, { ...init, headers });
 };
 
@@ -269,6 +278,7 @@ export const openaiSpeaker = (
 ): Speak => {
   const { apiKeyEnv, headers, instructions, model, providerOptions, voice } =
     provider.options;
+
   // Made on the first clip rather than up front, so what can go wrong here
   // fails that clip and the build carries on with browser voices: an ejected
   // app's `astro build` runs no dependency preflight, and `OPENAI_BASE_URL`
@@ -279,10 +289,12 @@ export const openaiSpeaker = (
         "OPENAI_BASE_URL has credentials in it, which fetch won't send: name the env var holding the key in apiKeyEnv instead"
       );
     }
+
     // `require`, not `import()`: this runs in `astro:build:done` (see
     // `core/node-require.ts`).
     const { createOpenAI }: typeof OpenAISdk = nodeRequire(OPENAI_SPEECH_DEP);
     const apiKey = apiKeyEnv ? process.env[apiKeyEnv] : undefined;
+
     return createOpenAI({
       // Never undefined: the SDK would fall back to OPENAI_API_KEY and send
       // that to a custom endpoint that names no key.
@@ -294,9 +306,12 @@ export const openaiSpeaker = (
       headers,
     });
   };
+
   let openai: OpenAIProvider | undefined;
+
   return async (text) => {
     openai ??= connect();
+
     const { audio, responses } = await generateSpeech({
       instructions,
       // SAFETY: both sides are the same `SpeechModelV4` spec. `ai` and
@@ -308,6 +323,7 @@ export const openaiSpeaker = (
       text,
       voice,
     });
+
     // The SDK takes any 2xx body as audio, and the clip is cached and served
     // as an MP3 whatever it holds, so a page a redirect led to (an SSO
     // proxy's sign-in, say) or WAV from a server that ignores
@@ -317,6 +333,7 @@ export const openaiSpeaker = (
       const type = responses[0]?.headers?.["content-type"] ?? "no content type";
       throw new Error(`The speech server answered with ${type}, not MP3 audio`);
     }
+
     return audio.uint8Array;
   };
 };
@@ -329,9 +346,11 @@ export const openaiSpeaker = (
  */
 export const missingKey = (provider: NarrationProvider): string | null => {
   const env = provider.options.apiKeyEnv;
+
   if (env === undefined || process.env[env]) {
     return null;
   }
+
   return provider.kind === "gateway" && process.env.VERCEL_OIDC_TOKEN
     ? null
     : env;
@@ -340,6 +359,7 @@ export const missingKey = (provider: NarrationProvider): string | null => {
 /** Every `.html` file under `dir`. */
 const listHtml = async (dir: string): Promise<string[]> => {
   const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+
   return entries
     .filter((entry) => entry.isFile() && entry.name.endsWith(".html"))
     .map((entry) => join(entry.parentPath, entry.name))
@@ -353,10 +373,12 @@ const eachLimited = async <T>(
   task: (item: T) => Promise<void>
 ): Promise<void> => {
   let next = 0;
+
   const worker = async (): Promise<void> => {
     while (next < items.length) {
       const item = items[next];
       next += 1;
+
       if (item !== undefined) {
         // Workers pull one item at a time on purpose: that is the limit.
         // oxlint-disable-next-line no-await-in-loop
@@ -364,6 +386,7 @@ const eachLimited = async <T>(
       }
     }
   };
+
   await Promise.all(
     Array.from({ length: Math.min(limit, items.length) }, worker)
   );
@@ -381,24 +404,29 @@ const storeClip = async (file: string, bytes: Uint8Array): Promise<void> => {
 /** Remove cached clips this build didn't use, and stray temp files. */
 const pruneClips = async (dir: string, used: Set<string>): Promise<void> => {
   let entries: string[];
+
   try {
     entries = await readdir(dir);
   } catch {
     return;
   }
+
   const stale = entries.filter(
     (name) =>
       name.endsWith(".tmp") ||
       (name.endsWith(".mp3") && !used.has(name.slice(0, -".mp3".length)))
   );
+
   await Promise.all(stale.map((name) => rm(join(dir, name), { force: true })));
 };
 
 /** A site URL path, minus the deployment base, as a path inside `distDir`. */
 const distPath = (distDir: string, base: string, url: string): string => {
   const path = decodeURI(url);
+
   const local =
     base && path.startsWith(`${base}/`) ? path.slice(base.length) : path;
+
   return join(distDir, local);
 };
 
@@ -414,6 +442,7 @@ const manifestFor = (plan: PagePlan): NarrationManifest => ({
   blocks: plan.blocks,
   segments: plan.segments.map((segment, index) => {
     const audio = `${plan.keys[index] ?? ""}.mp3`;
+
     return segment.block === null
       ? { audio, text: segment.text }
       : { audio, block: segment.block, end: segment.end, start: segment.start };
@@ -441,26 +470,35 @@ const planSite = async (
   const plans: PagePlan[] = [];
   const texts = new Map<string, { lang: string; text: string }>();
   let audioDir: string | null = null;
+
   for (const file of await listHtml(distDir)) {
     // oxlint-disable-next-line no-await-in-loop -- one page in memory at a time
     const html = await readFile(file, "utf-8");
+
     const page = html.includes("data-blume-narration-player")
       ? readPlayerPage(html)
       : null;
+
     if (!page) {
       continue;
     }
+
     const extract = extractNarration(page.article, htmlTree, page.cues);
+
     if (!isNarratable(extract)) {
       continue;
     }
+
     audioDir ??= distPath(distDir, base, page.audioBase);
     const segments = segmentNarration(extract, page.lang);
+
     const keys = segments.map((segment) => {
       const key = keyFor(page.lang, segment.text);
       texts.set(key, { lang: page.lang, text: segment.text });
+
       return key;
     });
+
     plans.push({
       blocks: extract.blocks.map((block) => block.text),
       keys,
@@ -468,6 +506,7 @@ const planSite = async (
       segments,
     });
   }
+
   return { audioDir, plans, texts };
 };
 
@@ -486,9 +525,11 @@ export const buildNarration = async (
 ): Promise<NarrationBuildResult | null> => {
   const { narration } = project.config;
   const { provider } = narration;
+
   if (!(narration.enabled && provider)) {
     return null;
   }
+
   const endpoint = speakerEndpoint(provider);
   const base = normalizeBasePath(project.config.deployment.options.base);
 
@@ -499,6 +540,7 @@ export const buildNarration = async (
     base,
     (lang, text) => clipKey(provider, lang, text, endpoint)
   );
+
   if (!audioDir || plans.length === 0) {
     return { failed: 0, generated: 0, pages: 0, reused: 0 };
   }
@@ -510,6 +552,7 @@ export const buildNarration = async (
   // Checked only once something needs generating, so a build without the key
   // (a fork's pull request, say) still ships every clip the cache restored.
   const env = speak || missing.length === 0 ? null : missingKey(provider);
+
   if (env) {
     logger.warn(
       `Narration audio was not generated: ${env} is not set, so pages missing clips will be read with browser voices.`
@@ -519,10 +562,12 @@ export const buildNarration = async (
       (total, key) => total + (texts.get(key)?.text.length ?? 0),
       0
     );
+
     logger.info(
       `Generating narration: ${missing.length} new clip(s), ${chars.toLocaleString("en-US")} characters, with ${provider.options.model}`
     );
   }
+
   const say =
     speak ??
     (provider.kind === "gateway"
@@ -536,10 +581,13 @@ export const buildNarration = async (
   let firstError: string | null = null;
   await eachLimited(env ? [] : missing, CONCURRENCY, async (key) => {
     const entry = texts.get(key);
+
     if (!entry || firstError !== null) {
       failures.add(key);
+
       return;
     }
+
     try {
       await storeClip(cached(key), await say(entry.text, entry.lang));
     } catch (error) {
@@ -547,6 +595,7 @@ export const buildNarration = async (
       firstError ??= error instanceof Error ? error.message : String(error);
     }
   });
+
   if (firstError !== null) {
     logger.warn(
       `Narration stopped generating after a clip failed (${firstError}). Pages missing clips will be read with browser voices.`
@@ -557,10 +606,12 @@ export const buildNarration = async (
   await mkdir(target, { recursive: true });
   const shipped = new Set<string>();
   let pages = 0;
+
   for (const plan of plans) {
     if (plan.keys.some((key) => failures.has(key))) {
       continue;
     }
+
     for (const key of plan.keys) {
       if (!shipped.has(key)) {
         shipped.add(key);
@@ -568,6 +619,7 @@ export const buildNarration = async (
         await copyFile(cached(key), join(target, `${key}.mp3`));
       }
     }
+
     // oxlint-disable-next-line no-await-in-loop -- one manifest per page
     await mkdir(dirname(plan.manifestFile), { recursive: true });
     // oxlint-disable-next-line no-await-in-loop
@@ -586,5 +638,6 @@ export const buildNarration = async (
   logger.info(
     `Narration: ${pages} page(s), ${generated} clip(s) generated, ${reused} reused from the cache`
   );
+
   return { failed: failures.size, generated, pages, reused };
 };

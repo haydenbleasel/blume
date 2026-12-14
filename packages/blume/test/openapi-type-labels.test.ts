@@ -13,6 +13,7 @@ describe("typeLabel", () => {
     const schema = {
       anyOf: [{ $ref: "#/components/schemas/Pet" }, { type: "null" }],
     };
+
     expect(typeLabel(schema)).toBe("Pet");
     expect(isNullable(schema)).toBe(true);
     expect(

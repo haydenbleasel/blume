@@ -34,6 +34,7 @@ const makeDir = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -77,6 +78,7 @@ describe("local servers", () => {
         ],
       })
     ).filter((issue) => issue.code === "BLUME_OPENAPI_LOCAL_SERVER");
+
     expect(issues.map((issue) => issue.message)).toStrictEqual(
       [
         "http://localhost:8000/api",
@@ -97,6 +99,7 @@ describe("local servers", () => {
       { url: "https://api.acme.dev" },
       { description: "A server a hand-written spec left the URL off" },
     ];
+
     // SAFETY: a minimal parsed document, malformed on purpose; the checks
     // guard every field they read.
     const spec = { ...document({ paths: {} }), servers } as ApiDocument;
@@ -147,6 +150,7 @@ describe("nullable in a 3.1 spec", () => {
         },
       },
     });
+
     expect(issues).toHaveLength(1);
     expect(issues[0]?.code).toBe("BLUME_OPENAPI_NULLABLE");
     expect(issues[0]?.message).toBe(
@@ -156,10 +160,12 @@ describe("nullable in a 3.1 spec", () => {
 
   it("counts the places past the first few", () => {
     const schema = { nullable: true };
+
     const [issue] = nullableIssues({
       components: { schemas: { A: schema, B: schema, C: schema, D: schema } },
       openapi: "3.2.0",
     });
+
     expect(issue?.message).toContain(
       "#/components/schemas/C/nullable and 1 more."
     );
@@ -179,6 +185,7 @@ describe("nullable in a 3.1 spec", () => {
       "a.json": nullableSpec("3.0.3"),
       "b.json": nullableSpec("3.1.0"),
     });
+
     const upgraded = await parseSpec("a.json", root);
     const written = await parseSpec("b.json", root);
     expect(upgraded.issues).toStrictEqual([]);
@@ -194,10 +201,13 @@ describe("a public/openapi.json", () => {
       "docs/index.md": "# Home\n",
       "public/openapi.json": "{}",
     });
+
     const project = await scanProject(root);
+
     const warning = project.diagnostics.find(
       (diagnostic) => diagnostic.code === "BLUME_PUBLIC_OPENAPI_JSON"
     );
+
     expect(warning?.file).toBe(join(root, "public", "openapi.json"));
     expect(warning?.severity).toBe("warning");
     expect(warning?.suggestion).toContain("public/specs/openapi.json");
@@ -209,6 +219,7 @@ describe("a public/openapi.json", () => {
       "docs/index.md": "# Home\n",
       "public/openapi.json": "{}",
     });
+
     const project = await scanProject(root);
     expect(
       project.diagnostics.map((diagnostic) => diagnostic.code)

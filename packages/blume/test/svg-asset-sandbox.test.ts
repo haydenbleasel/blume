@@ -53,6 +53,7 @@ afterAll(async () => {
 const scratch = async (): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), "blume-svg-sandbox-"));
   dirs.push(dir);
+
   return dir;
 };
 
@@ -80,17 +81,20 @@ const project = async (
     "docs/index.md": "# Home\n\nWelcome.\n",
     ...files,
   });
+
   return scanProject(root, { mode: "build" });
 };
 
 const recorder = () => {
   const warnings: string[] = [];
+
   const log: BuildLog = {
     error: () => {},
     info: () => {},
     success: () => {},
     warn: (message) => warnings.push(message),
   };
+
   return { log, warnings };
 };
 
@@ -159,10 +163,13 @@ describe("vercel() server builds", () => {
       [],
       true
     );
+
     const { routes } = JSON.parse(injected ?? "{}");
+
     const svgIndex = routes.findIndex(
       (route: VercelRoute) => route.src === String.raw`^/blume-assets/.+\.svg$`
     );
+
     expect(routes[svgIndex]).toStrictEqual({
       continue: true,
       headers: {
@@ -176,6 +183,7 @@ describe("vercel() server builds", () => {
     expect(svgIndex).toBeLessThan(
       routes.findIndex((route: VercelRoute) => route.handle === "filesystem")
     );
+
     // Re-injection replaces the route rather than adding a second.
     const twice = injectNegotiationRoutes(
       injected ?? "",
@@ -187,6 +195,7 @@ describe("vercel() server builds", () => {
       [],
       true
     );
+
     expect(twice).toBe(injected ?? "");
     expect(svgRoutes(injectNegotiationRoutes(VERCEL_CONFIG, []))).toStrictEqual(
       []
@@ -198,18 +207,22 @@ describe("vercel() server builds", () => {
       ".vercel/output/config.json": VERCEL_CONFIG,
       ".vercel/output/static/blume-assets/sanity/a.svg": "<svg/>",
     });
+
     await emitVercelNegotiation(withAssets, recorder().log);
+
     const configPath = join(
       withAssets.context.root,
       ".vercel",
       "output",
       "config.json"
     );
+
     expect(svgRoutes(await readFile(configPath, "utf-8"))).toHaveLength(1);
 
     const without = await project(JSON.stringify(vercel()), {
       ".vercel/output/config.json": VERCEL_CONFIG,
     });
+
     await emitVercelNegotiation(without, recorder().log);
     expect(
       svgRoutes(
@@ -239,6 +252,7 @@ describe("netlify() server builds", () => {
       [NETLIFY_CONFIG_FILE]: NETLIFY_FRAMEWORK_CONFIG,
       "dist/blume-assets/sanity/a.svg": "<svg/>",
     });
+
     const configPath = join(built.context.root, NETLIFY_CONFIG_FILE);
 
     // An isolated verify leaves the deploy config alone.
@@ -261,10 +275,12 @@ describe("netlify() server builds", () => {
     const once = await readFile(configPath, "utf-8");
     await emitNetlifyHeaders(built, recorder().log);
     expect(await readFile(configPath, "utf-8")).toBe(once);
+
     const written: {
       headers: { for: string; values: Record<string, string> }[];
       images: { remote_images: string[] };
     } = JSON.parse(once);
+
     // The adapter's own rule and keys ride through ahead of Blume's.
     expect(written.headers[0]).toStrictEqual({
       for: "/_astro/*",
@@ -311,11 +327,13 @@ const loadWorker = async (base?: string): Promise<WorkerModule> => {
     }),
     "utf-8"
   );
+
   // SAFETY: the file written above is the generated wrapper Worker, which
   // default-exports a `{ fetch }` module.
   const loaded = (await import(pathToFileURL(file).href)) as {
     default: WorkerModule;
   };
+
   return loaded.default;
 };
 
@@ -329,6 +347,7 @@ const workerHeaders = async (
     {},
     {}
   );
+
   return {
     csp: response.headers.get("content-security-policy") ?? "",
     nosniff: response.headers.get("x-content-type-options") ?? "",
@@ -338,6 +357,7 @@ const workerHeaders = async (
 describe("cloudflare() server builds", () => {
   it("stamp the sandbox in the wrapper Worker, where _headers never applies", async () => {
     const worker = await loadWorker();
+
     const sandboxed = await Promise.all(
       [
         "/blume-assets/sanity/a.svg",
@@ -346,18 +366,22 @@ describe("cloudflare() server builds", () => {
         "/blume-assets/sanity/A.SVG?v=1",
       ].map((path) => workerHeaders(worker, path))
     );
+
     for (const headers of sandboxed) {
       expect(headers).toStrictEqual({ csp: "sandbox", nosniff: "nosniff" });
     }
+
     // Every method: the check runs before the wrapper hands other methods on.
     expect(
       await workerHeaders(worker, "/blume-assets/a.svg", "POST")
     ).toStrictEqual({ csp: "sandbox", nosniff: "nosniff" });
+
     const plain = await Promise.all(
       ["/blume-assets/a.png", "/logo.svg"].map((path) =>
         workerHeaders(worker, path)
       )
     );
+
     for (const headers of plain) {
       expect(headers).toStrictEqual({ csp: "", nosniff: "" });
     }
@@ -405,6 +429,7 @@ const loadNodeWrapper = async (base: string): Promise<NodeWrapper> => {
     ),
     "utf-8"
   );
+
   // SAFETY: the wrapper's exports are the Astro entry contract.
   return (await import(
     pathToFileURL(join(dir, NODE_ENTRY_FILE)).href
@@ -423,12 +448,14 @@ const nodeHeaders = (wrapper: NodeWrapper, url: string) => {
       }
     )
   ).toBe("handled");
+
   return headers;
 };
 
 describe("node() server builds", () => {
   it("match the file the static handler serves, not the raw URL", async () => {
     const wrapper = await loadNodeWrapper("/docs");
+
     for (const url of [
       "/docs/blume-assets/sanity/abc.svg",
       // `send` decodes before it picks the file and its MIME type.
@@ -447,6 +474,7 @@ describe("node() server builds", () => {
     ]) {
       expect(nodeHeaders(wrapper, url)).toStrictEqual(SANDBOX);
     }
+
     for (const url of [
       "/docs/blume-assets/sanity/abc.png",
       "/docs/logo.svg",

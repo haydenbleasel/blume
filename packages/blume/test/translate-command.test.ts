@@ -41,8 +41,10 @@ const CONFIG = `export default {
 
 const INSTALL_EN =
   "---\ntitle: Install\n---\n# Install\n\nRun the installer.\n";
+
 const INSTALL_FR =
   "---\ntitle: Installation\n---\n# Installation\n\nLancez l'installateur.\n";
+
 // What lands on disk: the heading pinned to the source heading's anchor id.
 const INSTALL_FR_WRITTEN =
   "---\ntitle: Installation\n---\n# Installation [#install]\n\nLancez l'installateur.\n";
@@ -66,6 +68,7 @@ const fixture = async (
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -100,12 +103,14 @@ process.stdin.on("end", () => {
   process.stdout.write(fs.readFileSync(path.join(${JSON.stringify(root)}, "reply.json"), "utf8"));
 });`
   );
+
   return bin;
 };
 
 const agentCalls = async (root: string): Promise<number> => {
   try {
     const raw = await readFile(join(root, "calls.txt"), "utf-8");
+
     return raw.split("\n").filter((line) => line !== "").length;
   } catch {
     return 0;
@@ -118,17 +123,20 @@ const run = async (
   ...args: string[]
 ): Promise<{ exitCode: number; stderr: string; stdout: string }> => {
   const path = binDir ? pathWithBin(binDir) : await pathWithoutAgents();
+
   const proc = Bun.spawn([process.execPath, CLI, "translate", ...args], {
     cwd,
     env: envWith({ PATH: path }),
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [exitCode, stderr, stdout] = await Promise.all([
     proc.exited,
     new Response(proc.stderr).text(),
     new Response(proc.stdout).text(),
   ]);
+
   return { exitCode, stderr, stdout };
 };
 
@@ -164,6 +172,7 @@ describe("blume translate", () => {
       "--concurrency",
       "2"
     );
+
     expect(translate.exitCode).toBe(0);
     expect(
       await readFile(join(root, "docs/fr/guides/install.mdx"), "utf-8")
@@ -175,9 +184,11 @@ describe("blume translate", () => {
     const report = JSON.parse(translate.stdout);
     expect(report.translate.counts.translated).toBe(1);
     expect(report.translate.adopted).toBe(1);
+
     const ledger = JSON.parse(
       await readFile(join(root, "blume.translations.json"), "utf-8")
     );
+
     expect(Object.keys(ledger.files).toSorted()).toEqual([
       "docs/guides/install.mdx",
       "docs/index.mdx",
@@ -212,6 +223,7 @@ describe("blume translate", () => {
       "docs/guides/install.mdx": INSTALL_EN,
       "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
     });
+
     // The canned reply only validates against install.mdx (the other page's
     // reconstruction succeeds too — both sources share no fences — so make the
     // reply structurally invalid for neither and count statuses instead).
@@ -282,6 +294,7 @@ describe("blume translate", () => {
       "blume.config.ts": 'export default { title: "Test Docs" };',
       "docs/index.md": "---\ntitle: Home\n---\n# Home\n",
     });
+
     const bin = await fakeClaude(root, INSTALL_FR);
     const { exitCode, stderr } = await run(root, bin, "--claude");
     expect(exitCode).toBe(1);

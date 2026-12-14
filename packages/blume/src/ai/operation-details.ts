@@ -72,18 +72,25 @@ const propertyLines = (
   if (!schema) {
     return [];
   }
+
   const omitted = direction === "request" ? "readOnly" : "writeOnly";
   const { properties, required } = objectProperties(schema, schemas);
+
   return properties.flatMap(([name, property]) => {
     const resolved = resolveSchema(schemas, property);
+
     if (property[omitted] === true || resolved[omitted] === true) {
       return [];
     }
+
     const type = `${typeLabel(property)}${isNullable(resolved) ? " | null" : ""}`;
+
     const notes = [type, required.has(name) ? "required" : ""]
       .filter(Boolean)
       .join(", ");
+
     const description = resolved.description?.trim();
+
     return [
       `- ${inlineCode(name)} (${notes})${description ? ` — ${oneLine(description)}` : ""}`,
     ];
@@ -98,9 +105,11 @@ const bodyMarkdown = (
   webhook: boolean
 ): string[] => {
   const chosen = preferredMedia(body.content);
+
   if (!chosen) {
     return [];
   }
+
   const [type, media] = chosen;
   // A webhook's payload travels from the API, like a response.
   const direction = webhook ? "response" : "request";
@@ -108,6 +117,7 @@ const bodyMarkdown = (
   const lines = propertyLines(media.schema, schemas, direction);
   const named = namedExamples(media, schemas, direction, components);
   const single = mediaExample(media, schemas, direction, components);
+
   const examples =
     named.length > 0
       ? named.map((example) =>
@@ -121,6 +131,7 @@ const bodyMarkdown = (
             ? ""
             : exampleBlock(`${heading} example`, single),
         ];
+
   return [
     `**${heading}** (${[inlineCode(type), body.required ? "required" : ""].filter(Boolean).join(", ")})`,
     body.description?.trim() ? oneLine(body.description) : "",
@@ -136,20 +147,25 @@ const responsesMarkdown = (
   components: ComponentsLike | undefined
 ): string[] => {
   const statuses = Object.entries(responses);
+
   if (statuses.length === 0) {
     return [];
   }
+
   const recorded = new Set(
     statuses.flatMap(([status, response]) => {
       const media = preferredMedia(response.content)?.[1];
+
       return media?.example === undefined && media?.examples === undefined
         ? []
         : [status];
     })
   );
+
   const sampled = statuses.find(
     ([status]) => status.startsWith("2") && !recorded.has(status)
   )?.[0];
+
   // Only panels that carry an example are written, so no empty text shows.
   const examples = responsePanels(responses, schemas, "", components).flatMap(
     (panel) =>
@@ -163,6 +179,7 @@ const responsesMarkdown = (
           ]
         : []
   );
+
   return [
     "**Responses**",
     statuses
@@ -187,20 +204,24 @@ export const operationDetails = (
   // SAFETY: a parsed document's `components` is the section-keyed table
   // `ComponentsLike` describes; the helpers guard every entry they read.
   const components = document.components as ComponentsLike | undefined;
+
   // SAFETY: component schemas are the JSON Schema objects `SchemaLike` views.
   const schemas = (document.components?.schemas ?? {}) as Record<
     string,
     SchemaLike
   >;
+
   const body = operation.requestBody
     ? resolveComponentRef(operation.requestBody, components, "requestBodies")
     : undefined;
+
   const responses = Object.fromEntries(
     Object.entries(operation.responses ?? {}).map(([status, response]) => [
       status,
       resolveComponentRef(response, components, "responses"),
     ])
   );
+
   return [
     ...(body ? bodyMarkdown(body, schemas, components, webhook) : []),
     ...responsesMarkdown(responses, schemas, components),

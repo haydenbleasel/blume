@@ -161,12 +161,14 @@ const readProps = (
 ): EvaluatedProps => {
   const props: Record<string, EvaluatedValue> = {};
   let lossy = false;
+
   for (const attribute of node.attributes ?? []) {
     // A spread ({...props}) can't be recovered statically.
     if (attribute.type !== "mdxJsxAttribute" || !attribute.name) {
       lossy = true;
       continue;
     }
+
     if (attribute.value === null || attribute.value === undefined) {
       // Boolean shorthand: `<Steps compact>`.
       props[attribute.name] = true;
@@ -174,6 +176,7 @@ const readProps = (
       props[attribute.name] = attribute.value;
     } else {
       const result = readStaticExpression(attribute.value.value, frontmatter);
+
       if (result.ok) {
         props[attribute.name] = result.value;
       } else {
@@ -181,6 +184,7 @@ const readProps = (
       }
     }
   }
+
   return { lossy, props };
 };
 
@@ -194,6 +198,7 @@ const hasOffsets = (node: MdastNode): node is Positioned =>
 /** Apply non-overlapping splices to `text` (offsets relative to `text`). */
 const applySplices = (text: string, splices: Splice[]): string => {
   let result = text;
+
   for (const splice of [...splices].toSorted((a, b) => b.start - a.start)) {
     // An element indented under a parent starts mid-line after whitespace;
     // repeat that indent on the replacement's continuation lines so the block
@@ -201,6 +206,7 @@ const applySplices = (text: string, splices: Splice[]): string => {
     const lineStart = result.lastIndexOf("\n", splice.start - 1) + 1;
     const prefix = result.slice(lineStart, splice.start);
     const indent = /^[\t ]+$/u.test(prefix) ? prefix : "";
+
     // The JSX's closing tag ended its block; the Markdown standing in for it
     // doesn't. Text on the very next line would read as a lazy continuation
     // of a blockquote or list item (`> Body` then `Next.` joins the quote),
@@ -211,6 +217,7 @@ const applySplices = (text: string, splices: Splice[]): string => {
       NEXT_LINE_TEXT.test(result.slice(splice.end))
         ? `${splice.text}\n`
         : splice.text;
+
     const replacement = indent
       ? spliced
           .split("\n")
@@ -219,9 +226,11 @@ const applySplices = (text: string, splices: Splice[]): string => {
           )
           .join("\n")
       : spliced;
+
     result =
       result.slice(0, splice.start) + replacement + result.slice(splice.end);
   }
+
   return result;
 };
 
@@ -238,16 +247,20 @@ const applySplices = (text: string, splices: Splice[]): string => {
 const dedent = (text: string, firstIndent?: number): string => {
   const lines = text.split("\n");
   const rest = lines.slice(1).filter((line) => line.trim() !== "");
+
   if (rest.length === 0) {
     return text;
   }
+
   const indent = Math.min(
     ...rest.map((line) => line.length - line.trimStart().length),
     ...(firstIndent === undefined ? [] : [firstIndent])
   );
+
   if (indent === 0) {
     return text;
   }
+
   return [
     lines[0],
     ...lines
@@ -263,6 +276,7 @@ const dedent = (text: string, firstIndent?: number): string => {
 const indentAt = (source: string, offset: number): number | undefined => {
   const lineStart = source.lastIndexOf("\n", offset - 1) + 1;
   const prefix = source.slice(lineStart, offset);
+
   return /^[\t ]*$/u.test(prefix) ? prefix.length : undefined;
 };
 
@@ -279,6 +293,7 @@ const cellText = (value: EvaluatedValue): string =>
 /** A cell rendered as inline code, unless the value itself uses backticks. */
 const cellCode = (value: EvaluatedValue): string => {
   const text = cellText(value);
+
   return text && !text.includes("`") ? `\`${text}\`` : text;
 };
 
@@ -308,25 +323,33 @@ const isTypeEntryMap = (
 
 const typeTable: ComponentMarkdown = ({ children, props }) => {
   const { type } = props;
+
   if (!isTypeEntryMap(type)) {
     // The data prop is missing or wasn't statically evaluable.
     return null;
   }
+
   const entries = Object.entries(type);
+
   const rows = entries.map(([name, info]) => {
     const prop = cellCode(`${name}${info.required ? "" : "?"}`);
+
     const typeCell = info.typeDescriptionLink
       ? `[${cellCode(info.type)}](${cellText(info.typeDescriptionLink)})`
       : cellCode(info.type);
+
     const defaultCell =
       info.default === undefined ? "-" : cellCode(info.default);
+
     const description = cellText(
       [info.description, info.typeDescription]
         .filter((part) => isString(part) && part !== "")
         .join(" ")
     );
+
     return [prop, typeCell, defaultCell, description];
   });
+
   const table =
     rows.length > 0
       ? markdownTable([["Prop", "Type", "Default", "Description"], ...rows], {
@@ -335,35 +358,42 @@ const typeTable: ComponentMarkdown = ({ children, props }) => {
           alignDelimiters: false,
         })
       : "";
+
   // The component renders its slot after the table.
   return [table, children].filter(Boolean).join("\n\n");
 };
 
 const callout: ComponentMarkdown = ({ children, props }) => {
   const type = isString(props.type) ? props.type : "info";
+
   const label =
     isString(props.title) && props.title !== ""
       ? props.title
       : type.charAt(0).toUpperCase() + type.slice(1);
+
   if (!children) {
     return `> **${label}**`;
   }
+
   const body = children
     .split("\n")
     .map((line) => (line.trim() === "" ? ">" : `> ${line}`))
     .join("\n");
+
   return `> **${label}**\n>\n${body}`;
 };
 
 /** Format `content` as one ordered-list item, continuation lines indented. */
 const listItem = (index: number, content: string): string => {
   const marker = `${index}. `;
+
   return content
     .split("\n")
     .map((line, lineIndex) => {
       if (lineIndex === 0) {
         return `${marker}${line}`;
       }
+
       return line === "" ? "" : `    ${line}`;
     })
     .join("\n");
@@ -371,16 +401,20 @@ const listItem = (index: number, content: string): string => {
 
 const steps: ComponentMarkdown = ({ childComponents, children }) => {
   const items = childComponents("Step");
+
   if (items.length === 0) {
     return children;
   }
+
   return items
     .map((step, index) => {
       const title =
         isString(step.props.title) && step.props.title !== ""
           ? `**${step.props.title}**`
           : "";
+
       const content = [title, step.children].filter(Boolean).join("\n\n");
+
       return listItem(index + 1, content);
     })
     .join("\n\n");
@@ -388,15 +422,18 @@ const steps: ComponentMarkdown = ({ childComponents, children }) => {
 
 const tabs: ComponentMarkdown = ({ childComponents, children }) => {
   const items = childComponents("Tab");
+
   if (items.length === 0) {
     return children;
   }
+
   return items
     .map((tab, index) => {
       const title =
         isString(tab.props.title) && tab.props.title !== ""
           ? tab.props.title
           : `Tab ${index + 1}`;
+
       return tab.children ? `**${title}**\n\n${tab.children}` : `**${title}**`;
     })
     .join("\n\n");
@@ -408,9 +445,11 @@ const tabs: ComponentMarkdown = ({ childComponents, children }) => {
  */
 const view: ComponentMarkdown = ({ children, props }) => {
   const title = isString(props.title) && props.title !== "" ? props.title : "";
+
   if (!title) {
     return children;
   }
+
   return children ? `**${title}**\n\n${children}` : `**${title}**`;
 };
 
@@ -434,6 +473,7 @@ const textProp = (value: EvaluatedValue): string => {
   if (isString(value)) {
     return value.trim();
   }
+
   return isNumber(value) ? String(value) : "";
 };
 
@@ -459,7 +499,9 @@ const apiField = (
   if (lossy || name === "") {
     return null;
   }
+
   const value = props.default;
+
   const head = [
     ...labelList(props.pre),
     `**${cellCode(name)}**`,
@@ -472,20 +514,25 @@ const apiField = (
       ? ""
       : `default ${cellCode(isString(value) ? value : JSON.stringify(value))}`,
   ].filter(Boolean);
+
   const item = `- ${head.join(" · ")}`;
+
   if (!children) {
     return item;
   }
+
   const body = children
     .split("\n")
     .map((line) => (line === "" ? "" : `  ${line}`))
     .join("\n");
+
   return `${item}\n\n${body}`;
 };
 
 /** `<ParamField query="limit">`: named by its location attribute, else `name`. */
 const paramFieldMarkdown: ComponentMarkdown = (context) => {
   const location = PARAM_LOCATIONS.find((key) => isString(context.props[key]));
+
   return location
     ? apiField(context, textProp(context.props[location]), location)
     : apiField(context, textProp(context.props.name));
@@ -511,21 +558,26 @@ const card: ComponentMarkdown = ({ children, lossy, props }) => {
   if (lossy) {
     return null;
   }
+
   const title = textProp(props.title);
   const href = isString(props.href) ? props.href.trim() : "";
   const body = children.trim();
   const cta = textProp(props.cta);
   const label = title || href;
+
   if (label === "") {
     // Nothing to head the card with, so it is whatever text it carries.
     const rest = [body, cta].filter(Boolean).join("\n\n");
+
     // Nothing but presentation left — keep the JSX rather than delete a card.
     return rest === "" ? null : rest;
   }
+
   const head =
     href === ""
       ? `**${label}**`
       : `**[${linkText(label)}](${linkDestination(href)})**`;
+
   return [head, body, cta].filter(Boolean).join("\n\n");
 };
 
@@ -552,26 +604,33 @@ const cardGroup: ComponentMarkdown = ({ childBlocks }) =>
 
 const youtube: ComponentMarkdown = ({ props }) => {
   let input = "";
+
   if (isString(props.id)) {
     input = props.id;
   } else if (isString(props.url)) {
     input = props.url;
   }
+
   const title =
     isString(props.title) && props.title !== ""
       ? props.title
       : "Watch on YouTube";
+
   const videoId = parseYouTubeId(input);
+
   if (!videoId) {
     const list = parseYouTubePlaylist(input);
+
     return list
       ? `[${title}](https://www.youtube.com/playlist?list=${list})`
       : null;
   }
+
   const start =
     isNumber(props.start) && props.start > 0
       ? `&t=${Math.floor(props.start)}s`
       : "";
+
   return `[${title}](https://www.youtube.com/watch?v=${videoId}${start})`;
 };
 
@@ -585,8 +644,10 @@ export const inlineCode = (text: string): string => {
   const runs = text.match(/`+/gu);
   const longest = runs ? Math.max(...runs.map((run) => run.length)) : 0;
   const delimiter = "`".repeat(longest + 1);
+
   const padded =
     text.startsWith("`") || text.endsWith("`") ? ` ${text} ` : text;
+
   return `${delimiter}${padded}${delimiter}`;
 };
 
@@ -596,6 +657,7 @@ export const fencedBlock = (lang: string, code: string): string => {
   const runs = trimmed.match(/`+/gu);
   const longest = runs ? Math.max(...runs.map((run) => run.length)) : 0;
   const fence = "`".repeat(Math.max(3, longest + 1));
+
   return `${fence}${lang}\n${trimmed}\n${fence}`;
 };
 
@@ -612,6 +674,7 @@ export const exampleComponentSerializers = (examples: ExampleLookup) =>
     Component: ({ props }) => {
       const path = isString(props.path) ? props.path : undefined;
       const example = path === undefined ? undefined : examples[path];
+
       return example ? fencedBlock(example.lang, example.source) : null;
     },
   }) satisfies Record<string, ComponentMarkdown>;
@@ -619,8 +682,10 @@ export const exampleComponentSerializers = (examples: ExampleLookup) =>
 /** A bold label over a body — the shape {@link tabs} and {@link card} use. */
 const labeled = (label: string, ...parts: string[]): string =>
   [label === "" ? "" : `**${label}**`, ...parts]
+    .values()
     .map((part) => part.trim())
     .filter(Boolean)
+    .toArray()
     .join("\n\n");
 
 /**
@@ -666,16 +731,20 @@ const tile: ComponentMarkdown = ({ children, lossy, props }) => {
   if (lossy) {
     return null;
   }
+
   const title = textProp(props.title);
   const href = isString(props.href) ? props.href.trim() : "";
   const label = title || href;
+
   const head =
     href === ""
       ? labeled(label)
       : `**[${linkText(label)}](${linkDestination(href)})**`;
+
   const text = [head, textProp(props.description), children]
     .filter(Boolean)
     .join("\n\n");
+
   return text === "" ? null : text;
 };
 
@@ -687,15 +756,19 @@ const update: ComponentMarkdown = ({ children, lossy, props }) => {
   if (lossy) {
     return null;
   }
+
   const label = textProp(props.label) || textProp(props.title) || "Update";
   const href = isString(props.href) ? props.href.trim() : "";
+
   const head =
     href === ""
       ? `**${label}**`
       : `**[${linkText(label)}](${linkDestination(href)})**`;
+
   const tags = (Array.isArray(props.tags) ? props.tags : [props.tags])
     .map(textProp)
     .filter(Boolean);
+
   return [
     head,
     textProp(props.description),
@@ -715,6 +788,7 @@ const prompt: ComponentMarkdown = ({ children, props }) => {
     .split("\n")
     .map((line) => (line.trim() === "" ? ">" : `> ${line}`))
     .join("\n");
+
   return labeled(
     textProp(props.description) || "Prompt",
     children ? quoted : ""
@@ -729,13 +803,16 @@ const prompt: ComponentMarkdown = ({ children, props }) => {
 const githubInfo: ComponentMarkdown = ({ lossy, props }) => {
   const owner = textProp(props.owner);
   const repo = textProp(props.repo);
+
   if (lossy || owner === "" || repo === "") {
     return null;
   }
+
   const host = (textProp(props.host) || "https://github.com").replace(
     /\/+$/u,
     ""
   );
+
   return `[${linkText(`${owner}/${repo}`)}](${linkDestination(`${host}/${owner}/${repo}`)})`;
 };
 
@@ -748,11 +825,14 @@ const codeBlock: ComponentMarkdown = ({ children, lossy, props }) => {
   if (lossy) {
     return null;
   }
+
   if (!isString(props.code)) {
     return props.code === undefined && children !== "" ? children : null;
   }
+
   const lang = textProp(props.lang) || "txt";
   const title = textProp(props.title);
+
   return fencedBlock(
     title === "" ? lang : `${lang} title=${JSON.stringify(title)}`,
     props.code
@@ -768,16 +848,20 @@ const diff: ComponentMarkdown = ({ lossy, props }) => {
   if (lossy) {
     return null;
   }
+
   if (isString(props.patch)) {
     return fencedBlock("diff", props.patch);
   }
+
   if (isString(props.old) && isString(props.new)) {
     const lang = textProp(props.lang);
+
     return [
       labeled("Before", fencedBlock(lang, props.old)),
       labeled("After", fencedBlock(lang, props.new)),
     ].join("\n\n");
   }
+
   return null;
 };
 
@@ -786,6 +870,7 @@ const math: ComponentMarkdown = ({ lossy, props }) => {
   if (lossy || !isString(props.code)) {
     return null;
   }
+
   return props.display === true ? `$$\n${props.code}\n$$` : `$${props.code}$`;
 };
 
@@ -803,9 +888,11 @@ const tooltip: ComponentMarkdown = ({ children, lossy, props }) => {
   const tip = [textProp(props.headline), textProp(props.tip)]
     .filter(Boolean)
     .join(": ");
+
   if (lossy || tip === "") {
     return null;
   }
+
   return children ? `${children} (${tip})` : tip;
 };
 
@@ -827,17 +914,21 @@ const treeList: ComponentMarkdown = ({ childBlocks }) =>
 
 const treeFolder: ComponentMarkdown = ({ childBlocks, lossy, props }) => {
   const name = textProp(props.name);
+
   if (lossy || name === "") {
     return null;
   }
+
   const entries = childBlocks()
     .map((block) => nested(block.markdown))
     .join("\n");
+
   return entries === "" ? `- ${name}/` : `- ${name}/\n${entries}`;
 };
 
 const treeFile: ComponentMarkdown = ({ lossy, props }) => {
   const name = textProp(props.name);
+
   return lossy || name === "" ? null : `- ${name}`;
 };
 
@@ -848,24 +939,31 @@ const treeFile: ComponentMarkdown = ({ lossy, props }) => {
 const colorItem: ComponentMarkdown = ({ lossy, props }) => {
   const name = textProp(props.name);
   const { value } = props;
+
   if (lossy || name === "") {
     return null;
   }
+
   if (isString(value)) {
     return `- **${name}**: ${inlineCode(value)}`;
   }
+
   if (!isValueMap(value)) {
     return null;
   }
+
   const light = textProp(value.light);
   const dark = textProp(value.dark);
+
   if (light === "" && dark === "") {
     return null;
   }
+
   const shown =
     light && dark && light !== dark
       ? `${inlineCode(light)} (light), ${inlineCode(dark)} (dark)`
       : inlineCode(light || dark);
+
   return `- **${name}**: ${shown}`;
 };
 
@@ -951,6 +1049,7 @@ export interface DownlevelWalk {
   registry: Record<string, ComponentMarkdown>;
   source: string;
 }
+
 type Walk = DownlevelWalk;
 
 /** The serializer registry for a site: built-ins under a user's `agents.markdownComponents`. */
@@ -982,6 +1081,7 @@ const renderSlice = (
   // from the first line again.
   const indent = indentAt(walk.source, start);
   const from = start - (indent ?? 0);
+
   const spliced = applySplices(
     walk.source.slice(from, end),
     splices.map((splice) => ({
@@ -990,6 +1090,7 @@ const renderSlice = (
       start: splice.start - from,
     }))
   );
+
   return dedent(spliced, indent).trim();
 };
 
@@ -997,10 +1098,13 @@ const renderSlice = (
 const renderChildren = (walk: Walk, node: MdastNode): string => {
   const children = (node.children ?? []).filter(hasOffsets);
   const [first] = children;
+
   if (!first) {
     return "";
   }
+
   const start = first.position.start.offset;
+
   return renderSlice(
     walk,
     start,
@@ -1017,10 +1121,12 @@ const renderChildren = (walk: Walk, node: MdastNode): string => {
 const renderBlock = (walk: Walk, node: Positioned): string => {
   const serializer =
     isJsxElement(node) && node.name ? walk.registry[node.name] : undefined;
+
   const text = serializer
     ? // oxlint-disable-next-line no-use-before-define
       serializeElement(serializer, walk, node)
     : null;
+
   return (
     text ??
     renderSlice(
@@ -1075,7 +1181,9 @@ export const downlevelComponentNode = (
     node.type === "mdxJsxFlowElement" ||
     (node.type === "mdxJsxTextElement" &&
       INLINE_COMPONENTS.has(node.name ?? ""));
+
   const serializer = block && node.name ? walk.registry[node.name] : undefined;
+
   return serializer && hasOffsets(node)
     ? serializeElement(serializer, walk, node)
     : null;
@@ -1088,6 +1196,7 @@ const collectSplices = (
 ): void => {
   for (const node of nodes) {
     const text = hasOffsets(node) ? downlevelComponentNode(node, walk) : null;
+
     if (text !== null && hasOffsets(node)) {
       out.push({
         block: node.type === "mdxJsxFlowElement",
@@ -1097,6 +1206,7 @@ const collectSplices = (
       });
       continue;
     }
+
     collectSplices(walk, node.children ?? [], out);
   }
 };
@@ -1121,12 +1231,16 @@ export const downlevelComponents = (
   frontmatter?: Record<string, EvaluatedValue>
 ): string => {
   const registry = componentRegistry(components);
+
   const hint =
     registry === SERIALIZERS ? BUILT_IN_HINT : componentHint(registry);
+
   if (!hint.test(source)) {
     return source;
   }
+
   let tree: MdastNode;
+
   try {
     // SAFETY: MdastNode is a structural subset of Satteri's mdast output —
     // every node carries `type`, and the walk reads only optional fields.
@@ -1134,11 +1248,13 @@ export const downlevelComponents = (
   } catch {
     return source;
   }
+
   const splices: Splice[] = [];
   collectSplices(
     { frontmatter, registry, source },
     tree.children ?? [],
     splices
   );
+
   return splices.length > 0 ? applySplices(source, splices) : source;
 };

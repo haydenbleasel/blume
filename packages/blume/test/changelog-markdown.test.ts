@@ -33,6 +33,7 @@ const scanFixture = async (
       await writeFile(abs, content);
     })
   );
+
   return await scanProject(root);
 };
 
@@ -62,6 +63,7 @@ describe("the generated changelog index mirror", () => {
       "blume.config.ts":
         'export default { deployment: { site: "https://docs.example.com" } };',
     });
+
     const raw = await buildRawMarkdown(project);
     expect(raw["/changelog"]?.mdx).toBe(
       [
@@ -100,6 +102,7 @@ describe("the generated changelog index mirror", () => {
       "docs/index.md": "# Home\n",
       "docs/whats-new.mdx": "# What's new\n\n<Changelog />\n",
     });
+
     const raw = await buildRawMarkdown(project);
     expect(raw["/whats-new"]?.md).toContain(
       "- [v2.0](https://docs.example.com/sub/changelog/v2) — 2026-09-24"
@@ -130,6 +133,7 @@ describe("the generated changelog index mirror", () => {
       ),
       "docs/index.md": "# Home\n",
     });
+
     const raw = await buildRawMarkdown(project);
     expect(raw["/changelog"]?.mdx).toContain(
       "- [A release whose title wraps](/changelog/long) — 2026-02-03"
@@ -151,6 +155,7 @@ describe("the generated changelog index mirror", () => {
       "docs/fr/changelog/v2.md": entry("title: v2.0 (fr)\ndate: 2026-09-24"),
       "docs/index.md": "# Home\n",
     });
+
     const raw = await buildRawMarkdown(project);
     expect(raw["/changelog"]?.mdx).toBe(
       "# Releases\n\nWhat shipped.\n\n## 2026\n\n- [v2.0](/changelog/v2) — 2026-09-24\n"
@@ -163,6 +168,7 @@ describe("the generated changelog index mirror", () => {
       "docs/changelog/v2.md": entry("title: v2.0\ndate: 2026-09-24"),
       "docs/index.md": "# Home\n",
     });
+
     const raw = await buildRawMarkdown(project);
     expect(raw["/changelog"]?.mdx).toBe(
       "# Release notes\n\nEvery Acme release.\n\n## 2026\n\n- [v2.0](/changelog/v2) — 2026-09-24\n"
@@ -175,6 +181,7 @@ describe("the generated changelog index mirror", () => {
       "docs/changelog/v2.md": entry("title: v2.0\ndate: 2026-09-24"),
       "docs/index.md": "# Home\n",
     });
+
     const raw = await buildRawMarkdown(project);
     // The title is the config's English entry; the unset description stays
     // the i18n.ui override.
@@ -188,6 +195,7 @@ describe("the generated changelog index mirror", () => {
       ...RELEASES,
       "docs/changelog/index.md": "# Our changelog\n",
     });
+
     const ownedRaw = await buildRawMarkdown(owned);
     expect(ownedRaw["/changelog"]?.mdx).toContain("# Our changelog");
 
@@ -195,6 +203,7 @@ describe("the generated changelog index mirror", () => {
       ...RELEASES,
       "pages/changelog.astro": "---\n---\n<h1>Custom</h1>\n",
     });
+
     const customRaw = await buildRawMarkdown(custom);
     expect(customRaw["/changelog"]).toBeUndefined();
     expect(markdownRoutePaths(custom)).not.toContain("/changelog");
@@ -217,6 +226,7 @@ describe("the generated changelog index's date", () => {
         "title: v2.2\ndate: 2026-10-06\nseo:\n  noindex: true"
       ),
     });
+
     // The draft (10-01) and the hidden entry (10-02) aren't listed either.
     expect(changelogIndexModified(project)).toBe("2026-10-05T00:00:00.000Z");
     expect(JSON.parse(buildRuntimeData(project)).changelogModified).toBe(
@@ -229,6 +239,7 @@ describe("the generated changelog index's date", () => {
       "docs/changelog/undated.md": entry("title: Someday"),
       "docs/index.md": "# Home\n",
     });
+
     expect(changelogIndexModified(project)).toBeNull();
   });
 

@@ -101,24 +101,31 @@ export const resolvedSearchAdapterSchema = z
       case "algolia": {
         return algolia(value.options);
       }
+
       case "flexsearch": {
         return flexsearch(value.options);
       }
+
       case "mixedbread": {
         return mixedbread(value.options);
       }
+
       case "none": {
         return NONE_SEARCH_ADAPTER;
       }
+
       case "orama": {
         return orama(value.options);
       }
+
       case "orama-cloud": {
         return oramaCloud(value.options);
       }
+
       case "pagefind": {
         return pagefind(value.options);
       }
+
       default: {
         // Only Typesense is left, and TypeScript has narrowed `value` to it.
         // It returns after the switch rather than from a last case block:
@@ -127,5 +134,6 @@ export const resolvedSearchAdapterSchema = z
         break;
       }
     }
+
     return typesense(value.options);
   });

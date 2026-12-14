@@ -24,11 +24,13 @@ const aliasTarget = async (
 ): Promise<string | undefined> => {
   try {
     const { collection_name: target } = await client.aliases(alias).retrieve();
+
     return target;
   } catch (error) {
     if (error instanceof errors.ObjectNotFound) {
       return undefined;
     }
+
     throw error;
   }
 };
@@ -51,12 +53,15 @@ export const syncTypesense = async (
   config: TypesenseSyncConfig
 ): Promise<void> => {
   const adminKey = process.env.TYPESENSE_ADMIN_API_KEY;
+
   if (!adminKey) {
     throw new Error("TYPESENSE_ADMIN_API_KEY is not set.");
   }
+
   // `require`, not `import()`: this runs in `astro:build:done` (see
   // `core/node-require.ts`).
   const { Client, Errors }: typeof TypesenseSdk = nodeRequire("typesense");
+
   const client = new Client({
     apiKey: adminKey,
     nodes: [
@@ -103,6 +108,7 @@ export const syncTypesense = async (
     url: record.url,
     version: record.version,
   }));
+
   try {
     await client
       .collections(name)
@@ -117,16 +123,20 @@ export const syncTypesense = async (
 
   if (previous === undefined) {
     let legacy = true;
+
     try {
       await client.collections(alias).retrieve();
     } catch {
       legacy = false;
     }
+
     if (legacy) {
       await client.collections(alias).delete();
     }
   }
+
   await client.aliases().upsert(alias, { collection_name: name });
+
   if (previous !== undefined) {
     await client.collections(previous).delete();
   }

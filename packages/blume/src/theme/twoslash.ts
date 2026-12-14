@@ -92,5 +92,6 @@ const OVERRIDES = `
 /** The full Twoslash stylesheet (shipped rich styles + Blume overrides). */
 export const twoslashCss = (): string => {
   const file = require.resolve("@shikijs/twoslash/style-rich.css");
+
   return `${readFileSync(file, "utf-8")}\n${OVERRIDES}`;
 };

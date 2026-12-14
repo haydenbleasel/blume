@@ -120,6 +120,7 @@ const runQuestion = async (
   await mkdir(workDir, { recursive: true });
 
   const answerPath = join(workDir, "answer.txt");
+
   const reader = await context.run(
     context.bin,
     agentArgs(context.kind, { lastMessagePath: answerPath, mcp: context.mcp }),
@@ -129,7 +130,9 @@ const runQuestion = async (
       timeoutMs: context.readerTimeoutMs,
     }
   );
+
   const answer = await readAgentOutput(context.kind, reader, answerPath);
+
   if (answer.isError) {
     return {
       ...errored(question, `reader ${answer.detail ?? "failed"}`, elapsed()),
@@ -138,6 +141,7 @@ const runQuestion = async (
   }
 
   const verdictPath = join(workDir, "verdict.txt");
+
   const judge = await context.run(
     context.bin,
     agentArgs(context.kind, { lastMessagePath: verdictPath }),
@@ -147,11 +151,14 @@ const runQuestion = async (
       timeoutMs: context.judgeTimeoutMs,
     }
   );
+
   const graded = await readAgentOutput(context.kind, judge, verdictPath);
+
   const costUsd =
     answer.costUsd === undefined && graded.costUsd === undefined
       ? undefined
       : (answer.costUsd ?? 0) + (graded.costUsd ?? 0);
+
   if (graded.isError) {
     return {
       ...errored(question, `judge ${graded.detail ?? "failed"}`, elapsed()),
@@ -161,6 +168,7 @@ const runQuestion = async (
   }
 
   const verdict = parseVerdict(graded.text);
+
   if (!verdict) {
     return {
       ...errored(question, "judge returned no parseable verdict", elapsed()),
@@ -200,13 +208,16 @@ const MISS_CODES: ReadonlySet<string> = new Set([
  */
 export const passFraction = (result: EvalResult): number => {
   const ran = result.results.length - result.counts.skip;
+
   if (ran === 0) {
     return 1;
   }
+
   const misses = result.diagnostics.filter(
     (diagnostic) =>
       MISS_CODES.has(diagnostic.code) && diagnostic.severity === "error"
   ).length;
+
   return (ran - misses) / ran;
 };
 
@@ -271,6 +282,7 @@ export const runEval = async (options: EvalRunOptions): Promise<EvalResult> => {
     // oxlint-disable-next-line no-await-in-loop
     const result = await runQuestion(question, index, context);
     results.push(result);
+
     if (result.status === "fail" || result.status === "error") {
       diagnostics.push(
         questionFinding(
@@ -285,6 +297,7 @@ export const runEval = async (options: EvalRunOptions): Promise<EvalResult> => {
         )
       );
     }
+
     options.onProgress?.({
       index,
       kind: "question-end",
@@ -299,9 +312,11 @@ export const runEval = async (options: EvalRunOptions): Promise<EvalResult> => {
     pass: 0,
     skip: 0,
   } satisfies Record<QuestionStatus, number>;
+
   for (const result of results) {
     counts[result.status] += 1;
   }
+
   const costs = results.flatMap((result) =>
     result.costUsd === undefined ? [] : [result.costUsd]
   );

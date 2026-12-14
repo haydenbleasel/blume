@@ -67,6 +67,7 @@ const seed = async (root: string): Promise<void> => {
 const surfaceUnderNode = async (root: string): Promise<void> => {
   const source = new URL("../src/deploy/adapter-output.ts", import.meta.url)
     .href;
+
   const proc = Bun.spawn(
     [
       "node",
@@ -83,10 +84,12 @@ const surfaceUnderNode = async (root: string): Promise<void> => {
     ],
     { stderr: "pipe", stdout: "pipe" }
   );
+
   const [exitCode, stderr] = await Promise.all([
     proc.exited,
     new Response(proc.stderr).text(),
   ]);
+
   if (exitCode !== 0) {
     throw new Error(`surfaceAdapterOutput failed under node: ${stderr}`);
   }
@@ -264,6 +267,7 @@ describe("surfaceAdapterOutput", () => {
     const root = await mkdtemp(join(tmpdir(), "blume-surface-"));
     await seed(root);
     const fn = join(root, ".blume", ".netlify", "v1", "functions", "f");
+
     // A relative directory symlink needs Windows symlink privilege. A junction
     // is the permission-independent equivalent there, so keep its target
     // outside `.blume` (the tree that is deleted after the move). Recreating
@@ -273,6 +277,7 @@ describe("surfaceAdapterOutput", () => {
       process.platform === "win32"
         ? join(root, "store", "dep")
         : join(fn, "node_modules", ".store", "dep");
+
     await mkdir(store, { recursive: true });
     await writeFile(join(store, "index.js"), "export default 1;", "utf-8");
     const linkTarget = process.platform === "win32" ? store : "./.store/dep";
@@ -291,6 +296,7 @@ describe("surfaceAdapterOutput", () => {
     expect(
       await readFile(join(moved, "node_modules", "dep", "index.js"), "utf-8")
     ).toBe("export default 1;");
+
     if (process.platform !== "win32") {
       // The link still names its target relatively — self-contained wherever
       // the bundle deploys to — rather than being copied through.
@@ -315,9 +321,11 @@ describe("surfaceAdapterOutput", () => {
     await symlink("./.store/dep", join(fn, "node_modules", "dep"), "dir");
     const realCp = fsPromises.cp;
     const attempts: boolean[] = [];
+
     const spy = spyOn(fsPromises, "cp").mockImplementation(
       (from, to, options) => {
         attempts.push(options?.dereference === true);
+
         return options?.verbatimSymlinks
           ? Promise.reject(
               Object.assign(
@@ -330,6 +338,7 @@ describe("surfaceAdapterOutput", () => {
           : realCp(from, to, options);
       }
     );
+
     try {
       await surfaceAdapterOutput(config(netlify()), context(root));
     } finally {
@@ -351,14 +360,17 @@ describe("surfaceAdapterOutput", () => {
     const root = await mkdtemp(join(tmpdir(), "blume-surface-"));
     await seed(root);
     let attempts = 0;
+
     const spy = spyOn(fsPromises, "cp").mockImplementation(() => {
       attempts += 1;
+
       return Promise.reject(
         Object.assign(new Error("EACCES: permission denied"), {
           code: "EACCES",
         })
       );
     });
+
     try {
       await expect(
         surfaceAdapterOutput(config(netlify()), context(root))
@@ -366,6 +378,7 @@ describe("surfaceAdapterOutput", () => {
     } finally {
       spy.mockRestore();
     }
+
     expect(attempts).toBe(1);
     // The bundle is still where it was, for the next attempt.
     expect(existsSync(join(root, ".blume", ".netlify", "v1"))).toBe(true);

@@ -12,6 +12,7 @@ describe("rewriteImports", () => {
       FILE,
       SRC
     );
+
     expect(out).toContain('from "blume/core/i18n-ui.ts"');
   });
 
@@ -21,6 +22,7 @@ describe("rewriteImports", () => {
       FILE,
       SRC
     );
+
     expect(out).toContain('from "blume/components/layout/nav-utils.ts"');
   });
 
@@ -40,11 +42,13 @@ describe("rewriteImports", () => {
 
   it("keeps a component's self-reference relative", () => {
     const navtree = "/pkg/src/components/layout/NavTree.astro";
+
     const out = rewriteImports(
       'import Self from "./NavTree.astro";',
       navtree,
       SRC
     );
+
     expect(out).toContain('from "./NavTree.astro"');
     expect(out).not.toContain("blume/");
   });
@@ -52,6 +56,7 @@ describe("rewriteImports", () => {
   it("leaves bare and already-package specifiers untouched", () => {
     const src =
       'import { useState } from "react";\nimport Icon from "blume/components/Icon.astro";';
+
     expect(rewriteImports(src, FILE, SRC)).toBe(src);
   });
 

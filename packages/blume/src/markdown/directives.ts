@@ -50,9 +50,11 @@ export const CALLOUT_ALIASES: Readonly<CalloutAliases> = {
 /** Resolve a directive name to a Callout type, or `null` if it is not one. */
 export const calloutTypeFor = (name: string): string | null => {
   const lower = name.toLowerCase();
+
   if (CALLOUT_TYPES.has(lower)) {
     return lower;
   }
+
   return CALLOUT_ALIASES[lower] ?? null;
 };
 
@@ -69,6 +71,7 @@ const BACKTICK_RUN = /`+/gu;
 const codeSpan = (code: string): string => {
   const runs = [...code.matchAll(BACKTICK_RUN)].map(([run]) => run.length);
   const fence = "`".repeat(Math.max(0, ...runs) + 1);
+
   // A backtick at either end would join the fence, and CommonMark strips one
   // space from each end of a span that has both: a space pads either case.
   const pad =
@@ -77,6 +80,7 @@ const codeSpan = (code: string): string => {
     (code.startsWith(" ") && code.endsWith(" ") && code.trim() !== "")
       ? " "
       : "";
+
   return `${fence}${pad}${code}${pad}${fence}`;
 };
 
@@ -98,26 +102,33 @@ export const phrasingMarkdown = (parent: MdastNode): string =>
         case "strong": {
           return `**${phrasingMarkdown(node)}**`;
         }
+
         case "emphasis": {
           return `*${phrasingMarkdown(node)}*`;
         }
+
         case "delete": {
           return `~~${phrasingMarkdown(node)}~~`;
         }
+
         case "inlineCode": {
           return codeSpan(mdastToString(node));
         }
+
         case "link": {
           const url = String(node.url ?? "").replaceAll(
             DESTINATION_UNSAFE,
             encodeURIComponent
           );
+
           return `[${phrasingMarkdown(node)}](<${url}>)`;
         }
+
         default: {
           break;
         }
       }
+
       return escapeMarkdown(mdastToString(node, { includeImageAlt: false }));
     })
     .join("");
@@ -139,6 +150,7 @@ const attributeSource = (node: DirectiveNode): string => {
   const attributes = Object.entries(node.attributes ?? {}).map(([key, value]) =>
     value ? `${key}="${value}"` : key
   );
+
   return attributes.length > 0 ? `{${attributes.join(" ")}}` : "";
 };
 
@@ -146,6 +158,7 @@ const attributeSource = (node: DirectiveNode): string => {
 const spannedSource = (node: DirectiveNode, source: string): string | null => {
   const start = node.position?.start?.offset;
   const end = node.position?.end?.offset;
+
   return start !== undefined && end !== undefined
     ? source.slice(start, end)
     : null;
@@ -165,9 +178,11 @@ export const directiveSource = (
 ): string => {
   const opening = `${marker}${node.name}`;
   const slice = spannedSource(node, source);
+
   if (slice?.startsWith(opening)) {
     return slice;
   }
+
   return `${opening}${labelSource(node.children ?? [])}${attributeSource(node)}`;
 };
 
@@ -181,6 +196,7 @@ const literalDirective = (
   source: string
 ): MdastNode => {
   const text = { type: "text", value: directiveSource(node, marker, source) };
+
   return marker === ":" ? text : { children: [text], type: "paragraph" };
 };
 
@@ -209,13 +225,18 @@ const containerFences = (
 ): string[] => {
   const slice = spannedSource(node, source) ?? "";
   const fence = FENCE.exec(slice)?.[0];
+
   if (fence === undefined || !slice.startsWith(node.name, fence.length)) {
     const labelText = labelSource(label ? [label] : []);
+
     return [`:::${node.name}${labelText}${attributeSource(node)}`, ":::"];
   }
+
   const [opening = ""] = slice.split("\n", 1);
+
   const closing = CLOSING_FENCE.exec(slice.slice(opening.length))?.groups
     ?.fence;
+
   // A shorter fence can't close the container; it is the body's last line.
   return closing !== undefined && closing.length >= fence.length
     ? [opening.trimEnd(), closing]
@@ -248,11 +269,14 @@ const renderContainer = (
       child.type === "paragraph" &&
       (child.data as { directiveLabel?: boolean } | undefined)?.directiveLabel
   );
+
   const [label] = labelIndex === -1 ? [] : children.splice(labelIndex, 1);
 
   const type = calloutTypeFor(node.name);
+
   if (type === null) {
     const [opening = "", closing] = containerFences(node, label, source);
+
     return [
       literalLine(opening),
       ...children,
@@ -264,10 +288,13 @@ const renderContainer = (
   // `:::note[Read **this**]` keeps its bold.
   const title =
     node.attributes?.title ?? (label ? phrasingMarkdown(label) : undefined);
+
   const attributes = [jsxAttribute("type", type)];
+
   if (title) {
     attributes.push(jsxAttribute("title", title));
   }
+
   return jsxFlowElement("Callout", attributes, children);
 };
 
@@ -281,18 +308,23 @@ const literalize = (node: MdastNode, source: string): MdastNode[] => {
     // attributes, children, and position — the `DirectiveNode` shape.
     return [renderContainer(node as DirectiveNode, source)].flat();
   }
+
   const marker = LITERAL_MARKERS.get(node.type);
+
   if (marker) {
     // SAFETY: only Satteri's `textDirective`/`leafDirective` nodes have a
     // marker, and they carry a `name` plus optional attributes, children,
     // and position — the `DirectiveNode` shape.
     return [literalDirective(node as DirectiveNode, marker, source)];
   }
+
   // SAFETY: a parent's `children` is always a node list; leaves carry none.
   const children = node.children as MdastNode[] | null | undefined;
+
   if (!children) {
     return [node];
   }
+
   return [
     {
       ...node,
@@ -312,6 +344,7 @@ const insideContainer = (node: MdastNode, ctx: DirectiveVisitorContext) => {
       return true;
     }
   }
+
   return false;
 };
 
@@ -324,6 +357,7 @@ const renderLiteral =
     if (insideContainer(node, ctx)) {
       return;
     }
+
     ctx.replaceNode(node, literalDirective(node, marker, ctx.source ?? ""));
   };
 
@@ -344,6 +378,7 @@ export const directiveToCalloutPlugin = () => ({
     if (insideContainer(node, ctx)) {
       return;
     }
+
     ctx.replaceNode(node, renderContainer(node, ctx.source ?? ""));
   },
   leafDirective: renderLiteral("::"),

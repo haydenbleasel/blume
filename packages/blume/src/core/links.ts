@@ -58,6 +58,7 @@ const decodePercent = (value: string): string => {
     return value;
   }
 };
+
 const DOC_EXT = /\.(?:md|mdx)$/iu;
 const FILE_EXT = /\.[a-z0-9]+$/iu;
 
@@ -93,6 +94,7 @@ const authoredImageTarget = (
     dirname(partialPath),
     resolve(dirname(pagePath), target)
   );
+
   return authored.startsWith(".") ? authored : `./${authored}`;
 };
 
@@ -154,10 +156,13 @@ const applyRelativePart = (segments: string[], part: string): void => {
   if (part === "" || part === ".") {
     return;
   }
+
   if (part === "..") {
     segments.pop();
+
     return;
   }
+
   segments.push(part);
 };
 
@@ -168,26 +173,32 @@ const resolveRelative = (
   isIndex: boolean
 ): string => {
   const segments = pageRoute.split("/").filter(Boolean);
+
   // Drop a leaf page's own segment so links resolve against its parent
   // directory. An index page's route already is its directory, so keep it.
   if (!isIndex) {
     segments.pop();
   }
+
   for (const part of target.split("/")) {
     applyRelativePart(segments, part);
   }
+
   return `/${segments.join("/")}`;
 };
 
 /** Normalize an internal path to its canonical route form. */
 const toRoute = (path: string): string => {
   let route = path.replace(DOC_EXT, "");
+
   if (route.endsWith("/index")) {
     route = route.slice(0, -"/index".length);
   }
+
   if (route.length > 1 && route.endsWith("/")) {
     route = route.slice(0, -1);
   }
+
   return route === "" ? "/" : route;
 };
 
@@ -249,16 +260,23 @@ export const resolveRelativeHref = (
   if (href === "" || NOT_RELATIVE.test(href)) {
     return undefined;
   }
+
   const { path, suffix } = splitHref(href);
+
   if (FILE_EXT.test(path) && !DOC_EXT.test(path)) {
     const route = toRoute(resolveRelative(from.route, path, from.isIndex));
+
     return hasRoute?.(decodePercent(route)) ? `${route}${suffix}` : undefined;
   }
+
   const file = decodePercent(path);
+
   const fileRoute = DOC_EXT.test(path)
     ? (resolveFile?.(file) ?? resolveFile?.(otherDocExtension(file)))
     : undefined;
+
   const route = `${fileRoute ?? toRoute(resolveRelative(from.route, path, from.isIndex))}${suffix}`;
+
   return isOffSitePath(route) ? undefined : route;
 };
 
@@ -279,8 +297,10 @@ export const resolveRawRelativeHref = (
   if (href === "" || NOT_RELATIVE.test(href)) {
     return undefined;
   }
+
   const { path, suffix } = splitHref(href);
   const resolved = resolveRelative(route, path, false);
+
   if (
     isOffSitePath(resolved) ||
     (FILE_EXT.test(path) &&
@@ -289,6 +309,7 @@ export const resolveRawRelativeHref = (
   ) {
     return undefined;
   }
+
   return `${resolved}${suffix}`;
 };
 
@@ -315,16 +336,20 @@ export const resolveRootFileHref = (
   if (!isInternalPath(href)) {
     return undefined;
   }
+
   const { path, suffix } = splitHref(href);
+
   if (!DOC_EXT.test(path)) {
     return undefined;
   }
+
   const route = options.routeOfFile(
     join(
       options.contentRoot,
       stripBasePath(options.deployBase, decodePercent(path))
     )
   );
+
   return route === undefined ? undefined : `${route}${suffix}`;
 };
 
@@ -342,16 +367,20 @@ export const isIndexFileName = (
 ): boolean => {
   const stem = basename(name).replace(NUMERIC_PREFIX, "");
   const match = /^index(?:\.(?<token>[^./]+))?\.[Mm][Dd][Xx]?$/u.exec(stem);
+
   if (!match) {
     return false;
   }
+
   const token = match.groups?.token;
+
   return token === undefined || localeTokens.includes(token);
 };
 
 /** Build a map of route -> set of heading anchor slugs. */
 const buildAnchorIndex = (pages: PageRecord[]): Map<string, Set<string>> => {
   const anchors = new Map<string, Set<string>>();
+
   for (const page of pages) {
     anchors.set(
       page.route,
@@ -361,6 +390,7 @@ const buildAnchorIndex = (pages: PageRecord[]): Map<string, Set<string>> => {
       ])
     );
   }
+
   return anchors;
 };
 
@@ -373,11 +403,13 @@ const checkAnchor = (
   via = ""
 ): Diagnostic | null => {
   const anchors = ctx.anchors.get(route);
+
   // Exact first: a `[#custom-id]` pin may contain uppercase, which the
   // lowercase fallback (lenient matching for slugger-generated ids) would miss.
   if (anchors?.has(fragment) || anchors?.has(fragment.toLowerCase())) {
     return null;
   }
+
   return {
     ...site,
     code: "BLUME_BROKEN_ANCHOR",
@@ -421,6 +453,7 @@ const partialLinkHint = (
   page: PageRecord
 ): string | undefined => {
   const path = decodePercent(link.target.split(/[?#]/u)[0] ?? "");
+
   if (
     link.raw ||
     !page.sourcePath ||
@@ -431,6 +464,7 @@ const partialLinkHint = (
   ) {
     return undefined;
   }
+
   return `${path} exists, but a name starting with "_" marks a partial, which isn't published as a page. Splice it in with <include> instead, rename it to publish it, or add "!**/_*" to content.exclude to publish every underscore file.`;
 };
 
@@ -452,9 +486,11 @@ const htmlPageRoute = (
   if (!HTML_EXT.test(resolved)) {
     return undefined;
   }
+
   const path = resolved.replace(HTML_EXT, "");
   const authored = toRoute(link.raw ? path : withBasePath(ctx.basePath, path));
   const route = servedRoute(authored, page, ctx);
+
   return ctx.routes.has(route) || ctx.extraRoutes.has(route)
     ? authored
     : undefined;
@@ -484,12 +520,14 @@ const checkFileLink = (
     if (resolveRelativeImage(dirname(page.sourcePath), link.target)) {
       return null;
     }
+
     // A partial-origin image was rebased into the page's directory for
     // resolution but reports against the partial — cite the path as
     // authored there, so file, path, and "next to" agree.
     const authored = link.file
       ? authoredImageTarget(link.target, page.sourcePath, link.file)
       : link.target;
+
     return {
       ...site,
       code: "BLUME_BROKEN_ASSET",
@@ -498,6 +536,7 @@ const checkFileLink = (
       suggestion: "Add the file next to the page source or fix the reference.",
     };
   }
+
   // A relative link to any other file beside the page (`./spec.pdf`) is
   // published with it and pointed at its served copy, by the same resolver
   // (see `core/content-assets.ts`); an image embed of one isn't.
@@ -508,7 +547,9 @@ const checkFileLink = (
   ) {
     return null;
   }
+
   const pageRoute = htmlPageRoute(resolved, page, link, ctx);
+
   if (pageRoute !== undefined) {
     return {
       ...site,
@@ -518,6 +559,7 @@ const checkFileLink = (
       suggestion: `Link the page at ${pageRoute} instead.`,
     };
   }
+
   // With no `public/` folder at all, the site ships no such file either.
   return {
     ...site,
@@ -547,15 +589,19 @@ const checkPathLink = (
   const authoredRoute = toRoute(
     link.raw ? resolved : withBasePath(ctx.basePath, resolved)
   );
+
   const route = servedRoute(authoredRoute, page, ctx);
+
   if (ctx.routes.has(route)) {
     return fragment ? checkAnchor(route, fragment, site, ctx, via) : null;
   }
+
   // A custom `.astro` page or generated route serves this path, but its
   // headings aren't indexed — accept any fragment rather than false-flag it.
   if (ctx.extraRoutes.has(route)) {
     return null;
   }
+
   // A configured `redirect.from`, or a path a pattern `from` covers, resolves
   // at runtime, so it's a valid target.
   // Its destination (and any anchor there) is validated on its own page, so we
@@ -574,9 +620,11 @@ const checkPathLink = (
   // (`/llms.txt`, `/sitemap.xml`) sit beside them, and a `public/` folder
   // with an `index.html` is served at its path, as a static host serves it.
   const assetPath = stripBasePath(ctx.basePath, resolved);
+
   if (ctx.servesFile(assetPath)) {
     return null;
   }
+
   if (FILE_EXT.test(assetPath) && !DOC_EXT.test(assetPath)) {
     return checkFileLink(resolved, assetPath, page, link, site, ctx, via);
   }
@@ -612,7 +660,9 @@ const checkSourceLink = (
   if (ctx.servesFile(resolved)) {
     return null;
   }
+
   const sourceFile = link.file ?? page.sourcePath;
+
   if (rawPath.startsWith("/") || sourceFile === undefined) {
     return {
       ...site,
@@ -622,12 +672,14 @@ const checkSourceLink = (
       suggestion: `Add the file at public${resolved} or fix the src.`,
     };
   }
+
   if (
     page.sourcePath &&
     resolveRelativeFile(dirname(page.sourcePath), link.target)
   ) {
     return null;
   }
+
   return {
     ...site,
     code: "BLUME_BROKEN_ASSET",
@@ -644,9 +696,11 @@ const checkExternalLinks = async (
   const results = await probeAll(refs.map((ref) => ref.url));
 
   const diagnostics: Diagnostic[] = [];
+
   for (const ref of refs) {
     const result = results.get(ref.url);
     const grade = result ? gradeExternal(result) : null;
+
     if (grade) {
       diagnostics.push({
         code: "BLUME_DEAD_LINK",
@@ -658,6 +712,7 @@ const checkExternalLinks = async (
       });
     }
   }
+
   return diagnostics;
 };
 
@@ -709,9 +764,11 @@ export const defaultTreePath = (
   folders: DefaultTreeFolders
 ): string | undefined => {
   const [first = "", second = "", ...rest] = entryId.split("/");
+
   if (folders.localeFolders.includes(first) && second !== "") {
     return [second, ...rest].join("/");
   }
+
   return folders.versionFolders.includes(first) &&
     folders.localeFolders.includes(second) &&
     rest.length > 0
@@ -727,22 +784,29 @@ export const buildFileRouteIndex = (
 ): FileRouteIndex => {
   const bySource = new Map<string, string>();
   const byEntryId = new Map<string, string>();
+
   for (const page of pages) {
     const { entryId, sourcePath } = page;
+
     if (page.fallback) {
       continue;
     }
+
     const isDefault = page.locale === i18n?.defaultLocale;
+
     if (entryId && (!byEntryId.has(entryId) || isDefault)) {
       byEntryId.set(entryId, page.route);
     }
+
     if (!sourcePath) {
       continue;
     }
+
     if (!bySource.has(sourcePath) || isDefault) {
       bySource.set(sourcePath, page.route);
     }
   }
+
   const defaultTree =
     i18n && contentRoot !== undefined
       ? {
@@ -753,12 +817,14 @@ export const buildFileRouteIndex = (
           versionFolders: [
             ...new Set(
               pages
+                .values()
                 .map((page) => page.version)
                 .filter((version) => version !== "")
             ),
           ],
         }
       : undefined;
+
   return { byEntryId, bySource, defaultTree };
 };
 
@@ -774,14 +840,18 @@ export const routeOfLinkedFile = (
 ): string | undefined => {
   const file = resolve(dirname(sourcePath), path);
   const own = index.bySource.get(file);
+
   if (own !== undefined || index.defaultTree === undefined) {
     return own;
   }
+
   const { contentRoot } = index.defaultTree;
+
   const inDefaultTree = defaultTreePath(
     relative(contentRoot, file),
     index.defaultTree
   );
+
   return inDefaultTree === undefined
     ? undefined
     : index.bySource.get(resolve(contentRoot, inDefaultTree));
@@ -814,11 +884,13 @@ const relativeTarget = (
   const base = { isIndex: isIndexPage(page), route: page.route };
   const { entryId, sourcePath } = page;
   let resolveFile: ((path: string) => string | undefined) | undefined;
+
   if (sourcePath) {
     resolveFile = (path) => routeOfLinkedFile(ctx.fileRoutes, sourcePath, path);
   } else if (entryId) {
     resolveFile = (path) => routeOfLinkedEntry(ctx.fileRoutes, entryId, path);
   }
+
   return (
     resolveRelativeHref(rawPath, base, resolveFile, (route) =>
       ctx.routes.has(route)
@@ -840,6 +912,7 @@ const resolveLinkPath = (
       ? resolveRelative(page.route, rawPath, false)
       : relativeTarget(page, rawPath, ctx);
   }
+
   // A root-relative link naming a content file lands on that file's page,
   // as the Markdown pipeline rewrites it; one naming no file stays as
   // written (a page's Markdown copy, say).
@@ -856,6 +929,7 @@ const classifyLink = (
   onExternal: (ref: ExternalRef) => void
 ): LinkResult => {
   const { target } = link;
+
   const site: LinkSite = {
     column: link.column,
     // A link written inside an included partial reports against the partial
@@ -869,9 +943,12 @@ const classifyLink = (
       ...site,
       url: PROTOCOL_RELATIVE.test(target) ? `https:${target}` : target,
     });
+
     return null;
   }
+
   const scheme = SCHEME.exec(target)?.[0];
+
   if (scheme !== undefined) {
     // mailto:, tel:, and other non-HTTP schemes are not validated — except a
     // platform's own, which no browser follows.
@@ -887,17 +964,21 @@ const classifyLink = (
   }
 
   const hashIndex = target.indexOf("#");
+
   // Browser-copied links arrive percent-encoded (`/caf%C3%A9`, `#caf%C3%A9`)
   // while routes and anchor slugs are stored decoded — decode before comparing
   // so valid links aren't reported broken.
   const fragment = decodePercent(
     hashIndex === -1 ? "" : target.slice(hashIndex + 1)
   );
+
   let rawPath = hashIndex === -1 ? target : target.slice(0, hashIndex);
   const queryIndex = rawPath.indexOf("?");
+
   if (queryIndex !== -1) {
     rawPath = rawPath.slice(0, queryIndex);
   }
+
   rawPath = decodePercent(rawPath);
 
   // A relative path (or a bare anchor) means something different from every
@@ -905,14 +986,17 @@ const classifyLink = (
   // only includer-dependent targets carry the "included by" context, and
   // identical absolute-target reports collapse in the final dedupe.
   const via = rawPath.startsWith("/") ? "" : includedBySuffix(link, page);
+
   if (rawPath === "") {
     return fragment ? checkAnchor(page.route, fragment, site, ctx, via) : null;
   }
 
   const resolved = resolveLinkPath(page, link, rawPath, ctx);
+
   if (link.src) {
     return checkSourceLink(rawPath, resolved, page, link, site, ctx, via);
   }
+
   return checkPathLink(resolved, fragment, page, link, site, ctx, via);
 };
 
@@ -928,11 +1012,13 @@ const redirectLands = (
   ctx: LinkContext
 ): boolean => {
   const route = toRoute(withBasePath(ctx.basePath, path));
+
   const redirected =
     ctx.redirects.has(route) ||
     ctx.redirectPatterns.some(
       (from) => pathsUnderPattern(from, [route]).length > 0
     );
+
   return (
     ctx.routes.has(route) ||
     ctx.extraRoutes.has(route) ||
@@ -954,6 +1040,7 @@ const redirectLandsUnder = (
 ): boolean => {
   const based = withBasePath(ctx.basePath, prefix);
   const folder = prefix.slice(0, prefix.lastIndexOf("/") + 1);
+
   return (
     [...ctx.routes, ...ctx.extraRoutes, ...ctx.redirects].some((route) =>
       `${route}/`.startsWith(based)
@@ -978,12 +1065,15 @@ const redirectTargetDiagnostics = (
 ): Diagnostic[] => {
   const { configFile, publicDir } = options;
   let source: string | undefined;
+
   return redirects.flatMap((redirect, index): Diagnostic[] => {
     if (!isInternalPath(redirect.to)) {
       return [];
     }
+
     const path = decodePercent(redirect.to.split(/[?#]/u)[0] ?? "");
     const prefix = destinationPrefix(path);
+
     const lands =
       prefix === undefined
         ? redirectLands(
@@ -992,15 +1082,19 @@ const redirectTargetDiagnostics = (
             ctx
           )
         : redirectLandsUnder(prefix, ctx, publicDir);
+
     if (lands) {
       return [];
     }
+
     if (configFile && source === undefined) {
       source = readFileSync(configFile, "utf-8");
     }
+
     const position = source
       ? locatePath(source, ["redirects", index, "to"])
       : undefined;
+
     return [
       {
         code: "BLUME_BROKEN_REDIRECT",
@@ -1067,11 +1161,13 @@ export const validateLinks = async (
 ): Promise<Diagnostic[]> => {
   const basePath = options.basePath ?? "";
   const { contentRoot } = options;
+
   const fileRoutes = buildFileRouteIndex(
     graph.pages,
     options.i18n ?? null,
     contentRoot
   );
+
   const ctx: LinkContext = {
     anchors: buildAnchorIndex(graph.pages),
     basePath,
@@ -1099,17 +1195,20 @@ export const validateLinks = async (
     routes: new Set(graph.routes.keys()),
     servesFile: staticFileResolver(options.publicDir, options.generatedFiles),
   };
+
   const diagnostics: Diagnostic[] = [];
   const external: ExternalRef[] = [];
 
   for (const page of graph.pages) {
     for (const link of page.links) {
       const result = classifyLink(page, link, ctx, (ref) => external.push(ref));
+
       if (result) {
         diagnostics.push(result);
       }
     }
   }
+
   diagnostics.push(
     ...redirectTargetDiagnostics(options.redirects ?? [], ctx, {
       configFile: options.configFile,
@@ -1120,6 +1219,7 @@ export const validateLinks = async (
   // `--ignore` names URLs that can't be checked from where this runs: a
   // placeholder host, a local server, a site that turns bots away.
   const probed = external.filter((ref) => !options.ignore?.(ref.url));
+
   if (options.checkExternal && probed.length > 0) {
     diagnostics.push(...(await checkExternalLinks(probed)));
   }
@@ -1128,6 +1228,7 @@ export const validateLinks = async (
   // same diagnostic once per including page record; byte-identical reports
   // add noise without information, so only the first of each survives.
   const seen = new Set<string>();
+
   return diagnostics.filter((diagnostic) => {
     const key = [
       diagnostic.code,
@@ -1136,10 +1237,13 @@ export const validateLinks = async (
       diagnostic.column ?? "",
       diagnostic.message,
     ].join("\n");
+
     if (seen.has(key)) {
       return false;
     }
+
     seen.add(key);
+
     return true;
   });
 };

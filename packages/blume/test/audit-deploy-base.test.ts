@@ -87,6 +87,7 @@ describe("link checks under a deployment base", () => {
       linkChecks,
       context({ base: BASE, pages: pages("/guide", true), site: SITE })
     );
+
     expect(finding?.code).toBe("BLUME_AUDIT_LINK_TO_BROKEN");
     expect(finding?.message).toContain("missing deployment.base (/base)");
   });
@@ -103,9 +104,11 @@ describe("link checks under a deployment base", () => {
         site: SITE,
       })
     );
+
     const broken = found.filter(
       (finding) => finding.code === "BLUME_AUDIT_LINK_TO_BROKEN"
     );
+
     expect(broken.map((finding) => finding.message)).toEqual([
       "Navigation links to /guide, which the build does not serve.",
     ]);
@@ -124,6 +127,7 @@ describe("link checks under a deployment base", () => {
           site: SITE,
         })
       );
+
       expect(codes(found)).not.toContain("LINK_TO_BROKEN");
     }
   });
@@ -133,6 +137,7 @@ describe("link checks under a deployment base", () => {
       linkChecks,
       context({ base: BASE, pages: pages("/base/guide", true), site: SITE })
     );
+
     expect(codes(found)).not.toContain("LINK_TO_BROKEN");
   });
 });
@@ -158,6 +163,7 @@ describe("asset checks under a deployment base", () => {
         site: SITE,
       })
     );
+
     expect(codes(found)).toEqual(["IMAGE_BROKEN", "SUBRESOURCE_MISSING"]);
     expect(found[0]?.message).toContain("missing deployment.base (/base)");
   });
@@ -179,6 +185,7 @@ describe("asset checks under a deployment base", () => {
         site: SITE,
       })
     );
+
     expect(codes(found)).toEqual([]);
   });
 });
@@ -193,12 +200,14 @@ describe("Vercel image optimization URLs", () => {
       src: "/_vercel/image?url=%2Flogo.png&w=640&q=75",
       width: "1",
     };
+
     for (const base of ["", BASE]) {
       // oxlint-disable-next-line no-await-in-loop -- two tiny sequential cases
       const found = await findings(
         assetChecks,
         context({ base, pages: [snapshot({ images: [image] })], site: SITE })
       );
+
       expect(codes(found)).toEqual([]);
     }
   });
@@ -225,6 +234,7 @@ describe("og:image under a deployment base", () => {
         site: SITE,
       })
     );
+
     expect(codes(found)).toEqual(["OG_IMAGE_BROKEN"]);
     expect(found[0]?.message).toContain("missing deployment.base (/base)");
   });

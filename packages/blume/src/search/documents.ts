@@ -180,16 +180,20 @@ const collectCode = (
   if (!walk.includeCodeBlocks) {
     return;
   }
+
   // The fence as the page renders it (`[file.ts]{2}` splits, `JSON`
   // lowercases), so the indexed title is the one the page shows.
   const fence = normalizeFence(node.lang, node.meta) ?? node;
+
   const title = parseCodeTitle(
     fence.meta ?? undefined,
     fence.lang ?? undefined
   );
+
   if (title) {
     out.push(title, " ");
   }
+
   // The trailing space keeps the fence apart from what follows it.
   out.push(node.value, " ");
 };
@@ -223,11 +227,14 @@ const collectText = (node: Nodes, out: string[], walk: Walk): void => {
   if (NON_PROSE.has(node.type)) {
     return;
   }
+
   switch (node.type) {
     case "code": {
       collectCode(node, out, walk);
+
       return;
     }
+
     // A component with a serializer indexes as the text the page shows —
     // a Card's title and call to action, a TypeTable's descriptions — read
     // from the Markdown the serializer emits (its contract is Markdown, not
@@ -239,18 +246,24 @@ const collectText = (node: Nodes, out: string[], walk: Walk): void => {
         node as DownlevelNode,
         walk.downlevel
       );
+
       if (text !== null) {
         collectText(markdownToMdast(text, MD_PARSE), out, walk);
+
         return;
       }
+
       break;
     }
+
     // Inline code is kept verbatim — `Array<T>` is a type parameter, not a
     // tag, and its tokens must stay searchable.
     case "inlineCode": {
       out.push(node.value);
+
       return;
     }
+
     // A raw-HTML run. In a `.md` page (or an `.mdx` page MDX couldn't parse)
     // CommonMark folds a block-level `<Callout>` with no blank lines into ONE
     // html node holding all its inner prose, so the node can't just be
@@ -260,37 +273,51 @@ const collectText = (node: Nodes, out: string[], walk: Walk): void => {
         node.value.replaceAll(HTML_COMMENT, " ").replaceAll(HTML_OR_JSX, " "),
         " "
       );
+
       return;
     }
+
     case "break": {
       out.push(" ");
+
       return;
     }
+
     case "textDirective": {
       out.push(directiveText(node, walk));
+
       return;
     }
+
     case "leafDirective": {
       out.push(directiveText(node, walk), " ");
+
       return;
     }
+
     case "heading": {
       // oxlint-disable-next-line no-use-before-define -- mutual recursion: a heading's children are walked like any others
       collectHeading(node, out, walk);
+
       return;
     }
+
     default: {
       break;
     }
   }
+
   if ("value" in node) {
     out.push(node.value);
+
     return;
   }
+
   if ("children" in node) {
     for (const child of node.children) {
       collectText(child, out, walk);
     }
+
     if (separatesWords(node)) {
       out.push(" ");
     }
@@ -315,14 +342,17 @@ const collectHeading = (
   const trailing = last?.type === "text" ? last : undefined;
   const inner: string[] = [];
   const kept = trailing ? node.children.slice(0, -1) : node.children;
+
   for (const child of kept) {
     collectText(child, inner, walk);
   }
+
   if (trailing) {
     const stripped = parseHeadingMarkers(trailing.value).text;
     const literal = stripped === "" && node.children.length === 1;
     inner.push(literal ? trailing.value : stripped);
   }
+
   out.push(inner.join("").trimEnd(), " ");
 };
 
@@ -339,11 +369,14 @@ const toPlainText = (
   walk: Walk
 ): string => {
   const tree = parseMarkdown(markdown, format);
+
   if (!tree) {
     return "";
   }
+
   const out: string[] = [];
   collectText(tree, out, walk);
+
   return out.join("").replaceAll(WHITESPACE, " ").trim();
 };
 
@@ -366,6 +399,7 @@ const buildCrumbIndex = (sidebar: NavNode[]): Map<string, Crumbs> => {
   // real page leaf for the route (filesystem sidebars emit index pages as
   // leaves) wins, so group routes are merged in only where no leaf claimed one.
   const groupRoutes = new Map<string, Crumbs>();
+
   const walk = (nodes: NavNode[], trail: string[]): void => {
     for (const node of nodes) {
       if (node.kind === "group") {
@@ -375,6 +409,7 @@ const buildCrumbIndex = (sidebar: NavNode[]): Map<string, Crumbs> => {
             section: node.label,
           });
         }
+
         walk(node.children, [...trail, node.label]);
       } else if (node.route) {
         index.set(node.route, {
@@ -384,12 +419,15 @@ const buildCrumbIndex = (sidebar: NavNode[]): Map<string, Crumbs> => {
       }
     }
   };
+
   walk(sidebar, []);
+
   for (const [route, crumbs] of groupRoutes) {
     if (!index.has(route)) {
       index.set(route, crumbs);
     }
   }
+
   return index;
 };
 
@@ -419,11 +457,14 @@ const pageBody = async (
   if (!page) {
     return "";
   }
+
   const parsed = matter(await readExpandedEntryText(project, page));
+
   const visible = applyAudienceVisibility(
     parsed.content,
     options?.audience ?? "web"
   );
+
   if (rewriteLinks) {
     return downlevelComponents(
       rewriteLinks(visible, page).trim(),
@@ -431,6 +472,7 @@ const pageBody = async (
       parsed.data
     );
   }
+
   return toPlainText(visible, page.format, {
     downlevel: {
       frontmatter: parsed.data,
@@ -446,6 +488,7 @@ const rankingFields = (
   search: PageRecord["meta"]["search"] | undefined
 ): Pick<SearchDocument, "boost" | "keywords"> => {
   const { boost, keywords } = search ?? {};
+
   return {
     ...(boost !== undefined && boost !== 1 && { boost }),
     ...(keywords && keywords.length > 0 && { keywords }),
@@ -493,18 +536,22 @@ export const buildSearchDocuments = async (
   // locale-prefixed routes), so localized pages get the right section/breadcrumb.
   // Falls back to the single default-locale nav when i18n is off.
   const byLocale = Object.values(project.graph.navigationByLocale ?? {});
+
   // Archived versions' trees contribute too, so snapshot pages get their own
   // section/breadcrumb instead of falling through to the "Docs" default.
   const byVersion = Object.values(project.graph.navigationByVersion ?? {})
     .flatMap((locales) => Object.values(locales))
     .map((nav) => nav.sidebar);
+
   const sidebars = [
     ...(byLocale.length > 0
       ? byLocale.map((nav) => nav.sidebar)
       : [project.graph.navigation?.sidebar ?? []]),
     ...byVersion,
   ];
+
   const crumbs = new Map<string, Crumbs>();
+
   for (const sidebar of sidebars) {
     for (const [route, crumb] of buildCrumbIndex(sidebar)) {
       crumbs.set(route, crumb);
@@ -515,14 +562,17 @@ export const buildSearchDocuments = async (
     if (!options?.includeWhenDisabled) {
       return route.indexable;
     }
+
     // A fallback route renders the fallback locale's page at another locale's
     // URL, so indexing it would only repeat that page as a second hit — the
     // reason site search leaves it out too.
     if (route.fallback) {
       return false;
     }
+
     const page = pageById.get(route.id);
     const { config, graph } = project;
+
     return page ? contentIndexable(page, config, graph) : false;
   });
 
@@ -531,6 +581,7 @@ export const buildSearchDocuments = async (
   const components = projectComponentSerializers(project, {
     assistant: options?.content === "markdown",
   });
+
   // The `"markdown"` body is the assistant's: the model cites the links it
   // reads, so a page link points at the page the snapshot holds.
   const rewriteLinks =
@@ -542,8 +593,10 @@ export const buildSearchDocuments = async (
   // language: the label is a UI string, resolved once per locale.
   const { i18n } = project.config;
   const docsSections = new Map<string, string>();
+
   const docsSection = (locale: string): string => {
     let label = docsSections.get(locale);
+
     if (label === undefined) {
       label = (
         i18n
@@ -555,12 +608,14 @@ export const buildSearchDocuments = async (
       ).search.docs;
       docsSections.set(locale, label);
     }
+
     return label;
   };
 
   return await Promise.all(
     indexable.map(async (route) => {
       const page = pageById.get(route.id);
+
       const body = await pageBody(
         project,
         page,
@@ -568,9 +623,11 @@ export const buildSearchDocuments = async (
         components,
         rewriteLinks
       );
+
       const tags = page?.meta?.search?.tags;
       const crumb = crumbs.get(route.path);
       const facets = page ? pageFacets(page, project.config) : undefined;
+
       const document: SearchDocument = {
         breadcrumb: crumb?.breadcrumb ?? [],
         content: body,
@@ -583,9 +640,11 @@ export const buildSearchDocuments = async (
         title: route.title,
         version: route.version,
       };
+
       if (facets) {
         document.facets = facets;
       }
+
       return { ...document, ...rankingFields(page?.meta?.search) };
     })
   );

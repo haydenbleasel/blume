@@ -52,6 +52,7 @@ const rows = (node: SchemaNode) => {
   if (node.kind !== "properties") {
     throw new Error(`expected a properties node, got ${node.kind}`);
   }
+
   return new Map(node.rows.map((row) => [row.name, row]));
 };
 
@@ -107,6 +108,7 @@ describe("a single-member allOf", () => {
       },
       SCHEMAS
     );
+
     const post = rows(wrapped).get("post");
     expect(post && rowExpands(post)).toBe(true);
     expect([...rows(post?.children?.node ?? wrapped).keys()]).toStrictEqual([
@@ -121,6 +123,7 @@ describe("a single-member allOf", () => {
       { allOf: [ref("Category")] },
       SCHEMAS
     );
+
     expect(properties.map(([name]) => name)).toStrictEqual([
       "name",
       "parent",
@@ -154,6 +157,7 @@ describe("a single-member allOf", () => {
       servers: [{ url: "https://api.test" }],
       strings: EN_UI.reference,
     });
+
     expect(model.params[0]?.enum).toStrictEqual(["draft", "live"]);
     expect(model.body?.fields?.[0]).toMatchObject({
       enum: ["1", "2", "3"],

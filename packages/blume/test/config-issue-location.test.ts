@@ -19,6 +19,7 @@ const locate = (
     code: "BLUME_TEST",
     source,
   });
+
   return diagnostic?.line === undefined
     ? undefined
     : `${diagnostic.line}:${diagnostic.column}`;
@@ -78,6 +79,7 @@ export default defineConfig({
   }),
 });
 `;
+
     expect(locate(source, ["deployment", "site"])).toBe("7:5");
   });
 
@@ -92,6 +94,7 @@ g\`, /* { , */ "h\\", i",
   headers: { "Cache-Control": "x", 'X-Other': "y" },
 };
 `;
+
     expect(locate(source, ["items", 4, "key"])).toBe("6:7");
     expect(locate(source, ["headers", "X-Other"])).toBe("8:36");
     expect(locate(source, ["headers", "Cache-Control"])).toBe("8:14");
@@ -105,6 +108,7 @@ g\`, /* { , */ "h\\", i",
 
   it("orders loaded config issues by the lines that set them", async () => {
     const dir = await mkdtemp(join(tmpdir(), "blume-issue-location-"));
+
     try {
       await writeFile(join(dir, "blume.config.ts"), REDIRECTS);
       const result = await loadConfig(dir).catch((error: Error) => error);
@@ -160,6 +164,7 @@ describe("front matter issue locations", () => {
     const source = frontmatter(
       "links: [https://a.dev, { x: 1 }]\nseo: { title: It's here, image: 5 }"
     );
+
     expect(locateFrontmatterKey(source, ["links", 1, "x"])).toEqual({
       column: 26,
       line: 2,

@@ -37,6 +37,7 @@ const analyze = (source: string) => {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, "");
   }
+
   return analyzeComponentOverrides(source, FILE);
 };
 
@@ -48,8 +49,10 @@ const rejection = (source: string): BlumeError => {
     if (error instanceof BlumeError) {
       return error;
     }
+
     throw error;
   }
+
   throw new Error("expected analysis to reject the file");
 };
 
@@ -85,6 +88,7 @@ describe("analyzeComponentOverrides accepted forms", () => {
       import Footer from "./Footer.astro";
       export default { layout: { Footer } };
     `);
+
     const [footer] = result.layout;
     expect(footer?.key).toBe("Footer");
     expect(footer?.client).toBeUndefined();
@@ -98,6 +102,7 @@ describe("analyzeComponentOverrides accepted forms", () => {
       import MyChart from "./Chart.tsx";
       export default { mdx: { Chart: MyChart } };
     `);
+
     const [chart] = result.mdx;
     expect(chart?.key).toBe("Chart");
     expect(chart?.source.path).toBe(join(PROJECT, "Chart.tsx"));
@@ -108,6 +113,7 @@ describe("analyzeComponentOverrides accepted forms", () => {
     const result = analyze(`
       export default { layout: { Footer: "./components/footer.astro" } };
     `);
+
     const [footer] = result.layout;
     expect(footer?.source.path).toBe(join(PROJECT, "components/footer.astro"));
     expect(footer?.source.framework).toBeNull();
@@ -120,6 +126,7 @@ describe("analyzeComponentOverrides accepted forms", () => {
       import { Widget } from "@acme/widgets";
       export default { mdx: { Widget: { component: Widget, client: "load" } } };
     `);
+
     const [widget] = result.mdx;
     expect(widget?.source).toEqual({
       framework: null,
@@ -134,6 +141,7 @@ describe("analyzeComponentOverrides accepted forms", () => {
         layout: { Footer: { component: "./Footer.tsx", client: "load" } },
       };
     `);
+
     const [footer] = result.layout;
     expect(footer?.key).toBe("Footer");
     expect(footer?.client).toBe("load");
@@ -146,6 +154,7 @@ describe("analyzeComponentOverrides accepted forms", () => {
       import { Fancy as Header } from "./Header.tsx";
       export default { layout: { Header: { component: Header, client: "idle" } } };
     `);
+
     const [header] = result.layout;
     expect(header?.source.name).toBe("Fancy");
     expect(header?.source.path).toBe(join(PROJECT, "Header.tsx"));
@@ -157,6 +166,7 @@ describe("analyzeComponentOverrides accepted forms", () => {
       import component from "./Widget.tsx";
       export default { mdx: { Widget: { component, client: "visible" } } };
     `);
+
     const [widget] = result.mdx;
     expect(widget?.source.path).toBe(join(PROJECT, "Widget.tsx"));
     expect(widget?.client).toBe("visible");
@@ -168,6 +178,7 @@ describe("analyzeComponentOverrides accepted forms", () => {
         mdx: { Wide: { component: "./Wide.tsx", client: "media", media: "(min-width: 40rem)" } },
       };
     `);
+
     expect(result.mdx[0]?.media).toBe("(min-width: 40rem)");
   });
 
@@ -175,6 +186,7 @@ describe("analyzeComponentOverrides accepted forms", () => {
     const result = analyze(`
       export default { mdx: { Note: { component: "./Note.astro" } } };
     `);
+
     const [note] = result.mdx;
     expect(note?.client).toBeUndefined();
     expect(note?.source.path).toBe(join(PROJECT, "Note.astro"));
@@ -187,6 +199,7 @@ describe("analyzeComponentOverrides accepted forms", () => {
       import Counter from "./Counter.tsx";
       export default defineComponents({ mdx: { Counter: { component: Counter, client: "visible" } } });
     `);
+
     expect(result.mdx).toHaveLength(1);
     expect(result.mdx[0]?.client).toBe("visible");
   });
@@ -195,6 +208,7 @@ describe("analyzeComponentOverrides accepted forms", () => {
     const result = analyze(
       'export default ({ layout: { F: "./F.astro" } }) as const;'
     );
+
     expect(result.layout).toHaveLength(1);
     expect(result.layout[0]?.key).toBe("F");
   });
@@ -215,6 +229,7 @@ describe("analyzeComponentOverrides accepted forms", () => {
         },
       };
     `);
+
     expect(result.mdx.map((entry) => entry.source.framework)).toEqual([
       "vue",
       "svelte",
@@ -227,6 +242,7 @@ describe("analyzeComponentOverrides accepted forms", () => {
       import Counter from "./Counter.tsx";
       export default { mdx: { Counter: { component: Counter, client: "load" } } };
     `);
+
     expect(result.mdx[0]?.source.path).toBe(join(PROJECT, "Counter.tsx"));
   });
 
@@ -234,6 +250,7 @@ describe("analyzeComponentOverrides accepted forms", () => {
     const result = analyze(`
       export default { mdx: { "Foo.Bar": "./One.astro" } };
     `);
+
     expect(result.mdx[0]?.key).toBe("Foo.Bar");
   });
 });
@@ -244,6 +261,7 @@ describe("analyzeComponentOverrides warnings", () => {
       import Chart from "./Chart.tsx";
       export default { mdx: { Chart } };
     `);
+
     expect(result.warnings.join(" ")).toContain("no hydration mode");
   });
 
@@ -253,6 +271,7 @@ describe("analyzeComponentOverrides warnings", () => {
         mdx: { Custom: { component: "./Custom.tsx", client: "media" } },
       };
     `);
+
     expect(result.warnings.join(" ")).toContain('client: "media"');
   });
 
@@ -260,6 +279,7 @@ describe("analyzeComponentOverrides warnings", () => {
     const result = analyze(`
       export default { layout: { footer: "./footer.astro", Footer: "./footer.astro" } };
     `);
+
     expect(result.layout.map((entry) => entry.key)).toEqual([
       "footer",
       "Footer",
@@ -273,6 +293,7 @@ describe("analyzeComponentOverrides warnings", () => {
     const result = analyze(
       'export default { mdx: { Solo: { component: "./Solo.astro", client: "only" } } };'
     );
+
     expect(result.warnings.join(" ")).toContain('client: "only"');
   });
 });
@@ -311,6 +332,7 @@ describe("analyzeComponentOverrides rejected forms", () => {
       import Counter from "./Counter.tsx";
       export default { islands: { Counter } };
     `);
+
     expect(message).toContain("The `islands` group was folded into `mdx`");
     expect(message).toContain('client: "visible"');
   });
@@ -372,6 +394,7 @@ describe("analyzeComponentOverrides rejected forms", () => {
       const Local = () => null;
       export default { mdx: { Widget: Local } };
     `);
+
     expect(message).toContain(
       'mdx.Widget refers to "Local", which isn\'t imported in this file'
     );
@@ -474,6 +497,7 @@ describe("analyzeComponentOverrides rejected forms", () => {
         mdx: { A: () => null, B: Missing },
       };
     `);
+
     expect(message).toStartWith(
       "components.ts has 3 override(s) Blume can't plan:"
     );
@@ -504,6 +528,7 @@ describe("analyzeComponentOverrides with real files", () => {
         await writeFile(abs, content);
       })
     );
+
     return dir;
   };
 
@@ -511,10 +536,12 @@ describe("analyzeComponentOverrides with real files", () => {
     const dir = await makeProject({
       "Widget.tsx": "export default () => null;",
     });
+
     const result = analyzeComponentOverrides(
       'export default { mdx: { Widget: { component: "./Widget", client: "load" } } };',
       join(dir, "components.ts")
     );
+
     const [widget] = result.mdx;
     expect(widget?.source.path).toBe(join(dir, "Widget.tsx"));
     expect(widget?.source.framework).toBe("react");
@@ -524,12 +551,14 @@ describe("analyzeComponentOverrides with real files", () => {
     const dir = await makeProject({
       "Widget.tsx": "export default () => null;",
     });
+
     // Analyzed from another folder: an absolute path doesn't resolve against
     // the components file's directory.
     const result = analyzeComponentOverrides(
       `export default { mdx: { Widget: { component: ${JSON.stringify(join(dir, "Widget"))}, client: "load" } } };`,
       join(dir, "config", "components.ts")
     );
+
     const [widget] = result.mdx;
     expect(widget?.source.path).toBe(join(dir, "Widget.tsx"));
     expect(widget?.source.framework).toBe("react");
@@ -541,14 +570,17 @@ describe("analyzeComponentOverrides with real files", () => {
     source: string
   ): Promise<ComponentOverridesError> => {
     const dir = await makeProject(files);
+
     try {
       analyzeComponentOverrides(source, join(dir, "components.ts"));
     } catch (error) {
       if (error instanceof ComponentOverridesError) {
         return error;
       }
+
       throw error;
     }
+
     throw new Error("expected analysis to reject the file");
   };
 
@@ -562,6 +594,7 @@ describe("analyzeComponentOverrides with real files", () => {
         "export default defineComponents({ mdx: { Callout } });",
       ].join("\n")
     );
+
     expect(error.diagnostic.code).toBe("BLUME_COMPONENTS_INVALID");
     expect(error.diagnostic.line).toBe(2);
     expect(error.diagnostic.message).toContain(
@@ -580,6 +613,7 @@ describe("analyzeComponentOverrides with real files", () => {
       { "keep.txt": "noop" },
       'export default { mdx: { Missing: "./DoesNotExist" } };'
     );
+
     expect(error.diagnostic.message).toContain(
       'mdx.Missing points at "./DoesNotExist", but no file exists there'
     );
@@ -590,6 +624,7 @@ describe("analyzeComponentOverrides with real files", () => {
       { "keep.txt": "noop" },
       'export default { mdx: { W: { component: "./W.tsx", client: "load" } } };'
     );
+
     expect(error.diagnostic.message).toContain(
       'mdx.W\'s `component` points at "./W.tsx"'
     );
@@ -600,6 +635,7 @@ describe("analyzeComponentOverrides with real files", () => {
       "Button.tsx": "export default () => null;",
       "widgets/index.astro": "<div />",
     });
+
     const result = analyzeComponentOverrides(
       [
         'import Button from "./Button.js";',
@@ -609,6 +645,7 @@ describe("analyzeComponentOverrides with real files", () => {
       ].join("\n"),
       join(dir, "components.ts")
     );
+
     expect(result.mdx.map((entry) => entry.key)).toEqual(["Button", "Widgets"]);
   });
 
@@ -622,6 +659,7 @@ describe("analyzeComponentOverrides with real files", () => {
         "};",
       ].join("\n")
     );
+
     expect(error.issues.map((issue) => issue.line)).toEqual([2, 3]);
     expect(error.issues.map((issue) => issue.message)).toEqual([
       expect.stringContaining("The `islands` group was folded into `mdx`"),
@@ -651,6 +689,7 @@ describe("planComponentSlots", () => {
       import Footer from "./Footer.astro";
       export default { layout: { Footer }, mdx: { Note: "./Note.astro" } };
     `);
+
     const plan = planComponentSlots([], analysis);
     expect(plan.module).not.toContain("overrides");
     expect(plan.module).not.toContain("...");
@@ -662,6 +701,7 @@ describe("planComponentSlots", () => {
       import { Fancy as Footer } from "./Footer.astro";
       export default { layout: { Footer } };
     `);
+
     const plan = planComponentSlots([], analysis);
     expect(plan.wrappers).toEqual([]);
     expect(plan.module).toContain(
@@ -676,6 +716,7 @@ describe("planComponentSlots", () => {
     const analysis = analyze(`
       export default { layout: { Footer: "./footer.astro" } };
     `);
+
     const plan = planComponentSlots([], analysis);
     expect(plan.wrappers).toEqual([]);
     expect(plan.module).toContain(
@@ -689,6 +730,7 @@ describe("planComponentSlots", () => {
       import Counter from "./Counter.tsx";
       export default { mdx: { Counter: { component: Counter, client: "visible" } } };
     `);
+
     const plan = planComponentSlots([], analysis);
     expect(plan.frameworks.has("react")).toBe(true);
     expect(plan.wrappers).toHaveLength(1);
@@ -710,6 +752,7 @@ describe("planComponentSlots", () => {
       import { Fancy } from "./Header.tsx";
       export default { layout: { Header: { component: Fancy, client: "load" } } };
     `);
+
     const plan = planComponentSlots([], analysis);
     expect(plan.wrappers[0]?.name).toBe("layout-Header");
     expect(plan.wrappers[0]?.content).toContain(
@@ -743,6 +786,7 @@ describe("planComponentSlots", () => {
       [island({ client: "load" })],
       emptyComponentOverrides()
     );
+
     const fromMdx = planComponentSlots(
       [],
       analyze(`
@@ -750,6 +794,7 @@ describe("planComponentSlots", () => {
         export default { mdx: { Counter: { component: Counter, client: "load" } } };
       `)
     );
+
     expect(fromMdx.wrappers).toEqual(fromIsland.wrappers);
     expect(fromMdx.module).toBe(fromIsland.module);
     expect(fromMdx.frameworks).toEqual(fromIsland.frameworks);
@@ -760,6 +805,7 @@ describe("planComponentSlots", () => {
       [island({ client: "only", file: "/p/islands/W.vue", framework: "vue" })],
       emptyComponentOverrides()
     );
+
     expect(plan.wrappers[0]?.content).toContain('client:only="vue"');
     expect(plan.frameworks.has("vue")).toBe(true);
   });
@@ -774,6 +820,7 @@ describe("planComponentSlots", () => {
         export default { mdx: { Counter: "./Counter.astro" } };
       `)
     );
+
     expect(plan.wrappers.map((wrapper) => wrapper.name)).toEqual(["mdx-Chart"]);
     expect(plan.module).toContain('"Counter": __blumeSlot');
     expect(plan.module).toContain(
@@ -792,6 +839,7 @@ describe("planComponentSlots", () => {
         },
       };
     `);
+
     const plan = planComponentSlots([], analysis);
     const contents = plan.wrappers.map((w) => w.content).join("\n");
     expect(contents).toContain('client:media="(min-width: 40rem)"');
@@ -822,6 +870,7 @@ describe("planComponentSlots", () => {
         },
       })
     );
+
     const content = plan.wrappers[0]?.content ?? "";
     expect(content).toContain("client:load");
     expect(content).not.toContain("client:only");
@@ -837,6 +886,7 @@ describe("planComponentSlots", () => {
       [],
       mdxAnalysis({ client: "media", media: '(min-width: 40rem)"\n>' })
     );
+
     expect(plan.wrappers[0]?.content).toContain(
       'client:media="(min-width: 40rem)  >"'
     );
@@ -854,6 +904,7 @@ describe("planComponentSlots", () => {
         },
       };
     `);
+
     const plan = planComponentSlots([], analysis);
     const names = plan.wrappers.map((wrapper) => wrapper.name);
     expect(new Set(names).size).toBe(2);

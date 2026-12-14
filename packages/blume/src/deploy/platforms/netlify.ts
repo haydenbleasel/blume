@@ -57,20 +57,25 @@ export const emitNetlifyHeaders = async (
 ): Promise<void> => {
   const { config, context } = project;
   const configPath = join(context.root, NETLIFY_CONFIG_FILE);
+
   if (!existsSync(configPath)) {
     log.warn(
       `Could not find Netlify's deploy config at ${configPath}, so the site is served without its header rules (the homepage Link header, the discovery files' media types and CORS header, and the sandbox on downloaded SVGs).`
     );
+
     return;
   }
+
   // Only `headers` is read; every other key rides through as parsed.
   const frameworks: { headers?: NetlifyConfigHeaders[] } = JSON.parse(
     await readFile(configPath, "utf-8")
   );
+
   const ours = buildNetlifyConfigHeaders(
     config,
     buildHomeLinkHeader(config, markdownRoutePaths(project))
   );
+
   // A second pass over the same build replaces its own entries.
   const paths = new Set(ours.map((entry) => entry.for));
   frameworks.headers = [
@@ -91,13 +96,16 @@ export const emitNetlifyPatternRedirects = async (
 ): Promise<void> => {
   const ours = netlifyPatternRedirects(platformRedirects(project));
   const configPath = join(project.context.root, NETLIFY_CONFIG_FILE);
+
   if (ours.length === 0 || !existsSync(configPath)) {
     return;
   }
+
   // Only `redirects` is read; every other key rides through as parsed.
   const frameworks: { redirects?: { from: string }[] } = JSON.parse(
     await readFile(configPath, "utf-8")
   );
+
   // A second pass over the same build replaces its own entries.
   const froms = new Set(ours.map((entry) => entry.from));
   frameworks.redirects = [
@@ -140,6 +148,7 @@ export const netlifyPlatform: DeployPlatform = {
       await emitNetlifyHeaders(project, log);
       await emitNetlifyPatternRedirects(project);
     }
+
     return true;
   },
   hiddenRuntime: {

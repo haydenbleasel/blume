@@ -49,8 +49,10 @@ export interface NodeHeaderRule {
 
 /** The server entry `@astrojs/node` writes, which the wrapper takes over. */
 export const NODE_ENTRY_FILE = "entry.mjs";
+
 /** Where Astro's own entry moves, beside the wrapper that imports it. */
 export const NODE_ASTRO_ENTRY_FILE = "astro-entry.mjs";
+
 /** First line of the wrapper, so a second pass over the same build is a no-op. */
 const WRAPPER_MARKER = "// blume:node-headers";
 
@@ -58,18 +60,23 @@ const WRAPPER_MARKER = "// blume:node-headers";
 export const nodeHeaderRules = (config: ResolvedConfig): NodeHeaderRule[] => {
   const deployBase = normalizeBasePath(config.deployment.options.base);
   const byPath = new Map<string, Record<string, string>>();
+
   const add = (path: string, name: string, value: string): void => {
     byPath.set(path, { ...byPath.get(path), [name]: value });
   };
+
   if (hasApiCatalog(config)) {
     add(API_CATALOG_PATH, "Content-Type", API_CATALOG_TYPE);
   }
+
   if (config.agents.webBotAuth.keys.length > 0) {
     add(SIGNATURES_DIRECTORY_PATH, "Content-Type", SIGNATURES_DIRECTORY_TYPE);
   }
+
   for (const path of crossOriginDiscoveryPaths(config)) {
     add(path, "Access-Control-Allow-Origin", "*");
   }
+
   return [...byPath].map(([path, headers]) => ({
     headers,
     path: `${deployBase}${path}`,
@@ -81,8 +88,10 @@ const exactRules = (
   rules: readonly NodeHeaderRule[]
 ): [string, Record<string, string>][] =>
   rules
+    .values()
     .filter((rule) => !rule.path.includes("*"))
-    .map((rule) => [rule.path, rule.headers]);
+    .map((rule): [string, Record<string, string>] => [rule.path, rule.headers])
+    .toArray();
 
 /**
  * Glob rules (`/blume-assets/*.svg`), as `[prefix, suffix, headers]` — the
@@ -92,15 +101,18 @@ const patternRules = (
   rules: readonly NodeHeaderRule[]
 ): [string, string, Record<string, string>][] =>
   rules
+    .values()
     .filter((rule) => rule.path.includes("*"))
-    .map((rule) => {
+    .map((rule): [string, string, Record<string, string>] => {
       const star = rule.path.indexOf("*");
+
       return [
         rule.path.slice(0, star),
         rule.path.slice(star + 1),
         rule.headers,
       ];
-    });
+    })
+    .toArray();
 
 /**
  * The configured redirects the wrapper answers, keyed by served path (the
@@ -118,15 +130,19 @@ export type NodeRedirects = Record<string, [string, number]>;
  */
 export const nodeRedirects = (project: BlumeProject): NodeRedirects => {
   const { config } = project;
+
   if (config.redirects.length === 0) {
     return {};
   }
+
   const base = normalizeBasePath(config.deployment.options.base);
+
   const pages = new Set(
     project.manifest.routes.map((route) =>
       normalizePath(`${base}${route.path}`)
     )
   );
+
   return Object.fromEntries(
     platformRedirects(project)
       .filter(
@@ -337,6 +353,7 @@ export const wrapNodeEntry = async (
   // standalone server serves without the SVG sandbox static hosts get from
   // `_headers`; only a build that has them needs the rule.
   const assetsDir = join(distDir(project.context), "client", "blume-assets");
+
   const rules = [
     ...nodeHeaderRules(project.config),
     ...(existsSync(assetsDir)
@@ -348,8 +365,10 @@ export const wrapNodeEntry = async (
         ]
       : []),
   ];
+
   const redirects = nodeRedirects(project);
   const patternRedirects = nodePatternRedirects(project);
+
   if (
     !project.config.poweredBy &&
     rules.length === 0 &&
@@ -358,18 +377,24 @@ export const wrapNodeEntry = async (
   ) {
     return;
   }
+
   const serverDir = join(distDir(project.context), "server");
   const entry = join(serverDir, NODE_ENTRY_FILE);
+
   if (!existsSync(entry)) {
     log.warn(
       `Could not find the Node server entry at ${entry}, so the server runs without the headers and redirect statuses Blume sets there.`
     );
+
     return;
   }
+
   const source = await readFile(entry, "utf-8");
+
   if (source.startsWith(WRAPPER_MARKER)) {
     return;
   }
+
   await rename(entry, join(serverDir, NODE_ASTRO_ENTRY_FILE));
   await writeFile(
     entry,

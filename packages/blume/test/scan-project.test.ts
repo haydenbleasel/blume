@@ -19,6 +19,7 @@ const makeProject = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -54,6 +55,7 @@ describe("scanProject", () => {
     const project = await scanProject(await makeProject(CONTENT), {
       mode: "build",
     });
+
     expect(project.mode).toBe("build");
     expect(routesOf(project.manifest.routes)).toStrictEqual(["/"]);
   });
@@ -63,6 +65,7 @@ describe("scanProject", () => {
       mode: "build",
       preview: true,
     });
+
     expect(routesOf(project.manifest.routes)).toStrictEqual(["/", "/draft"]);
   });
 
@@ -91,6 +94,7 @@ export default { content: { types: { rfc: { frontmatter: { status } } } } };`,
     const byRoute = new Map(
       project.graph.pages.map((page) => [page.route, page])
     );
+
     expect(byRoute.get("/rfc")?.custom).toStrictEqual({ status: "enforced" });
     // The per-type key applies only to `type: rfc` pages, so the plain doc
     // page carries no custom values and the incomplete RFC is rejected.
@@ -153,6 +157,7 @@ export default { content: { types: { rfc: { frontmatter: { status } } } } };`,
       "docs/index.mdx": "# Home\n\n<include>./_partials/note.md</include>\n",
       "docs/other.mdx": "# Other\n\n<include>./_partials/broken.md</include>\n",
     });
+
     const project = await scanProject(root, { mode: "build" });
     const codes = project.diagnostics.map((d) => `${d.code} ${d.file}`);
     expect(codes).toContain(
@@ -176,6 +181,7 @@ export default { content: { types: { rfc: { frontmatter: { status } } } } };`,
 
   it("applies CLI config overrides over the loaded config", async () => {
     const root = await makeProject({ "guides/index.md": "# Home\n" });
+
     const project = await scanProject(root, {
       overrides: { contentRoot: "guides" },
     });
@@ -194,6 +200,7 @@ export default { content: { types: { rfc: { frontmatter: { status } } } } };`,
       "blume.config.ts": 'export default { content: { root: "guides" } };\n',
       "guides/index.md": "# Home\n",
     });
+
     const project = await scanProject(root, { overrides: {} });
     expect(project.config.content.sources[0]?.options).toMatchObject({
       root: "guides",
@@ -220,9 +227,11 @@ export default { frontmatter: { extend: { owner } } };`,
         "docs/index.md": "---\ntitle: Home\nowner: 5\n---\n# Home\n",
       })
     );
+
     const byRoute = new Map(
       project.graph.pages.map((page) => [page.route, page])
     );
+
     // The site-wide key applies to every page, so the one with a number for
     // an owner is rejected.
     expect(byRoute.get("/guide")?.custom).toStrictEqual({ owner: "docs-team" });
@@ -265,6 +274,7 @@ export default { frontmatter: { extend: { owner } } };`,
       "docs/guide.md": "# Guide\n",
       "docs/index.md": "# Home\n",
     });
+
     const project = await scanProject(root);
     // `/missing` isn't a page, and `/guide` is one, so neither redirect is added.
     expect(project.config.redirects).toStrictEqual([]);
@@ -273,17 +283,21 @@ export default { frontmatter: { extend: { owner } } };`,
 
   it("keeps the platform site detection loadConfig ran", async () => {
     const root = await makeProject({ "docs/index.md": "# Home\n" });
+
     const saved = {
       VERCEL: process.env.VERCEL,
       VERCEL_PROJECT_PRODUCTION_URL: process.env.VERCEL_PROJECT_PRODUCTION_URL,
     };
+
     process.env.VERCEL = "1";
     process.env.VERCEL_PROJECT_PRODUCTION_URL = "docs.example.com";
+
     try {
       const project = await scanProject(root, {
         mode: "build",
         overrides: { contentRoot: "docs" },
       });
+
       // Platform site resolution from loadConfig is preserved, not clobbered.
       expect(project.config.deployment.kind).toBe("static");
       expect(project.config.deployment.options.site).toBe(
@@ -303,11 +317,13 @@ export default { frontmatter: { extend: { owner } } };`,
   it("throws a BlumeError when the content root is missing", async () => {
     const root = await makeProject({ "README.md": "# no docs here\n" });
     let thrown: unknown;
+
     try {
       await scanProject(root);
     } catch (error) {
       thrown = error;
     }
+
     expect(thrown).toBeInstanceOf(BlumeError);
     // SAFETY: asserted to be a BlumeError on the line above.
     expect((thrown as BlumeError).diagnostic.code).toBe(

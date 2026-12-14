@@ -8,6 +8,7 @@ import { LOCALE_STORAGE_KEY } from "./locale-choice.ts";
 // bundle stays clear of this module's imports. It's still importable from
 // here, where it used to live.
 export { LOCALE_STORAGE_KEY, rememberLocaleChoice } from "./locale-choice.ts";
+
 export type { ChoiceTarget } from "./locale-choice.ts";
 
 /**
@@ -37,18 +38,23 @@ export const browserLanguageTargets = (
   context: LocaleRedirectContext
 ): Record<string, string> | null => {
   const { i18n } = context;
+
   if (!i18n?.routeByBrowserLanguage) {
     return null;
   }
+
   const home = (code: string): string =>
     withBasePath(context.basePath, localizeRoute("/", code, i18n));
+
   if (context.route !== home(i18n.defaultLocale)) {
     return null;
   }
+
   const targets = i18n.locales
     .filter(({ code }) => code !== i18n.defaultLocale)
     .map(({ code }) => [code, home(code)] as const)
     .filter(([, path]) => context.routes.has(path));
+
   return targets.length > 0 ? Object.fromEntries(targets) : null;
 };
 

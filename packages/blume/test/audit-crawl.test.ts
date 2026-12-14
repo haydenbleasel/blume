@@ -33,6 +33,7 @@ const build = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -83,11 +84,13 @@ describe("crawlStaticDir", () => {
       "index.html": page("Home"),
       "llms.txt": "# Site\n\n- [Home](https://x.dev/): The home page.\n",
     });
+
     const result = await crawlStaticDir({
       basePath: "",
       manifest: manifest([]),
       staticDir: dir,
     });
+
     expect(result.llms?.entries).toEqual([{ line: 3, url: "https://x.dev/" }]);
   });
 
@@ -99,11 +102,13 @@ describe("crawlStaticDir", () => {
       "docs/blume-examples/counter/index.html": page("counter"),
       "index.html": page("Home"),
     });
+
     const result = await crawlStaticDir({
       basePath: "/docs",
       manifest: manifest([]),
       staticDir: dir,
     });
+
     // Both spellings are excluded: with the basePath baked into the built
     // tree, and without.
     expect(result.pages.map((p) => p.url)).toEqual(["/"]);
@@ -112,21 +117,25 @@ describe("crawlStaticDir", () => {
   it("joins a built page to the source file in the route manifest", async () => {
     // This join is the feature: without it a finding can only name a URL.
     const dir = await build({ "docs/api/index.html": page("API") });
+
     const result = await crawlStaticDir({
       basePath: "",
       manifest: manifest(route("/docs/api", "/src/docs/api.mdx")),
       staticDir: dir,
     });
+
     expect(result.pages[0]?.source).toBe("/src/docs/api.mdx");
   });
 
   it("matches a route whether or not the built tree carries the base path", async () => {
     const dir = await build({ "guide/index.html": page("Guide") });
+
     const result = await crawlStaticDir({
       basePath: "/docs",
       manifest: manifest(route("/docs/guide", "/src/guide.mdx")),
       staticDir: dir,
     });
+
     expect(result.pages[0]?.source).toBe("/src/guide.mdx");
   });
 
@@ -135,21 +144,25 @@ describe("crawlStaticDir", () => {
       "_home/Footer/index.html": "<!doctype html><footer>Not a page.</footer>",
       "index.html": page("Home"),
     });
+
     const result = await crawlStaticDir({
       basePath: "",
       manifest: manifest([]),
       staticDir: dir,
     });
+
     expect(result.pages.map((p) => p.url)).toEqual(["/"]);
   });
 
   it("reports no sitemap or robots when the build has none", async () => {
     const dir = await build({ "index.html": page("Home") });
+
     const result = await crawlStaticDir({
       basePath: "",
       manifest: manifest([]),
       staticDir: dir,
     });
+
     expect(result.sitemap).toBeNull();
     expect(result.robots).toBeNull();
   });
@@ -165,6 +178,7 @@ describe("parseSitemap lastmod", () => {
       </urlset>`,
       200
     );
+
     expect(doc.lastmod?.get("https://x.dev/a")).toBe("2026-01-01");
     expect(doc.lastmod?.has("https://x.dev/b")).toBe(false);
     expect(doc.urls).toEqual(["https://x.dev/a", "https://x.dev/b"]);
@@ -185,6 +199,7 @@ describe("parseLlms", () => {
       "/dist/llms.txt",
       "# Site\n\n## Docs\n\n- [A](https://x.dev/a): One.\n- [B](/b)\n"
     );
+
     expect(doc.entries).toEqual([
       { line: 5, url: "https://x.dev/a" },
       { line: 6, url: "/b" },
@@ -206,6 +221,7 @@ describe("parseLlms", () => {
         "",
       ].join("\n")
     );
+
     // The title stays out of the URL, the reference target is reported on
     // its definition line, and a link-shaped string inside a code fence is
     // not a claim the audit should probe.
@@ -224,9 +240,11 @@ describe("pageSite", () => {
     // Ahrefs can only say "/docs/api has a bad description". Blume puts the
     // cursor on docs/api.mdx line 3.
     const ctx = context({ sources: new Map([[source, text]]) });
+
     const site = pageSite(ctx, snapshot({ source, url: "/docs/api" }), [
       "description",
     ]);
+
     expect(site).toMatchObject({ file: source, line: 3, url: "/docs/api" });
   });
 
@@ -235,9 +253,11 @@ describe("pageSite", () => {
     const ctx = context({
       sources: new Map([[source, "---\ntitle: API\n---\n"]]),
     });
+
     const site = pageSite(ctx, snapshot({ source, url: "/docs/api" }), [
       "description",
     ]);
+
     expect(site.line).toBeUndefined();
     expect(site.file).toBe(source);
   });
@@ -267,6 +287,7 @@ describe("uncommon branches", () => {
       pages: [snapshot({ hreflang: [{ href: "/fr", lang: "fr" }], url: "/" })],
       site: SITE,
     });
+
     expect(run(i18nChecks, ctx)).toContain("HREFLANG_BAD_TARGET");
   });
 
@@ -285,6 +306,7 @@ describe("uncommon branches", () => {
       redirects: [{ from: "/old-fr", status: 301, to: "/" }],
       site: SITE,
     });
+
     expect(run(i18nChecks, ctx)).toContain("HREFLANG_BAD_TARGET");
   });
 
@@ -303,6 +325,7 @@ describe("uncommon branches", () => {
       ],
       site: SITE,
     });
+
     expect(run(i18nChecks, ctx)).toContain("HREFLANG_BAD_TARGET");
   });
 
@@ -312,6 +335,7 @@ describe("uncommon branches", () => {
       site: SITE,
       sitemap: { bytes: 10, file: "/dist/sitemap.xml", urls: [`${SITE}/`] },
     });
+
     // CANONICAL_BAD_TARGET reports the malformed canonical; the sitemap check
     // must not also crash or double-report it.
     expect(run(sitemapChecks, ctx)).not.toContain("NON_CANONICAL_IN_SITEMAP");

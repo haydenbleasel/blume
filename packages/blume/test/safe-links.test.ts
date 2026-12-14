@@ -52,6 +52,7 @@ describe("neutralizeUnsafeLinks", () => {
       "[ref]: javascript:alert(4)",
       "[ok]: https://ok.dev",
     ].join("\n");
+
     expect(neutralizeUnsafeLinks(markdown)).toBe(
       [
         // A reduced label is escaped as CMS text is, so its colon can't open

@@ -12,8 +12,11 @@ import { YAML_SCHEMA } from "./yaml.ts";
 // whichever version the consumer's install resolves for gray-matter.
 
 type MatterInput = Parameters<typeof baseMatter>[0];
+
 type MatterOptions = Parameters<typeof baseMatter>[1];
+
 type ReadArgs = Parameters<typeof baseMatter.read>;
+
 type StringifyArgs = Parameters<typeof baseMatter.stringify>;
 
 /** Front matter data as gray-matter types it (`GrayMatterFile["data"]`). */
@@ -29,6 +32,7 @@ const yamlEngine = {
   // `---` lines) is no metadata: Astro reads it as `{}`, and so does Blume.
   parse: (input: string): FrontMatterData => {
     const value = load(input, { schema: YAML_SCHEMA });
+
     return isYamlCollection(value) ? value : {};
   },
   stringify: (data: FrontMatterData): string => dump(data),
@@ -62,9 +66,11 @@ const withYamlEngine = <O extends { engines?: object } | undefined>(
  */
 const opensWithThematicBreak = (input: string): boolean => {
   const [first = ""] = input.split(/\r?\n/u, 1);
+
   if (!/^-{3}\s*$/u.test(first)) {
     return false;
   }
+
   // gray-matter closes the block at the next line-leading `---`; matching its
   // search exactly keeps this guard from firing on any document it parses.
   return !input.includes("\n---", 1);
@@ -95,6 +101,7 @@ const passthrough = (input: string): ReturnType<typeof baseMatter> => {
     // Recomposing a file with no matter and empty data is the content itself.
     stringify: (): string => input,
   };
+
   return file;
 };
 

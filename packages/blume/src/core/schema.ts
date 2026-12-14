@@ -98,24 +98,30 @@ const removedKeysHint = (hints: Record<string, string>) => ({
     if (issue.code !== "unrecognized_keys") {
       return;
     }
+
     const messages = issue.keys.flatMap((key) =>
       Object.hasOwn(hints, key) ? [hints[key]] : []
     );
+
     if (messages.length === 0) {
       return;
     }
+
     // A hinted key beside a plain unknown one: keep Zod's wording for the
     // latter so it isn't silently dropped from the diagnostic.
     const others = issue.keys.filter((key) => !Object.hasOwn(hints, key));
+
     if (others.length > 0) {
       messages.push(unrecognizedKeysMessage(others));
     }
+
     return messages.join(" ");
   },
 });
 
 /** Default include glob for filesystem-backed content sources. */
 const hydrationMode = z.enum(["load", "idle", "visible", "media", "only"]);
+
 export type HydrationMode = z.infer<typeof hydrationMode>;
 
 /**
@@ -134,6 +140,7 @@ const dateSchema = z
  *   items, with a back arrow at the top.
  */
 const sidebarDisplaySchema = z.enum(["flat", "group", "page"]);
+
 export type SidebarDisplay = z.infer<typeof sidebarDisplaySchema>;
 
 /**
@@ -143,6 +150,7 @@ export type SidebarDisplay = z.infer<typeof sidebarDisplaySchema>;
  * to show one. Nested groups inherit the nearest setting above them.
  */
 const directoryModeSchema = z.enum(["accordion", "card", "none"]);
+
 export type DirectoryMode = z.infer<typeof directoryModeSchema>;
 
 // ---------------------------------------------------------------------------
@@ -311,6 +319,7 @@ const pageMetaBaseSchema = z.strictObject({
 });
 
 export type PageMeta = z.infer<typeof pageMetaBaseSchema>;
+
 export type PageMetaInput = z.input<typeof pageMetaBaseSchema>;
 
 /**
@@ -573,6 +582,7 @@ const contentConfigSchema = z
       if (!value.sources) {
         return;
       }
+
       for (const key of FILESYSTEM_SHORTHAND_KEYS) {
         if (value[key] !== undefined) {
           ctx.addIssue({
@@ -891,7 +901,9 @@ const publicJwkSchema = z
         message: 'A JWK must declare its key type ("kty").',
       });
     }
+
     const leaked = PRIVATE_JWK_PARAMS.filter((param) => param in jwk);
+
     if (leaked.length > 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -940,18 +952,23 @@ const mcpClientsError = (issue: z.core.$ZodRawIssue): string => {
     .flat()
     .filter(isUnionIssue)
     .find((nested) => Number.isInteger(nested.path[0]));
+
   if (!entryIssue) {
     return `agents.mcp.clients takes true, false, or a list whose entries are each ${ACCEPTED_MCP_CLIENTS}.`;
   }
+
   const index = Number(entryIssue.path[0]);
   const at = `agents.mcp.clients.${String(index)}`;
   const entry = Array.isArray(issue.input) ? issue.input[index] : null;
+
   if (isString(entry)) {
     return `${at} is "${entry}", which isn't a built-in client. Use ${ACCEPTED_MCP_CLIENTS}.`;
   }
+
   const fieldIssue = entryIssue.errors
     .flat()
     .find((nested) => nested.path.length > 0);
+
   return fieldIssue
     ? `${at}.${fieldIssue.path.map(String).join(".")}: ${fieldIssue.message}. A custom client is { label, command, icon? }.`
     : `${at} isn't ${ACCEPTED_MCP_CLIENTS}.`;
@@ -971,6 +988,7 @@ const mcpConfigSchema = z.strictObject({
         z.array(z.union([z.enum(mcpClients), mcpCustomClientSchema])).refine(
           (value) => {
             const keys = value.filter(isBuiltInMcpClient);
+
             return new Set(keys).size === keys.length;
           },
           { message: "agents.mcp.clients must not repeat a built-in client." }
@@ -983,6 +1001,7 @@ const mcpConfigSchema = z.strictObject({
       if (isBoolean(value)) {
         return value ? [...mcpClients] : [];
       }
+
       return value;
     }),
   enabled: z.boolean().default(false),
@@ -1006,8 +1025,10 @@ const assistantEndpointSchema = z
       if (value.startsWith("/") && !value.startsWith("//")) {
         return true;
       }
+
       try {
         const url = new URL(value);
+
         return url.protocol === "http:" || url.protocol === "https:";
       } catch {
         return false;
@@ -1192,6 +1213,7 @@ const aiConfigFields = {
       if (isBoolean(value)) {
         return value ? [...openInChatProviders] : [];
       }
+
       return value;
     }),
 };
@@ -1269,13 +1291,19 @@ const navigationConfigSchema = z.strictObject({
 });
 
 export { assistantReasoningLevels } from "../ai/ask.ts";
+
 export type { AssistantReasoning } from "../ai/ask.ts";
+
 export type AssistantConfig = NonNullable<
   z.infer<typeof aiConfigSchema>["assistant"]
 >;
+
 export { openInChatProviders } from "./open-in-chat.ts";
+
 export type { OpenInChatProvider } from "./open-in-chat.ts";
+
 export { mcpClients } from "./mcp-clients.ts";
+
 export type { McpClient, McpCustomClient } from "./mcp-clients.ts";
 
 // Reader-facing "Export" page action (PDF via print, EPUB via client-side
@@ -1373,6 +1401,7 @@ const i18nConfigSchema = z
   })
   .superRefine((value, ctx) => {
     const codes = new Set(value.locales.map((locale) => locale.code));
+
     if (!codes.has(value.defaultLocale)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -1380,6 +1409,7 @@ const i18nConfigSchema = z
         path: ["defaultLocale"],
       });
     }
+
     if (
       value.fallbackLocale !== null &&
       value.fallbackLocale !== undefined &&
@@ -1457,6 +1487,7 @@ const versionsConfigSchema = z
   })
   .superRefine((value, ctx) => {
     const seen = new Set<string>();
+
     for (const [position, version] of value.archived.entries()) {
       if (seen.has(version.id)) {
         ctx.addIssue({
@@ -1465,6 +1496,7 @@ const versionsConfigSchema = z
           path: ["archived", position, "id"],
         });
       }
+
       seen.add(version.id);
     }
   });
@@ -1508,6 +1540,7 @@ const redirectSchema = z
   })
   .superRefine((redirect, ctx) => {
     const error = redirectPatternError(redirect.from, redirect.to);
+
     if (error) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -1587,7 +1620,9 @@ const ogFontWeightSchema = z.union([
   z.array(z.number().int().positive()),
   z.string().regex(/^\d+\.\.\d+$/u),
 ]);
+
 const ogFontStyleSchema = z.enum(["normal", "italic"]);
+
 const ogFontSchema = z.union([
   z.string(),
   z.strictObject({
@@ -1689,9 +1724,11 @@ const contentSignalsSchema = z
     if (value === true) {
       return contentSignalsObjectSchema.parse({});
     }
+
     if (value === false) {
       return null;
     }
+
     return value;
   });
 
@@ -1779,6 +1816,7 @@ const seoConfigFields = {
     .superRefine((tags, ctx) => {
       for (const name of Object.keys(tags ?? {})) {
         const owner = ownedMetatag(name);
+
         if (owner) {
           ctx.addIssue({
             code: "custom",
@@ -1812,6 +1850,7 @@ const seoConfigFields = {
       if (value === true) {
         return softwareConfigSchema.parse({});
       }
+
       return value === false ? undefined : value;
     }),
   /** Emit schema.org JSON-LD in each page's <head>. */
@@ -1955,6 +1994,7 @@ const githubOriginSchema = httpUrlSchema.transform(
  */
 const githubApiSchema = httpUrlSchema.transform((value) => {
   const { origin, pathname } = new URL(value);
+
   return trimEnd(`${origin}${pathname}`, "/");
 });
 
@@ -1985,9 +2025,11 @@ const codeThemeSchema = z.custom<CodeTheme>((value) => {
   if (isString(value)) {
     return true;
   }
+
   if (!isThemeObject(value)) {
     return false;
   }
+
   // Token rules live in `settings` (Shiki's canonical field, also the TextMate
   // form themes like createCssVariablesTheme() produce) or `tokenColors` (the
   // VS Code spelling Shiki falls back to). A colors-only theme (editor fg/bg,
@@ -1995,13 +2037,17 @@ const codeThemeSchema = z.custom<CodeTheme>((value) => {
   // field present must have the right shape, and at least one must be present.
   const settingsValid =
     value.settings === undefined || Array.isArray(value.settings);
+
   const tokenColorsValid =
     value.tokenColors === undefined || Array.isArray(value.tokenColors);
+
   const colorsValid = value.colors === undefined || isThemeObject(value.colors);
+
   const hasContent =
     value.settings !== undefined ||
     value.tokenColors !== undefined ||
     value.colors !== undefined;
+
   return settingsValid && tokenColorsValid && colorsValid && hasContent;
 }, "Expected a Shiki theme name or custom theme object");
 
@@ -2082,6 +2128,7 @@ const DATE_FORM_FIELDS = [
 const isKnownTimeZone = (timeZone: string): boolean => {
   try {
     Intl.DateTimeFormat("en", { timeZone });
+
     return true;
   } catch {
     return false;
@@ -2234,6 +2281,7 @@ const tocConfigSchema = z
     if (isBoolean(value)) {
       return { enabled: value, maxLevel: 3, minLevel: 2 };
     }
+
     return {
       enabled: true,
       maxLevel: value.maxHeadingLevel ?? 3,
@@ -2359,6 +2407,7 @@ export const blumeConfigSchema = z
       const localeCodes = new Set(
         config.i18n.locales.map((locale) => locale.code.toLowerCase())
       );
+
       for (const [position, version] of config.versions.archived.entries()) {
         if (localeCodes.has(version.id.toLowerCase())) {
           ctx.addIssue({
@@ -2369,6 +2418,7 @@ export const blumeConfigSchema = z
         }
       }
     }
+
     // A custom key is declared site-wide (`frontmatter.extend`) or per-type
     // (`content.types`), never both — two schemas for one key would make
     // precedence on pages of that type ambiguous.
@@ -2382,6 +2432,7 @@ export const blumeConfigSchema = z
           });
         }
       }
+
       // A facet with no declared key could never carry a value — pages can't
       // even set the key — so it's a config mistake, caught here where both
       // the per-type map and the site-wide extend are visible.
@@ -2400,6 +2451,7 @@ export const blumeConfigSchema = z
         }
       }
     }
+
     // Cloudflare's rate limiting is a Worker binding, which only a Cloudflare
     // deployment has.
     if (
@@ -2417,27 +2469,37 @@ export const blumeConfigSchema = z
 
 /** Resolved config: every field present after defaults are applied. */
 export type ResolvedConfig = z.infer<typeof blumeConfigSchema>;
+
 /** Resolved `dateFormat`: the `Intl.DateTimeFormat` options both date stamps share. */
 export type ResolvedDateFormat = z.infer<typeof dateFormatConfigSchema>;
+
 /** Resolved `frontmatter.extend`: custom key → user-supplied schema. */
 export type FrontmatterExtend = Record<string, StandardSchema>;
+
 /** Resolved i18n block (present only when the project opts into i18n). */
 export type ResolvedI18nConfig = z.infer<typeof i18nConfigSchema>;
+
 /** A configured locale with display metadata. */
 export type LocaleConfig = z.infer<typeof localeSchema>;
+
 /** Resolved versions block (present only when the project opts into versioning). */
 export type ResolvedVersionsConfig = z.infer<typeof versionsConfigSchema>;
+
 /** A configured archived (frozen) version. */
 export type ArchivedVersionConfig = z.infer<typeof archivedVersionSchema>;
+
 /**
  * User-authored config, straight off the schema. The public, hand-documented
  * authoring type is `BlumeConfig` in `./config-input.ts`, which a compile-time
  * guard keeps structurally identical to this.
  */
 export type BlumeConfigInput = z.input<typeof blumeConfigSchema>;
+
 /** The resolved search backend: an adapter descriptor, or `none`. */
 export type { ResolvedSearchAdapter } from "../search/adapters/registry.ts";
+
 /** Resolved robots.txt `Content-Signal` preferences (`null` when disabled). */
 export type ContentSignals = z.infer<typeof contentSignalsSchema>;
+
 /** The resolved per-signal policy object (present when signals are enabled). */
 export type ContentSignalPolicy = NonNullable<ContentSignals>;

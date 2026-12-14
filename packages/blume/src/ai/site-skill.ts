@@ -45,8 +45,10 @@ export const SKILL_MD_PATH = "/skill.md";
 export const siteSkillName = (project: BlumeProject): string => {
   const { site } = project.config.deployment.options;
   const fromTitle = asciiSlugify(project.config.title);
+
   const name =
     fromTitle || asciiSlugify(site ? new URL(site).hostname : "") || "docs";
+
   return name.slice(0, NAME_MAX).replace(/-+$/u, "");
 };
 
@@ -56,6 +58,7 @@ export const siteSkillName = (project: BlumeProject): string => {
  */
 const mappedPages = (project: BlumeProject): PageRecord[] => {
   const defaultLocale = project.config.i18n?.defaultLocale;
+
   return project.graph.pages.filter(
     (page) =>
       !(
@@ -90,6 +93,7 @@ class PageMap {
   /** The Markdown link line for a route, or nothing when it isn't listed. */
   line(route: string): string[] {
     const page = this.#byRoute.get(route);
+
     if (
       !page ||
       this.#listed.has(route) ||
@@ -97,10 +101,12 @@ class PageMap {
     ) {
       return [];
     }
+
     this.#listed.add(route);
     // As `llms.txt` lists it: the page's meta description.
     const description = metaDescription(page);
     const summary = description ? `: ${description}` : "";
+
     return [`- [${linkText(page.title)}](${this.#url(route)})${summary}`];
   }
 
@@ -108,15 +114,18 @@ class PageMap {
   level(nodes: NavNode[], depth: number): string[] {
     const list: string[] = [];
     const groups: string[] = [];
+
     for (const node of nodes) {
       if (node.kind === "page") {
         list.push(...this.line(node.route));
         continue;
       }
+
       const blocks = [
         ...(node.route ? this.line(node.route) : []),
         ...this.level(node.children, depth + 1),
       ];
+
       if (blocks.length > 0) {
         groups.push(
           "",
@@ -126,6 +135,7 @@ class PageMap {
         );
       }
     }
+
     return [...list, ...groups];
   }
 
@@ -143,33 +153,40 @@ const surfaceLines = (
   url: (path: string) => string
 ): string[] => {
   const { agents } = project.config;
+
   const lines = [
     `- Any page as Markdown: add \`.md\` to its URL (the home page is ${url("/index.md")}). Every page link below already points at the Markdown.`,
   ];
+
   if (agents.llmsTxt.enabled) {
     lines.push(
       `- [llms.txt](${url("/llms.txt")}): every page with a one-line summary.`,
       `- [llms-full.txt](${url("/llms-full.txt")}): every page in one file, for when you need all of it.`
     );
   }
+
   if (agents.mcp.enabled) {
     lines.push(
       `- MCP server at ${url(agents.mcp.route)}, with \`search_docs\`, \`get_page\`, \`list_pages\`, and \`get_navigation\`. Connect it to search the docs instead of guessing URLs.`
     );
   }
+
   if (agents.api) {
     lines.push(
       `- [JSON API](${url(API_PAGES_PATH)}): the page index, with each page as JSON and Markdown.`
     );
   }
+
   const userPages = project.context.pagesRoot
     ? discoverPagesSync(project.context.pagesRoot)
     : [];
+
   if (hasGeneratedChangelog(project, userPages)) {
     lines.push(
       `- [Changelog](${url(`${CHANGELOG_INDEX_ROUTE}.md`)}): release notes, newest first.`
     );
   }
+
   return lines;
 };
 
@@ -185,10 +202,12 @@ const referenceLines = (
       reference.kind === "scalar"
         ? reference.route
         : withBasePath(reference.basePath, reference.route);
+
     const pages =
       reference.kind === "scalar"
         ? ""
         : ", with a page per operation (add `.md` for its Markdown)";
+
     return `- [${linkText(reference.label)}](${url(route)})${pages}.`;
   });
 
@@ -196,6 +215,7 @@ const referenceLines = (
 const skillDescription = (project: BlumeProject): string => {
   const { description, title } = project.config;
   const summary = description ? ` ${description.trim()}` : "";
+
   return `Read ${docsPhrase(title, "docs")} instead of answering from memory.${summary} Use when a task involves ${title}: how it works, how to set it up or configure it, or its API.`.slice(
     0,
     SKILL_DESCRIPTION_MAX
@@ -209,15 +229,19 @@ const skillMarkdown = (project: BlumeProject, name: string): string => {
   const base = normalizeBasePath(config.deployment.options.base);
   // Mounted and encoded like llms.txt's links.
   const url = (path: string): string => pageUrl(path, site, base);
+
   const markdownUrl = (route: string): string =>
     url(route === "/" ? "/index.md" : `${route}.md`);
 
   const map = new PageMap(mappedPages(project), markdownUrl);
+
   const pages = [
     ...map.level(project.graph.navigation.sidebar, 3),
     ...map.rest(),
   ];
+
   const { omitted } = map;
+
   if (omitted > 0) {
     pages.push(
       "",
@@ -226,6 +250,7 @@ const skillMarkdown = (project: BlumeProject, name: string): string => {
         : `…and ${omitted} more.`
     );
   }
+
   const references = referenceLines(project, url);
 
   return [
@@ -260,7 +285,9 @@ export const buildSiteSkill = (project: BlumeProject): SkillArtifact | null => {
   if (!generatesSiteSkill(project.config)) {
     return null;
   }
+
   const name = siteSkillName(project);
+
   return skillMdArtifact(
     name,
     skillDescription(project),

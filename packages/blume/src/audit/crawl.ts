@@ -46,6 +46,7 @@ export interface CrawlResult {
 export const fileToUrl = (staticDir: string, file: string): string => {
   const rel = relative(staticDir, file).replaceAll("\\", "/");
   const path = rel.replace(/(?:^|\/)index\.html$/u, "").replace(/\.html$/u, "");
+
   return path === "" ? "/" : `/${path}`;
 };
 
@@ -55,15 +56,18 @@ export const fileToUrl = (staticDir: string, file: string): string => {
  */
 const indexFiles = async (staticDir: string): Promise<Map<string, number>> => {
   const found = await glob("**/*", { cwd: staticDir, dot: true });
+
   const sized = await pMap(
     found,
     async (file) => {
       const path = `/${file.replaceAll("\\", "/")}`;
       const info = await stat(join(staticDir, file));
+
       return [path, info.size] as const;
     },
     { concurrency: CRAWL_CONCURRENCY }
   );
+
   return new Map(sized);
 };
 
@@ -77,13 +81,16 @@ const routeIndex = (
   basePath: string
 ): Map<string, RouteManifestEntry> => {
   const index = new Map<string, RouteManifestEntry>();
+
   for (const route of manifest.routes) {
     index.set(route.path, route);
     const stripped = stripBasePath(basePath, route.path);
+
     if (!index.has(stripped)) {
       index.set(stripped, route);
     }
   }
+
   return index;
 };
 
@@ -150,44 +157,59 @@ export const parseSitemap = (
 ): SitemapDoc => {
   const doc: SitemapDoc = { bytes, file, lastmod: new Map(), urls: [] };
   let parsed: { sitemapindex?: XmlValue; urlset?: XmlValue };
+
   try {
     parsed = sitemapParser.parse(xml);
   } catch {
     doc.error = "no <urlset> element";
+
     return doc;
   }
+
   if (Object.hasOwn(parsed, "sitemapindex")) {
     const { sitemapindex } = parsed;
+
     const children = isSitemapIndexElement(sitemapindex)
       ? [sitemapindex.sitemap].flat()
       : [];
+
     doc.sitemaps = children.flatMap((child) =>
       isUrlEntry(child) && isText(child.loc) && child.loc.trim()
         ? [child.loc.trim()]
         : []
     );
+
     return doc;
   }
+
   if (!Object.hasOwn(parsed, "urlset")) {
     doc.error = "no <urlset> element";
+
     return doc;
   }
+
   const { urlset } = parsed;
   const entries = isUrlsetElement(urlset) ? [urlset.url].flat() : [];
+
   for (const entry of entries) {
     if (!isUrlEntry(entry)) {
       continue;
     }
+
     const { loc, lastmod } = entry;
     const locText = isText(loc) ? loc.trim() : "";
+
     if (!locText) {
       continue;
     }
+
     doc.urls.push(locText);
+
     if (isText(lastmod) && lastmod.trim() !== "") {
       doc.lastmod?.set(locText, lastmod.trim());
     }
   }
+
   return doc;
 };
 
@@ -202,6 +224,7 @@ export const parseSitemap = (
  */
 export const parseLlms = (file: string, text: string): LlmsDoc => {
   const entries: LlmsDoc["entries"] = [];
+
   const collect = (node: Nodes): void => {
     if (
       (node.type === "link" ||
@@ -211,13 +234,16 @@ export const parseLlms = (file: string, text: string): LlmsDoc => {
     ) {
       entries.push({ line: node.position?.start.line ?? 1, url: node.url });
     }
+
     if ("children" in node) {
       for (const child of node.children) {
         collect(child);
       }
     }
   };
+
   collect(fromMarkdown(text));
+
   return { entries, file };
 };
 
@@ -231,22 +257,29 @@ const ROBOTS_DIRECTIVE = /^(?<field>[a-z-]+)\s*:\s*(?<value>.*)$/iu;
  */
 export const parseRobots = (file: string, text: string): RobotsDoc => {
   const doc: RobotsDoc = { file, invalid: [], raw: text, sitemaps: [] };
+
   for (const [index, raw] of text.split(/\r?\n/u).entries()) {
     const line = raw.trim();
+
     if (line === "" || line.startsWith("#")) {
       continue;
     }
+
     const match = ROBOTS_DIRECTIVE.exec(line);
+
     if (!match) {
       doc.invalid.push({ line: index + 1, text: line });
       continue;
     }
+
     const field = (match.groups?.field ?? "").toLowerCase();
     const value = (match.groups?.value ?? "").trim();
+
     if (field === "sitemap" && value) {
       doc.sitemaps.push(value);
     }
   }
+
   return doc;
 };
 
@@ -283,29 +316,38 @@ const readSitemap = async (
 ): Promise<SitemapDoc | null> => {
   const file = join(staticDir, "sitemap.xml");
   const xml = await readIfPresent(file);
+
   if (xml === null) {
     return null;
   }
+
   const doc = parseSitemap(
     file,
     xml,
     files.get("/sitemap.xml") ?? Buffer.byteLength(xml, "utf-8")
   );
+
   if (!doc.sitemaps) {
     return doc;
   }
+
   doc.parts = [];
+
   for (const loc of doc.sitemaps) {
     let url: string;
+
     try {
       url = stripBasePath(deployBase, decodeURI(new URL(loc).pathname));
     } catch {
       doc.error = `the sitemap index lists "${loc}", which is not a valid absolute URL`;
+
       return doc;
     }
+
     const childFile = join(staticDir, url);
     // oxlint-disable-next-line no-await-in-loop -- one read per child, in index order
     const childXml = await readIfPresent(childFile);
+
     const child =
       childXml === null
         ? null
@@ -314,14 +356,19 @@ const readSitemap = async (
             childXml,
             files.get(url) ?? Buffer.byteLength(childXml, "utf-8")
           );
+
     if (!child || child.error || child.sitemaps) {
       doc.error = `the sitemap index lists ${loc}, which is not a urlset in the build`;
+
       return doc;
     }
+
     doc.urls.push(...child.urls);
+
     for (const [key, value] of child.lastmod ?? []) {
       doc.lastmod?.set(key, value);
     }
+
     doc.parts.push({
       bytes: child.bytes,
       file: childFile,
@@ -329,6 +376,7 @@ const readSitemap = async (
       urls: child.urls.length,
     });
   }
+
   return doc;
 };
 
@@ -347,17 +395,22 @@ export const crawlStaticDir = async (options: {
   const routes = routeIndex(manifest, basePath);
 
   const htmlFiles = await glob("**/*.html", { absolute: true, cwd: staticDir });
+
   const snapshots = await pMap(
     htmlFiles.toSorted(),
     async (file) => {
       const url = fileToUrl(staticDir, file);
+
       if (stripBasePath(basePath, url).startsWith(EXAMPLES_PREFIX)) {
         return null;
       }
+
       const html = await readFile(file, "utf-8");
+
       if (!isDocument(html)) {
         return null;
       }
+
       return buildSnapshot({
         file,
         html,
@@ -367,6 +420,7 @@ export const crawlStaticDir = async (options: {
     },
     { concurrency: CRAWL_CONCURRENCY }
   );
+
   const pages = snapshots.filter((page) => page !== null);
 
   const robotsFile = join(staticDir, "robots.txt");

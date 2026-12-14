@@ -581,8 +581,10 @@ export const uiLocaleOverridesSchema = z
         group,
         ...Object.keys(strings).map((key) => `${group}.${key}`),
       ]);
+
       for (const key of keys) {
         const renamed = RENAMED_UI_KEYS.get(key);
+
         if (renamed) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
@@ -599,15 +601,19 @@ const mergeUI = (base: UIStrings, override?: UIStringsOverride): UIStrings => {
   if (!override) {
     return base;
   }
+
   const out: UIStrings = structuredClone(base);
+
   for (const [group, values] of Object.entries(override)) {
     // SAFETY: UIStrings is exactly two levels of string leaves, and the
     // override schema mirrors its groups, so `group` indexes a string map.
     const target = (out as Record<string, Record<string, string>>)[group];
+
     if (target && values) {
       Object.assign(target, values);
     }
   }
+
   return out;
 };
 
@@ -632,6 +638,7 @@ const PACKS_BY_LOWER: Record<string, UIStringsOverride> = Object.fromEntries(
  */
 const packFor = (code: string): UIStringsOverride | undefined => {
   const lower = code.toLowerCase();
+
   return (
     UI_PACKS[code] ??
     PACKS_BY_LOWER[lower] ??
@@ -663,13 +670,16 @@ export const resolveUIStrings = (
 ): UIStrings => {
   const { defaultLocale, overrides } = options;
   let dict = EN_UI;
+
   if (!isEnglish(locale) || isEnglish(defaultLocale)) {
     dict = mergeUI(dict, packFor(defaultLocale));
     dict = mergeUI(dict, overrides?.[defaultLocale]);
   }
+
   if (locale !== defaultLocale) {
     dict = mergeUI(dict, packFor(locale));
     dict = mergeUI(dict, overrides?.[locale]);
   }
+
   return dict;
 };

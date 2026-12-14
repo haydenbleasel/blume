@@ -98,6 +98,7 @@ const runPlugin = (node: { lang?: string | null; meta?: string | null }) => {
       },
     }
   );
+
   return writes;
 };
 
@@ -131,6 +132,7 @@ const render = async (
   // test sets only the Shiki slice the code path reads.
   const renderer = await processor.createRenderer(SHIKI as never);
   const { code } = await renderer.render(source);
+
   return code;
 };
 
@@ -150,6 +152,7 @@ describe("normalized fences through the processors", () => {
         processor,
         "```js{2} app.js\nconst a = 1;\nconst b = 2;\n```"
       );
+
       expect(html).toContain('data-language="js"');
       expect(html).toContain('data-title="app.js"');
       expect(html.match(/class="line highlighted"/gu)).toHaveLength(1);
@@ -160,6 +163,7 @@ describe("normalized fences through the processors", () => {
         processor,
         "```ts [app.ts]{2}\nconst a = 1;\nconst b = 2;\n```"
       );
+
       expect(html).toContain('data-title="app.ts"');
       expect(html.match(/class="line highlighted"/gu)).toHaveLength(1);
     });

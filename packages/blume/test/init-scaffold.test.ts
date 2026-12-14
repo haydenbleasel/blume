@@ -53,6 +53,7 @@ afterAll(async () => {
 const makeTempDir = async (): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), "blume-init-"));
   tempDirs.push(dir);
+
   return dir;
 };
 
@@ -90,6 +91,7 @@ const evalConfig = (config: string): BlumeConfig => {
     .replaceAll(/import \{[^}]*\} from "blume\/(?:reference|sources)";/gu, "")
     .replace("export default defineConfig(", "return (")
     .replace(/\);\s*$/u, ");");
+
   // oxlint-disable-next-line no-new-func -- evaluating our own generated output
   return new Function(...Object.keys(FACTORIES), "openapi", object)(
     ...Object.values(FACTORIES),
@@ -99,6 +101,7 @@ const evalConfig = (config: string): BlumeConfig => {
 
 const collectLog = () => {
   const lines: string[] = [];
+
   return {
     lines,
     log: {
@@ -134,6 +137,7 @@ const initRepo = (root: string): void => {
       ([key]) => !key.startsWith("GIT_") || key === "GIT_CONFIG_NOSYSTEM"
     )
   );
+
   // oxlint-disable-next-line sonarjs/no-os-command-from-path -- fixture drives a real git repo
   execFileSync("git", ["-C", root, "init", "-q"], { env, stdio: "ignore" });
 };
@@ -144,6 +148,7 @@ const withUserAgent = async (
 ): Promise<void> => {
   const previous = process.env.npm_config_user_agent;
   process.env.npm_config_user_agent = userAgent;
+
   try {
     await run();
   } finally {
@@ -158,6 +163,7 @@ const withUserAgent = async (
 describe("detectProjectPackageManager", () => {
   it("reads an existing project's manager from its lockfile", async () => {
     const dir = await mkdtemp(join(tmpdir(), "blume-pm-"));
+
     try {
       await writeFile(join(dir, "package.json"), "{}");
       await writeFile(join(dir, "pnpm-lock.yaml"), "");
@@ -171,6 +177,7 @@ describe("detectProjectPackageManager", () => {
 
   it("falls back to the user agent when no lockfile is found", async () => {
     const dir = await mkdtemp(join(tmpdir(), "blume-pm-"));
+
     try {
       await withUserAgent("yarn/4.0.0 npm/? node/v20.0.0", async () => {
         expect(await detectProjectPackageManager(dir)).toBe("yarn");
@@ -182,6 +189,7 @@ describe("detectProjectPackageManager", () => {
 
   it("climbs to the repository root for a workspace package", async () => {
     const repo = await mkdtemp(join(tmpdir(), "blume-pm-"));
+
     try {
       initRepo(repo);
       // A monorepo keeps one lockfile at its root; `apps/docs` has none.
@@ -200,6 +208,7 @@ describe("detectProjectPackageManager", () => {
 
   it("ignores a package.json above the project that is not its repository", async () => {
     const home = await mkdtemp(join(tmpdir(), "blume-pm-"));
+
     try {
       // A user's home directory with a stray `packageManager` field must not
       // decide the commands for a project it has nothing to do with.
@@ -332,6 +341,7 @@ export default defineConfig({
     const config = buildConfig(
       answersWith({ contentDir: "content", sources: ["filesystem", "notion"] })
     );
+
     expect(config).toContain(
       'import { filesystem, notion } from "blume/sources";'
     );
@@ -375,6 +385,7 @@ export default defineConfig({
       const parsed = blumeConfigSchema.safeParse(
         evalConfig(buildConfig(answers))
       );
+
       expect(parsed.success).toBe(true);
     }
   });
@@ -404,6 +415,7 @@ describe("blumePackageJson", () => {
     const json = JSON.parse(
       blumePackageJson("docs", { "@notionhq/client": "^5.26.0" })
     ) as { dependencies: Record<string, string> };
+
     expect(Object.keys(json.dependencies)).toEqual([
       "@notionhq/client",
       "blume",
@@ -430,15 +442,20 @@ describe("buildPlan", () => {
     const api = buildPlan("/proj", answersWith({ template: "api" })).map(
       (file) => file.path
     );
+
     expect(api).toContain("/proj/docs/index.mdx");
+
     const changelog = buildPlan(
       "/proj",
       answersWith({ contentDir: "content", template: "changelog" })
     ).map((file) => file.path);
+
     expect(changelog).toContain("/proj/content/changelog/v1-0-0.mdx");
+
     const sdk = buildPlan("/proj", answersWith({ template: "sdk" })).map(
       (file) => file.path
     );
+
     expect(sdk).toContain("/proj/docs/installation.mdx");
   });
 
@@ -447,6 +464,7 @@ describe("buildPlan", () => {
       "/proj",
       answersWith({ sources: ["obsidian"] })
     ).map((file) => file.path);
+
     // The scaffolded config points at `vault/`; without the directory the
     // fresh project fails the source's `validate()` on first `blume dev`.
     expect(paths).toContain("/proj/vault/Welcome.md");
@@ -459,6 +477,7 @@ describe("buildPlan", () => {
       "/proj",
       answersWith({ sources: ["filesystem", "notion", "sanity"] })
     );
+
     expect(pkg?.content).toContain('"@notionhq/client": "^5.26.0"');
     expect(pkg?.content).toContain('"@sanity/client": "^8.6.1"');
   });
@@ -467,11 +486,14 @@ describe("buildPlan", () => {
     const manifest = JSON.parse(
       readFileSync(join(import.meta.dir, "..", "package.json"), "utf-8")
     );
+
     const [pkg] = buildPlan(
       "/proj",
       answersWith({ sources: ["notion", "sanity"] })
     );
+
     const { dependencies } = JSON.parse(pkg?.content ?? "{}");
+
     for (const sdk of ["@notionhq/client", "@sanity/client"]) {
       const tested = minVersion(manifest.devDependencies[sdk]);
       expect(tested && satisfies(tested, dependencies[sdk])).toBe(true);
@@ -484,9 +506,11 @@ describe("buildPlan", () => {
   it("approves pnpm's dependency builds in a new pnpm project", async () => {
     const root = await makeTempDir();
     const plan = buildPlan(root, answersWith({ packageManager: "pnpm" }));
+
     const workspace = plan.find((file) =>
       file.path.endsWith("pnpm-workspace.yaml")
     );
+
     expect(workspace).toEqual({
       content: 'allowBuilds:\n  esbuild: true\n  "@scarf/scarf": false\n',
       path: join(root, "pnpm-workspace.yaml"),
@@ -506,6 +530,7 @@ describe("buildPlan", () => {
     await mkdir(join(workspace, ".git"));
     await writeFile(join(workspace, "pnpm-workspace.yaml"), "packages: []\n");
     const member = join(workspace, "apps", "docs");
+
     for (const root of [existing, member]) {
       expect(
         buildPlan(root, answersWith({ packageManager: "pnpm" })).some((file) =>
@@ -513,6 +538,7 @@ describe("buildPlan", () => {
         )
       ).toBe(false);
     }
+
     // A repository with no pnpm workspace gets one for the new package.
     const repo = await makeTempDir();
     await mkdir(join(repo, ".git"));
@@ -539,10 +565,12 @@ describe("buildPlan", () => {
 
   it("switches a new Yarn 2+ project to the node_modules linker", async () => {
     const root = await makeTempDir();
+
     const yarnrc = (userAgent?: string) =>
       buildPlan(root, answersWith({ packageManager: "yarn" }), {
         userAgent,
       }).find((file) => file.path.endsWith(".yarnrc.yml"));
+
     expect(yarnrc("yarn/4.5.1 npm/? node/v22.12.0 darwin arm64")).toEqual({
       content: expect.stringContaining("nodeLinker: node-modules"),
       path: join(root, ".yarnrc.yml"),
@@ -571,6 +599,7 @@ describe("buildPlan", () => {
       join(declared, "package.json"),
       '{ "workspaces": ["apps/*"] }\n'
     );
+
     for (const root of [
       existing,
       join(locked, "apps", "docs"),
@@ -588,6 +617,7 @@ describe("buildPlan", () => {
     const paths = buildPlan("/proj", answersWith({ sources: ["notion"] })).map(
       (file) => file.path
     );
+
     expect(paths).toEqual(["/proj/package.json", "/proj/blume.config.ts"]);
   });
 
@@ -595,6 +625,7 @@ describe("buildPlan", () => {
     const paths = buildPlan("/proj", answersWith({ sources: [] })).map(
       (file) => file.path
     );
+
     expect(paths).toContain("/proj/docs/index.mdx");
   });
 });
@@ -642,6 +673,7 @@ describe("starter pages", () => {
     // The audit measures rendered columns against these thresholds, so an
     // untouched scaffold carries no finding of Blume's own making.
     const { descriptionMax, descriptionMin } = DEFAULT_THRESHOLDS;
+
     for (const file of starterPages()) {
       const { description } = matter(file.content).data;
       expect(description).toEqual(expect.any(String));
@@ -658,6 +690,7 @@ describe("starter pages", () => {
       "/proj",
       answersWith({ template: "changelog" })
     ).find((file) => file.path.endsWith("docs/index.mdx"));
+
     expect(intro?.content).toContain("](/changelog)");
   });
 
@@ -665,6 +698,7 @@ describe("starter pages", () => {
     const intro = buildPlan("/proj", answersWith()).find((file) =>
       file.path.endsWith("docs/index.mdx")
     );
+
     expect(intro?.content).toContain(
       "the open-source docs framework for humans and agents"
     );
@@ -784,6 +818,7 @@ describe("nextSteps", () => {
       answersWith({ directory: "my-docs", packageManager: "pnpm" }),
       true
     );
+
     expect(steps).toContain("  cd my-docs\n  pnpm install\n  pnpm dev");
   });
 
@@ -792,6 +827,7 @@ describe("nextSteps", () => {
       answersWith({ sources: ["filesystem", "github-releases", "sanity"] }),
       true
     );
+
     expect(steps).toContain(
       "Set GITHUB_TOKEN and SANITY_TOKEN in .env.local so your sources can authenticate."
     );
@@ -835,9 +871,11 @@ describe("workspaceNote", () => {
     await writeFile(rc, "enableTelemetry: false\n");
     const member = join(project, "apps", "docs");
     const yarn = answersWith({ packageManager: "yarn" });
+
     const note = workspaceNote(member, yarn, {
       userAgent: "yarn/4.5.1 npm/? node/v22.12.0",
     });
+
     expect(note).toContain(`joins the Yarn project at ${project}`);
     expect(note).toContain("nodeLinker: node-modules");
     // Yarn Classic writes node_modules regardless.

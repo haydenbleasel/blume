@@ -8,6 +8,7 @@ const must = <T>(value: T | undefined | null): T => {
   if (value === undefined || value === null) {
     throw new Error("expected value");
   }
+
   return value;
 };
 
@@ -44,13 +45,16 @@ const errorJson = async (response: Response): Promise<{ error: string }> =>
 const fakeFetch = (response: Response) => {
   let url: URL | undefined;
   let init: RequestInit | undefined;
+
   const impl = asFetch((input, options) => {
     // SAFETY: the handler always dispatches upstream with a parsed `URL`
     // instance (`followUpstream` receives and forwards `url: URL`).
     url = input as URL;
     init = options;
+
     return Promise.resolve(response);
   });
+
   return {
     impl,
     get init() {
@@ -70,14 +74,17 @@ const fakeFetch = (response: Response) => {
 const chainFetch = (responses: Response[]) => {
   const calls: { init?: RequestInit; url: URL }[] = [];
   let index = 0;
+
   const impl = asFetch((url, init) => {
     // SAFETY: the handler always dispatches upstream with a parsed `URL`
     // instance (`followUpstream` receives and forwards `url: URL`).
     calls.push({ init, url: url as URL });
     const response = responses[Math.min(index, responses.length - 1)];
     index += 1;
+
     return Promise.resolve(must(response));
   });
+
   return { calls, impl };
 };
 
@@ -100,6 +107,7 @@ describe("createPlaygroundProxyHandler", () => {
       ORIGINS,
       fakeFetch(new Response()).impl
     );
+
     const response = await handler(proxyRequest("not a url"));
     expect(response.status).toBe(400);
     const body = await errorJson(response);
@@ -111,6 +119,7 @@ describe("createPlaygroundProxyHandler", () => {
       ORIGINS,
       fakeFetch(new Response()).impl
     );
+
     const response = await handler(proxyRequest("ftp://files.example/spec"));
     expect(response.status).toBe(400);
     const body = await errorJson(response);
@@ -122,6 +131,7 @@ describe("createPlaygroundProxyHandler", () => {
     // docs deployment at cloud metadata or a service on its private network.
     const upstream = fakeFetch(new Response("secret"));
     const handler = createPlaygroundProxyHandler(ORIGINS, upstream.impl);
+
     const blocked = await Promise.all(
       [
         "http://169.254.169.254/latest/meta-data/",
@@ -131,13 +141,16 @@ describe("createPlaygroundProxyHandler", () => {
       ].map(async (target) => {
         const response = await handler(proxyRequest(target));
         const body = await errorJson(response);
+
         return { error: body.error, status: response.status };
       })
     );
+
     for (const outcome of blocked) {
       expect(outcome.status).toBe(403);
       expect(outcome.error).toContain("not one of the API servers");
     }
+
     // Nothing was requested upstream.
     expect(upstream.url).toBeUndefined();
   });
@@ -158,7 +171,9 @@ describe("createPlaygroundProxyHandler", () => {
         statusText: "I'm a teapot",
       })
     );
+
     const handler = createPlaygroundProxyHandler(ORIGINS, upstream.impl);
+
     const response = await handler(
       proxyRequest("https://api.example/ping?x=1", {
         headers: {
@@ -232,10 +247,13 @@ describe("createPlaygroundProxyHandler", () => {
         status: 404,
       })
     );
+
     const handler = createPlaygroundProxyHandler(ORIGINS, upstream.impl);
+
     const response = await handler(
       proxyRequest("https://api.example/x?name=<script>")
     );
+
     expect(response.status).toBe(404);
     // The upstream's own, looser policy is replaced, not merged.
     expect(response.headers.get("content-security-policy")).toBe(
@@ -247,12 +265,14 @@ describe("createPlaygroundProxyHandler", () => {
 
   it("refuses a body declared larger than the cap with a 413, unread", async () => {
     const upstream = fakeFetch(new Response("never"));
+
     const handler = createPlaygroundProxyHandler(
       ORIGINS,
       upstream.impl,
       undefined,
       8
     );
+
     const response = await handler(
       proxyRequest("https://api.example/pets", {
         body: "0123456789",
@@ -260,6 +280,7 @@ describe("createPlaygroundProxyHandler", () => {
         method: "POST",
       })
     );
+
     expect(response.status).toBe(413);
     const { error } = await errorJson(response);
     expect(error).toContain("8-byte limit");
@@ -269,13 +290,16 @@ describe("createPlaygroundProxyHandler", () => {
   it("stops reading a streamed body once it passes the cap", async () => {
     // A chunked body declares no length, so the cap applies as it arrives.
     const upstream = fakeFetch(new Response("never"));
+
     const handler = createPlaygroundProxyHandler(
       ORIGINS,
       upstream.impl,
       undefined,
       8
     );
+
     let cancelled = false;
+
     const body = new ReadableStream<Uint8Array>({
       cancel() {
         cancelled = true;
@@ -284,12 +308,15 @@ describe("createPlaygroundProxyHandler", () => {
         controller.enqueue(new TextEncoder().encode("0123456"));
       },
     });
+
     // SAFETY: Bun's RequestInit types omit `duplex`, which a streamed request
     // body needs; the rest of the object is a valid RequestInit.
     const init = { body, duplex: "half", method: "POST" } as RequestInit;
+
     const response = await handler(
       proxyRequest("https://api.example/pets", init)
     );
+
     expect(response.status).toBe(413);
     expect(cancelled).toBe(true);
     expect(upstream.url).toBeUndefined();
@@ -298,6 +325,7 @@ describe("createPlaygroundProxyHandler", () => {
   it("forwards a POST body verbatim", async () => {
     const upstream = fakeFetch(new Response("created", { status: 201 }));
     const handler = createPlaygroundProxyHandler(ORIGINS, upstream.impl);
+
     const response = await handler(
       proxyRequest("http://api.example/pets", {
         body: '{"name":"Rex"}',
@@ -308,6 +336,7 @@ describe("createPlaygroundProxyHandler", () => {
         method: "POST",
       })
     );
+
     expect(upstream.init?.method).toBe("POST");
     // SAFETY: the handler buffers a non-GET/HEAD request body with
     // `readCappedBody`, so the forwarded body is always a Uint8Array.
@@ -328,13 +357,16 @@ describe("createPlaygroundProxyHandler", () => {
       redirect("/pets/1"),
       new Response("moved", { status: 200 }),
     ]);
+
     const handler = createPlaygroundProxyHandler(ORIGINS, upstream.impl);
+
     const response = await handler(
       proxyRequest("https://api.example/pets", {
         body: '{"name":"Rex"}',
         method: "POST",
       })
     );
+
     expect(upstream.calls.map((call) => call.url.href)).toEqual([
       "https://api.example/pets",
       "https://api.example/pets/1",
@@ -350,6 +382,7 @@ describe("createPlaygroundProxyHandler", () => {
       redirect("https://api.example/v2/pets", 308),
       new Response("ok"),
     ]);
+
     const handler = createPlaygroundProxyHandler(ORIGINS, upstream.impl);
     await handler(
       proxyRequest("https://api.example/pets", {
@@ -374,6 +407,7 @@ describe("createPlaygroundProxyHandler", () => {
       redirect("http://169.254.169.254/latest/meta-data/", 307),
       new Response("secret"),
     ]);
+
     const handler = createPlaygroundProxyHandler(ORIGINS, upstream.impl);
     const response = await handler(proxyRequest("https://api.example/pets"));
     expect(upstream.calls).toHaveLength(1);
@@ -387,9 +421,11 @@ describe("createPlaygroundProxyHandler", () => {
       ORIGINS,
       chainFetch([redirect("file:///etc/passwd")]).impl
     );
+
     const schemeResponse = await scheme(
       proxyRequest("https://api.example/pets")
     );
+
     expect(schemeResponse.status).toBe(502);
     expect(await errorJson(schemeResponse)).toStrictEqual({
       error: "Upstream redirected to a non-http(s) URL: file:///etc/passwd",
@@ -399,9 +435,11 @@ describe("createPlaygroundProxyHandler", () => {
       ORIGINS,
       chainFetch([redirect("http://")]).impl
     );
+
     const brokenResponse = await broken(
       proxyRequest("https://api.example/pets")
     );
+
     expect(brokenResponse.status).toBe(502);
     expect(await errorJson(brokenResponse)).toStrictEqual({
       error: "Upstream redirected to an invalid URL: http://",
@@ -411,6 +449,7 @@ describe("createPlaygroundProxyHandler", () => {
       ORIGINS,
       chainFetch([redirect("/loop")]).impl
     );
+
     const loopResponse = await loop(proxyRequest("https://api.example/pets"));
     expect(loopResponse.status).toBe(502);
     const body = await errorJson(loopResponse);
@@ -421,6 +460,7 @@ describe("createPlaygroundProxyHandler", () => {
     const failing = asFetch(() =>
       Promise.reject(new Error("getaddrinfo ENOTFOUND api.example"))
     );
+
     const handler = createPlaygroundProxyHandler(ORIGINS, failing);
     const response = await handler(proxyRequest("https://api.example/ping"));
     expect(response.status).toBe(502);
@@ -442,11 +482,14 @@ describe("createPlaygroundProxyHandler", () => {
       if (this !== undefined && this !== globalThis) {
         throw new TypeError("Illegal invocation");
       }
+
       // SAFETY: the handler always dispatches upstream with a parsed `URL`
       // instance (`followUpstream` receives and forwards `url: URL`).
       target = input as URL;
+
       return Promise.resolve(new Response("pong"));
     });
+
     try {
       const handler = createPlaygroundProxyHandler(ORIGINS);
       const response = await handler(proxyRequest("https://api.example/ping"));
@@ -468,6 +511,7 @@ describe("createPlaygroundProxyHandler", () => {
       await once(signal, "abort");
       throw signal.reason;
     });
+
     const handler = createPlaygroundProxyHandler(ORIGINS, hanging, 10);
     const response = await handler(proxyRequest("https://api.example/slow"));
     expect(response.status).toBe(502);

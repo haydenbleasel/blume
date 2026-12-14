@@ -40,17 +40,21 @@ describe("adapterDescriptorSchema", () => {
       kind: "example",
       options: { key: "abc" },
     });
+
     const paths = result.success
       ? []
       : result.error.issues.map((issue) => issue.path.join("."));
+
     expect(paths).toStrictEqual(["requiredSecrets", "runtimeDeps"]);
   });
 
   it("reports an option failure at options.<key>", () => {
     const result = schema.safeParse({ ...valid, options: { key: "" } });
+
     const paths = result.success
       ? []
       : result.error.issues.map((issue) => issue.path.join("."));
+
     expect(paths).toStrictEqual(["options.key"]);
   });
 

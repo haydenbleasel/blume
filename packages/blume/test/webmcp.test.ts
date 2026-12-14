@@ -26,9 +26,11 @@ const toolsWith = (
 
 const tool = (tools: WebMcpTool[], name: string): WebMcpTool => {
   const found = tools.find((entry) => entry.name === name);
+
   if (!found) {
     throw new Error(`no tool ${name}`);
   }
+
   return found;
 };
 
@@ -82,6 +84,7 @@ describe("buildWebMcpTools", () => {
         (entry) => entry.name
       )
     ).toEqual(["get_page", "navigate_page"]);
+
     for (const entry of toolsWith()) {
       // Only navigation changes anything, and only the user's own tab.
       expect(entry.annotations).toEqual({
@@ -95,10 +98,12 @@ describe("buildWebMcpTools", () => {
 
   it("search_docs strips markup, prefixes URLs, and retries a failed loader", async () => {
     let loads = 0;
+
     const search = tool(
       toolsWith({
         loadSearch: () => {
           loads += 1;
+
           return loads === 1
             ? Promise.reject(new Error("index offline"))
             : Promise.resolve(hitSearch);
@@ -151,10 +156,13 @@ describe("buildWebMcpTools", () => {
 
   it("get_page fetches the based .md mirror and maps the home route", async () => {
     const fetched: string[] = [];
+
     const fetchFn = asFetch((url) => {
       fetched.push(url);
+
       return Promise.resolve(okResponse(`# page at ${url}\n`));
     });
+
     const getPage = tool(toolsWith({ fetchFn }), "get_page");
 
     const page = await getPage.execute({ route: "/quickstart/" });
@@ -170,6 +178,7 @@ describe("buildWebMcpTools", () => {
 
     const relative = await getPage.execute({ route: "quickstart" });
     expect(relative.isError).toBe(true);
+
     const missing = tool(
       toolsWith({
         fetchFn: asFetch(() =>
@@ -178,24 +187,30 @@ describe("buildWebMcpTools", () => {
       }),
       "get_page"
     );
+
     const gone = await missing.execute({ route: "/gone" });
     expect(gone.isError).toBe(true);
+
     const offline = tool(
       toolsWith({
         fetchFn: asFetch(() => Promise.reject(new Error("offline"))),
       }),
       "get_page"
     );
+
     const down = await offline.execute({ route: "/x" });
     expect(down.isError).toBe(true);
   });
 
   it("list_pages returns llms.txt from the deployment base", async () => {
     const fetched: string[] = [];
+
     const fetchFn = asFetch((url) => {
       fetched.push(url);
+
       return Promise.resolve(okResponse("# Docs\n- [A](/a)\n"));
     });
+
     const list = tool(toolsWith({ fetchFn }), "list_pages");
     const result = await list.execute({});
     expect(fetched).toEqual(["/base/llms.txt"]);
@@ -209,14 +224,17 @@ describe("buildWebMcpTools", () => {
       }),
       "list_pages"
     );
+
     const gone = await missing.execute({});
     expect(gone.isError).toBe(true);
+
     const offline = tool(
       toolsWith({
         fetchFn: asFetch(() => Promise.reject(new Error("offline"))),
       }),
       "list_pages"
     );
+
     const down = await offline.execute({});
     expect(down.isError).toBe(true);
   });
@@ -265,24 +283,31 @@ describe("buildWebMcpTools", () => {
         },
       ],
     });
+
     const files = new Map([
       ["/base/.well-known/agent-skills/index.json", index],
       ["/base/.well-known/agent-skills/docs/SKILL.md", "# Docs skill\n"],
       ["/base/absolute.md", "# Absolute skill\n"],
     ]);
+
     const fetched: string[] = [];
+
     const fetchFn = asFetch((url) => {
       fetched.push(url);
+
       if (url === "/base/offline.md") {
         return Promise.reject(new Error("offline"));
       }
+
       const body = files.get(url);
+
       return Promise.resolve(
         body === undefined
           ? new Response("", { status: 404 })
           : okResponse(body)
       );
     });
+
     const read = tool(toolsWith({ fetchFn }), "read_skill");
 
     const [
@@ -308,6 +333,7 @@ describe("buildWebMcpTools", () => {
         { name: "offline" },
       ].map((input) => read.execute(input))
     );
+
     expect(listed?.isError).toBeUndefined();
     expect(listed?.content[0]?.text).toBe(
       "docs — Use the docs.\nmigrate — Migrate.\nrelative\nabsolute\nbroken\noffline\nodd-description"
@@ -345,6 +371,7 @@ describe("buildWebMcpTools", () => {
       okResponse('["docs"]'),
       okResponse('{"skills":[]}'),
     ];
+
     const results = await Promise.all(
       responses.map((response) =>
         tool(
@@ -359,6 +386,7 @@ describe("buildWebMcpTools", () => {
         ).execute({ name: "docs" })
       )
     );
+
     for (const result of results) {
       expect(result.isError).toBe(true);
       expect(result.content[0]?.text).toBe(
@@ -369,10 +397,12 @@ describe("buildWebMcpTools", () => {
 
   it("read_skill refetches an index that failed to load", async () => {
     let calls = 0;
+
     const read = tool(
       toolsWith({
         fetchFn: asFetch(() => {
           calls += 1;
+
           return calls === 1
             ? Promise.reject(new Error("offline"))
             : Promise.resolve(
@@ -395,6 +425,7 @@ describe("buildWebMcpTools", () => {
 
   it("navigate_page opens based routes and refuses off-site targets", async () => {
     const visited: string[] = [];
+
     const go = tool(
       toolsWith({ navigate: (url) => visited.push(url) }),
       "navigate_page"
@@ -409,6 +440,7 @@ describe("buildWebMcpTools", () => {
     await go.execute({ route: "/base/guide" });
     // The result is handed back before the tab starts to move.
     expect(visited).toEqual([]);
+
     const refused = await Promise.all(
       [
         "//evil.test",
@@ -419,6 +451,7 @@ describe("buildWebMcpTools", () => {
         42,
       ].map((route) => go.execute({ route }))
     );
+
     expect(refused.map((entry) => entry.isError)).toEqual([
       true,
       true,
@@ -444,10 +477,12 @@ describe("buildWebMcpTools", () => {
         },
       },
     });
+
     try {
       const tools = toolsWith({
         fetchFn: asFetch((url) => {
           fetched.push(url);
+
           return Promise.resolve(
             okResponse(
               '{"skills":[{"name":"docs","type":"archive","url":"https://docs.test/docs.tar.gz"},{"name":"other","type":"archive","url":"https://other.test/x.tar.gz"}]}'
@@ -457,6 +492,7 @@ describe("buildWebMcpTools", () => {
         navigate: undefined,
         origin: undefined,
       });
+
       await tool(tools, "navigate_page").execute({ route: "/a" });
       await sleep(0);
       const listed = await tool(tools, "read_skill").execute({});
@@ -465,6 +501,7 @@ describe("buildWebMcpTools", () => {
     } finally {
       Reflect.deleteProperty(globalThis, "window");
     }
+
     expect(assigned).toEqual(["/base/a"]);
     expect(fetched).toEqual(["/base/.well-known/agent-skills/index.json"]);
   });

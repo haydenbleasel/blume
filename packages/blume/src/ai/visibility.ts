@@ -3,6 +3,7 @@ import type { FenceState } from "../core/code-fences.ts";
 
 /** An inline code span on one line, as the other source scanners read it. */
 const INLINE_CODE = /`[^`\n]*`/gu;
+
 // NUL delimiters cannot appear in authored markdown, so tokens never collide.
 // oxlint-disable-next-line no-control-regex -- the NUL is the collision guard.
 const CODE_TOKEN = /\u0000blume-code-(?<index>\d+)\u0000/gu;
@@ -16,27 +17,35 @@ const CODE_TOKEN = /\u0000blume-code-(?<index>\d+)\u0000/gu;
 const maskCode = (markdown: string, stash: string[]): string => {
   const token = (code: string): string => {
     stash.push(code);
+
     return `\u0000blume-code-${stash.length - 1}\u0000`;
   };
+
   const lines: string[] = [];
   let fence: FenceState = null;
   let block: string[] = [];
+
   for (const line of markdown.split("\n")) {
     const next = nextFenceState(line, fence);
+
     if (fence === null && next === null) {
       lines.push(line.replaceAll(INLINE_CODE, token));
     } else {
       block.push(line);
+
       if (next === null) {
         lines.push(token(block.join("\n")));
         block = [];
       }
     }
+
     fence = next;
   }
+
   if (block.length > 0) {
     lines.push(token(block.join("\n")));
   }
+
   return lines.join("\n");
 };
 
@@ -75,13 +84,16 @@ export const applyAudienceVisibility = (
   const masked = maskCode(markdown, code);
 
   let touched = false;
+
   const filtered = masked
     .replaceAll(BLOCKS[audience === "agents" ? "web" : "agents"], () => {
       touched = true;
+
       return "";
     })
     .replaceAll(BLOCKS[audience], (_match, inner: string) => {
       touched = true;
+
       return inner;
     });
 

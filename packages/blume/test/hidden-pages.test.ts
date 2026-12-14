@@ -69,6 +69,7 @@ const scan = async (
       await writeFile(target, content, "utf-8");
     })
   );
+
   return scanProject(root, { mode: "build" });
 };
 
@@ -86,6 +87,7 @@ describe("hidden folder index pages", () => {
     const guides = project.graph.navigation.sidebar.find(
       (node) => node.kind === "group"
     );
+
     expect(guides).toMatchObject({ kind: "group", route: "/guides" });
     const children = guides?.kind === "group" ? guides.children : [];
     expect(children.map((node) => [node.kind, node.route])).toStrictEqual([
@@ -110,6 +112,7 @@ describe("hidden folder index pages", () => {
       hidden: false,
       indexable: true,
     });
+
     for (const path of ["/secret", "/internal", "/internal/notes"]) {
       expect(routeOf(project, path)).toMatchObject({
         hidden: true,
@@ -120,6 +123,7 @@ describe("hidden folder index pages", () => {
     const documents = await buildSearchDocuments(project, {
       includeWhenDisabled: true,
     });
+
     const searched = documents.map((document) => document.route);
     expect(searched).toContain("/guides");
     expect(searched).toContain("/guides/install");
@@ -142,6 +146,7 @@ describe("hidden folder index pages", () => {
       ...PAGES,
       "docs/index.md": page("Home", "hidden: true\n"),
     });
+
     // No sidebar row links the home page once it's hidden...
     expect(
       project.graph.navigation.sidebar.some((node) => node.route === "/")
@@ -152,9 +157,11 @@ describe("hidden folder index pages", () => {
       indexable: true,
     });
     expect(sitemapOf(project)).toContain(`<loc>${SITE}/</loc>`);
+
     const documents = await buildSearchDocuments(project, {
       includeWhenDisabled: true,
     });
+
     expect(documents.map((document) => document.route)).toContain("/");
     expect(buildLlmsIndex(project)).toContain(`- [Home](${SITE}/)`);
   });
@@ -164,6 +171,7 @@ describe("hidden folder index pages", () => {
       PAGES,
       `, navigation: { sidebar: [{ label: "Guides", root: "/guides", items: ["/guides/setup"] }] }`
     );
+
     expect(sitemapOf(project)).toContain(`<loc>${SITE}/guides</loc>`);
     // Linked by no group row here, the other hidden index page stays out.
     expect(sitemapOf(project)).not.toContain("/guides/install<");
@@ -242,6 +250,7 @@ describe(isHiddenPage, () => {
     const graph = graphOf({
       navigation: tree([group(undefined, [pageRow("/fr/guides")])]),
     });
+
     expect(isHiddenPage(hidden, graph)).toBeTruthy();
   });
 
@@ -251,14 +260,17 @@ describe(isHiddenPage, () => {
         fr: tree([group("/fr", [group("/fr/guides")])]),
       },
     });
+
     expect(isHiddenPage(hidden, byLocale)).toBeFalsy();
     // Collected once per graph; the second read reuses it.
     expect(isHiddenPage(hidden, byLocale)).toBeFalsy();
 
     const archived = makePage("/v1/guides", { hidden: true });
+
     const byVersion = graphOf({
       navigationByVersion: { v1: { "": tree([group("/v1/guides")]) } },
     });
+
     expect(isHiddenPage(archived, byVersion)).toBeFalsy();
   });
 
@@ -267,6 +279,7 @@ describe(isHiddenPage, () => {
       navigationByLocale: { fr: { ...tree([]), root: "/fr" } },
       navigationByVersion: { v1: { "": { ...tree([]), root: "/v1" } } },
     });
+
     expect(isHiddenPage(makePage("/fr", { hidden: true }), graph)).toBeFalsy();
     expect(isHiddenPage(makePage("/v1", { hidden: true }), graph)).toBeFalsy();
   });

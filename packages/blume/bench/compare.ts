@@ -63,6 +63,7 @@ export const fromHyperfine = (json: string): Measurement[] => {
   // SAFETY: hyperfine's export schema — `results[]` with per-command timing
   // in seconds — has been stable since 1.0.
   const { results } = JSON.parse(json) as { results: HyperfineResult[] };
+
   return byName(
     results.map((result) => ({
       median: result.median * 1000,
@@ -79,11 +80,13 @@ export const fromHyperfine = (json: string): Measurement[] => {
  */
 export const fromMitata = (stdout: string): Measurement[] => {
   const line = stdout.trim().split("\n").at(-1) ?? "";
+
   // SAFETY: mitata's JSON format nests `benchmarks[].runs[]`, each run
   // carrying `name` and nanosecond `stats`.
   const { benchmarks } = JSON.parse(line) as {
     benchmarks: { runs: MitataRun[] }[];
   };
+
   return byName(
     benchmarks.flatMap((benchmark) =>
       benchmark.runs.map((run) => ({
@@ -104,6 +107,7 @@ const ratio = (candidate: number, baseline: number): number => {
   if (baseline === 0) {
     return candidate === 0 ? 1 : Number.POSITIVE_INFINITY;
   }
+
   return candidate / baseline;
 };
 
@@ -115,6 +119,7 @@ export const compare = (
   candidate.map((measurement) => {
     const base =
       baseline.find((entry) => entry.name === measurement.name) ?? null;
+
     return {
       baseline: base,
       candidate: measurement,
@@ -147,9 +152,11 @@ const formatDuration = (ms: number): string => {
   if (ms >= 1000) {
     return `${(ms / 1000).toFixed(2)} s`;
   }
+
   if (ms >= 1) {
     return `${ms.toFixed(2)} ms`;
   }
+
   return `${(ms * 1000).toFixed(2)} µs`;
 };
 
@@ -157,9 +164,11 @@ const formatBytes = (bytes: number): string => {
   if (bytes >= 1024 * 1024) {
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   }
+
   if (bytes >= 1024) {
     return `${(bytes / 1024).toFixed(1)} kB`;
   }
+
   return `${bytes} B`;
 };
 
@@ -168,9 +177,11 @@ const formatValue = (measurement: Measurement): string => {
     case "bytes": {
       return formatBytes(measurement.median);
     }
+
     case "count": {
       return String(measurement.median);
     }
+
     default: {
       return formatDuration(measurement.median);
     }
@@ -181,10 +192,13 @@ const formatChange = (change: number | null): string => {
   if (change === null) {
     return "no baseline";
   }
+
   if (change === Number.POSITIVE_INFINITY) {
     return "+∞";
   }
+
   const percent = (change - 1) * 100;
+
   return `${percent >= 0 ? "+" : ""}${percent.toFixed(1)}%`;
 };
 
@@ -194,6 +208,7 @@ export const formatTable = (
   thresholdPercent: number
 ): string => {
   const slow = new Set(regressions(rows, thresholdPercent));
+
   const lines = [
     "| Benchmark | Baseline | Candidate | Change |",
     "| --- | ---: | ---: | ---: |",
@@ -209,5 +224,6 @@ export const formatTable = (
         .concat("|")
     ),
   ];
+
   return lines.join("\n");
 };

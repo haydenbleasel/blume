@@ -96,6 +96,7 @@ const isMethod = (key: string): key is keyof typeof METHOD_COLORS =>
 
 export const methodColor = (method: string): string => {
   const key = method.toUpperCase();
+
   return isMethod(key) ? METHOD_COLORS[key] : MUTED;
 };
 
@@ -104,15 +105,19 @@ export const statusColor = (status: string): string => {
   if (status.startsWith("2")) {
     return TINT.green;
   }
+
   if (status.startsWith("3")) {
     return TINT.blue;
   }
+
   if (status.startsWith("4")) {
     return TINT.orange;
   }
+
   if (status.startsWith("5")) {
     return TINT.red;
   }
+
   return MUTED;
 };
 

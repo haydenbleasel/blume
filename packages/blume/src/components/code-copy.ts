@@ -34,15 +34,19 @@ const CONTINUATION_PROMPT = /^> /u;
 const sessionCommands = (text: string): string => {
   const commands: string[] = [];
   let continuing = false;
+
   for (const line of text.split("\n")) {
     const command: string | undefined = continuing
       ? line.replace(CONTINUATION_PROMPT, "")
       : PROMPT.exec(line)?.groups?.command;
+
     if (command) {
       commands.push(command);
     }
+
     continuing = command?.trimEnd().endsWith("\\") ?? false;
   }
+
   return commands.length > 0 ? commands.join("\n") : text;
 };
 

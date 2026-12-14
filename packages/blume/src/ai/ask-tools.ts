@@ -60,9 +60,11 @@ export const searchDocs = async (
     SEARCH_RESULTS,
     scope.filters
   );
+
   if (hits.length === 0) {
     return `No pages matched "${query}". Try other words, or a broader query.`;
   }
+
   return hits
     .map((doc) =>
       block(doc, sectionExcerpt(doc.content, query, SEARCH_EXCERPT_CHARS))
@@ -78,10 +80,13 @@ export const searchDocs = async (
  */
 const routeOf = (data: AskData, requested: string): string => {
   let path = requested.trim();
+
   if (data.site && path.startsWith(data.site)) {
     path = path.slice(data.site.replace(/\/$/u, "").length) || "/";
   }
+
   path = decodedPath(path.replace(/[?#].*$/u, ""));
+
   return normalizeRoute(path.startsWith("/") ? path : `/${path}`);
 };
 
@@ -93,13 +98,16 @@ export const readPage = (
 ): string => {
   const route = routeOf(data, requested);
   const doc = byRoute.get(route);
+
   if (!doc) {
     return `There is no page at ${route}. Use search_docs to find the right one.`;
   }
+
   const text =
     doc.content.length > PAGE_CHARS
       ? `${doc.content.slice(0, PAGE_CHARS)}\n\n[The page continues; this is its first ${PAGE_CHARS.toLocaleString("en-US")} characters.]`
       : doc.content;
+
   return block(doc, text);
 };
 
@@ -118,8 +126,10 @@ export const createAskTools = (
   data: AskData
 ): ((page?: AskPage) => AskTools) => {
   const byRoute = new Map(data.documents.map((doc) => [doc.route, doc]));
+
   return (page?: AskPage) => {
     const scope = readerScope(data, byRoute, page);
+
     return {
       read_page: tool({
         description:

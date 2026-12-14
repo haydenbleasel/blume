@@ -87,23 +87,28 @@ const emitRedirectFiles = async (
   logger: ArtifactLogger
 ): Promise<void> => {
   const { config } = project;
+
   if (config.deployment.options.output !== "static") {
     return;
   }
+
   const platform = deployPlatform(config.deployment);
   const redirects = platformRedirects(project);
+
   const vercelHeaders = platform.redirectFiles.includes(VERCEL_JSON_FILE)
     ? buildVercelHeaders(
         config,
         buildHomeLinkHeader(config, markdownRoutePaths(project))
       )
     : [];
+
   const files = platform.redirectFiles.filter(
     (file) =>
       !existsSync(join(distDir, file.name)) &&
       (redirects.length > 0 ||
         (file === VERCEL_JSON_FILE && vercelHeaders.length > 0))
   );
+
   await Promise.all(
     files.map((file) =>
       writeFile(
@@ -115,9 +120,11 @@ const emitRedirectFiles = async (
       )
     )
   );
+
   if (redirects.length === 0) {
     return;
   }
+
   // The manifest is for a host Blume can't name, where nothing reads the
   // platform files above.
   if (platform.kind === "static") {
@@ -127,6 +134,7 @@ const emitRedirectFiles = async (
       "utf-8"
     );
   }
+
   logger.info(`Emitted redirect files for ${redirects.length} redirect(s)`);
 };
 
@@ -140,11 +148,14 @@ const emitRedirectFiles = async (
  */
 const assetsRoot = (config: ResolvedConfig, distDir: string): string => {
   const base = normalizeBasePath(config.deployment.options.base);
+
   const nested =
     config.deployment.options.output === "server" &&
     deployPlatform(config.deployment).serverClientUnderBase;
+
   // One `..` per base segment climbs back out of `dist/client/<base>/`.
   const depth = base.split("/").length - 1;
+
   return nested && base ? join(distDir, "../".repeat(depth)) : distDir;
 };
 
@@ -187,16 +198,19 @@ export const emitHeaderFiles = async (
   logger: ArtifactLogger
 ): Promise<void> => {
   const { config } = project;
+
   if (
     !readsHeaderFiles(config.deployment) ||
     existsSync(join(project.context.root, "public", "_headers"))
   ) {
     return;
   }
+
   const ours = buildNetlifyHeaders(
     config,
     buildHomeLinkHeader(config, markdownRoutePaths(project))
   );
+
   // An adapter may have written its own rules here already (Cloudflare adds an
   // immutable Cache-Control for /_astro/*). Keep them and append ours: both
   // sets are wanted, and `_headers` has no merge semantics beyond order.
@@ -224,28 +238,37 @@ const collectConfiguredSkills = async (
   logger: ArtifactLogger
 ): Promise<SkillArtifact[]> => {
   const configured = project.config.agents.skills;
+
   if (!configured) {
     return [];
   }
+
   const dir = resolve(project.context.root, configured);
+
   if (!existsSync(dir)) {
     logger.warn(
       `agents.skills points at "${configured}" (${dir}), which does not exist; no skills published.`
     );
+
     return [];
   }
+
   if (existsSync(join(distDir, AGENT_SKILLS_DIR.slice(1), "index.json"))) {
     return [];
   }
+
   const { skills, warnings } = await collectSkills(dir);
+
   for (const warning of warnings) {
     logger.warn(warning);
   }
+
   if (skills.length === 0) {
     logger.warn(
       `agents.skills: no publishable skills found in "${configured}".`
     );
   }
+
   return skills;
 };
 
@@ -261,6 +284,7 @@ const publishedSkills = async (
   logger: ArtifactLogger
 ): Promise<SkillArtifact[]> => {
   const configured = await collectConfiguredSkills(project, distDir, logger);
+
   // The skill lists the MCP server only when the build serves it.
   const site = surface.userIndex
     ? null
@@ -271,6 +295,7 @@ const publishedSkills = async (
           skills: true,
         }),
       });
+
   return site && !configured.some((skill) => skill.name === site.name)
     ? [site, ...configured]
     : configured;
@@ -290,12 +315,15 @@ const emitSkillMd = async (
 ): Promise<void> => {
   const target = join(distDir, SKILL_MD_PATH.slice(1));
   const name = siteSkillName(project);
+
   const skill = skills.find(
     (candidate) => candidate.name === name && candidate.type === "skill-md"
   );
+
   if (!(project.config.agents.skillMd && skill) || existsSync(target)) {
     return;
   }
+
   await writeFile(target, skill.content);
   logger.info(`Generated ${SKILL_MD_PATH.slice(1)} (the "${name}" skill)`);
 };
@@ -316,6 +344,7 @@ const emitAgentSkills = async (
   if (skills.length === 0) {
     return;
   }
+
   const outDir = join(distDir, AGENT_SKILLS_DIR.slice(1));
   await Promise.all(
     skills.map(async (skill) => {
@@ -348,9 +377,11 @@ const emitWellKnownFiles = async (
 ): Promise<void> => {
   for (const file of wellKnownFiles(config, skills)) {
     const target = join(distDir, file.path.slice(1));
+
     if (!file.content || existsSync(target)) {
       continue;
     }
+
     // Sequential by nature: both files share the .well-known dir creation.
     // oxlint-disable-next-line no-await-in-loop
     await mkdir(join(distDir, ".well-known"), { recursive: true });
@@ -379,17 +410,22 @@ const publishLlmsFiles = async (
   const fullPath = join(distDir, "llms-full.txt");
   const writeIndex = !existsSync(indexPath);
   const writeFull = !existsSync(fullPath);
+
   if (!(writeIndex || writeFull)) {
     return;
   }
+
   const { index, full } = await buildLlmsFiles(project, { pages, skills });
   const writes: Promise<void>[] = [];
+
   if (writeIndex) {
     writes.push(writeFile(indexPath, index, "utf-8"));
   }
+
   if (writeFull) {
     writes.push(writeFile(fullPath, full, "utf-8"));
   }
+
   await Promise.all(writes);
   logger.info(
     `Generated ${[
@@ -420,10 +456,13 @@ const emitBuiltPageMirrors = async (
       text: `${page.document.markdown}\n`,
     }))
   );
+
   const missing = targets.filter((target) => !existsSync(target.file));
+
   if (missing.length === 0) {
     return;
   }
+
   await Promise.all(
     missing.map(async (target) => {
       await mkdir(dirname(target.file), { recursive: true });
@@ -471,18 +510,21 @@ export const publishBuildArtifacts = async (
   const userSkillsIndex = existsSync(
     join(distDir, AGENT_SKILLS_INDEX_PATH.slice(1))
   );
+
   const mcp = servesMcp(
     project,
     project.context.pagesRoot
       ? discoverPagesSync(project.context.pagesRoot)
       : []
   );
+
   const skills = await publishedSkills(
     project,
     distDir,
     { mcp, userIndex: userSkillsIndex },
     logger
   );
+
   // The discovery documents advertise what this build serves: no MCP server
   // when a page took its route, no skills index when nothing was published.
   const advertised: BlumeProject = {
@@ -492,16 +534,19 @@ export const publishBuildArtifacts = async (
       skills: skills.length > 0 || userSkillsIndex,
     }),
   };
+
   // The custom pages, read back from the HTML Astro just wrote: their
   // Markdown joins the mirrors and llms files, and their dates the sitemap.
   const builtPages = await readBuiltPages(project, distDir);
   const pages = agentPages(builtPages);
   await emitBuiltPageMirrors(distDir, pages, logger);
+
   if (project.config.agents.llmsTxt.enabled) {
     await publishLlmsFiles(advertised, distDir, { pages, skills }, logger);
   }
 
   const sitemapFiles = buildSitemapFiles(project, builtPages);
+
   if (sitemapFiles && !existsSync(join(distDir, "sitemap.xml"))) {
     await Promise.all(
       sitemapFiles.map((file) =>
@@ -512,12 +557,14 @@ export const publishBuildArtifacts = async (
   }
 
   const robots = buildRobots(project);
+
   if (robots && !existsSync(join(distDir, "robots.txt"))) {
     await writeFile(join(distDir, "robots.txt"), robots, "utf-8");
     logger.info("Generated robots.txt");
   }
 
   const agentReadability = buildAgentReadability(advertised);
+
   if (
     agentReadability &&
     !existsSync(join(distDir, "agent-readability.json"))

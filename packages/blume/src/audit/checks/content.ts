@@ -28,10 +28,13 @@ const isDateValue = (
 const frontmatterDate = (source: string): Date | null => {
   try {
     const { date } = matter(source).data;
+
     if (!isDateValue(date)) {
       return null;
     }
+
     const parsed = date instanceof Date ? date : new Date(date);
+
     return Number.isNaN(parsed.getTime()) ? null : parsed;
   } catch {
     return null;
@@ -72,6 +75,7 @@ const titleChecks = (
   }
 
   const found: Diagnostic[] = [];
+
   if (page.titles.length > 1) {
     found.push(
       finding(
@@ -81,9 +85,11 @@ const titleChecks = (
       )
     );
   }
+
   // Columns, not characters: a search engine truncates by the space the text
   // takes up. See {@link AuditThresholds}.
   const width = stringWidth(title.replaceAll(WHITESPACE, " "));
+
   if (width > titleMax || width < titleMin) {
     const direction = width > titleMax ? "long" : "short";
     found.push(
@@ -95,6 +101,7 @@ const titleChecks = (
       )
     );
   }
+
   return found;
 };
 
@@ -123,6 +130,7 @@ const descriptionChecks = (
   }
 
   const found: Diagnostic[] = [];
+
   if (page.descriptions.length > 1) {
     found.push(
       finding(
@@ -132,8 +140,10 @@ const descriptionChecks = (
       )
     );
   }
+
   // Columns, not characters. See {@link AuditThresholds}.
   const width = stringWidth(description.replaceAll(WHITESPACE, " "));
+
   if (width > descriptionMax || width < descriptionMin) {
     const direction = width > descriptionMax ? "long" : "short";
     found.push(
@@ -145,6 +155,7 @@ const descriptionChecks = (
       )
     );
   }
+
   return found;
 };
 
@@ -153,6 +164,7 @@ const headingChecks = (
   page: PageSnapshot
 ): Diagnostic[] => {
   const h1s = page.headings.filter((heading) => heading.depth === 1);
+
   if (h1s.length === 0) {
     return [
       finding(
@@ -162,6 +174,7 @@ const headingChecks = (
       ),
     ];
   }
+
   if (h1s.length > 1) {
     return [
       finding(
@@ -176,6 +189,7 @@ const headingChecks = (
   // reader outlines. The first skip is the finding — one wrong heading early
   // in a page cascades, and listing every knock-on skip buries the fix.
   let previous: number | null = null;
+
   for (const heading of page.headings) {
     if (previous !== null && heading.depth > previous + 1) {
       return [
@@ -186,8 +200,10 @@ const headingChecks = (
         ),
       ];
     }
+
     previous = heading.depth;
   }
+
   return [];
 };
 
@@ -201,10 +217,13 @@ const futureDateChecks = (
   page: PageSnapshot
 ): Diagnostic[] => {
   const source = page.source && context.sources.get(page.source);
+
   if (!source) {
     return [];
   }
+
   const date = frontmatterDate(source);
+
   if (date && date.getTime() > Date.now()) {
     return [
       finding(
@@ -214,6 +233,7 @@ const futureDateChecks = (
       ),
     ];
   }
+
   return [];
 };
 
@@ -230,6 +250,7 @@ export const contentChecks: CheckModule = {
   category: "content",
   run(context) {
     const found: Diagnostic[] = [];
+
     for (const page of context.pages) {
       found.push(
         ...titleChecks(context, page),
@@ -258,6 +279,7 @@ export const contentChecks: CheckModule = {
         );
       }
     }
+
     return found;
   },
   tier: "static",

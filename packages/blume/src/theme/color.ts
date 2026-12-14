@@ -190,6 +190,7 @@ const NAMED = new Map(
 
 const HEX = /^#(?<digits>[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/iu;
 const FUNCTION = /^(?<name>[a-z]+)\((?<args>[^()]*)\)$/iu;
+
 const COMPONENT =
   /^(?<value>[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)(?<unit>%|deg|grad|rad|turn)?$/iu;
 
@@ -209,8 +210,10 @@ const fromHex = (digits: string): Rgba => {
     digits.length <= 4
       ? [...digits].map((digit) => `${digit}${digit}`).join("")
       : digits;
+
   const channel = (index: number): number =>
     Number.parseInt(full.slice(index * 2, index * 2 + 2), 16) / 255;
+
   return {
     alpha: full.length === 8 ? channel(3) : 1,
     blue: channel(2),
@@ -223,7 +226,9 @@ const parseComponent = (token: string): Component | null => {
   if (token.toLowerCase() === "none") {
     return { unit: "", value: 0 };
   }
+
   const match = COMPONENT.exec(token)?.groups;
+
   return match?.value === undefined
     ? null
     : { unit: (match.unit ?? "").toLowerCase(), value: Number(match.value) };
@@ -232,20 +237,27 @@ const parseComponent = (token: string): Component | null => {
 /** Split a function's arguments: commas or spaces, with `/` before alpha. */
 const parseFunction = (value: string): ColorFunction | null => {
   const match = FUNCTION.exec(value)?.groups;
+
   if (match?.name === undefined || match.args === undefined) {
     return null;
   }
+
   const [channelText = "", alphaText, extra] = match.args.split("/");
+
   const tokens = channelText
     .split(/[\s,]+/u)
     .filter(Boolean)
     .map(parseComponent);
+
   // The legacy comma syntax (`rgba(0, 0, 0, 0.5)`) puts alpha fourth.
   const legacyAlpha =
     alphaText === undefined && tokens.length === 4 ? tokens.pop() : undefined;
+
   const alpha =
     alphaText === undefined ? legacyAlpha : parseComponent(alphaText.trim());
+
   const [first, second, third, ...rest] = tokens;
+
   if (
     extra !== undefined ||
     alpha === null ||
@@ -256,6 +268,7 @@ const parseFunction = (value: string): ColorFunction | null => {
   ) {
     return null;
   }
+
   return {
     alpha,
     channels: [first, second, third],
@@ -271,6 +284,7 @@ const scaled = (component: Component, full: number): number =>
 const hueDegrees = (component: Component): number => {
   const degrees =
     component.value * (TURNS_PER_UNIT.get(component.unit) ?? 0) * 360;
+
   return ((degrees % 360) + 360) % 360;
 };
 
@@ -296,20 +310,26 @@ const fromLinear = (
 
 const fromHsl = (hue: number, saturation: number, lightness: number) => {
   const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+
   const channel = (offset: number): number => {
     const k = (offset + hue / 30) % 12;
+
     return lightness - (chroma / 2) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
   };
+
   return [channel(0), channel(8), channel(4)] as const;
 };
 
 const fromHwb = (hue: number, white: number, black: number) => {
   if (white + black >= 1) {
     const gray = white / (white + black);
+
     return [gray, gray, gray] as const;
   }
+
   const [red, green, blue] = fromHsl(hue, 1, 0.5);
   const scale = 1 - white - black;
+
   return [
     red * scale + white,
     green * scale + white,
@@ -322,6 +342,7 @@ const fromOklab = (lightness: number, a: number, b: number) => {
   const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
   const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
   const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
+
   return [
     4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
     -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
@@ -336,18 +357,24 @@ const fromLab = (lightness: number, a: number, b: number) => {
   const fy = (lightness + 16) / 116;
   const fx = fy + a / 500;
   const fz = fy - b / 200;
+
   const cube = (f: number): number =>
     f ** 3 > epsilon ? f ** 3 : (116 * f - 16) / kappa;
+
   const x = cube(fx) * 0.96422;
   const y = lightness > kappa * epsilon ? fy ** 3 : lightness / kappa;
   const z = cube(fz) * 0.82521;
+
   // D50 to D65.
   const x65 =
     0.955473421488075 * x - 0.02309845494876471 * y + 0.06325924320057072 * z;
+
   const y65 =
     -0.0283697093338637 * x + 1.0099953980813041 * y + 0.021041441191917323 * z;
+
   const z65 =
     0.012314014864481998 * x - 0.020507649298898964 * y + 1.330365926242124 * z;
+
   return [
     3.2409699419045226 * x65 -
       1.537383177570094 * y65 -
@@ -364,6 +391,7 @@ const fromLab = (lightness: number, a: number, b: number) => {
 /** Polar (lightness, chroma, hue) to rectangular (lightness, a, b). */
 const rectangular = (lightness: number, chroma: number, hue: number) => {
   const radians = (hue * Math.PI) / 180;
+
   return [
     lightness,
     chroma * Math.cos(radians),
@@ -395,6 +423,7 @@ const cylindrical =
       clamp(scaled(x, 100) / 100),
       clamp(scaled(y, 100) / 100)
     );
+
     return { alpha, blue: clamp(blue), green: clamp(green), red: clamp(red) };
   };
 
@@ -457,11 +486,14 @@ const CONVERTERS = new Map<string, Converter>([
 export const parseColor = (value: string): Rgba | null => {
   const color = value.trim().toLowerCase();
   const hex = NAMED.get(color) ?? HEX.exec(color)?.groups?.digits;
+
   if (hex !== undefined) {
     return fromHex(hex);
   }
+
   const parsed = parseFunction(color);
   const convert = parsed && CONVERTERS.get(parsed.name);
+
   return parsed && convert
     ? convert(
         parsed.channels,
@@ -488,6 +520,7 @@ export const isCssColor = (value: string): boolean =>
 export const composite = (color: Rgba, backdrop: Rgba): Rgba => {
   const mix = (top: number, bottom: number): number =>
     top * color.alpha + bottom * (1 - color.alpha);
+
   return {
     alpha: 1,
     blue: mix(color.blue, backdrop.blue),
@@ -509,5 +542,6 @@ export const luminance = (color: Rgba): number =>
 export const contrastRatio = (foreground: Rgba, background: Rgba): number => {
   const top = luminance(composite(foreground, background));
   const bottom = luminance(background);
+
   return (Math.max(top, bottom) + 0.05) / (Math.min(top, bottom) + 0.05);
 };

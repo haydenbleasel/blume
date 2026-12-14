@@ -35,8 +35,10 @@ export const adapterRoot = (context: ProjectContext): string =>
 /** Prefix a bare host with `https://`; pass values that are already absolute. */
 export const toSiteUrl = (value: string | undefined): string | null => {
   const trimmed = value?.trim();
+
   if (!trimmed) {
     return null;
   }
+
   return /^https?:\/\//u.test(trimmed) ? trimmed : `https://${trimmed}`;
 };

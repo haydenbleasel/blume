@@ -54,6 +54,7 @@ describe("extractTypeTable", () => {
       path: "props.ts",
       root: dir,
     });
+
     expect(rows.map((row) => row.name).toSorted()).toStrictEqual([
       "id",
       "label",
@@ -78,6 +79,7 @@ describe("extractTypeTable", () => {
       name: "Api",
       source: "export interface Api { run(): number; label: string }",
     });
+
     const run = rows.find((row) => row.name === "run");
     expect(run?.type).toContain("number");
     expect(run?.required).toBe(true);
@@ -99,6 +101,7 @@ describe("fetchRepositoryInfo", () => {
     globalThis.fetch = ((_input, init) => {
       calls += 1;
       seenAuthorization = new Headers(init?.headers).get("Authorization");
+
       return Promise.resolve(
         Response.json({
           description: null,
@@ -114,6 +117,7 @@ describe("fetchRepositoryInfo", () => {
       repo: "tokened",
       token: "secret",
     };
+
     const first = await fetchRepositoryInfo(options);
     const second = await fetchRepositoryInfo(options);
 
@@ -199,6 +203,7 @@ describe("navGroupIds", () => {
       navigationByLocale: { ja: tree("ja") },
       navigationByVersion: { "v1.0": { "": tree("v1"), ja: tree("v1-ja") } },
     });
+
     expect(
       variants.map((variant) => `${variant.version}/${variant.locale}`)
     ).toEqual(["current/default", "current/ja", "v1.0/default", "v1.0/ja"]);
@@ -219,6 +224,7 @@ describe("navGroupIds", () => {
       },
       "de"
     );
+
     expect(
       variants.map((variant) => `${variant.version}/${variant.locale}`)
     ).toEqual(["current/default", "current/en", "v1.0/default", "v1.0/en"]);
@@ -329,6 +335,7 @@ describe("server-proxied search endpoint", () => {
       title: `T${index}`,
       url: `/p${index}`,
     }));
+
     // SAFETY: the stub covers the single search request; fetch's extra
     // properties (preconnect) are never touched.
     globalThis.fetch = ((_input) =>
@@ -573,6 +580,7 @@ const componentSource = async (path: string): Promise<string> => {
     new URL(`../src/components/${path}`, import.meta.url),
     "utf-8"
   );
+
   // A Windows checkout may carry CRLF line endings; the assertions below
   // quote multi-line source as it is authored.
   return source.replaceAll("\r\n", "\n");
@@ -590,17 +598,22 @@ const astroImportersOf = async (component: string): Promise<string[]> => {
   // A real path, not `URL.pathname`: that keeps percent-encoding (a space in
   // the checkout path) and isn't a native path on Windows.
   const srcRoot = fileURLToPath(new URL("../src/", import.meta.url));
+
   const importPattern = new RegExp(
     String.raw`from\s+"[^"]*${component}\.astro"`,
     "u"
   );
+
   const importers: string[] = [];
+
   for await (const file of new Bun.Glob("**/*.astro").scan(srcRoot)) {
     const source = await readFile(join(srcRoot, file), "utf-8");
+
     if (importPattern.test(source)) {
       importers.push(file.replaceAll("\\", "/"));
     }
   }
+
   return importers;
 };
 
@@ -614,11 +627,13 @@ describe("layout chrome sources", () => {
         layoutSource
       )
     );
+
     for (const layout of layouts) {
       expect(layout).toContain(
         "<span hidden id={NEW_TAB_HINT_ID}>{navStrings.opensInNewTab}</span>"
       );
     }
+
     const links = await Promise.all(
       [
         "layout/RootLayout.astro",
@@ -630,6 +645,7 @@ describe("layout chrome sources", () => {
         "content/Tooltip.astro",
       ].map(componentSource)
     );
+
     for (const source of links) {
       expect(source).toMatch(/\{\.\.\.(?:NEW_TAB_ATTRS|newTabAttrs\()/u);
       expect(source).not.toContain('target="_blank"');
@@ -669,11 +685,13 @@ describe("layout chrome sources", () => {
     const header = await layoutSource("Header.astro");
     expect(header).not.toContain("d.style.overflow");
     const { tailwindEntryTemplate } = await import("../src/theme/entry.ts");
+
     const css = tailwindEntryTemplate({
       configTokens: "",
       sources: [],
       userTheme: "",
     });
+
     expect(css).toContain(
       "html:where([data-blume-nav-open], [data-blume-search-dialog-open])"
     );
@@ -714,11 +732,13 @@ describe("layout chrome sources", () => {
     expect(header).toContain(
       "<LogoSlot locale={locale} logo={logo} site={site} />"
     );
+
     const layouts = await Promise.all(
       ["RootLayout.astro", "PageLayout.astro", "ReferenceLayout.astro"].map(
         layoutSource
       )
     );
+
     for (const layout of layouts) {
       expect(layout).toMatch(/<Header(?:Slot)?\s[^>]*locale=\{locale\}/u);
     }
@@ -755,15 +775,18 @@ describe("layout chrome sources", () => {
       "block rounded-[0.65rem] px-2.5 py-1.5 text-muted-foreground"
     );
     const { tailwindEntryTemplate } = await import("../src/theme/entry.ts");
+
     const css = tailwindEntryTemplate({
       configTokens: "",
       sources: [],
       userTheme: "",
     });
+
     expect(css).toContain("@utility blume-nav-link {");
     expect(css).toMatch(
       /@utility blume-nav-link \{\n\s+@apply block rounded-\[0\.65rem\][^;]*aria-\[current=page\]:text-foreground;/u
     );
+
     // The group rows too: every utility the tree references is defined once
     // in the theme, and the tree references each of them.
     for (const utility of [
@@ -788,15 +811,18 @@ describe("layout chrome sources", () => {
     expect(icon).toContain("registerIconSymbol(sprite, resolvedIcon.name, {");
     expect(icon).toContain(`<use href={\`#\${symbolId}\`} />`);
     expect(icon).toContain("set:html={resolvedIcon.body}");
+
     const shells = await Promise.all(
       ["RootLayout.astro", "PageLayout.astro", "ReferenceLayout.astro"].map(
         layoutSource
       )
     );
+
     for (const source of shells) {
       expect(source).toContain("createIconSprite(Astro.locals);");
       expect(source).toMatch(/<IconSprite \/>\s*<\/body>/u);
     }
+
     // The shell only leaves the slot; the middleware fills it once the page
     // has rendered, which is the only point where every icon is registered.
     const slot = await layoutSource("IconSprite.astro");
@@ -881,6 +907,7 @@ describe("layout chrome sources", () => {
     // Every hoverable/active sidebar row shares the 0.65rem navigation radius;
     // a bare `rounded` next to `bg-muted` renders a mismatched 4px corner.
     const source = await layoutSource("NavTree.astro");
+
     for (const match of source.matchAll(/class="[^"]*"/gu)) {
       if (/(?:^|[\s"])rounded(?:$|[\s"])/u.test(match[0])) {
         expect(match[0]).not.toContain("bg-muted");
@@ -969,7 +996,9 @@ describe("layout chrome sources", () => {
       "content/AccordionItem.astro",
       "openapi/SchemaProperty.astro",
     ];
+
     const sources = await Promise.all(disclosures.map(componentSource));
+
     for (const source of sources) {
       expect(source).not.toContain("group-open:");
       expect(source).toContain("[details[open]>summary_&]:");
@@ -997,11 +1026,14 @@ describe("layout chrome sources", () => {
       "ReferenceLayout.astro",
       "RootLayout.astro",
     ];
+
     const sources = await Promise.all(shells.map(layoutSource));
+
     for (const source of sources) {
       expect(source).toContain("discovery = data.config.discovery,");
       expect(source).toContain("<DiscoveryLinks discovery={discovery}");
     }
+
     const partial = await layoutSource("DiscoveryLinks.astro");
     expect(partial).toContain('rel="describedby"');
     expect(partial).toContain('rel="ai-catalog"');
@@ -1061,7 +1093,9 @@ describe("layout chrome sources", () => {
       "RootLayout.astro",
       "ReferenceLayout.astro",
     ];
+
     const sources = await Promise.all(shells.map(layoutSource));
+
     for (const source of sources) {
       expect(source).toContain(
         'import { searchLocaleFor } from "./search-locale.ts";'
@@ -1083,7 +1117,9 @@ describe("layout chrome sources", () => {
       "RootLayout.astro",
       "ReferenceLayout.astro",
     ];
+
     const sources = await Promise.all(shells.map(layoutSource));
+
     for (const source of sources) {
       expect(source).toContain(
         'import { pageDirection, pageLocale } from "./page-locale.ts";'
@@ -1162,6 +1198,7 @@ describe("buildStructuredData — dateModified and locale", () => {
       siteUrl: "https://x.test",
       title: "Guide",
     });
+
     // SAFETY: buildStructuredData always emits `@graph` as an array of
     // schema.org node objects.
     const graph = (data?.["@graph"] ?? []) as JsonLdArticle[];

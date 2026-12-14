@@ -59,17 +59,22 @@ export const rememberLocaleChoice = (target: ChoiceTarget): void => {
     if (event.button > 1) {
       return;
     }
+
     const link = chosenLink(event.target);
     const code = link?.getAttribute("hreflang");
+
     if (!(link && code)) {
       return;
     }
+
     // Rewritten even without a fragment, so one left by an earlier click
     // (one that opened a new tab) doesn't stick.
     const href = link.getAttribute("href");
+
     if (href !== null) {
       link.setAttribute("href", href.split("#")[0] + target.location.hash);
     }
+
     try {
       localStorage.setItem(LOCALE_STORAGE_KEY, code);
     } catch {
@@ -77,6 +82,7 @@ export const rememberLocaleChoice = (target: ChoiceTarget): void => {
       // LOCALE_REDIRECT_SCRIPT in locale-redirect.ts).
     }
   };
+
   target.addEventListener("click", remember, { capture: true });
   target.addEventListener("auxclick", remember, { capture: true });
 };

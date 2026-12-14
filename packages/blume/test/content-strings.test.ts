@@ -19,6 +19,7 @@ describe("contentStrings", () => {
       { config: { i18n: {} }, ui: EN_UI, uiByLocale: { fr: french } },
       "fr"
     );
+
     expect(strings.content.copyPrompt).toBe("Copier le prompt");
     expect(strings.actions.copied).toBe("Copié !");
     // A key the translation lacks still renders, from the English baseline.
@@ -43,11 +44,13 @@ describe("contentStrings", () => {
     // SAFETY: a stale snapshot can carry a dictionary missing whole keys; the
     // assertion models that runtime shape.
     const partial = { actions: {}, content: {} } as UIStrings;
+
     const strings = contentStrings({
       config: { i18n: null },
       ui: partial,
       uiByLocale: {},
     });
+
     expect(strings.content.copyPrompt).toBe("Copy prompt");
     expect(strings.actions.openIn).toBe("Open in {name}");
   });
@@ -109,6 +112,7 @@ describe("content component history writes", () => {
     // entry with `null` made Back after opening a tab or accordion change the
     // URL without changing the page.
     const files = ["Tabs.astro", "AccordionItem.astro"];
+
     const sources = await Promise.all(
       files.map((file) =>
         readFile(
@@ -117,6 +121,7 @@ describe("content component history writes", () => {
         )
       )
     );
+
     for (const [index, source] of sources.entries()) {
       const file = files[index];
       expect(source, file).toContain("history.state");
@@ -135,6 +140,7 @@ describe("Mermaid element module", () => {
       new URL("../src/components/content/mermaid-element.ts", import.meta.url),
       "utf-8"
     );
+
     expect(source).toMatch(/^export /mu);
   });
 
@@ -147,6 +153,7 @@ describe("Mermaid element module", () => {
       new URL("../src/components/content/mermaid-element.ts", import.meta.url),
       "utf-8"
     );
+
     expect(source).toContain('import type { Mounted } from "pele";');
     expect(source).not.toMatch(/^import (?!type\b)/mu);
     expect(source).toContain('import("pele")');

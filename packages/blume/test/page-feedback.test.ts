@@ -60,6 +60,7 @@ class FakeEl {
 
   append(...children: FakeEl[]): FakeEl {
     this.children.push(...children);
+
     return this;
   }
 
@@ -74,9 +75,11 @@ class FakeEl {
         event.defaultPrevented = true;
       },
     };
+
     for (const listener of this.listeners.get(type) ?? []) {
       listener(event);
     }
+
     return event.defaultPrevented;
   }
 
@@ -90,6 +93,7 @@ class FakeEl {
 
   querySelectorAll(selector: string): FakeEl[] {
     const name = selector === "textarea" ? "textarea" : selector.slice(1, -1);
+
     return this.descendants().filter((node) => name in node.attrs);
   }
 
@@ -116,12 +120,15 @@ const widget = (comments: boolean) => {
   const textarea = new FakeEl({ textarea: "" });
   const form = new FakeEl({ "data-feedback-form": "" }).append(textarea);
   form.hidden = true;
+
   const root = new FakeEl({ "data-blume-page-feedback": "" }).append(
     actions,
     thanks,
     ...(comments ? [form] : [])
   );
+
   page = new FakeEl().append(root);
+
   return { actions, form, no, textarea, thanks, yes };
 };
 
@@ -137,12 +144,15 @@ let fakeWindow: FakeWindow = { dispatchEvent: () => true };
 const ratingShowsUnder = (analytics: boolean | null): boolean => {
   widget(true);
   const root = page.querySelector("[data-blume-page-feedback]");
+
   if (root) {
     // How `PageFeedback.astro` renders it under a consent layer.
     root.hidden = true;
   }
+
   fakeWindow.blumeConsent = { analytics };
   initFeedback();
+
   return root?.hidden === false;
 };
 
@@ -152,6 +162,7 @@ beforeEach(() => {
   fakeWindow = {
     dispatchEvent: (event) => {
       sent.push(event.detail);
+
       return true;
     },
   };

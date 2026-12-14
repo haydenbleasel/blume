@@ -46,7 +46,9 @@ const call = async (params: Record<string, string | number | null>) => {
   const response = await post(
     JSON.stringify({ id: 1, jsonrpc: "2.0", method: "tools/call", params })
   );
+
   const body: RpcError = await response.json();
+
   return body;
 };
 
@@ -75,6 +77,7 @@ describe("MCP tools/call errors", () => {
         params: { arguments: { route: "/intro" }, name: "get_page" },
       })
     );
+
     const result: RpcError = await page.json();
     expect(result.result?.content?.[0]?.text).toBe("# Intro\n");
   });
@@ -83,6 +86,7 @@ describe("MCP tools/call errors", () => {
     const response = await post(
       JSON.stringify({ id: 1, jsonrpc: "2.0", method: "bogus/method" })
     );
+
     const body: RpcError = await response.json();
     expect(body.error?.code).toBe(-32_601);
   });
@@ -111,6 +115,7 @@ describe("MCP request body cap", () => {
         method: "HEAD",
       })
     );
+
     expect(response.status).toBe(405);
   });
 });

@@ -101,14 +101,17 @@ const TITLE_SEPARATORS = [" — ", " – ", " - ", " | ", " · ", ": "];
 
 const classNames = (node: Element): string[] => {
   const value = node.properties.className;
+
   return Array.isArray(value) ? value.map(String) : [];
 };
 
 const attribute = (node: Element, name: string): string | undefined => {
   const value = node.properties[name];
+
   if (value === undefined || value === null || value === false) {
     return;
   }
+
   return Array.isArray(value) ? value.join(" ") : String(value);
 };
 
@@ -118,9 +121,11 @@ const attribute = (node: Element, name: string): string | undefined => {
  */
 const isDropped = (node: Element): boolean => {
   const visibility = attribute(node, VISIBILITY);
+
   if (visibility === "agents") {
     return false;
   }
+
   return (
     visibility !== undefined ||
     DROPPED_TAGS.has(node.tagName) ||
@@ -145,12 +150,15 @@ const renderedText = (node: ElementContent): string => {
   if (node.type !== "element") {
     return node.type === "text" ? node.value : "";
   }
+
   if (node.tagName === "br") {
     return "\n";
   }
+
   if (node.tagName === "img") {
     return attribute(node, "alt") ?? "";
   }
+
   return node.children.map(renderedText).join("");
 };
 
@@ -166,8 +174,10 @@ const readsGlued = (left: ElementContent, right: ElementContent): boolean => {
   if (left.type !== "element" || right.type !== "element") {
     return false;
   }
+
   const before = renderedText(left);
   const after = renderedText(right);
+
   return (
     before !== "" &&
     after !== "" &&
@@ -185,15 +195,19 @@ const readsGlued = (left: ElementContent, right: ElementContent): boolean => {
 const spaceGluedSiblings = (nodes: ElementContent[]): ElementContent[] => {
   const spaced: ElementContent[] = [];
   let previous: ElementContent | undefined;
+
   for (const node of nodes) {
     if (previous && readsGlued(previous, node)) {
       spaced.push({ type: "text", value: " " });
     }
+
     spaced.push(node);
+
     if (node.type === "text" || renderedText(node) !== "") {
       previous = node;
     }
   }
+
   return spaced;
 };
 
@@ -212,17 +226,22 @@ const cleanChildren = (
     if (child.type !== "element") {
       return child.type === "comment" ? [] : [child];
     }
+
     if (isDropped(child)) {
       return [];
     }
+
     const inner = cleanChildren(
       child.children,
       literal || LITERAL_TAGS.has(child.tagName)
     );
+
     if (child.tagName === "a" && classNames(child).includes(HEADING_ANCHOR)) {
       return inner;
     }
+
     const language = attribute(child, "dataLanguage");
+
     if (child.tagName === "pre" && language) {
       return [
         {
@@ -241,25 +260,31 @@ const cleanChildren = (
         },
       ];
     }
+
     return [{ ...child, children: inner }];
   });
+
   return literal ? cleaned : spaceGluedSiblings(cleaned);
 };
 
 /** Every element in a tree, depth-first, in document order. */
 const elements = (node: Nodes): Element[] => {
   const found: Element[] = [];
+
   const walk = (current: Nodes | RootContent): void => {
     if (current.type === "element") {
       found.push(current);
     }
+
     if ("children" in current) {
       for (const child of current.children) {
         walk(child);
       }
     }
   };
+
   walk(node);
+
   return found;
 };
 
@@ -282,6 +307,7 @@ const metaContent = (all: Element[], key: string): string | undefined =>
 /** A URL or path reduced to its pathname without a trailing slash. */
 const pathOf = (value: string): string => {
   const { pathname } = new URL(value, "https://blume.invalid");
+
   return pathname.length > 1 ? pathname.replace(/\/+$/u, "") : pathname;
 };
 
@@ -321,12 +347,15 @@ const jsonLdNodes = (all: Element[]): JsonLdNode[] =>
     ) {
       return [];
     }
+
     let parsed: unknown;
+
     try {
       parsed = JSON.parse(textOf(node));
     } catch {
       return [];
     }
+
     return jsonLdScriptSchema
       .parse(parsed)
       .flatMap((item) => jsonLdNodeSchema.safeParse(item).data ?? []);
@@ -337,7 +366,9 @@ const isoDate = (value: string | undefined): string | undefined => {
   if (!value) {
     return;
   }
+
   const date = new Date(value);
+
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 };
 
@@ -348,16 +379,20 @@ const isoDate = (value: string | undefined): string | undefined => {
  */
 const lastModifiedOf = (all: Element[], path: string): string | undefined => {
   const target = pathOf(path);
+
   const describes = (node: JsonLdNode): boolean =>
     [node.url, node.mainEntityOfPage].some(
       (value) => value !== undefined && pathOf(value) === target
     );
+
   for (const node of jsonLdNodes(all)) {
     const modified = describes(node) ? isoDate(node.dateModified) : undefined;
+
     if (modified) {
       return modified;
     }
   }
+
   return isoDate(metaContent(all, "article:modified_time"));
 };
 
@@ -369,8 +404,10 @@ const lastModifiedOf = (all: Element[], path: string): string | undefined => {
  */
 export const pageTitle = (title: string, siteTitle: string): string => {
   const trimmed = title.trim();
+
   for (const separator of TITLE_SEPARATORS) {
     const at = trimmed.lastIndexOf(separator);
+
     if (
       at > 0 &&
       trimmed.slice(at + separator.length).startsWith(siteTitle) &&
@@ -379,6 +416,7 @@ export const pageTitle = (title: string, siteTitle: string): string => {
       return trimmed.slice(0, at).trim();
     }
   }
+
   return trimmed;
 };
 
@@ -386,6 +424,7 @@ export const pageTitle = (title: string, siteTitle: string): string => {
 export const mainToMarkdown = (main: Element): string => {
   const root: Root = { children: cleanChildren(main.children), type: "root" };
   const mdast = toMdast(root);
+
   return toMarkdown(mdast, {
     bullet: "-",
     extensions: [gfmToMarkdown()],
@@ -409,32 +448,43 @@ export const readBuiltPage = (
 ): BuiltPage => {
   const tree = fromHtml(html);
   const all = elements(tree);
+
   const noindex = (metaContent(all, "robots") ?? "")
     .toLowerCase()
     .split(/[\s,]+/u)
     .includes("noindex");
+
   const page: BuiltPage = { noindex, route };
   const lastModified = lastModifiedOf(all, servedPath);
+
   if (lastModified) {
     page.lastModified = lastModified;
   }
+
   const main = all.find(
     (node) =>
       node.tagName === "main" && attribute(node, "id") === "blume-content"
   );
+
   if (!(withDocument && main) || noindex || isDropped(main)) {
     return page;
   }
+
   const title = all.find((node) => node.tagName === "title");
+
   const document: BuiltPageDocument = {
     markdown: mainToMarkdown(main),
     title: pageTitle(title ? textOf(title) : route, siteTitle),
   };
+
   const description = metaContent(all, "description");
+
   if (description) {
     document.description = description;
   }
+
   page.document = document;
+
   return page;
 };
 
@@ -458,25 +508,33 @@ export const readBuiltPages = async (
   const userPages = project.context.pagesRoot
     ? await discoverPages(project.context.pagesRoot)
     : [];
+
   const contentRoutes = new Set(
     project.manifest.routes.map((route) => route.path)
   );
+
   const routes = customStaticRoutes(userPages).filter(
     (route) => !(ERROR_ROUTES.has(route) || contentRoutes.has(route))
   );
+
   const changelog = hasGeneratedChangelog(project, userPages);
   const deployBase = normalizeBasePath(project.config.deployment.options.base);
+
   if (changelog) {
     routes.push(CHANGELOG_INDEX_ROUTE);
   }
+
   const pages = await Promise.all(
     routes.map(async (route) => {
       const file = htmlFile(distDir, route);
+
       if (!existsSync(file)) {
         return null;
       }
+
       const withDocument =
         route !== "/" && !(changelog && route === CHANGELOG_INDEX_ROUTE);
+
       return readBuiltPage(
         await readFile(file, "utf-8"),
         route,
@@ -486,6 +544,7 @@ export const readBuiltPages = async (
       );
     })
   );
+
   return pages.filter((page) => page !== null);
 };
 
@@ -506,9 +565,11 @@ export const builtMirrorRoutes = (
   const userPages = project.context.pagesRoot
     ? discoverPagesSync(project.context.pagesRoot)
     : [];
+
   const contentRoutes = new Set(
     project.manifest.routes.map((route) => route.path)
   );
+
   return customStaticRoutes(userPages).filter(
     (route) =>
       route !== "/" &&

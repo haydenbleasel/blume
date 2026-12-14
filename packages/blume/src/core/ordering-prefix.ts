@@ -32,6 +32,7 @@ export const orderingPrefix = (name: string): string | undefined =>
 /** `name` without its ordering prefix (`01-intro` -> `intro`). */
 export const stripOrderingPrefix = (name: string): string => {
   const order = orderingPrefix(name);
+
   // The prefix is the digits plus their one-character separator.
   return order === undefined ? name : name.slice(order.length + 1);
 };

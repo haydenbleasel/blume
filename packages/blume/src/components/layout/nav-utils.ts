@@ -36,19 +36,23 @@ export const isGroupRowCurrent = (
 export const flattenPages = (nodes: NavNode[]): FlatPage[] => {
   const out: FlatPage[] = [];
   const seen = new Set<string>();
+
   const add = (page: FlatPage): void => {
     if (seen.has(page.route)) {
       return;
     }
+
     seen.add(page.route);
     out.push(page);
   };
+
   const walk = (items: NavNode[]): void => {
     for (const item of items) {
       if (item.kind === "group") {
         if (item.route) {
           add({ label: item.label, route: item.route });
         }
+
         walk(item.children);
       } else if (item.pageId) {
         // Skip external links (no backing page).
@@ -60,7 +64,9 @@ export const flattenPages = (nodes: NavNode[]): FlatPage[] => {
       }
     }
   };
+
   walk(nodes);
+
   return out;
 };
 
@@ -76,17 +82,22 @@ export const findBreadcrumbs = (nodes: NavNode[], route: string): Crumb[] => {
         const crumb: Crumb = item.route
           ? { label: item.label, route: item.route }
           : { label: item.label };
+
         if (item.route === route) {
           return [...trail, crumb];
         }
+
         const found = search(item.children, [...trail, crumb]);
+
         if (found) {
           return found;
         }
       }
     }
+
     return null;
   };
+
   return search(nodes, []) ?? [];
 };
 
@@ -99,14 +110,17 @@ export const activeTabForRoute = (
   route: string
 ): NavTab | null => {
   let match: NavTab | null = null;
+
   for (const tab of tabs) {
     if (!isUnderPath(route, tab.path)) {
       continue;
     }
+
     if (!match || tab.path.length > match.path.length) {
       match = tab;
     }
   }
+
   return match;
 };
 
@@ -123,12 +137,14 @@ export const currentTabForRoute = (
   root = "/"
 ): NavTab | null => {
   const tab = activeTabForRoute(tabs, route);
+
   // The root tab sitting away from the tree root means the tree is a version
   // snapshot in a different path space — the tab matched as a fallback, not
   // because it owns the route.
   if (tab && isRootTab(tab, root) && tab.path !== root) {
     return null;
   }
+
   return tab;
 };
 
@@ -160,16 +176,21 @@ export const withTabCrumb = (
   if (trail.length === 0 || !tab || isRootTab(tab, root)) {
     return trail;
   }
+
   const landing = tab.href ?? tab.path;
+
   if (isExternalUrl(landing)) {
     return trail;
   }
+
   if (landing !== tab.path && isUnderPath(landing, tab.path)) {
     return trail;
   }
+
   if (trail.some((crumb) => crumb.route === landing)) {
     return trail;
   }
+
   return [{ label: tab.label, route: landing }, ...trail];
 };
 
@@ -183,14 +204,18 @@ const sectionChildren = (nodes: NavNode[], base: string): NavNode[] | null => {
     if (node.kind !== "group") {
       continue;
     }
+
     if (node.path === base || node.route === base) {
       return node.children;
     }
+
     const deeper = sectionChildren(node.children, base);
+
     if (deeper) {
       return deeper;
     }
   }
+
   return null;
 };
 
@@ -199,8 +224,10 @@ const isTabSection = (node: NavNode, tabPaths: Set<string>): boolean => {
   if (node.kind !== "group") {
     return false;
   }
+
   const byPath = node.path !== undefined && tabPaths.has(node.path);
   const byRoute = node.route !== undefined && tabPaths.has(node.route);
+
   return byPath || byRoute;
 };
 
@@ -226,22 +253,28 @@ const withoutTabSections = (
   root: string
 ): NavNode[] => {
   const tabPaths = new Set<string>();
+
   for (const tab of tabs) {
     if (!isRootTab(tab, root)) {
       tabPaths.add(tab.path);
     }
   }
+
   if (tabPaths.size === 0) {
     return nodes;
   }
+
   const prune = (items: NavNode[]): NavNode[] => {
     const kept: NavNode[] = [];
+
     for (const item of items) {
       if (isTabSection(item, tabPaths)) {
         continue;
       }
+
       if (item.kind === "group") {
         const children = prune(item.children);
+
         if (
           children.length === item.children.length &&
           children.every((child, index) => child === item.children[index])
@@ -256,8 +289,10 @@ const withoutTabSections = (
         kept.push(item);
       }
     }
+
     return kept;
   };
+
   return prune(nodes);
 };
 
@@ -293,19 +328,24 @@ export const sidebarForRoute = (
   root = "/"
 ): NavNode[] => {
   const tab = activeTabForRoute(tabs, route);
+
   if (tab && !isRootTab(tab, root)) {
     return sectionChildren(sidebar, tab.path) ?? [];
   }
+
   const scoped = withoutTabSections(sidebar, tabs, root);
+
   return scoped.length > 0 ? scoped : sidebar;
 };
 
 /** Resolve previous/next pages around the current route. */
 export const getPagination = (flat: FlatPage[], route: string) => {
   const index = flat.findIndex((page) => page.route === route);
+
   if (index === -1) {
     return { next: null, prev: null };
   }
+
   return {
     next: flat[index + 1] ?? null,
     prev: index > 0 ? (flat[index - 1] ?? null) : null,
@@ -342,17 +382,21 @@ export const directoryGroupForRoute = (
     if (node.kind !== "group") {
       continue;
     }
+
     if (
       node.route === route &&
       (node.directory === "card" || node.directory === "accordion")
     ) {
       return node;
     }
+
     const nested = directoryGroupForRoute(node.children, route);
+
     if (nested) {
       return nested;
     }
   }
+
   return null;
 };
 
@@ -386,18 +430,24 @@ export const directoryEntries = (group: NavGroup): DirectoryEntry[] =>
           ]
         : [];
     }
+
     const listed = flattenPages(child.children);
+
     const pages =
       child.route && !listed.some((page) => page.route === child.route)
         ? [{ label: child.label, route: child.route }, ...listed]
         : listed;
+
     const [first] = pages;
+
     if (!first) {
       return [];
     }
+
     const own = child.children.find(
       (node) => node.kind === "page" && node.route === child.route
     );
+
     return [
       {
         description: own?.kind === "page" ? own.description : undefined,
@@ -420,6 +470,7 @@ export const directoryEntries = (group: NavGroup): DirectoryEntry[] =>
  */
 export const navGroupIds = (sidebar: NavNode[]): Map<NavNode, string> => {
   const ids = new Map<NavNode, string>();
+
   const walk = (nodes: NavNode[]): void => {
     for (const node of nodes) {
       if (node.kind === "group") {
@@ -428,7 +479,9 @@ export const navGroupIds = (sidebar: NavNode[]): Map<NavNode, string> => {
       }
     }
   };
+
   walk(sidebar);
+
   return ids;
 };
 

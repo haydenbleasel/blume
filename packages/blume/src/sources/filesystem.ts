@@ -7,6 +7,7 @@ import { DEFAULT_CONTENT_GLOB, sharedSourceOptionsSchema } from "./shared.ts";
 
 /** What `include` defaults to: every Markdown/MDX file under the root. */
 export const DEFAULT_CONTENT_INCLUDE = [DEFAULT_CONTENT_GLOB];
+
 /** What `exclude` always holds: underscore- and dot-prefixed paths. */
 export const DEFAULT_CONTENT_EXCLUDE = ["**/_*", "**/.*"];
 
@@ -24,6 +25,7 @@ export const resolveContentExclude = (
       pattern.startsWith("!") ? [pattern.slice(1)] : []
     )
   );
+
   return [
     ...new Set([
       ...DEFAULT_CONTENT_EXCLUDE,

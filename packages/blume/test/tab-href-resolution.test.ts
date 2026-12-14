@@ -30,6 +30,7 @@ const tempContent = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return contentRoot;
 };
 
@@ -41,6 +42,7 @@ const graphFor = async (
   const config = blumeConfigSchema.parse(input);
   const contentRoot = await tempContent(files);
   const collection = resolveDocsCollection(config, contentRoot);
+
   const { pages } = await discoverContent({
     contentRoot,
     defaultType: config.content.defaultType,
@@ -49,6 +51,7 @@ const graphFor = async (
     include: collection.include,
     versions: config.versions,
   });
+
   return buildContentGraph(pages, {
     extraRoutes: new Set(extraRoutes),
     folderMeta: new Map(),
@@ -63,6 +66,7 @@ const doc = (title: string, extra = ""): string =>
 
 const hrefOf = (tabs: NavTab[] | undefined, label: string) => {
   const tab = tabs?.find((candidate) => candidate.label === label);
+
   return tab?.href ?? tab?.path;
 };
 
@@ -92,6 +96,7 @@ describe("tab links in archived version trees", () => {
         "v1.0/index.mdx": doc("Home v1"),
       }
     );
+
     expect(hrefOf(graph.navigation.tabs, "Guides")).toBe("/guides/start");
     const archived = graph.navigationByVersion["v1.0"]?.[""];
     expect(hrefOf(archived?.tabs, "Guides")).toBe("/v1.0/guides/old-start");
@@ -108,6 +113,7 @@ describe("tab links in archived version trees", () => {
         "v1.0/guides/old-start.mdx": doc("Old start"),
       }
     );
+
     const archived = graph.navigationByVersion["v1.0"]?.[""];
     expect(hrefOf(archived?.tabs, "Guides")).toBe("/v1.0/guides");
   });
@@ -120,6 +126,7 @@ describe("tab links in archived version trees", () => {
         "v1.0/guides/old-start.mdx": doc("Old start"),
       }
     );
+
     const french = graph.navigationByVersion["v1.0"]?.fr;
     expect(french?.tabs.find((tab) => tab.label === "Guides")?.path).toBe(
       "/fr/guides"
@@ -142,6 +149,7 @@ describe("tab links to routes outside the content tree", () => {
       },
       ["/changelog"]
     );
+
     const french = graph.navigationByLocale.fr;
     // The tab keeps its localized path, so it still scopes the French
     // entries, but it opens the one timeline index instead of the newest

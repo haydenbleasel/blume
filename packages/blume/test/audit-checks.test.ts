@@ -107,6 +107,7 @@ describe("content checks", () => {
         }),
       ],
     });
+
     expect(run(contentChecks, ctx)).toContain("DESCRIPTION_MULTIPLE");
   });
 
@@ -114,6 +115,7 @@ describe("content checks", () => {
     const ctx = context({
       pages: [snapshot({ descriptions: ["x".repeat(200)] })],
     });
+
     expect(run(contentChecks, ctx)).toContain("DESCRIPTION_LENGTH");
   });
 
@@ -123,6 +125,7 @@ describe("content checks", () => {
     const ctx = context({
       pages: [snapshot({ descriptions: ["x".repeat(60)] })],
     });
+
     expect(run(contentChecks, ctx)).toContain("DESCRIPTION_LENGTH");
   });
 
@@ -134,6 +137,7 @@ describe("content checks", () => {
     const ctx = context({
       pages: [snapshot({ descriptions: ["あ".repeat(66)] })],
     });
+
     expect(run(contentChecks, ctx)).not.toContain("DESCRIPTION_LENGTH");
   });
 
@@ -176,6 +180,7 @@ describe("content checks", () => {
     const ctx = context({
       pages: [snapshot({ titles: [`${"a".repeat(58)}\n   b`] })],
     });
+
     expect(run(contentChecks, ctx)).not.toContain("TITLE_LENGTH");
   });
 
@@ -185,6 +190,7 @@ describe("content checks", () => {
     const ctx = context({
       pages: [snapshot({ descriptions: ["x".repeat(60)], url: "/404" })],
     });
+
     expect(run(contentChecks, ctx)).not.toContain("DESCRIPTION_LENGTH");
     expect(run(contentChecks, ctx)).not.toContain("DESCRIPTION_MISSING");
   });
@@ -205,6 +211,7 @@ describe("content checks", () => {
         }),
       ],
     });
+
     expect(run(contentChecks, ctx)).toContain("H1_MULTIPLE");
   });
 
@@ -212,9 +219,11 @@ describe("content checks", () => {
     expect(
       run(contentChecks, context({ pages: [snapshot({ wordCount: 3 })] }))
     ).toContain("LOW_WORD_COUNT");
+
     const hidden = context({
       pages: [snapshot({ indexable: false, wordCount: 3 })],
     });
+
     expect(run(contentChecks, hidden)).not.toContain("LOW_WORD_COUNT");
   });
 
@@ -244,6 +253,7 @@ describe("duplicate checks", () => {
         }),
       ],
     });
+
     expect(run(duplicateChecks, ctx)).toEqual([]);
   });
 
@@ -266,6 +276,7 @@ describe("duplicate checks", () => {
         }),
       ],
     });
+
     expect(run(duplicateChecks, ctx)).toEqual([]);
   });
 
@@ -276,6 +287,7 @@ describe("duplicate checks", () => {
         snapshot({ canonical: `${SITE}/a`, url: "/b" }),
       ],
     });
+
     expect(run(duplicateChecks, ctx)).toEqual([]);
   });
 
@@ -290,6 +302,7 @@ describe("duplicate checks", () => {
         snapshot({ canonical: `${SITE}/docs/b`, url: "/b" }),
       ],
     });
+
     const found = run(duplicateChecks, ctx);
     expect(found).toContain("DUPLICATE_TITLE");
     expect(found).toContain("DUPLICATE_DESCRIPTION");
@@ -310,6 +323,7 @@ describe("duplicate checks", () => {
         snapshot({ contentHash: "e", url: "/b", wordCount: 0 }),
       ],
     });
+
     expect(run(duplicateChecks, ctx)).not.toContain("DUPLICATE_CONTENT");
   });
 
@@ -322,6 +336,7 @@ describe("duplicate checks", () => {
         snapshot({ contentHash: "b", descriptions: [], titles: [], url: "/b" }),
       ],
     });
+
     expect(run(duplicateChecks, ctx)).toEqual([]);
   });
 });
@@ -331,6 +346,7 @@ describe("indexability checks", () => {
     const ctx = context({
       pages: [snapshot({ url: "/a" }), snapshot({ url: "/b" })],
     });
+
     const found = run(indexabilityChecks, ctx);
     expect(found.filter((code) => code === "SITE_NOT_SET")).toHaveLength(1);
     // With no site there is no absolute URL to canonicalize to, so a missing
@@ -353,6 +369,7 @@ describe("indexability checks", () => {
     const inferred = found.find(
       (d) => d.code === "BLUME_AUDIT_SITE_INFERRED_AT_DEPLOY"
     );
+
     expect(inferred?.severity).toBe("info");
     expect(inferred?.message).toContain("vercel");
     expect(inferred?.suggestion).toContain("Do not hardcode");
@@ -376,6 +393,7 @@ describe("indexability checks", () => {
       pages: [snapshot({ canonical: null, url: "/404" })],
       site: SITE,
     });
+
     expect(run(indexabilityChecks, ctx)).not.toContain("CANONICAL_MISSING");
   });
 
@@ -384,6 +402,7 @@ describe("indexability checks", () => {
       pages: [snapshot({ canonical: `${SITE}/`, url: "/" })],
       site: SITE,
     });
+
     expect(run(indexabilityChecks, ctx)).toEqual([]);
   });
 
@@ -396,6 +415,7 @@ describe("indexability checks", () => {
       pages: [snapshot({ canonical: `${SITE}/docs/guide`, url: "/guide" })],
       site: SITE,
     });
+
     expect(run(indexabilityChecks, ctx)).toEqual([]);
   });
 
@@ -404,6 +424,7 @@ describe("indexability checks", () => {
       pages: [snapshot({ canonical: `${SITE}/nope`, url: "/" })],
       site: SITE,
     });
+
     expect(run(indexabilityChecks, ctx)).toContain("CANONICAL_BAD_TARGET");
   });
 
@@ -413,6 +434,7 @@ describe("indexability checks", () => {
       redirects: [{ from: "/old", status: 301, to: "/" }],
       site: SITE,
     });
+
     expect(run(indexabilityChecks, ctx)).toContain("CANONICAL_BAD_TARGET");
   });
 
@@ -421,6 +443,7 @@ describe("indexability checks", () => {
       pages: [snapshot({ canonical: "not a url" })],
       site: SITE,
     });
+
     expect(run(indexabilityChecks, ctx)).toContain("CANONICAL_BAD_TARGET");
   });
 
@@ -429,6 +452,7 @@ describe("indexability checks", () => {
       pages: [snapshot({ canonical: "http://x.dev/", url: "/" })],
       site: SITE,
     });
+
     expect(run(indexabilityChecks, ctx)).toContain(
       "CANONICAL_PROTOCOL_MISMATCH"
     );
@@ -439,6 +463,7 @@ describe("indexability checks", () => {
       pages: [snapshot({ canonical: "https://other.dev/x", url: "/" })],
       site: SITE,
     });
+
     expect(run(indexabilityChecks, ctx)).toEqual([]);
   });
 
@@ -450,6 +475,7 @@ describe("indexability checks", () => {
       ],
       site: SITE,
     });
+
     expect(run(indexabilityChecks, ctx)).toContain("CANONICAL_NOT_SELF");
   });
 
@@ -461,6 +487,7 @@ describe("indexability checks", () => {
         { path: "/v1.0/a", version: "v1.0" },
       ],
     });
+
     const versions = {
       archived: [
         {
@@ -472,6 +499,7 @@ describe("indexability checks", () => {
       ],
       current: { label: "v2.0" },
     };
+
     const intentional = context({
       pages: [
         snapshot({ canonical: `${SITE}/a`, route, url: "/v1.0/a" }),
@@ -480,6 +508,7 @@ describe("indexability checks", () => {
       site: SITE,
       versions,
     });
+
     expect(run(indexabilityChecks, intentional)).not.toContain(
       "CANONICAL_NOT_SELF"
     );
@@ -494,6 +523,7 @@ describe("indexability checks", () => {
       site: SITE,
       versions,
     });
+
     expect(run(indexabilityChecks, elsewhere)).toContain("CANONICAL_NOT_SELF");
   });
 
@@ -503,13 +533,16 @@ describe("indexability checks", () => {
         snapshot({ indexable: false, robots: "noindex", url: "/secret" }),
       ],
     });
+
     expect(run(indexabilityChecks, noindex)).toContain(
       "ROBOTS_META_UNEXPECTED"
     );
+
     // A 404 is *meant* to be noindex, so flagging it would fire on every site.
     const error = context({
       pages: [snapshot({ indexable: false, robots: "noindex", url: "/404" })],
     });
+
     expect(run(indexabilityChecks, error)).not.toContain(
       "ROBOTS_META_UNEXPECTED"
     );
@@ -520,6 +553,7 @@ describe("indexability checks", () => {
     const ctx = context({
       pages: [snapshot({ robots: "index, follow", url: "/open" })],
     });
+
     expect(run(indexabilityChecks, ctx)).not.toContain(
       "ROBOTS_META_UNEXPECTED"
     );
@@ -546,6 +580,7 @@ describe("link checks", () => {
         snapshot({ links: [link("/a")], url: "/b" }),
       ],
     });
+
     expect(run(linkChecks, ctx)).toEqual([]);
   });
 
@@ -553,6 +588,7 @@ describe("link checks", () => {
     const ctx = context({
       pages: [snapshot({ links: [link("/nope")], url: "/a" })],
     });
+
     expect(run(linkChecks, ctx)).toContain("LINK_TO_BROKEN");
   });
 
@@ -562,6 +598,7 @@ describe("link checks", () => {
     const pages = Array.from({ length: 5 }, (_, index) =>
       snapshot({ links: [link("/nope", false)], url: `/p${index}` })
     );
+
     const found = run(linkChecks, context({ pages }));
     expect(found.filter((code) => code === "LINK_TO_BROKEN")).toHaveLength(1);
   });
@@ -571,6 +608,7 @@ describe("link checks", () => {
       pages: [snapshot({ links: [link("/old")], url: "/a" })],
       redirects: [{ from: "/old", status: 301, to: "/a" }],
     });
+
     expect(run(linkChecks, ctx)).toContain("LINK_TO_REDIRECT");
   });
 
@@ -579,6 +617,7 @@ describe("link checks", () => {
       pages: [snapshot({ links: [link("/beta/intro")], url: "/a" })],
       redirects: [{ from: "/beta/:slug*", status: 301, to: "/a" }],
     });
+
     expect(run(linkChecks, ctx)).toContain("LINK_TO_REDIRECT");
     // A pattern has no single chain to walk, so it reports nothing itself.
     expect(run(redirectChecks, ctx)).toEqual([]);
@@ -588,10 +627,12 @@ describe("link checks", () => {
     const pages = Array.from({ length: 3 }, (_, index) =>
       snapshot({ links: [link("/old", false)], url: `/p${index}` })
     );
+
     const ctx = context({
       pages,
       redirects: [{ from: "/old", status: 301, to: "/p0" }],
     });
+
     expect(
       run(linkChecks, ctx).filter((code) => code === "LINK_TO_REDIRECT")
     ).toHaveLength(1);
@@ -602,6 +643,7 @@ describe("link checks", () => {
       files: new Map([["/paper.pdf", 100]]),
       pages: [snapshot({ links: [link("/paper.pdf")], url: "/" })],
     });
+
     expect(run(linkChecks, ctx)).toEqual([]);
   });
 
@@ -612,6 +654,7 @@ describe("link checks", () => {
       mcp: { enabled: true, route: "/mcp" },
       pages: [snapshot({ links: [link("/mcp")], url: "/" })],
     });
+
     expect(run(linkChecks, ctx)).toEqual([]);
   });
 
@@ -621,6 +664,7 @@ describe("link checks", () => {
       pages: [snapshot({ url: "/" })],
       redirects: [{ from: "/old-mcp", status: 301, to: "/mcp" }],
     });
+
     expect(ctx.redirects[0]?.outcome).toBe("ok");
   });
 
@@ -629,6 +673,7 @@ describe("link checks", () => {
       pages: [snapshot({ links: [link(`${SITE}/a`)], url: "/a" })],
       site: SITE,
     });
+
     expect(run(linkChecks, ctx)).toContain("INTERNAL_LINK_ABSOLUTE");
   });
 
@@ -637,6 +682,7 @@ describe("link checks", () => {
       pages: [snapshot({ links: [link("https://other.dev/x")], url: "/" })],
       site: SITE,
     });
+
     expect(run(linkChecks, ctx)).toEqual([]);
   });
 
@@ -644,6 +690,7 @@ describe("link checks", () => {
     const ctx = context({
       pages: [snapshot({ links: [link("/", true, "nofollow")], url: "/" })],
     });
+
     expect(run(linkChecks, ctx)).toContain("INTERNAL_LINK_NOFOLLOW");
   });
 
@@ -656,6 +703,7 @@ describe("link checks", () => {
         snapshot({ links: [], url: "/lonely" }),
       ],
     });
+
     expect(run(linkChecks, ctx)).toContain("ORPHAN_PAGE");
   });
 
@@ -669,6 +717,7 @@ describe("link checks", () => {
         snapshot({ links: [link("/hidden", false)], url: "/hidden" }),
       ],
     });
+
     // SAFETY: the link checks run synchronously.
     const found = linkChecks.run(ctx) as Diagnostic[];
     expect(
@@ -692,6 +741,7 @@ describe("link checks", () => {
         snapshot({ links: [], url: "/found" }),
       ],
     });
+
     expect(run(linkChecks, ctx)).not.toContain("ORPHAN_PAGE");
   });
 });
@@ -702,6 +752,7 @@ describe("redirect checks", () => {
       pages: [snapshot({ url: "/new" })],
       redirects: [{ from: "/old", status: 301, to: "/new" }],
     });
+
     expect(run(redirectChecks, ctx)).toEqual([]);
   });
 
@@ -709,6 +760,7 @@ describe("redirect checks", () => {
     const ctx = context({
       redirects: [{ from: "/old", status: 301, to: "/gone" }],
     });
+
     expect(run(redirectChecks, ctx)).toContain("REDIRECT_BROKEN");
   });
 
@@ -716,6 +768,7 @@ describe("redirect checks", () => {
     const ctx = context({
       redirects: [{ from: "/mcp/*", status: 301, to: "/user-api/*" }],
     });
+
     // SAFETY: the redirect checks run synchronously, like every static check.
     const [found] = redirectChecks.run(ctx) as Diagnostic[];
     expect(found?.code).toBe("BLUME_AUDIT_REDIRECT_BROKEN");
@@ -731,6 +784,7 @@ describe("redirect checks", () => {
         { from: "/b", status: 301, to: "/a" },
       ],
     });
+
     expect(run(redirectChecks, ctx)).toContain("REDIRECT_LOOP");
   });
 
@@ -742,6 +796,7 @@ describe("redirect checks", () => {
         { from: "/b", status: 301, to: "/c" },
       ],
     });
+
     expect(run(redirectChecks, ctx)).toContain("REDIRECT_CHAIN");
   });
 
@@ -749,6 +804,7 @@ describe("redirect checks", () => {
     const ctx = context({
       redirects: [{ from: "/x", status: 301, to: "https://other.dev/x" }],
     });
+
     expect(run(redirectChecks, ctx)).toEqual([]);
   });
 
@@ -759,6 +815,7 @@ describe("redirect checks", () => {
       pages: [snapshot({ url: "/both" })],
       redirects: [{ from: "/both", status: 301, to: "/" }],
     });
+
     expect(run(redirectChecks, ctx)).toContain("REDIRECT_SOURCE_IS_PAGE");
   });
 
@@ -784,9 +841,11 @@ describe("social checks", () => {
     const ctx = context({ pages: [snapshot({ og: { "og:title": "t" } })] });
     // SAFETY: social checks are static-tier and return synchronously.
     const found = socialChecks.run(ctx) as Diagnostic[];
+
     const incomplete = found.find(
       (d) => d.code === "BLUME_AUDIT_OG_INCOMPLETE"
     );
+
     expect(incomplete?.message).toBe(
       "Open Graph is missing og:type, og:description."
     );
@@ -802,6 +861,7 @@ describe("social checks", () => {
         }),
       ],
     });
+
     expect(run(socialChecks, ctx)).toEqual([]);
   });
 
@@ -819,6 +879,7 @@ describe("social checks", () => {
       ],
       site: SITE,
     });
+
     expect(run(socialChecks, ctx)).toContain("OG_IMAGE_MISSING");
   });
 
@@ -829,6 +890,7 @@ describe("social checks", () => {
       ],
       site: SITE,
     });
+
     expect(run(socialChecks, ctx)).toContain("OG_URL_MISMATCH");
   });
 
@@ -842,6 +904,7 @@ describe("social checks", () => {
       pages: [snapshot({ indexable: false, og: {}, twitter: {} })],
       site: SITE,
     });
+
     expect(run(socialChecks, ctx)).toEqual([]);
   });
 });
@@ -862,6 +925,7 @@ describe("structured data checks", () => {
         }),
       ],
     });
+
     expect(run(structuredDataChecks, ctx)).toEqual([]);
   });
 
@@ -873,6 +937,7 @@ describe("structured data checks", () => {
         }),
       ],
     });
+
     expect(run(structuredDataChecks, ctx)).toEqual([]);
   });
 
@@ -880,6 +945,7 @@ describe("structured data checks", () => {
     const ctx = context({
       pages: [snapshot({ jsonldErrors: ["Unexpected token"] })],
     });
+
     expect(run(structuredDataChecks, ctx)).toContain("JSONLD_INVALID");
   });
 
@@ -898,6 +964,7 @@ describe("structured data checks", () => {
         }),
       ],
     });
+
     expect(run(structuredDataChecks, ctx)).toContain("JSONLD_INCOMPLETE");
   });
 
@@ -920,9 +987,11 @@ describe("url checks", () => {
       { content: true, href: "//docs/x", rel: null, text: "x" },
       { content: true, href: "/docs//y", rel: null, text: "y" },
     ];
+
     const ctx = context({
       pages: [snapshot({ links, url: "/a" }), snapshot({ links, url: "/b" })],
     });
+
     const reported = run(urlChecks, ctx);
     expect(reported.filter((code) => code === "DOUBLE_SLASH_URL")).toHaveLength(
       2
@@ -951,6 +1020,7 @@ describe("url checks", () => {
         }),
       ],
     });
+
     expect(run(urlChecks, ctx)).toEqual([]);
   });
 
@@ -968,6 +1038,7 @@ describe("url checks", () => {
       ],
       site: SITE,
     });
+
     expect(run(urlChecks, ctx)).not.toContain("DOUBLE_SLASH_URL");
   });
 
@@ -983,6 +1054,7 @@ const image = (partial = {}) => ({
   width: "100",
   ...partial,
 });
+
 const files = new Map([
   ["/img.png", 1000],
   ["/app.js", 1000],
@@ -1000,12 +1072,15 @@ describe("asset checks", () => {
       files,
       pages: [snapshot({ images: [image({ alt: null })] })],
     });
+
     expect(run(assetChecks, missing)).toContain("IMAGE_ALT_MISSING");
+
     // `alt=""` is a deliberate "this image is decorative", and is correct.
     const decorative = context({
       files,
       pages: [snapshot({ images: [image({ alt: "" })] })],
     });
+
     expect(run(assetChecks, decorative)).not.toContain("IMAGE_ALT_MISSING");
   });
 
@@ -1014,6 +1089,7 @@ describe("asset checks", () => {
       files,
       pages: [snapshot({ images: [image({ src: "/gone.png" })] })],
     });
+
     expect(run(assetChecks, ctx)).toContain("IMAGE_BROKEN");
   });
 
@@ -1022,6 +1098,7 @@ describe("asset checks", () => {
       files,
       pages: [snapshot({ images: [image({ height: null, width: null })] })],
     });
+
     expect(run(assetChecks, ctx)).toContain("IMAGE_MISSING_DIMENSIONS");
   });
 
@@ -1030,6 +1107,7 @@ describe("asset checks", () => {
       files: new Map([["/img.png", 5 * 1024 * 1024]]),
       pages: [snapshot({ images: [image()] })],
     });
+
     expect(run(assetChecks, ctx)).toContain("ASSET_TOO_LARGE");
   });
 
@@ -1043,6 +1121,7 @@ describe("asset checks", () => {
         }),
       ],
     });
+
     expect(
       run(assetChecks, ctx).filter((code) => code === "SUBRESOURCE_MISSING")
     ).toHaveLength(2);
@@ -1053,6 +1132,7 @@ describe("asset checks", () => {
       files,
       pages: [snapshot({ scripts: [{ src: "http://cdn.dev/a.js" }] })],
     });
+
     expect(run(assetChecks, ctx)).toContain("MIXED_CONTENT");
   });
 
@@ -1067,6 +1147,7 @@ describe("asset checks", () => {
       ],
       site: SITE,
     });
+
     expect(run(assetChecks, ctx)).toEqual([]);
   });
 });
@@ -1095,6 +1176,7 @@ describe("sitemap checks", () => {
       site: SITE,
       sitemap: doc([`${SITE}/`]),
     });
+
     expect(run(sitemapChecks, ctx)).toEqual([]);
   });
 
@@ -1103,6 +1185,7 @@ describe("sitemap checks", () => {
       site: SITE,
       sitemap: doc([], { error: "no <urlset> element" }),
     });
+
     expect(run(sitemapChecks, ctx)).toContain("SITEMAP_INVALID");
   });
 
@@ -1112,6 +1195,7 @@ describe("sitemap checks", () => {
       site: SITE,
       sitemap: doc([`${SITE}/`], { bytes: 60 * 1024 * 1024 }),
     });
+
     expect(run(sitemapChecks, ctx)).toContain("SITEMAP_TOO_LARGE");
   });
 
@@ -1121,6 +1205,7 @@ describe("sitemap checks", () => {
       site: SITE,
       sitemap: doc([`${SITE}/`, "https://other.dev/x"]),
     });
+
     expect(run(sitemapChecks, ctx)).toContain("SITEMAP_OUT_OF_SCOPE");
   });
 
@@ -1130,6 +1215,7 @@ describe("sitemap checks", () => {
       site: SITE,
       sitemap: doc([`${SITE}/`, `${SITE}/gone`]),
     });
+
     expect(run(sitemapChecks, ctx)).toContain("SITEMAP_BAD_URL");
   });
 
@@ -1140,6 +1226,7 @@ describe("sitemap checks", () => {
       site: SITE,
       sitemap: doc([`${SITE}/`, `${SITE}/moved`]),
     });
+
     expect(run(sitemapChecks, ctx)).toContain("SITEMAP_BAD_URL");
   });
 
@@ -1149,6 +1236,7 @@ describe("sitemap checks", () => {
       site: SITE,
       sitemap: doc([`${SITE}/`, "///"]),
     });
+
     expect(run(sitemapChecks, ctx)).toContain("SITEMAP_INVALID");
   });
 
@@ -1158,6 +1246,7 @@ describe("sitemap checks", () => {
       site: SITE,
       sitemap: doc([`${SITE}/`]),
     });
+
     expect(run(sitemapChecks, ctx)).toContain("NOINDEX_IN_SITEMAP");
   });
 
@@ -1167,6 +1256,7 @@ describe("sitemap checks", () => {
       site: SITE,
       sitemap: doc([`${SITE}/`]),
     });
+
     expect(run(sitemapChecks, ctx)).toContain("NON_CANONICAL_IN_SITEMAP");
   });
 
@@ -1178,6 +1268,7 @@ describe("sitemap checks", () => {
       site: SITE,
       sitemap: doc([`${SITE}/`]),
     });
+
     expect(run(sitemapChecks, ctx)).toContain("INDEXABLE_PAGE_NOT_IN_SITEMAP");
   });
 
@@ -1191,6 +1282,7 @@ describe("sitemap checks", () => {
       site: SITE,
       sitemap: doc([`${SITE}/docs/`, `${SITE}/docs/guide`]),
     });
+
     expect(run(sitemapChecks, ctx)).toEqual([]);
   });
 
@@ -1201,6 +1293,7 @@ describe("sitemap checks", () => {
       site: SITE,
       sitemap: doc([`${SITE}/docs/guide`]),
     });
+
     expect(run(sitemapChecks, ctx)).not.toContain("NON_CANONICAL_IN_SITEMAP");
   });
 
@@ -1210,6 +1303,7 @@ describe("sitemap checks", () => {
       site: SITE,
       sitemap: doc([`${SITE}/`]),
     });
+
     expect(run(sitemapChecks, ctx)).not.toContain(
       "INDEXABLE_PAGE_NOT_IN_SITEMAP"
     );
@@ -1253,6 +1347,7 @@ describe("robots checks", () => {
       robots: doc({ invalid: [{ line: 3, text: "garbage" }] }),
       site: SITE,
     });
+
     expect(run(robotsChecks, ctx)).toContain("ROBOTS_INVALID");
   });
 
@@ -1265,6 +1360,7 @@ describe("robots checks", () => {
     const ctx = robotsCtx("User-agent: *\nDisallow: /docs/\n", [
       `${SITE}/docs/x`,
     ]);
+
     expect(run(robotsChecks, ctx)).toContain("ROBOTS_DISALLOWS_INDEXABLE");
   });
 
@@ -1275,6 +1371,7 @@ describe("robots checks", () => {
       "%%%",
       `${SITE}/x`,
     ]);
+
     expect(
       run(robotsChecks, ctx).filter(
         (code) => code === "ROBOTS_DISALLOWS_INDEXABLE"
@@ -1288,6 +1385,7 @@ describe("robots checks", () => {
     const ctx = robotsCtx("User-agent: *\nDisallow: /page/\n", [
       `${SITE}/page/`,
     ]);
+
     expect(run(robotsChecks, ctx)).toContain("ROBOTS_DISALLOWS_INDEXABLE");
   });
 });
@@ -1358,6 +1456,7 @@ describe("robots rules aimed at one crawler", () => {
       "User-agent: Googlebot",
       "Disallow: /private",
     ].join("\n");
+
     expect(
       crawlerFindings(raw, [`${SITE}/`, `${SITE}/docs`, `${SITE}/private/x`])
     ).toStrictEqual([
@@ -1377,6 +1476,7 @@ describe("robots rules aimed at one crawler", () => {
   it("leaves a page every crawler is blocked from to the error", () => {
     const raw =
       "User-agent: *\nDisallow: /x\n\nUser-agent: Bingbot\nDisallow: /\n";
+
     const ctx = robotsCtx(raw, [`${SITE}/x`]);
     expect(run(robotsChecks, ctx)).toStrictEqual([
       "ROBOTS_DISALLOWS_INDEXABLE",
@@ -1435,6 +1535,7 @@ describe("i18n checks", () => {
       pages: [snapshot({ hreflang: [{ href: `${SITE}/`, lang: "!!" }] })],
       site: SITE,
     });
+
     expect(run(i18nChecks, ctx)).toContain("HREFLANG_INVALID");
   });
 
@@ -1452,6 +1553,7 @@ describe("i18n checks", () => {
       ],
       site: SITE,
     });
+
     expect(run(i18nChecks, ctx)).toContain("HREFLANG_BAD_TARGET");
   });
 
@@ -1466,6 +1568,7 @@ describe("i18n checks", () => {
       ],
       site: SITE,
     });
+
     expect(run(i18nChecks, ctx)).toContain("HREFLANG_SELF_MISSING");
   });
 
@@ -1476,6 +1579,7 @@ describe("i18n checks", () => {
       ],
       site: SITE,
     });
+
     expect(run(i18nChecks, ctx)).toContain("HREFLANG_XDEFAULT_MISSING");
   });
 
@@ -1493,6 +1597,7 @@ describe("i18n checks", () => {
       ],
       site: SITE,
     });
+
     expect(run(i18nChecks, ctx)).toContain("HREFLANG_LANG_MISMATCH");
   });
 
@@ -1511,6 +1616,7 @@ describe("i18n checks", () => {
       ],
       site: SITE,
     });
+
     expect(run(i18nChecks, ctx)).toContain("HREFLANG_CONFLICT");
   });
 
@@ -1519,6 +1625,7 @@ describe("i18n checks", () => {
     // Home names /fr as its French alternate, but /fr never names home back, so
     // Google would discard the whole cluster.
     const [home] = pair();
+
     const ctx = context({
       pages: [
         home,
@@ -1533,6 +1640,7 @@ describe("i18n checks", () => {
       ],
       site: SITE,
     });
+
     expect(run(i18nChecks, ctx)).toContain("HREFLANG_NO_RETURN_TAG");
   });
 });
@@ -1545,6 +1653,7 @@ describe("anchor checks", () => {
         snapshot({ ids: new Set(["setup"]), url: "/b" }),
       ],
     });
+
     expect(run(linkChecks, ctx)).not.toContain("ANCHOR_BROKEN");
   });
 
@@ -1557,6 +1666,7 @@ describe("anchor checks", () => {
         snapshot({ ids: new Set(["setup"]), url: "/b" }),
       ],
     });
+
     expect(run(linkChecks, ctx)).toContain("ANCHOR_BROKEN");
   });
 
@@ -1566,6 +1676,7 @@ describe("anchor checks", () => {
         snapshot({ ids: new Set(["real"]), links: [link("#gone")], url: "/a" }),
       ],
     });
+
     expect(run(linkChecks, ctx)).toContain("ANCHOR_BROKEN");
   });
 
@@ -1573,6 +1684,7 @@ describe("anchor checks", () => {
     const ctx = context({
       pages: [snapshot({ links: [link("#"), link("#top")], url: "/a" })],
     });
+
     expect(run(linkChecks, ctx)).not.toContain("ANCHOR_BROKEN");
   });
 
@@ -1586,6 +1698,7 @@ describe("anchor checks", () => {
         }),
       ],
     });
+
     expect(run(linkChecks, ctx)).not.toContain("ANCHOR_BROKEN");
   });
 
@@ -1602,6 +1715,7 @@ describe("anchor checks", () => {
         }),
       ],
     });
+
     expect(run(linkChecks, ctx)).toContain("ANCHOR_BROKEN");
   });
 
@@ -1614,6 +1728,7 @@ describe("anchor checks", () => {
       ),
       snapshot({ ids: new Set(["real"]), url: "/b" }),
     ];
+
     const found = run(linkChecks, context({ pages }));
     expect(found.filter((code) => code === "ANCHOR_BROKEN")).toHaveLength(1);
   });
@@ -1622,12 +1737,14 @@ describe("anchor checks", () => {
 describe("URL style", () => {
   it("names every offense the slug commits", () => {
     const ctx = context({ pages: [snapshot({ url: "/Docs_Setup" })] });
+
     // SAFETY: URL checks are static-tier and return synchronously.
     const found = (
       urlChecks.run(
         context({ pages: [snapshot({ url: "/Docs_Setup" })] })
       ) as Diagnostic[]
     ).find((d) => d.code === "BLUME_AUDIT_URL_STYLE");
+
     expect(run(urlChecks, ctx)).toContain("URL_STYLE");
     expect(found?.message).toContain("uppercase letters and underscores");
   });
@@ -1636,6 +1753,7 @@ describe("URL style", () => {
     const ctx = context({
       pages: [snapshot({ url: "/docs/getting-started" })],
     });
+
     expect(run(urlChecks, ctx)).not.toContain("URL_STYLE");
   });
 });
@@ -1653,6 +1771,7 @@ describe("canonical on noindex", () => {
       ],
       site: SITE,
     });
+
     expect(run(indexabilityChecks, ctx)).toContain("CANONICAL_ON_NOINDEX");
   });
 
@@ -1668,6 +1787,7 @@ describe("canonical on noindex", () => {
       ],
       site: SITE,
     });
+
     expect(run(indexabilityChecks, ctx)).not.toContain("CANONICAL_ON_NOINDEX");
   });
 
@@ -1683,6 +1803,7 @@ describe("canonical on noindex", () => {
       ],
       site: SITE,
     });
+
     expect(run(indexabilityChecks, ctx)).not.toContain("CANONICAL_ON_NOINDEX");
   });
 });
@@ -1697,6 +1818,7 @@ describe("draft leak", () => {
         }),
       ],
     });
+
     expect(run(indexabilityChecks, ctx)).toContain("DRAFT_PAGE_PUBLISHED");
   });
 
@@ -1710,6 +1832,7 @@ describe("draft leak", () => {
         snapshot({ url: "/b" }),
       ],
     });
+
     expect(run(indexabilityChecks, ctx)).not.toContain("DRAFT_PAGE_PUBLISHED");
   });
 });
@@ -1728,6 +1851,7 @@ describe("heading skips", () => {
         }),
       ],
     });
+
     const found = run(contentChecks, ctx);
     expect(found.filter((code) => code === "HEADING_SKIP")).toHaveLength(1);
   });
@@ -1745,6 +1869,7 @@ describe("heading skips", () => {
         }),
       ],
     });
+
     expect(run(contentChecks, ctx)).not.toContain("HEADING_SKIP");
   });
 });
@@ -1845,10 +1970,12 @@ describe("llms.txt checks", () => {
   it("stays quiet when the feature is disabled", () => {
     const ctx = context({ llmsTxt: false, pages: [snapshot()] });
     expect(run(llmsChecks, ctx)).toEqual([]);
+
     const objectForm = context({
       llmsTxt: { enabled: false, openapi: true },
       pages: [snapshot()],
     });
+
     expect(run(llmsChecks, objectForm)).toEqual([]);
   });
 
@@ -1861,6 +1988,7 @@ describe("llms.txt checks", () => {
       pages: [snapshot({ url: "/" })],
       site: SITE,
     });
+
     expect(run(llmsChecks, ctx)).toContain("LLMS_TXT_STALE_ENTRY");
   });
 
@@ -1876,6 +2004,7 @@ describe("llms.txt checks", () => {
       pages: [snapshot({ url: "/" })],
       site: SITE,
     });
+
     expect(run(llmsChecks, ctx)).not.toContain("LLMS_TXT_STALE_ENTRY");
   });
 
@@ -1893,6 +2022,7 @@ describe("llms.txt checks", () => {
       pages: [snapshot({ url: "/" })],
       site: SITE,
     });
+
     expect(run(llmsChecks, ctx)).not.toContain("LLMS_TXT_STALE_ENTRY");
   });
 
@@ -1908,6 +2038,7 @@ describe("llms.txt checks", () => {
       pages: [snapshot({ url: "/" })],
       site: SITE,
     });
+
     expect(run(llmsChecks, ctx)).toContain("LLMS_TXT_STALE_ENTRY");
   });
 
@@ -1923,6 +2054,7 @@ describe("llms.txt checks", () => {
       ],
       site: SITE,
     });
+
     const found = run(llmsChecks, ctx);
     expect(found).toContain("LLMS_TXT_PAGE_MISSING");
     expect(
@@ -1951,6 +2083,7 @@ describe("llms.txt checks", () => {
       ],
       site: SITE,
     });
+
     expect(run(llmsChecks, ctx)).not.toContain("LLMS_TXT_PAGE_MISSING");
   });
 
@@ -1968,6 +2101,7 @@ describe("llms.txt checks", () => {
       pages: [snapshot({ url: "/" })],
       site: SITE,
     });
+
     expect(run(llmsChecks, ctx)).not.toContain("LLMS_TXT_STALE_ENTRY");
   });
 
@@ -1981,6 +2115,7 @@ describe("llms.txt checks", () => {
       pages: [snapshot({ url: "/" })],
       site: SITE,
     });
+
     expect(run(llmsChecks, ctx)).toContain("LLMS_TXT_STALE_ENTRY");
   });
 
@@ -1989,6 +2124,7 @@ describe("llms.txt checks", () => {
       llms: { entries: [{ line: 1, url: "/" }], file: "/dist/llms.txt" },
       pages: [snapshot({ url: "/" })],
     });
+
     expect(run(llmsChecks, ctx)).not.toContain("LLMS_TXT_STALE_ENTRY");
   });
 });

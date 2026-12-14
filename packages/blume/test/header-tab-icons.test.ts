@@ -12,6 +12,7 @@ const source = async (path: string): Promise<string> => {
     new URL(`../src/components/layout/${path}`, import.meta.url),
     "utf-8"
   );
+
   // A Windows checkout may carry CRLF line endings.
   return text.replaceAll("\r\n", "\n");
 };
@@ -39,6 +40,7 @@ describe("header tab icons", () => {
     const layouts = await Promise.all(
       ["RootLayout.astro", "PageLayout.astro"].map(source)
     );
+
     for (const text of layouts) {
       expect(text).toContain('import Icon from "../Icon.astro";');
       expect(text.match(TAB_ICON)).toHaveLength(1);

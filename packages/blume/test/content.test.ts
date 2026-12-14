@@ -56,6 +56,7 @@ describe("discoverContent", () => {
       exclude: ["**/_*", "**/.*"],
       include: ["**/*.{md,mdx}"],
     });
+
     ({ pages } = result);
     ({ diagnostics } = result);
     byRoute = new Map(pages.map((page) => [page.route, page]));

@@ -68,6 +68,7 @@ const project = async (
       await writeFile(target, content, "utf-8");
     })
   );
+
   return { project: await scanProject(root, { mode: "build" }), root };
 };
 
@@ -92,13 +93,13 @@ const build = async (
     () => Promise.resolve(0)
   );
   const file = (path: string) => readFile(join(dist, path), "utf-8");
+
   return {
     file,
     has: (path) =>
-      file(path).then(
-        () => true,
-        () => false
-      ),
+      file(path)
+        .then(() => true)
+        .catch(() => false),
   };
 };
 
@@ -156,6 +157,7 @@ describe("the generated site skill", () => {
       // none to point at; other custom pages don't affect the bullet.
       "pages/changelog.astro": "<h1>Our changelog</h1>\n",
     });
+
     expect(skillOf(scanned)).not.toContain("[Changelog]");
 
     const { project: unrelated } = await project({
@@ -163,6 +165,7 @@ describe("the generated site skill", () => {
       ...PAGES,
       "pages/pricing.astro": "<h1>Pricing</h1>\n",
     });
+
     expect(skillOf(unrelated)).toContain(
       `- [Changelog](${SITE}/changelog.md): release notes, newest first.`
     );
@@ -175,6 +178,7 @@ describe("the generated site skill", () => {
         page(`Page ${index}`),
       ])
     );
+
     const { project: scanned } = await project({
       "blume.config.ts": config(
         "{}",
@@ -182,12 +186,14 @@ describe("the generated site skill", () => {
       ),
       ...many,
     });
+
     const skill = skillOf(scanned);
     expect(skill.match(/^- \[Page /gmu)).toHaveLength(MAX_SKILL_PAGES);
     expect(skill).toContain(`### Some\n\n- [Page 0](${SITE}/p000.md)`);
     expect(skill).toContain(
       `…and 2 more. [llms.txt](${SITE}/llms.txt) lists every page.`
     );
+
     const withoutLlms = skillOf({
       ...scanned,
       config: {
@@ -198,6 +204,7 @@ describe("the generated site skill", () => {
         },
       },
     });
+
     expect(withoutLlms).toContain("…and 2 more.\n");
     expect(withoutLlms).not.toContain("llms.txt");
   });
@@ -207,6 +214,7 @@ describe("the generated site skill", () => {
       "blume.config.ts": config("{ mcp: { enabled: true } }"),
       "docs/index.md": page("Home"),
     });
+
     const skill = skillOf({
       ...scanned,
       config: {
@@ -219,6 +227,7 @@ describe("the generated site skill", () => {
         }).reference,
       },
     });
+
     expect(skill).toContain(
       `- MCP server at ${SITE}/mcp, with \`search_docs\``
     );
@@ -232,17 +241,20 @@ describe("the generated site skill", () => {
       "docs/index.md": page("Home"),
       "docs/mcp.md": page("MCP"),
     });
+
     expect(await file("skill.md")).not.toContain("MCP server");
   });
 
   it("gives way to a hand-written skill of the same name", async () => {
     const mine =
       "---\nname: acme\ndescription: My own Acme skill.\n---\n\n# Mine\n";
+
     const single = await build({
       "blume.config.ts": config('{ skills: "skills" }'),
       ...PAGES,
       "skills/acme/SKILL.md": mine,
     });
+
     expect(await single.file("skill.md")).toBe(mine);
     const index = JSON.parse(await single.file(INDEX));
     expect(index.skills).toHaveLength(1);
@@ -255,6 +267,7 @@ describe("the generated site skill", () => {
       "skills/acme/SKILL.md": mine,
       "skills/acme/references/more.md": "# More\n",
     });
+
     expect(await archive.has("skill.md")).toBe(false);
     expect(await archive.has(".well-known/agent-skills/acme.tar.gz")).toBe(
       true
@@ -266,6 +279,7 @@ describe("the generated site skill", () => {
       { "blume.config.ts": config(), ...PAGES },
       (dist) => writeFile(join(dist, "skill.md"), "mine", "utf-8")
     );
+
     expect(await shipped.file("skill.md")).toBe("mine");
 
     const index = await build(
@@ -277,6 +291,7 @@ describe("the generated site skill", () => {
         await writeFile(join(dist, INDEX), "{}", "utf-8");
       }
     );
+
     expect(await index.file(INDEX)).toBe("{}");
     expect(await index.has("skill.md")).toBe(false);
   });
@@ -286,6 +301,7 @@ describe("the generated site skill", () => {
       "blume.config.ts": config("{ skillMd: false }"),
       ...PAGES,
     });
+
     expect(await off.has("skill.md")).toBe(false);
     expect(await off.has(INDEX)).toBe(false);
     expect(await off.file("llms.txt")).not.toContain("agent-skills");
@@ -294,6 +310,7 @@ describe("the generated site skill", () => {
       "blume.config.ts": `export default { title: "Acme", deployment: ${deployment("netlify", "static", "")} };\n`,
       ...PAGES,
     });
+
     expect(await siteless.has("skill.md")).toBe(false);
   });
 });
@@ -304,11 +321,13 @@ describe(siteSkillName, () => {
       "blume.config.ts": `export default { title: "Äcme Docs — ${"x".repeat(70)}!", deployment: ${deployment("netlify", "static")} };\n`,
       "docs/index.md": page("Home"),
     });
+
     expect(siteSkillName(titled.project)).toBe(`acme-docs-${"x".repeat(54)}`);
     const host = { ...titled.project.config, title: "ドキュメント" };
     expect(siteSkillName({ ...titled.project, config: host })).toBe(
       "docs-example-com"
     );
+
     const nothing = {
       ...host,
       deployment: {
@@ -316,6 +335,7 @@ describe(siteSkillName, () => {
         options: { ...host.deployment.options, site: "" },
       },
     };
+
     expect(siteSkillName({ ...titled.project, config: nothing })).toBe("docs");
   });
 });

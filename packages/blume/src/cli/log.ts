@@ -33,10 +33,12 @@ export const reportDiagnosticsJson = (
 ): boolean => {
   const enriched = diagnostics.map((diagnostic) => {
     const withDocs = enrichDiagnostic(diagnostic);
+
     return withDocs.file && root
       ? { ...withDocs, file: relative(root, withDocs.file) }
       : withDocs;
   });
+
   process.stdout.write(
     `${JSON.stringify(
       { diagnostics: enriched, summary: countBySeverity(diagnostics) },
@@ -44,6 +46,7 @@ export const reportDiagnosticsJson = (
       2
     )}\n`
   );
+
   return hasErrors(diagnostics);
 };
 
@@ -65,12 +68,14 @@ export const reportDiagnostics = (
   }
 
   const counts = countBySeverity(diagnostics);
+
   const summary = [
     counts.error ? `${counts.error} error(s)` : null,
     counts.warning ? `${counts.warning} warning(s)` : null,
   ]
     .filter(Boolean)
     .join(", ");
+
   if (summary) {
     process.stderr.write(`\n${summary}\n`);
   }
@@ -105,9 +110,11 @@ export const reportDiagnosticsUnlessRepeated = (
   if (printed?.length === diagnostics.length) {
     const before = batchKeys(printed, root);
     const after = batchKeys(diagnostics, root);
+
     if (after.every((key, index) => key === before[index])) {
       return hasErrors(diagnostics);
     }
   }
+
   return reportDiagnostics(diagnostics, root);
 };

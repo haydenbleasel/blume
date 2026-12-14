@@ -55,6 +55,7 @@ const rewrite = (
 /** A link target's served URL, when it names a file beside the page. */
 const fileUrl = (target: string): string | null => {
   const file = resolveRelativeFile(join(root, "docs"), target);
+
   return file === null
     ? null
     : `${contentAssetUrl(contentAssetParam(root, file.path))}${file.suffix}`;
@@ -138,6 +139,7 @@ describe("rewriteRelativeAssets", () => {
   it("leaves remote, public-absolute, and fragment targets alone", () => {
     const source =
       "![r](https://example.com/x.png) ![p](/public.png) ![f](#frag)";
+
     expect(rewrite(source)).toBe(source);
   });
 
@@ -146,6 +148,7 @@ describe("rewriteRelativeAssets", () => {
     // treat an unreadable parent the same as a missing file.
     const source =
       "![m](./missing.png) ![d](./spec.pdf) ![n](./nope/missing.png)";
+
     expect(rewrite(source)).toBe(source);
   });
 
@@ -170,6 +173,7 @@ describe("rewriteRelativeAssets", () => {
       "```",
       "and `![inline](./photo.png)` stays",
     ].join("\n");
+
     const out = rewrite(source);
     expect(out).toContain(`![real](${CONTENT_ASSETS_PREFIX}/docs/photo.png)`);
     expect(out).toContain("![example](./photo.png)");
@@ -263,12 +267,14 @@ describe("rewriteRelativeAssets — other files beside the page", () => {
       '<a href="./spec.pdf">fenced</a>',
       "```",
     ].join("\n");
+
     expect(rewrite(source)).toBe(source);
   });
 
   it("skips comments and a .md page's indented code, given the format", () => {
     const refs =
       '![p](./photo.png) [s](./spec.pdf) <a href="./spec.pdf">s</a> <Card img="./photo.png" />';
+
     const md = `Text\n\n    ${refs}\n\n<!-- ${refs} -->\n`;
     expect(rewrite(md, { format: "md" })).toBe(md);
     const mdx = `{/* ${refs} */}\n`;
@@ -298,6 +304,7 @@ describe("rewriteRelativeAssets — other files beside the page", () => {
       "[ref]: /reference",
       '<Card title="G" href="/guide" /> <img src="/logo.png"> <a href=\'#x\'>x</a>',
     ].join("\n");
+
     expect(rewrite(source)).toBe(source);
   });
 
@@ -313,9 +320,11 @@ describe("rewriteRelativeAssets — other files beside the page", () => {
       "<a href='./spec.pdf'>x</a> <video\n  src=\"spec.pdf\"></video>",
       '<img src="/logo.png"> <Card href="#x" /> <Card href="./spec.pdf" />',
     ];
+
     for (const source of sources) {
       expect(rewrite(source)).toBe(fullPasses(source));
     }
+
     expect(rewrite("[a`]`](./spec.pdf)")).toBe(`[a\`]\`](${served})`);
   });
 });
@@ -338,6 +347,7 @@ describe("collectContentAssets", () => {
     const page2 = join(root, "docs", "images", "gallery.md");
     await writeFile(page2, "![n](./nested.png)");
     await writeFile(pagePath, "![p](./photo.png)\n![m](./missing.png)");
+
     const files = await collectContentAssets({
       context: { root },
       graph: { pages: [] },
@@ -350,6 +360,7 @@ describe("collectContentAssets", () => {
         ],
       },
     });
+
     expect(files).toEqual({
       "docs/images/nested.png": join(root, "docs", "images", "nested.png"),
       "docs/photo.png": join(root, "docs", "photo.png"),

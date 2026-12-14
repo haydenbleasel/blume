@@ -17,6 +17,7 @@ const X_DEFAULT = "x-default";
 const isValidBcp47 = (tag: string): boolean => {
   try {
     Intl.getCanonicalLocales(tag);
+
     return true;
   } catch {
     return false;
@@ -60,10 +61,13 @@ const canonicalizesElsewhere = (
   if (!target.canonical) {
     return false;
   }
+
   const canonical = alternatePath(target.canonical, deployBase);
+
   if (canonical === normalizePath(target.url)) {
     return false;
   }
+
   return !(
     canonical !== null && isArchivedLatestCanonical(context, target, canonical)
   );
@@ -82,6 +86,7 @@ const langChecks = (
       ),
     ];
   }
+
   if (!isValidBcp47(page.lang)) {
     return [
       finding(
@@ -91,6 +96,7 @@ const langChecks = (
       ),
     ];
   }
+
   return [];
 };
 
@@ -123,6 +129,7 @@ const hreflangChecks = (
     seen.set(alternate.lang, hrefs);
 
     const path = alternatePath(alternate.href, deployBase);
+
     if (path === null) {
       found.push(
         finding(
@@ -136,6 +143,7 @@ const hreflangChecks = (
 
     const target = context.byUrl.get(path);
     const redirect = redirectAt(context.redirects, path);
+
     if (redirect) {
       found.push(
         finding(
@@ -180,6 +188,7 @@ const hreflangChecks = (
     (alternate) =>
       alternatePath(alternate.href, deployBase) === normalizePath(page.url)
   );
+
   if (self) {
     if (page.lang && self.lang !== X_DEFAULT && self.lang !== page.lang) {
       found.push(
@@ -223,27 +232,35 @@ const hreflangChecks = (
 const returnTagChecks = (context: AuditContext): Diagnostic[] => {
   const found: Diagnostic[] = [];
   const deployBase = deployBaseOf(context);
+
   for (const page of context.pages) {
     if (isFallbackCopy(page)) {
       continue;
     }
+
     for (const alternate of page.hreflang) {
       if (alternate.lang === X_DEFAULT) {
         continue;
       }
+
       const path = alternatePath(alternate.href, deployBase);
+
       if (path === null || path === normalizePath(page.url)) {
         continue;
       }
+
       const target = context.byUrl.get(path);
+
       if (!target || target.hreflang.length === 0) {
         // A missing or hreflang-less target is already reported as a bad target.
         continue;
       }
+
       const returns = target.hreflang.some(
         (back) =>
           alternatePath(back.href, deployBase) === normalizePath(page.url)
       );
+
       if (!returns) {
         found.push(
           finding(
@@ -255,6 +272,7 @@ const returnTagChecks = (context: AuditContext): Diagnostic[] => {
       }
     }
   }
+
   return found;
 };
 
@@ -270,13 +288,17 @@ export const i18nChecks: CheckModule = {
   category: "i18n",
   run(context) {
     const found: Diagnostic[] = [];
+
     for (const page of context.pages) {
       found.push(...langChecks(context, page));
+
       if (page.hreflang.length > 0 && !isFallbackCopy(page)) {
         found.push(...hreflangChecks(context, page));
       }
     }
+
     found.push(...returnTagChecks(context));
+
     return found;
   },
   tier: "static",

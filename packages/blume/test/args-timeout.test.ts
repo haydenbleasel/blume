@@ -18,19 +18,24 @@ describe("parseTimeoutSeconds", () => {
 
   it("logs an error and exits for an invalid or too-long timeout", () => {
     const messages: string[] = [];
+
     const record = (message: string): void => {
       messages.push(message);
     };
+
     // SAFETY: parseTimeoutSeconds only calls the logger as a function; the
     // `raw` member consola's LogFn declares is never touched.
     const errorSpy = spyOn(logger, "error").mockImplementation(record as never);
+
     const exit = spyOn(process, "exit").mockImplementation(() => {
       throw new Error("exit");
     });
+
     try {
       for (const invalid of ["", "abc", "0", "-5", "1.5"]) {
         expect(() => parseTimeoutSeconds(invalid, 180)).toThrow("exit");
       }
+
       expect(messages.at(-1)).toBe('Invalid --timeout "1.5" (whole seconds).');
       // Node clamps a longer setTimeout delay to 1 ms, which would time every
       // agent out at once.

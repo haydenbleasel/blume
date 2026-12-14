@@ -3310,8 +3310,10 @@ export const guides: Guide[] = [
 /** A guide by its id; throws at build time on a typo in a route file. */
 export const guideById = (id: string): Guide => {
   const guide = guides.find((entry) => entry.id === id);
+
   if (!guide) {
     throw new Error(`Unknown guide: ${id}`);
   }
+
   return guide;
 };

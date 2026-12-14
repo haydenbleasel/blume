@@ -22,11 +22,14 @@ const parseAccept = (accept: string): AcceptEntry[] =>
   accept.split(",").map((part) => {
     const segments = part.trim().split(";");
     const type = (segments[0] ?? "").trim().toLowerCase();
+
     const qSegment = segments
       .slice(1)
       .map((segment) => segment.trim())
       .find((segment) => segment.startsWith("q="));
+
     const q = qSegment ? Number(qSegment.slice(2)) : 1;
+
     return { q: Number.isNaN(q) ? 1 : q, type };
   });
 
@@ -38,8 +41,10 @@ export const prefersMarkdown = (accept: string | null | undefined): boolean => {
   if (!accept) {
     return false;
   }
+
   let markdownQ = -1;
   let htmlQ = 0;
+
   for (const { q, type } of parseAccept(accept)) {
     if (type === "text/markdown" || type === "text/x-markdown") {
       markdownQ = Math.max(markdownQ, q);
@@ -47,6 +52,7 @@ export const prefersMarkdown = (accept: string | null | undefined): boolean => {
       htmlQ = Math.max(htmlQ, q);
     }
   }
+
   return markdownQ > 0 && markdownQ >= htmlQ;
 };
 
@@ -64,6 +70,7 @@ export const markdownVariantUrl = (
   if (!rawUrl) {
     return null;
   }
+
   const queryIndex = rawUrl.indexOf("?");
   const query = queryIndex === -1 ? "" : rawUrl.slice(queryIndex);
   const rawPath = queryIndex === -1 ? rawUrl : rawUrl.slice(0, queryIndex);
@@ -72,6 +79,7 @@ export const markdownVariantUrl = (
   // content routes, so strip it before matching and re-add it to the variant.
   const prefix = base && base !== "/" ? base.replace(/\/$/u, "") : "";
   let path = rawPath;
+
   if (prefix) {
     if (path === prefix || path.startsWith(`${prefix}/`)) {
       path = path.slice(prefix.length) || "/";
@@ -85,15 +93,19 @@ export const markdownVariantUrl = (
   // non-ASCII route (`/ja/はじめに` requested as `/ja/%E3%81%AF…`) must be
   // decoded before the lookup. Malformed sequences stay verbatim.
   let pathname = trimmed;
+
   try {
     pathname = decodeURIComponent(trimmed);
   } catch {
     // Keep the raw path; it simply won't match a content route.
   }
+
   if (!routes.has(pathname)) {
     return null;
   }
+
   const target = pathname === "/" ? "/index" : pathname;
+
   // Re-encode: the variant URL goes back into the request pipeline.
   return `${prefix}${encodeURI(target)}.md${query}`;
 };

@@ -39,6 +39,7 @@ describe("nextSteps", () => {
       template: "docs",
       title: "My Docs",
     };
+
     expect(nextSteps(answers, true)).toBe(
       'Next steps:\n\n  cd "my docs"\n  npm install\n  npm run dev\n'
     );
@@ -60,6 +61,7 @@ describe("blume init into a directory with a space", () => {
     const env = { ...process.env };
     // `bun test` sets NODE_ENV=test, which lowers consola's log level.
     delete env.NODE_ENV;
+
     const proc = Bun.spawn(
       [
         process.execPath,
@@ -73,10 +75,12 @@ describe("blume init into a directory with a space", () => {
       ],
       { cwd, env, stderr: "pipe", stdout: "pipe" }
     );
+
     const [exitCode, stdout] = await Promise.all([
       proc.exited,
       new Response(proc.stdout).text(),
     ]);
+
     expect(exitCode).toBe(0);
     expect(stdout).toContain('cd "my docs"');
     expect(stdout).not.toContain("cd my docs");

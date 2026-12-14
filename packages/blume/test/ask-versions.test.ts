@@ -36,6 +36,7 @@ const scan = async (files: Record<string, string>) => {
       await writeFile(target, content, "utf-8");
     })
   );
+
   return await scanProject(root);
 };
 
@@ -57,6 +58,7 @@ describe("assistant grounding on a versioned site", () => {
         "docs/v1.0/install.md": INSTALL("v1.0"),
       })
     );
+
     expect(data.versioned).toBe(true);
     expect(
       Object.fromEntries(data.documents.map((doc) => [doc.route, doc.version]))
@@ -72,6 +74,7 @@ describe("assistant grounding on a versioned site", () => {
         "docs/v1.0/install.md": INSTALL("v1.0"),
       })
     );
+
     const ground = createAskContext(data);
     expect(cited(await ground(QUESTION))).toStrictEqual(["/install"]);
     expect(
@@ -86,6 +89,7 @@ describe("assistant grounding on a versioned site", () => {
     const data = await buildAskData(
       await scan({ "docs/install.md": INSTALL("current") })
     );
+
     expect(data.versioned).toBeUndefined();
     expect(data.documents[0]?.version).toBeUndefined();
     expect(cited(await createAskContext(data)(QUESTION))).toStrictEqual([

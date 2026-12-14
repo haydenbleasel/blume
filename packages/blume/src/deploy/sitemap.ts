@@ -31,7 +31,9 @@ const lastmodTag = (value: string | undefined): string => {
   if (!value) {
     return "";
   }
+
   const date = new Date(value);
+
   return Number.isNaN(date.getTime())
     ? ""
     : `<lastmod>${date.toISOString().slice(0, 10)}</lastmod>`;
@@ -51,13 +53,16 @@ const canonicalElsewhere = (
   if (!canonical) {
     return false;
   }
+
   const { pathname } = new URL(canonical);
   let path = pathname;
+
   try {
     path = decodeURI(pathname);
   } catch {
     // A malformed escape stays as written; it can't match the served path.
   }
+
   return normalizePath(path) !== normalizePath(served);
 };
 
@@ -98,6 +103,7 @@ const indexablePages = (
   project: BlumeProject
 ): BlumeProject["graph"]["pages"] => {
   const deployBase = normalizeBasePath(project.config.deployment.options.base);
+
   // A non-empty version always names a configured archived entry — that is
   // the only way detection assigns one.
   const noindexVersions = new Set(
@@ -105,6 +111,7 @@ const indexablePages = (
       version.noindex ? [version.id] : []
     )
   );
+
   return project.graph.pages.filter(
     (page) =>
       !page.meta.draft &&
@@ -134,11 +141,13 @@ const listedPages = (project: BlumeProject): BlumeProject["graph"]["pages"] => {
       version.canonical === "latest" ? [version.id] : []
     )
   );
+
   const currentKeys = new Set(
     project.graph.pages.flatMap((page) =>
       page.version === "" ? [`${page.versionKey}\u0000${page.locale}`] : []
     )
   );
+
   return indexablePages(project).filter(
     (page) =>
       !(
@@ -160,6 +169,7 @@ export const hreflangAlternates = (
   project: BlumeProject
 ): Map<string, RouteAlternate[]> => {
   const indexable = new Set(indexablePages(project).map((page) => page.route));
+
   return new Map(
     project.manifest.routes.map((route) => [
       route.path,
@@ -189,6 +199,7 @@ export const buildSitemapFiles = (
   builtPages: readonly BuiltPage[] = []
 ): SitemapFile[] | null => {
   const { site } = project.config.deployment.options;
+
   if (!(site && project.config.seo.sitemap)) {
     return null;
   }
@@ -198,23 +209,30 @@ export const buildSitemapFiles = (
   // top of every one, even a route whose first segment matches it: under base
   // `/guides`, `guides/setup.md` is served at `/guides/guides/setup`.
   const deployBase = normalizeBasePath(project.config.deployment.options.base);
+
   const alternatesEnabled =
     project.config.seo.sitemap !== true &&
     project.config.seo.sitemap.alternates;
+
   const hreflang = alternatesEnabled ? hreflangAlternates(project) : null;
+
   // A page's translations as `xhtml:link`s, plus `x-default` at the default
   // locale's — the same set the page head links, for pages in 2+ locales.
   const alternateTags = (route: string): string => {
     const alternates = hreflang?.get(route) ?? [];
+
     if (alternates.length < 2) {
       return "";
     }
+
     const defaultPage = alternates.find(
       (entry) => entry.locale === project.config.i18n?.defaultLocale
     );
+
     const links = defaultPage
       ? [...alternates, { ...defaultPage, locale: "x-default" }]
       : alternates;
+
     return links
       .map(
         (entry) =>
@@ -225,6 +243,7 @@ export const buildSitemapFiles = (
 
   const seen = new Set<string>();
   const urls: string[] = [];
+
   const pushUrl = (
     route: string,
     lastModified?: string,
@@ -235,14 +254,17 @@ export const buildSitemapFiles = (
     // `/Tips & Tricks` doesn't produce invalid XML that gets the whole sitemap
     // rejected.
     const loc = escapeXml(encodeURI(`${base}${route}`));
+
     if (seen.has(loc)) {
       return;
     }
+
     seen.add(loc);
     urls.push(
       `  <url><loc>${loc}</loc>${lastmodTag(lastModified)}${alternates}</url>`
     );
   };
+
   for (const page of listedPages(project)) {
     pushUrl(
       mountBasePath(deployBase, page.route),
@@ -250,28 +272,35 @@ export const buildSitemapFiles = (
       alternateTags(page.route)
     );
   }
+
   // Custom `.astro` pages and the generated changelog index mount outside
   // `basePath` (they're injected at their pattern — see `blumeIntegration`), so
   // only the deployment base layers onto their URLs.
   const userPages = project.context.pagesRoot
     ? discoverPagesSync(project.context.pagesRoot)
     : [];
+
   const extraRoutes = customStaticRoutes(userPages).filter(
     (route) => !ERROR_ROUTES.has(route)
   );
+
   if (hasGeneratedChangelog(project, userPages)) {
     extraRoutes.push("/changelog");
   }
+
   // What the build read back from those pages' HTML (see
   // `ai/built-pages.ts`): a `noindex` one stays out, and a dated one carries
   // its date.
   const built = new Map(builtPages.map((page) => [page.route, page]));
+
   for (const route of extraRoutes) {
     const page = built.get(route);
+
     if (!page?.noindex) {
       pushUrl(mountBasePath(deployBase, route), page?.lastModified);
     }
   }
+
   urls.sort();
 
   if (urls.length <= URLS_PER_FILE) {
@@ -282,6 +311,7 @@ export const buildSitemapFiles = (
 
   const chunks: SitemapFile[] = [];
   const references: string[] = [];
+
   for (let start = 0; start < urls.length; start += URLS_PER_FILE) {
     const name = `sitemap-${chunks.length + 1}.xml`;
     chunks.push({
@@ -291,17 +321,21 @@ export const buildSitemapFiles = (
         alternatesEnabled
       ),
     });
+
     // Chunks sit next to sitemap.xml, so their URLs layer the same deployment
     // base robots.txt uses for the index.
     const loc = escapeXml(
       encodeURI(`${base}${mountBasePath(deployBase, `/${name}`)}`)
     );
+
     references.push(`  <sitemap><loc>${loc}</loc></sitemap>`);
   }
+
   const index = `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${references.join("\n")}
 </sitemapindex>
 `;
+
   return [{ name: "sitemap.xml", xml: index }, ...chunks];
 };

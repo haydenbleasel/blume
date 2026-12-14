@@ -25,6 +25,7 @@ describe("an agent that exits before reading its prompt", () => {
   it("reports the agent's exit code and stderr", async () => {
     const dir = await mkdtemp(join(tmpdir(), "blume-eval-stdin-"));
     dirs.push(dir);
+
     const bin = await writeExecutable(
       dir,
       "early-exit",
@@ -37,6 +38,7 @@ describe("an agent that exits before reading its prompt", () => {
       prompt: "x".repeat(8 * 1024 * 1024),
       timeoutMs: 30_000,
     });
+
     expect(result.code).toBe(2);
     expect(result.timedOut).toBe(false);
     expect(result.stderr).toContain("unexpected argument '--ephemeral'");

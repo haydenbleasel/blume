@@ -19,6 +19,7 @@ export const parseOgTally = (
     /OG cards: (?<reused>\d+) reused from the cache, (?<rendered>\d+) rendered/u.exec(
       log
     );
+
   return match?.groups
     ? {
         rendered: Number(match.groups.rendered),
@@ -33,24 +34,31 @@ export const outputBytes = async (
 ): Promise<{ html: number; total: number }> => {
   let html = 0;
   let total = 0;
+
   const walk = async (current: string): Promise<void> => {
     const entries = await readdir(current, { withFileTypes: true });
     await Promise.all(
       entries.map(async (entry) => {
         const path = join(current, entry.name);
+
         if (entry.isDirectory()) {
           await walk(path);
+
           return;
         }
+
         const { size } = await stat(path);
         total += size;
+
         if (entry.name.endsWith(".html")) {
           html += size;
         }
       })
     );
   };
+
   await walk(dir);
+
   return { html, total };
 };
 
@@ -80,12 +88,15 @@ export const outputMeasurements = async (options: {
     readFile(join(options.distDir, options.samplePage)),
     outputBytes(options.distDir),
   ]);
+
   const measurements = [
     size("page HTML (one content page)", sample.byteLength),
     size(`HTML output (${options.pages} pages)`, bytes.html),
     size(`dist output (${options.pages} pages)`, bytes.total),
   ];
+
   const tally = parseOgTally(options.log);
+
   if (tally) {
     measurements.push({
       median: tally.rendered,
@@ -94,5 +105,6 @@ export const outputMeasurements = async (options: {
       unit: "count",
     });
   }
+
   return measurements;
 };

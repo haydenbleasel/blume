@@ -24,6 +24,7 @@ const BLUME_MARKER = /[/\\]\.blume[/\\]/u;
 export const remapBlumeStack = (stack: string): string =>
   stack.replaceAll(BLUME_FRAME, (match) => {
     const marker = match.search(BLUME_MARKER);
+
     return `${match.slice(marker + 1)} (generated)`;
   });
 
@@ -36,6 +37,7 @@ export const remapBlumeStack = (stack: string): string =>
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- last-resort handler for whatever a catch clause caught; anything narrower would force casts at every call site
 export const reportInternalError = (error: unknown): void => {
   const err = error instanceof Error ? error : new Error(String(error));
+
   const lines = [
     `${colors.red(colors.bold("BLUME_INTERNAL"))} An unexpected error occurred.`,
     `  ${err.message}`,
@@ -48,6 +50,7 @@ export const reportInternalError = (error: unknown): void => {
     .slice(1, 5)
     .map((line) => line.trim())
     .filter(Boolean);
+
   if (stack.length > 0) {
     lines.push("", colors.dim(stack.join("\n")));
   }

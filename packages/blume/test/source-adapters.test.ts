@@ -112,6 +112,7 @@ interface InvalidSourcesConfig {
 /** The issues a deliberately invalid config fails with. */
 const issuesOf = (input: InvalidSourcesConfig) => {
   const result = blumeConfigSchema.safeParse(input);
+
   return result.success
     ? []
     : result.error.issues.map((issue) => ({
@@ -146,6 +147,7 @@ const makeProject = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -174,6 +176,7 @@ describe("blume/sources factories", () => {
       // Plain data: a structured clone (which rejects functions) is identical.
       expect(structuredClone(adapter)).toStrictEqual(adapter);
     }
+
     const options = { prefix: "guides", root: "content" };
     expect(filesystem(options).options).toBe(options);
     expect(filesystem()).toStrictEqual({
@@ -200,6 +203,7 @@ describe("content.sources schema", () => {
       ...BUILT_IN.map(({ adapter }) => adapter),
       custom(memory),
     ]);
+
     expect(config.content.sources.map((source) => source.kind)).toStrictEqual([
       "filesystem",
       "mdx-remote",
@@ -235,6 +239,7 @@ describe("content.sources schema", () => {
       requiredSecrets: ["X"],
       runtimeDeps: [],
     };
+
     expect(parse([stale]).content.sources[0]).toStrictEqual(
       notion({ database: "db1" })
     );
@@ -243,9 +248,11 @@ describe("content.sources schema", () => {
   it("accepts the shared prefix and pollInterval on every built-in adapter", () => {
     for (const { adapter } of BUILT_IN) {
       const shared = { pollInterval: 30, prefix: "p" };
+
       const [source] = parse([
         { ...adapter, options: { ...adapter.options, ...shared } },
       ]).content.sources;
+
       expect(source?.options).toMatchObject(shared);
     }
   });
@@ -261,6 +268,7 @@ describe("content.sources schema", () => {
         ],
       },
     }).map((issue) => issue.path);
+
     expect(paths).toContain("content.sources.0.options.projectId");
     expect(paths).toContain("content.sources.0.options.query");
   });
@@ -283,6 +291,7 @@ describe("content.sources schema", () => {
     const issues = issuesOf({
       content: { sources: [{ ...custom(memory), options: { name: "x" } }] },
     });
+
     expect(issues[0]?.path).toBe("content.sources.0.options");
     expect(issues[0]?.message).toContain("name + load");
   });
@@ -301,6 +310,7 @@ describe("content.sources schema", () => {
         'The 1.x { type: "elastic" } object form was removed.',
       ],
     ] as const;
+
     for (const [entry, expected] of cases) {
       const [issue] = issuesOf({ content: { sources: [entry] } });
       expect(issue?.path).toBe("content.sources.0");
@@ -315,6 +325,7 @@ describe("content.sources schema", () => {
       expect(issue?.message).toContain("filesystem({ root })");
       expect(issue?.message).not.toContain("1.x");
     }
+
     const [issue] = issuesOf({ content: { sources: filesystem() } });
     expect(issue?.path).toBe("content.sources");
     expect(issue?.message).toContain("list of adapters");
@@ -353,6 +364,7 @@ describe("content shorthand", () => {
         root: "content",
       },
     });
+
     expect(config.content.sources).toStrictEqual([
       {
         kind: "filesystem",
@@ -377,11 +389,13 @@ describe("content shorthand", () => {
         sources: [filesystem({ root: "docs" })],
       },
     });
+
     expect(issues.map((issue) => issue.path)).toStrictEqual([
       "content.exclude",
       "content.include",
       "content.root",
     ]);
+
     for (const issue of issues) {
       expect(issue.message).toContain("can't be combined with content.sources");
       expect(issue.message).toContain("filesystem({");
@@ -414,6 +428,7 @@ describe("resolveDocsCollection", () => {
         root: "/abs",
       }),
     ]);
+
     expect(resolveDocsCollection(config, "/p")).toStrictEqual({
       base: "/abs",
       exclude: ["**/_*", "**/.*", "vault/**"],
@@ -437,6 +452,7 @@ describe("resolveDocsCollection", () => {
         root: ".",
       }),
     ]);
+
     expect(resolveDocsCollection(config, "/p")).toStrictEqual({
       base: "/p",
       exclude: ["**/_*", "**/.*"],
@@ -448,6 +464,7 @@ describe("resolveDocsCollection", () => {
     const config = parse([
       filesystem({ exclude: ["!**/_*", "vault/**", "!vault/**", "!x/**"] }),
     ]);
+
     expect(resolveDocsCollection(config, "/p").exclude).toStrictEqual([
       "**/.*",
     ]);
@@ -468,6 +485,7 @@ describe("resolveDocsCollection", () => {
       custom(memory),
       filesystem({ root: "x" }),
     ]);
+
     expect(sourcesOfKind(config, "filesystem")).toHaveLength(2);
     expect(sourcesOfKind(config, "custom")[0]?.options).toBe(memory);
     expect(sourcesOfKind(config, "notion")).toStrictEqual([]);
@@ -489,6 +507,7 @@ describe("resolveSources", () => {
       custom(memory),
       custom({ ...memory }),
     ]);
+
     const sources = resolveSources(config, context, { mode: "build" });
     expect(sources.map((source) => source.name)).toStrictEqual([
       "filesystem",
@@ -517,6 +536,7 @@ describe("resolveSources", () => {
     const config = parse([
       filesystem({ pollInterval: 5, prefix: "docs", root: "content" }),
     ]);
+
     const [source] = resolveSources(config, context, { mode: "build" });
     expect(source?.prefix).toBe("docs");
     expect(source?.contentRoot).toBe("/p/content");
@@ -532,6 +552,7 @@ describe("descriptor consumers", () => {
     "SANITY_TOKEN",
     "STRAPI_API_TOKEN",
   ];
+
   const saved = new Map(KEYS.map((key) => [key, process.env[key]]));
 
   afterEach(() => {
@@ -551,6 +572,7 @@ describe("descriptor consumers", () => {
       sanity({ dataset: "d", projectId: "p", query: "*" }),
       filesystem(),
     ]);
+
     const deps = runtimeDependencies({ config, needsReact: false });
     expect(deps.filter((dep) => dep === "@notionhq/client")).toHaveLength(1);
     expect(deps).toContain("@sanity/client");
@@ -566,6 +588,7 @@ describe("descriptor consumers", () => {
     for (const key of KEYS) {
       Reflect.deleteProperty(process.env, key);
     }
+
     const config = parse([
       filesystem(),
       githubReleases({ owner: "a", repo: "b" }),
@@ -575,6 +598,7 @@ describe("descriptor consumers", () => {
       payload({ collection: "docs", url: "https://cms.test" }),
       strapi({ contentType: "docs", url: "https://cms.test" }),
     ]);
+
     const messages = checkRequiredSecrets(config).map((d) => d.message);
     expect(messages).toStrictEqual([
       "Content source (github-releases) is enabled but GITHUB_TOKEN is not set.",
@@ -584,9 +608,11 @@ describe("descriptor consumers", () => {
       "Content source (payload) is enabled but PAYLOAD_API_KEY is not set.",
       "Content source (strapi) is enabled but STRAPI_API_TOKEN is not set.",
     ]);
+
     for (const key of KEYS) {
       process.env[key] = "set";
     }
+
     expect(checkRequiredSecrets(config)).toStrictEqual([]);
   });
 
@@ -630,10 +656,12 @@ export default {
 `,
       "guides/index.md": "# Home\n",
     });
+
     const project = await scanProject(root, {
       mode: "build",
       overrides: { contentRoot: "guides" },
     });
+
     expect(
       project.config.content.sources.map((source) =>
         source.kind === "filesystem" ? source.options.root : source.kind
@@ -655,11 +683,13 @@ const run = async (root: string, ...args: string[]) => {
     stderr: "pipe",
     stdout: "pipe",
   });
+
   const [exitCode, stdout, stderr] = await Promise.all([
     proc.exited,
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
   ]);
+
   return { exitCode, output: stdout + stderr };
 };
 
@@ -669,6 +699,7 @@ describe("blume sync", () => {
     prefix: "sdk",
     url: "http://127.0.0.1:1",
   });
+
   // A published scan's snapshot, keyed by the options the config resolves.
   const snapshot = join(
     ".blume/cache/sdk",

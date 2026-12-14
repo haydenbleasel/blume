@@ -49,6 +49,7 @@ const graphFor = async (
   );
   const contentRoot = join(root, "docs");
   const collection = resolveDocsCollection(resolved, contentRoot);
+
   const { pages } = await discoverContent({
     basePath: resolved.basePath,
     contentRoot,
@@ -57,6 +58,7 @@ const graphFor = async (
     i18n: resolved.i18n,
     include: collection.include,
   });
+
   return buildContentGraph(pages, {
     ...options,
     basePath: resolved.basePath,
@@ -80,6 +82,7 @@ describe("banner link", () => {
       { basePath: "/docs" },
       { bannerHref: "/getting-started" }
     );
+
     expect(graph.navigation.bannerHref).toBe("/docs/getting-started");
   });
 
@@ -90,6 +93,7 @@ describe("banner link", () => {
       { basePath: "/docs" },
       { bannerHref: "/changelog", extraRoutes: new Set(["/changelog"]) }
     );
+
     expect(graph.navigation.bannerHref).toBe("/changelog");
   });
 
@@ -98,6 +102,7 @@ describe("banner link", () => {
       { basePath: "/docs" },
       { bannerHref: "https://example.com/launch" }
     );
+
     expect(external.navigation.bannerHref).toBe("https://example.com/launch");
     const none = await graphFor({ basePath: "/docs" }, {});
     expect(none.navigation.bannerHref).toBeUndefined();
@@ -109,6 +114,7 @@ describe("banner link", () => {
       { basePath: "/docs", i18n: I18N },
       { bannerHref: "/getting-started" }
     );
+
     expect(graph.navigationByLocale.en?.bannerHref).toBe(
       "/docs/getting-started"
     );
@@ -127,6 +133,7 @@ describe("banner link", () => {
       { basePath: "/docs", i18n: I18N },
       { bannerHref: "/cli", extraRoutes: new Set(["/cli"]) }
     );
+
     expect(graph.navigationByLocale.fr?.bannerHref).toBe("/cli");
     const linkless = await graphFor({ i18n: I18N }, {});
     expect(

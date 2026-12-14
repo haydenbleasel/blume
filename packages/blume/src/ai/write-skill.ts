@@ -43,12 +43,14 @@ export interface SkillPlan {
 export const planSkill = (project: BlumeProject): SkillPlan => {
   const { config, context } = project;
   const name = siteSkillName(project);
+
   const file = resolve(
     context.root,
     config.agents.skills ?? DEFAULT_SKILLS_DIR,
     name,
     "SKILL.md"
   );
+
   const plan: SkillPlan = {
     configFile: context.configFile
       ? relative(context.root, context.configFile)
@@ -60,6 +62,7 @@ export const planSkill = (project: BlumeProject): SkillPlan => {
     site: config.deployment.options.site,
     title: config.title,
   };
+
   return config.agents.skills
     ? plan
     : { ...plan, configure: `./${DEFAULT_SKILLS_DIR}` };
@@ -71,6 +74,7 @@ export const writeSkillPrompt = (
   options: { skillDir: string; version: string }
 ): string => {
   const { skillDir, version } = options;
+
   const lines = [
     `Write the agent skill for the ${plan.title} docs, a Blume ${version} site.`,
     "",
@@ -81,11 +85,13 @@ export const writeSkillPrompt = (
       : `Write it to ${plan.file}.`,
     `Its frontmatter \`name\` must be \`${plan.name}\`: that's the name of the skill Blume generates for this site, and a skill with the same name replaces it.`,
   ];
+
   if (plan.configure) {
     lines.push(
       `Then set \`agents.skills: "${plan.configure}"\` in ${plan.configFile} so the build publishes it.`
     );
   }
+
   lines.push(
     "",
     `The docs source is in ${plan.contentRoot}.`,
@@ -93,5 +99,6 @@ export const writeSkillPrompt = (
       ? `The site is served at ${plan.site}, so link pages as ${plan.site.replace(/\/$/u, "")}<route>.md.`
       : `The config has no \`deployment.site\`, and the skill's links must be absolute. Ask me for the site's URL, and set it as \`deployment.site\` in ${plan.configFile}.`
   );
+
   return lines.join("\n");
 };

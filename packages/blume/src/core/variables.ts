@@ -41,6 +41,7 @@ export const substituteVariables = (
   if (!(hasVariables(variables) && text.includes("{{"))) {
     return text;
   }
+
   return text.replaceAll(REFERENCE, (match, name: string) =>
     Object.hasOwn(variables, name) ? (variables[name] ?? match) : match
   );
@@ -59,6 +60,7 @@ export const substituteVariablesInBody = (
   variables?: ContentVariables
 ): string => {
   const head = FRONT_MATTER.exec(source)?.[0] ?? "";
+
   return head + substituteVariables(source.slice(head.length), variables);
 };
 
@@ -84,20 +86,26 @@ export const undefinedVariables = (
   if (!(hasVariables(variables) && text.includes("{{"))) {
     return [];
   }
+
   const found: UndefinedVariable[] = [];
   let fence: FenceState = null;
+
   for (const [index, line] of text.split("\n").entries()) {
     const wasInFence = fence !== null;
     fence = nextFenceState(line, fence);
+
     if (wasInFence || fence !== null) {
       continue;
     }
+
     for (const match of line.replaceAll(CODE_SPAN, "").matchAll(REFERENCE)) {
       const name = match.groups?.name ?? "";
+
       if (!Object.hasOwn(variables, name)) {
         found.push({ line: index + 1, name });
       }
     }
   }
+
   return found;
 };

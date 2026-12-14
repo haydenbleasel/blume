@@ -190,6 +190,7 @@ import type { ClientFeatures } from "./templates.ts";
 // The render-deps plugin and the dependency-directory probe live in
 // `render-deps.ts`; `blume/astro` and existing callers import them from here.
 export { blumeDepsDir, prerenderDepsPlugin } from "./render-deps.ts";
+
 export type { PrerenderDepsPlugin } from "./render-deps.ts";
 
 /** Absolute path to the Blume package `src` directory. */
@@ -214,14 +215,18 @@ export const resolveReactCompiler = (
   if (!(needsReact && config.react.compiler)) {
     return false;
   }
+
   try {
     const astroReact = createRequire(
       pathToFileURL(join(pkgDir, "_.js")).href
     ).resolve("@astrojs/react");
+
     const pluginReact = createRequire(astroReact).resolve(
       "@vitejs/plugin-react"
     );
+
     createRequire(pluginReact).resolve("oxc-transform-react");
+
     return true;
   } catch {
     return false;
@@ -275,16 +280,21 @@ const resolvedAstroHit = (
   fromDir: string
 ): { modulesDir: string; pkg: string } | null => {
   let dir = normalize(fromDir);
+
   while (true) {
     const modulesDir = join(dir, "node_modules");
     const pkg = resolveAstroPackageJson(modulesDir);
+
     if (pkg) {
       return { modulesDir, pkg };
     }
+
     const parent = dirname(dir);
+
     if (parent === dir) {
       return null;
     }
+
     dir = parent;
   }
 };
@@ -338,15 +348,18 @@ const linkDepsJunction = async (
   depsDir: string
 ): Promise<void> => {
   let existing: Awaited<ReturnType<typeof lstat>> | null;
+
   try {
     existing = await lstat(link);
   } catch {
     existing = null;
   }
+
   if (existing) {
     if (!existing.isSymbolicLink()) {
       return;
     }
+
     // Already pointing at the right target — leave it alone. This runs on
     // every dev regeneration, and an unconditional rm+recreate opens a window
     // in which the Vite server's module resolution races a missing
@@ -358,8 +371,10 @@ const linkDepsJunction = async (
     } catch {
       // Unreadable link — replace it below.
     }
+
     await rm(link, { force: true });
   }
+
   await mkdir(dirname(link), { recursive: true });
   await symlinkDir(depsDir, link);
 };
@@ -369,6 +384,7 @@ const readPkgVersion = (pkgJsonPath: string | null): string | null => {
   if (!pkgJsonPath) {
     return null;
   }
+
   try {
     return JSON.parse(readFileSync(pkgJsonPath, "utf-8")).version ?? null;
   } catch {
@@ -389,11 +405,14 @@ const astroConflictWarning = (
 ): string => {
   const blume = readPkgVersion(blumeAstroPkg);
   const shadow = readPkgVersion(shadowAstroPkg);
+
   const versions =
     blume && shadow
       ? `astro@${shadow} shadowing Blume's astro@${blume}`
       : "a second copy of Astro shadowing Blume's";
+
   const pin = blume ?? "<Blume's astro version>";
+
   return `Astro version conflict: another dependency hoisted ${versions} to the project root, so @astrojs/mdx binds to the wrong copy and the build fails on a missing export (e.g. "chunkToString"). A single symlink can't reconcile a split install — pin Blume's Astro by adding a package.json "overrides" (npm/bun/pnpm) or "resolutions" (yarn) entry { "astro": "${pin}" }, then reinstall. Run \`npm ls astro\` to find the dependency pulling the older copy.`;
 };
 
@@ -417,22 +436,27 @@ const dropStaleDepsLink = async (
   pkgDir: string
 ): Promise<void> => {
   let existing: Awaited<ReturnType<typeof lstat>>;
+
   try {
     existing = await lstat(link);
   } catch {
     return;
   }
+
   if (!existing.isSymbolicLink()) {
     return;
   }
+
   let linkedBlume: string;
   let runningBlume: string;
+
   try {
     linkedBlume = await realpath(join(link, "blume"));
     runningBlume = await realpath(pkgDir);
   } catch {
     return;
   }
+
   if (linkedBlume !== runningBlume) {
     await rm(link, { force: true });
   }
@@ -477,9 +501,11 @@ export const ensureDepsLink = async (
   pkgDir: string = packageRoot()
 ): Promise<string | null> => {
   const astroDir = candidateHolding(pkgDir, "astro");
+
   if (!astroDir) {
     return null;
   }
+
   const mdxDir = candidateHolding(pkgDir, "@astrojs", "mdx");
   const blumeAstro = resolveAstroPackageJson(astroDir);
   // Before probing what `.blume/` resolves, drop a cache-restored junction
@@ -489,6 +515,7 @@ export const ensureDepsLink = async (
   const outDirHit = resolvedAstroHit(outDir);
   // `.blume/` resolves the very same astro Blume's deps provide.
   const astroCorrect = blumeAstro !== null && outDirHit?.pkg === blumeAstro;
+
   // Clean hoisted install: astro is correct, found in Blume's own dependency
   // directory, and the integrations sit beside it — the same walk resolves
   // them too, so there is nothing to do. Requiring the walk to land in
@@ -501,17 +528,21 @@ export const ensureDepsLink = async (
     astroCorrect &&
     outDirHit !== null &&
     sameRealDir(outDirHit.modulesDir, astroDir);
+
   if (walkLandsInDeps && mdxDir === astroDir) {
     return null;
   }
+
   // Linking the integrations' directory yields a consistent set when it also
   // holds Blume's astro (the unreachable and repairable-conflict cases) or
   // when the correct astro is reachable without it (the npm split install).
   // Any existing link here is stale and gets replaced.
   if (mdxDir && (mdxDir === astroDir || astroCorrect)) {
     await linkDepsJunction(join(outDir, "node_modules"), mdxDir);
+
     return null;
   }
+
   // Split layout: Blume's astro is nested (a conflicting astro took the root
   // spot) but @astrojs/mdx hoisted away from it, binding to the shadow. Only a
   // root pin fixes this — surface it.
@@ -539,6 +570,7 @@ const writeExamplesPreview = async (options: {
   write: (path: string, content: string) => Promise<boolean>;
 }): Promise<string[]> => {
   const { config, hasExamples, root, srcDir, write } = options;
+
   if (hasExamples) {
     await write(
       join(
@@ -551,7 +583,9 @@ const writeExamplesPreview = async (options: {
       examplesPageTemplate()
     );
   }
+
   const cssFile = examplesCssFile(root, config);
+
   return cssFile && !existsSync(cssFile)
     ? [
         `examples.css points at "${config.examples.css}", which doesn't exist; previews render without it.`,
@@ -564,6 +598,7 @@ const readOptional = async (path: string | null): Promise<string> => {
   if (!path) {
     return "";
   }
+
   try {
     return await readFile(path, "utf-8");
   } catch {
@@ -581,6 +616,7 @@ const readUserCss = async (
   outputDir: string
 ): Promise<string> => {
   const css = await readOptional(file);
+
   return file
     ? rebaseSourceDirectives(css, { from: file, to: outputDir })
     : css;
@@ -593,6 +629,7 @@ export const detectNeedsReact = async (root: string): Promise<boolean> => {
     ignore: ["**/node_modules/**", "**/.blume/**", "**/dist/**"],
     onlyFiles: true,
   });
+
   return matches.length > 0;
 };
 
@@ -621,9 +658,11 @@ export const detectUsesMath = async (
     ignore: ["**/node_modules/**", "**/.blume/**", "**/dist/**"],
     onlyFiles: true,
   });
+
   const contents = await pMap(files, (file) => readOptional(join(root, file)), {
     concurrency: READ_CONCURRENCY,
   });
+
   return [...contents, ...staged].some(containsMath);
 };
 
@@ -637,6 +676,7 @@ const loadIntegrationBridge = async (
   if (config.integrations.length === 0 || !context.configFile) {
     return;
   }
+
   return {
     configFile: relative(context.outDir, context.configFile),
     sourceHash: hashConfigSource(await readOptional(context.configFile)),
@@ -648,17 +688,21 @@ const writeIfChanged = async (
   content: string
 ): Promise<boolean> => {
   let existing: string | null = null;
+
   try {
     existing = await readFile(path, "utf-8");
   } catch {
     existing = null;
   }
+
   if (existing === content) {
     return false;
   }
+
   // Atomic temp-write + rename, so a watching dev server never observes a
   // missing or half-written file mid-regeneration.
   await writeTextAtomic(path, content);
+
   return true;
 };
 
@@ -681,13 +725,17 @@ export const pruneOrphans = async (
     cwd: srcDir,
     onlyFiles: true,
   });
+
   const removals: Promise<void>[] = [];
+
   for (const path of existing) {
     const normalized = normalize(path);
+
     if (!written.has(normalized)) {
       removals.push(rm(normalized, { force: true }));
     }
   }
+
   await Promise.all(removals);
 };
 
@@ -698,6 +746,7 @@ export const pruneOrphans = async (
  */
 export const collectStaged = (project: BlumeProject): Map<string, string> => {
   const staged = new Map<string, string>();
+
   for (const page of project.graph.pages) {
     if (page.collection === "staged" && page.entryId && page.body) {
       // A colocated `./image.png` reference resolves against `.blume/content`
@@ -713,9 +762,11 @@ export const collectStaged = (project: BlumeProject): Map<string, string> => {
             sourcePath: page.sourcePath,
           })
         : page.body.text;
+
       staged.set(page.entryId, text);
     }
   }
+
   return staged;
 };
 
@@ -736,6 +787,7 @@ const writeStagedContent = async (
       await writeIfChanged(path, text);
     })
   );
+
   if (existsSync(contentDir)) {
     await pruneOrphans(contentDir, written);
   }
@@ -763,11 +815,14 @@ const readLogoSvg = (
   if (!source?.toLowerCase().endsWith(".svg")) {
     return;
   }
+
   const rel = source.replace(/^\//u, "");
+
   const file = [
     join(project.context.root, "public", rel),
     join(project.context.root, rel),
   ].find((path) => existsSync(path));
+
   return file ? readFileSync(file, "utf-8") : undefined;
 };
 
@@ -788,6 +843,7 @@ const footerRepoUrl = (
   if (isStringShorthand(repo)) {
     return repo;
   }
+
   return repo ? derived : null;
 };
 
@@ -798,9 +854,11 @@ const footerRepoUrl = (
  */
 const resolveLogo = (project: BlumeProject): BlumeLogo | null => {
   const { logo } = project.config;
+
   if (!logo) {
     return null;
   }
+
   const config = isStringShorthand(logo) ? { image: logo } : logo;
   // `text` is passed through verbatim: `undefined` lets the brand fall back to
   // the site title, `""` renders the mark alone (a logo with the wordmark baked
@@ -820,10 +878,12 @@ const resolveLogo = (project: BlumeProject): BlumeLogo | null => {
 
   const lightDimensions = logoDimensions(lightSvg);
   const darkDimensions = logoDimensions(darkSvg);
+
   const dimensions =
     lightDimensions || darkDimensions
       ? { dark: darkDimensions, light: lightDimensions }
       : undefined;
+
   return { alt, dark, dimensions, href: brandHref, light, text };
 };
 
@@ -860,6 +920,7 @@ const FAVICON_TYPES = new Map([
 /** Infer the `<link type>` MIME from a filename, when we recognize the extension. */
 const faviconType = (name: string): string | undefined => {
   const ext = name.split(".").pop()?.toLowerCase();
+
   return ext ? FAVICON_TYPES.get(ext) : undefined;
 };
 
@@ -907,18 +968,23 @@ const resolveIconFile = (
   candidates: string[]
 ): BlumeFavicon | null => {
   const { root } = project.context;
+
   for (const name of candidates) {
     if (existsSync(join(root, "public", name))) {
       return { href: `/${name}`, type: faviconType(name) };
     }
   }
+
   for (const name of candidates) {
     const file = join(root, name);
+
     if (existsSync(file)) {
       const type = faviconType(name);
+
       return { href: inlineDataUri(file, type ?? "image/x-icon"), type };
     }
   }
+
   return null;
 };
 
@@ -933,21 +999,26 @@ const resolveIconFile = (
  */
 const resolveFavicon = (project: BlumeProject): BlumeFavicon => {
   const { root } = project.context;
+
   for (const name of FAVICON_CANDIDATES) {
     if (existsSync(join(root, "public", name))) {
       const type = faviconType(name);
       const sibling = darkSibling(name);
+
       return existsSync(join(root, "public", sibling))
         ? { dark: { href: `/${sibling}`, type }, href: `/${name}`, type }
         : { href: `/${name}`, type };
     }
   }
+
   for (const name of FAVICON_CANDIDATES) {
     const file = join(root, name);
+
     if (existsSync(file)) {
       const type = faviconType(name);
       const mime = type ?? "image/x-icon";
       const siblingFile = join(root, darkSibling(name));
+
       return existsSync(siblingFile)
         ? {
             dark: { href: inlineDataUri(siblingFile, mime), type },
@@ -957,6 +1028,7 @@ const resolveFavicon = (project: BlumeProject): BlumeFavicon => {
         : { href: inlineDataUri(file, mime), type };
     }
   }
+
   return (
     resolveIconFile(project, FAVICON_CANDIDATES.map(darkSibling)) ??
     defaultFavicon()
@@ -977,12 +1049,15 @@ const resolveAppleIcon = (project: BlumeProject): BlumeFavicon | null =>
 /** Normalize the banner config (string shorthand or object) for the runtime. */
 const resolveBanner = (config: ResolvedConfig): BlumeBanner | null => {
   const { banner } = config;
+
   if (!banner) {
     return null;
   }
+
   if (isStringShorthand(banner)) {
     return { content: banner, dismissible: false, key: banner };
   }
+
   // `link.href` stays as authored; the link the banner renders is the
   // navigation's `bannerHref`, localized and mounted under `basePath`.
   return {
@@ -1006,6 +1081,7 @@ export const playgroundProxyPattern = (config: ResolvedConfig): string =>
  */
 const resolveApiPages = (config: ResolvedConfig): BlumeDataConfig["api"] => {
   const { auth, playground, server } = config.api;
+
   const resolved: BlumeDataConfig["api"] = {
     playground: {
       enabled: playground.enabled,
@@ -1015,12 +1091,15 @@ const resolveApiPages = (config: ResolvedConfig): BlumeDataConfig["api"] => {
           : playground.proxy,
     },
   };
+
   if (auth) {
     resolved.auth = auth;
   }
+
   if (server) {
     resolved.server = server;
   }
+
   return resolved;
 };
 
@@ -1029,6 +1108,7 @@ const resolveFooter = (
   config: ResolvedConfig
 ): ResolvedConfig["footer"] | null => {
   const { footer } = config;
+
   return footer &&
     (footer.copyright !== undefined ||
       footer.links.length > 0 ||
@@ -1047,12 +1127,15 @@ const resolveOgMark = (
   siteLogo: string | undefined
 ): string | false | undefined => {
   const configured = project.config.seo.og.logo;
+
   if (configured === false) {
     return false;
   }
+
   if (configured) {
     return resolveOgLogo(project, configured);
   }
+
   return siteLogo;
 };
 
@@ -1064,12 +1147,15 @@ const resolveOgMark = (
  */
 const resolveOgSite = (config: ResolvedConfig): string | undefined => {
   const configured = config.seo.og.site;
+
   if (configured === false) {
     return;
   }
+
   if (configured !== undefined) {
     return configured;
   }
+
   return config.deployment.options.site
     ? `${new URL(config.deployment.options.site).host}${normalizeBasePath(
         config.deployment.options.base
@@ -1084,9 +1170,11 @@ const resolveOgSite = (config: ResolvedConfig): string | undefined => {
  */
 const resolveOgDescription = (config: ResolvedConfig): string | undefined => {
   const configured = config.seo.og.description;
+
   if (configured === false) {
     return;
   }
+
   return configured ?? config.description;
 };
 
@@ -1112,9 +1200,11 @@ const resolveAssistant = (
   config: ResolvedConfig
 ): BlumeDataConfig["assistant"] => {
   const { assistant } = config.ai;
+
   if (!assistant?.enabled) {
     return null;
   }
+
   return {
     captcha: assistant.captcha ? captchaSettings(assistant.captcha) : null,
     endpoint: assistant.endpoint ?? null,
@@ -1140,6 +1230,7 @@ export const buildRuntimeData = (project: BlumeProject): string => {
   const editBase = github ? githubEditBaseUrl(github) : null;
   const logo = resolveLogo(project);
   const ogLogo = resolveOgMark(project, logo?.svg);
+
   // Files git ignores (a generated reference in a gitignored folder) are
   // never in the repository, so an edit link would 404. One git call covers
   // every page an edit link is built for.
@@ -1158,6 +1249,7 @@ export const buildRuntimeData = (project: BlumeProject): string => {
     if (!(editBase && sourcePath) || ignored.has(sourcePath)) {
       return null;
     }
+
     const rel = relative(context.root, sourcePath).split("\\").join("/");
     // The edit path is repo-relative: `github.dir` places the project inside
     // the repo, so a source above the project dir (a monorepo vault beside the
@@ -1168,9 +1260,11 @@ export const buildRuntimeData = (project: BlumeProject): string => {
     // link from every page of a site that has always written it that way.
     const editDir = trimChar(github?.dir ?? "", "/");
     const editPath = normalize(editDir ? join(editDir, rel) : rel);
+
     if (editPath.startsWith("..") || isAbsolute(editPath)) {
       return null;
     }
+
     return `${editBase}/${editPath}`;
   };
 
@@ -1180,6 +1274,7 @@ export const buildRuntimeData = (project: BlumeProject): string => {
   // automatically — authors point a `navigation.tabs` entry at the reference
   // route to surface it (see `referenceRoutes`).
   const markUrl = footerRepoUrl(config.navigation.repo, repoUrl);
+
   const withRepoUrl = (nav: Navigation): Navigation => ({
     ...nav,
     repoUrl: markUrl,
@@ -1203,6 +1298,7 @@ export const buildRuntimeData = (project: BlumeProject): string => {
         ])
       )
     : {};
+
   const defaultUi = withChangelogIndexText(
     config,
     i18n
@@ -1381,6 +1477,7 @@ export const buildRuntimeData = (project: BlumeProject): string => {
     // Per-locale chrome strings, selected by the catch-all under i18n.
     uiByLocale,
   };
+
   return `${JSON.stringify(data, null, 2)}\n`;
 };
 
@@ -1409,6 +1506,7 @@ const planMcp = (
   const { config } = project;
   const { route } = config.agents.mcp;
   const dir = join(srcDir, "blume-mcp");
+
   const base: McpPlan = {
     dir,
     discoveryPages: [],
@@ -1417,9 +1515,11 @@ const planMcp = (
     srcDir,
     warnings: [],
   };
+
   if (!config.agents.mcp.enabled) {
     return base;
   }
+
   if (routeIsTaken(userPages, project.graph.pages, route)) {
     return {
       ...base,
@@ -1428,6 +1528,7 @@ const planMcp = (
       ],
     };
   }
+
   return {
     ...base,
     discoveryPages: [
@@ -1460,8 +1561,10 @@ const publishAgentData = async (
   if (!(plans.mcp.enabled || plans.api.enabled)) {
     return null;
   }
+
   const data = await buildMcpData(project);
   modules.set("blume:mcp-data", JSON.stringify(data));
+
   return data;
 };
 
@@ -1474,6 +1577,7 @@ const writeMcpFiles = async (
   if (!(plan.enabled && data)) {
     return;
   }
+
   const discoveryInput = {
     base: data.base,
     name: data.name,
@@ -1481,6 +1585,7 @@ const writeMcpFiles = async (
     site: data.site,
     version: data.version,
   };
+
   await Promise.all([
     write(
       join(plan.srcDir, "pages", mcpPageFile(plan.route)),
@@ -1543,6 +1648,7 @@ const planApi = (
 ): ApiPlan => {
   const { config, context } = project;
   const server = config.deployment.options.output === "server";
+
   return {
     catchAll:
       server &&
@@ -1575,9 +1681,11 @@ const writeApiFiles = async (
   if (!(plan.enabled && data)) {
     return;
   }
+
   const { config } = project;
   const mcpRoute = mcp.enabled ? mcp.route : null;
   const apiDir = join(plan.srcDir, "pages", "api");
+
   const writes = [
     write(join(apiDir, "docs", "pages.json.ts"), apiPagesIndexTemplate()),
     write(
@@ -1586,9 +1694,11 @@ const writeApiFiles = async (
     ),
     write(join(apiDir, "docs", "navigation.json.ts"), apiNavigationTemplate()),
   ];
+
   if (plan.server) {
     writes.push(write(join(apiDir, "docs", "search.ts"), apiSearchTemplate()));
   }
+
   if (plan.catchAll) {
     writes.push(
       write(
@@ -1597,6 +1707,7 @@ const writeApiFiles = async (
       )
     );
   }
+
   if (plan.spec) {
     writes.push(
       write(
@@ -1617,6 +1728,7 @@ const writeApiFiles = async (
       )
     );
   }
+
   await Promise.all(writes);
 };
 
@@ -1656,6 +1768,7 @@ const planPlaygroundProxy = (config: ResolvedConfig, srcDir: string) => ({
  */
 const specOriginsOf = (spec: ApiSpecData): string[] => {
   const origins = new Set<string>();
+
   // A GraphQL schema names no servers; its configured live endpoint is the
   // one origin the playground targets.
   if (spec.endpoint !== undefined) {
@@ -1665,6 +1778,7 @@ const specOriginsOf = (spec: ApiSpecData): string[] => {
       // Not an absolute URL: nothing to allow.
     }
   }
+
   // SAFETY: `document` is arbitrary parsed JSON; the assertion only names
   // the optional `servers` and `paths` shapes, and every access below
   // re-checks them — `Array.isArray` guards each list, optional chaining each
@@ -1673,16 +1787,21 @@ const specOriginsOf = (spec: ApiSpecData): string[] => {
     paths?: Record<string, DocumentPathItem | null | undefined>;
     servers?: DocumentServer[];
   };
+
   const lists = [document.servers];
+
   for (const item of Object.values(document.paths ?? {})) {
     lists.push(item?.servers);
+
     for (const method of HTTP_METHODS) {
       lists.push(item?.[method]?.servers);
     }
   }
+
   for (const servers of lists) {
     for (const server of Array.isArray(servers) ? servers : []) {
       const url = withServerDefaults(server.url ?? "", server.variables);
+
       // `new URL("https://{region}.api.example.com")` parses — the braces land
       // in the hostname — so a variable with no default needs an explicit
       // check or its junk literal becomes an allowlist entry no real request
@@ -1690,6 +1809,7 @@ const specOriginsOf = (spec: ApiSpecData): string[] => {
       if (url.includes("{")) {
         continue;
       }
+
       try {
         origins.add(new URL(url).origin);
       } catch {
@@ -1697,6 +1817,7 @@ const specOriginsOf = (spec: ApiSpecData): string[] => {
       }
     }
   }
+
   return [...origins];
 };
 
@@ -1731,14 +1852,18 @@ const originOf = (url: string): string | null => {
  */
 export const apiPageOrigins = (project: BlumeProject): string[] => {
   const { config } = project;
+
   if (!apiPagesUseBuiltinProxy(config)) {
     return [];
   }
+
   const targets = project.graph.pages.map(
     (page) => parseApiEndpoint(page.meta.api ?? "")?.target ?? ""
   );
+
   return [config.api.server ?? "", ...targets].flatMap((target) => {
     const origin = originOf(target);
+
     return origin ? [origin] : [];
   });
 };
@@ -1772,17 +1897,21 @@ export const proxyAllowlistWarnings = (
   const proxied = new Set(
     builtinProxyReferences(config).map((reference) => reference.slug)
   );
+
   const warnings: string[] = [];
+
   for (const spec of Object.values(data)) {
     if (!proxied.has(spec.slug) || specOriginsOf(spec).length > 0) {
       continue;
     }
+
     warnings.push(
       spec.kind === "graphql"
         ? `The "${spec.label}" GraphQL reference (${spec.route}) has playground.proxy: true, but no absolute endpoint is configured for it, so the built-in proxy has no origin to allow and will refuse every request its playground sends. Set \`endpoint\` on the graphql() adapter (or the source) to the live GraphQL URL, or point playground.proxy at an external proxy URL.`
         : `The "${spec.label}" reference (${spec.route}) has playground.proxy: true, but its spec declares no absolute servers[].url (relative URLs, and templated ones with a variable missing its default, carry no origin), so the built-in proxy has no origin to allow and will refuse every request its playground sends. Add an absolute server URL to the spec, or point playground.proxy at an external proxy URL.`
     );
   }
+
   return warnings;
 };
 
@@ -1798,13 +1927,17 @@ const writeAskFiles = async (
   modules: RuntimeModules
 ): Promise<void> => {
   const { assistant } = project.config.ai;
+
   if (!(assistant?.enabled && !assistant.endpoint)) {
     return;
   }
+
   const backend = resolveAskBackend(assistant.provider);
+
   if (backend.grounded) {
     modules.set("blume:ask-data", JSON.stringify(await buildAskData(project)));
   }
+
   await write(
     join(srcDir, "pages", "api", "ask.ts"),
     askEndpointTemplate(backend, {
@@ -1837,6 +1970,7 @@ const writeNotFoundPage = async (
   if (routeIsTaken(pages, contentPages, "/404")) {
     return;
   }
+
   await Promise.all([
     write(join(srcDir, "pages", "404.astro"), notFoundPageTemplate()),
     write(join(srcDir, "pages", "404.md.ts"), notFoundMarkdownTemplate()),
@@ -1871,6 +2005,7 @@ const dependencyPreflight = async (
 ): Promise<string[]> => {
   const build = project.mode === "build";
   const { config } = project;
+
   const diagnostic = await missingDependencyDiagnostic(
     build
       ? config
@@ -1879,12 +2014,15 @@ const dependencyPreflight = async (
     build ? "error" : "warning",
     frameworks
   );
+
   if (!diagnostic) {
     return [];
   }
+
   if (build) {
     throw new BlumeError(diagnostic);
   }
+
   return [diagnosticWarning(diagnostic)];
 };
 
@@ -1929,10 +2067,12 @@ const projectOgFonts = (project: BlumeProject): DerivedOgFonts =>
  */
 const assertFontFilesExist = (project: BlumeProject): void => {
   const { config, context } = project;
+
   const missing = missingFontFiles(
     { ogFonts: config.seo.og.fonts ?? [], themeFonts: config.theme.fonts },
     context.root
   );
+
   if (missing.length > 0) {
     throw new BlumeError({
       code: "BLUME_FONT_FILE_MISSING",
@@ -2043,10 +2183,13 @@ export const generateRuntime = async (
   // Record every file this pass writes so orphans (from a now-disabled feature)
   // can be pruned afterwards. `write` wraps the atomic writer and tracks paths.
   const written = new Set<string>();
+
   const write = (path: string, content: string): Promise<boolean> => {
     written.add(normalize(path));
+
     return writeIfChanged(path, content);
   };
+
   // The data snapshots the generated pages import (`blume:data`, the search
   // index, …) are collected here and published in memory at the end of the
   // pass — see `runtime-modules.ts`. An id a feature leaves unset is
@@ -2059,6 +2202,7 @@ export const generateRuntime = async (
   // into the generated config, so a content-route change never rewrites
   // `astro.config.mjs` — which would restart the dev server in place.
   const contentRoutes = markdownRoutePaths(project);
+
   const homeLinkHeader =
     buildHomeLinkHeader(config, contentRoutes, "dev") ?? undefined;
 
@@ -2069,14 +2213,17 @@ export const generateRuntime = async (
   // and inspected here for the client features the site needs.
   const rawMarkdown = await buildRawMarkdown(project);
   const clientFeatures = clientFeaturesFrom(project, rawMarkdown);
+
   const navFragments = navVariants(project.graph).some(({ navigation }) =>
     hasDeferrableGroups(navigation.sidebar)
   );
+
   const languageIcons = languageIconCssFrom(project, rawMarkdown);
   // Staged (non-filesystem) sources materialize into `.blume/content`; keyed by
   // entryId so i18n duplicates of one entry write a single file. Collected here
   // so math detection also sees staged bodies (they never live under root).
   const staged = collectStaged(project);
+
   // Statically analyze `components.ts` overrides (never executed): drives
   // hydration on layout/mdx overrides, string-path resolution, and the
   // "framework component with no client mode" diagnostic. Independent of the
@@ -2102,12 +2249,14 @@ export const generateRuntime = async (
     discoverExamples(context.root, config.examples.source),
     analyzeComponentsFile(context.componentsFile),
   ]);
+
   // The `islands/` convention and `components.ts` share one static plan: every
   // entry is imported by path, hydrated ones through a generated wrapper.
   const slotPlan = planComponentSlots(
     islandDiscovery.islands,
     overrideAnalysis
   );
+
   const overrideWarnings = overrideAnalysis.warnings;
   // Expose the discovered examples for agent-facing Markdown downleveling
   // (`<Component>` → source) before any consumer (raw `.md`, MCP, llms) runs.
@@ -2122,9 +2271,12 @@ export const generateRuntime = async (
     ...exampleDiscovery.examples.map((example) => example.framework),
     ...slotPlan.frameworks,
   ]);
+
   const dependencyWarnings = await dependencyPreflight(project, frameworks);
+
   const needsReact =
     detectedReact || assistantEnabled || frameworks.has("react");
+
   const needsVue = frameworks.has("vue");
   const needsSvelte = frameworks.has("svelte");
 
@@ -2165,12 +2317,14 @@ export const generateRuntime = async (
   // The playground's built-in CORS proxy rides the same injection path as the
   // MCP discovery docs; the endpoint itself opts out of prerendering.
   const playgroundProxy = planPlaygroundProxy(config, srcDir);
+
   if (playgroundProxy.enabled) {
     pages.push({
       entrypoint: playgroundProxy.entrypoint,
       pattern: playgroundProxy.pattern,
     });
   }
+
   // Computed once: the endpoint template bakes it in below. A spec that
   // contributes no origin of its own gets a per-spec diagnostic
   // (`proxyAllowlistWarnings`) — the proxy would refuse its every send.
@@ -2372,6 +2526,7 @@ export const generateRuntime = async (
 
   // Client-loaded adapters (orama, flexsearch) ship a static index + endpoint.
   const searchAdapter = config.search.provider;
+
   if (searchAdapter.mode === "static") {
     const documents = await buildSearchDocuments(project);
     modules.set("blume:search-index", JSON.stringify(documents));
@@ -2427,10 +2582,12 @@ export const generateRuntime = async (
   // Automatic RSS feeds for blog/changelog content types (a no-op when no such
   // pages exist or no deployment.site is configured).
   const feeds = buildRssFeeds(project);
+
   if (feeds.length > 0) {
     const feedXml = Object.fromEntries(
       feeds.map((feed) => [feed.type, renderRssFeed(feed)])
     );
+
     modules.set("blume:rss", JSON.stringify(feedXml));
     await write(
       join(srcDir, "pages", "[section]", "rss.xml.ts"),
@@ -2481,6 +2638,7 @@ export const generateRuntime = async (
     ...islandDiscovery.islands.map((island) => island.name),
     ...overrideAnalysis.mdx.map((entry) => entry.key),
   ]);
+
   warnings.push(
     ...validateUsedComponents(
       project.graph.pages,
@@ -2500,12 +2658,14 @@ export const generateRuntime = async (
     ),
     ...dependencyWarnings
   );
+
   if (hasScalarReferences(config)) {
     const references = await buildReferenceFiles({
       config,
       contentRoutes: new Set(project.graph.pages.map((page) => page.route)),
       root: context.root,
     });
+
     warnings.push(...references.warnings);
     await Promise.all(
       references.files.map((file) =>

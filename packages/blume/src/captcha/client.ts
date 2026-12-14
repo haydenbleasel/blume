@@ -86,6 +86,7 @@ export const createCaptchaClient = (): CaptchaTokenGetter => {
       });
       document.head.append(tag);
     });
+
     return loaded;
   };
 
@@ -94,11 +95,13 @@ export const createCaptchaClient = (): CaptchaTokenGetter => {
     if (host?.isConnected) {
       return host;
     }
+
     host = document.createElement("div");
     host.className = "fixed bottom-4 left-1/2 z-[60] -translate-x-1/2";
     host.dataset.blumeCaptcha = "";
     document.body.append(host);
     widget = undefined;
+
     return host;
   };
 
@@ -107,6 +110,7 @@ export const createCaptchaClient = (): CaptchaTokenGetter => {
     new Promise<string>((resolve, reject) => {
       pending = { reject, resolve };
       const target = mount();
+
       if (widget === undefined) {
         widget = api.render(target, {
           appearance: "interaction-only",
@@ -119,17 +123,21 @@ export const createCaptchaClient = (): CaptchaTokenGetter => {
       } else {
         api.reset(widget);
       }
+
       api.execute(widget);
     });
 
   const hcaptchaToken = async (api: HcaptchaApi, siteKey: string) => {
     const target = mount();
+
     if (widget === undefined) {
       widget = api.render(target, { sitekey: siteKey, size: "invisible" });
     } else {
       api.reset(widget);
     }
+
     const { response } = await api.execute(widget, { async: true });
+
     return response;
   };
 
@@ -138,12 +146,15 @@ export const createCaptchaClient = (): CaptchaTokenGetter => {
     // SAFETY: CaptchaWindow only adds the providers' optional globals, each
     // checked before use.
     const { hcaptcha, turnstile } = window as CaptchaWindow;
+
     if (settings.kind === "hcaptcha" && hcaptcha) {
       return hcaptchaToken(hcaptcha, settings.siteKey);
     }
+
     if (settings.kind === "turnstile" && turnstile) {
       return turnstileToken(turnstile, settings.siteKey);
     }
+
     throw new Error(`The ${settings.kind} script loaded without its API.`);
   };
 };

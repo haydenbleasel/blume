@@ -21,6 +21,7 @@ describe("headings inside comments", () => {
       "",
       "## Real section",
     ].join("\n");
+
     expect(texts(body)).toStrictEqual(["Real section"]);
   });
 
@@ -28,6 +29,7 @@ describe("headings inside comments", () => {
     const body = ["  {/*", "# Old draft title", "*/ }", "## Real section"].join(
       "\n"
     );
+
     expect(texts(body)).toStrictEqual(["Real section"]);
   });
 
@@ -39,6 +41,7 @@ describe("headings inside comments", () => {
       "<!-->",
       "## Next",
     ].join("\n");
+
     expect(texts(body)).toStrictEqual(["Title", "Next"]);
   });
 
@@ -53,6 +56,7 @@ describe("headings inside comments", () => {
       "```",
       "## After the fence",
     ].join("\n");
+
     expect(texts(body)).toStrictEqual(["After the comment", "After the fence"]);
   });
 
@@ -61,6 +65,7 @@ describe("headings inside comments", () => {
       "guides/setup.md",
       '<!--\n# Old draft title\n<a id="gone"></a>\n-->\n\nBody text.\n<a id="kept"></a>\n'
     );
+
     expect(page?.title).toBe("Setup");
     expect(page?.headings).toStrictEqual([]);
     expect(page?.anchors).toStrictEqual(["kept"]);

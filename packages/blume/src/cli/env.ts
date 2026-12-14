@@ -29,6 +29,7 @@ export const loadEnvFiles = (startDir: string): void => {
   const paths: string[] = [];
   let dir = resolve(startDir);
   let done = false;
+
   while (!done) {
     paths.push(join(dir, ".env.local"), join(dir, ".env"));
     const parent = dirname(dir);
@@ -36,8 +37,10 @@ export const loadEnvFiles = (startDir: string): void => {
     done = existsSync(join(dir, ".git")) || parent === dir;
     dir = parent;
   }
+
   const loaded: Record<string, string> = {};
   config({ path: paths, processEnv: loaded, quiet: true });
+
   for (const [key, value] of Object.entries(loaded)) {
     if (key !== "NODE_ENV" && process.env[key] === undefined) {
       process.env[key] = value;

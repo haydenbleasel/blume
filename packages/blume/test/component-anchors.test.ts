@@ -59,9 +59,11 @@ describe("component ids", () => {
     expect(componentSource("CodeGroup")).toContain(
       "<Tabs dropdown={dropdown} hash={false}>"
     );
+
     for (const tag of ["RequestExample", "ResponseExample"]) {
       expect(componentSource(tag)).toContain("<CodeGroup dropdown={dropdown}>");
     }
+
     const visibility = componentSource("Visibility");
     expect(visibility).toContain('const { for: audience = "humans" }');
     expect(visibility).toContain('const visibleOnWeb = audience !== "agents";');
@@ -73,6 +75,7 @@ describe("component ids", () => {
 // text to copy, so ids in it never land on the page.
 const rendersSlot = (tag: string): boolean => {
   const source = componentSource(tag);
+
   return (
     source.includes("<slot") ||
     (tag !== "Prompt" && source.includes('Astro.slots.render("default")'))
@@ -87,6 +90,7 @@ describe("RENDERS_CHILDREN", () => {
         tag,
       });
     }
+
     for (const tag of BUILTIN_MDX_TAGS) {
       if (componentFile(tag) && rendersSlot(tag)) {
         expect({ listed: RENDERS_CHILDREN.has(tag), tag }).toStrictEqual({
@@ -111,6 +115,7 @@ describe(extractComponentAnchors, () => {
       '  <AccordionItem title="The `base` option">Text.</AccordionItem>',
       "</Accordion>",
     ].join("\n");
+
     expect(extractComponentAnchors(body)).toStrictEqual([
       "group-policy",
       "checksumman-stämmer-inte-eintegrity",
@@ -124,6 +129,7 @@ describe(extractComponentAnchors, () => {
       // The untitled one shows a localized label, so it has no fixed id.
       "<Expandable>y</Expandable>",
     ].join("\n");
+
     expect(extractComponentAnchors(body)).toStrictEqual([
       "show-advanced-options",
     ]);
@@ -140,6 +146,7 @@ describe(extractComponentAnchors, () => {
       '  <Tab title="macOS">d</Tab>',
       "</Tabs>",
     ].join("\n");
+
     expect(extractComponentAnchors(body)).toStrictEqual([
       "windows-setup",
       "linux",
@@ -173,6 +180,7 @@ describe(extractComponentAnchors, () => {
       "",
       "</Tab></Tabs>",
     ].join("\n");
+
     expect(extractComponentAnchors(body)).toStrictEqual([
       "off",
       "unknown",
@@ -186,6 +194,7 @@ describe(extractComponentAnchors, () => {
       '<Tab id="alone" title="Alone">a</Tab>',
       '<Tab title="No group">b</Tab>',
     ].join("\n");
+
     expect(extractComponentAnchors(body)).toStrictEqual(["alone"]);
   });
 
@@ -197,6 +206,7 @@ describe(extractComponentAnchors, () => {
       '<Tabs param={false}><Tab title="False">c</Tab></Tabs>',
       '<Tabs param><Tab title="Bare">d</Tab></Tabs>',
     ].join("\n");
+
     expect(extractComponentAnchors(body)).toStrictEqual(["null", "empty"]);
   });
 
@@ -206,6 +216,7 @@ describe(extractComponentAnchors, () => {
       '<AccordionItem id={1} title="x">b</AccordionItem>',
       '<Tabs><Tab id={null} title="Null tab">c</Tab><Tab id={2} title="x">d</Tab></Tabs>',
     ].join("\n");
+
     expect(extractComponentAnchors(body)).toStrictEqual([
       "null-id",
       "1",
@@ -227,6 +238,7 @@ describe(extractComponentAnchors, () => {
       '<Tab id="tab-kept" title="x">d</Tab>',
       '<Pane id="pane">e</Pane>',
     ].join("\n");
+
     expect(extractComponentAnchors(body)).toStrictEqual(["kept", "tab-kept"]);
   });
 
@@ -243,6 +255,7 @@ describe(extractComponentAnchors, () => {
       '<Tabs><Tab title="Built in">b</Tab></Tabs>',
       '<Expandable title="Re-exported">c</Expandable>',
     ].join("\n");
+
     // A default import binds; a type import, a re-export, and a dynamic
     // `import()` bind nothing, so those tags stay the built-ins.
     expect(extractComponentAnchors(body)).toStrictEqual([
@@ -262,6 +275,7 @@ describe(extractComponentAnchors, () => {
       '<AccordionItem id="x" title="X">a</AccordionItem>',
       '<Expandable title="Y">b</Expandable>',
     ].join("\n");
+
     expect(extractComponentAnchors(body)).toStrictEqual([]);
   });
 
@@ -296,6 +310,7 @@ describe(extractComponentAnchors, () => {
       "",
       'Text.\n\n[^1]: <Expandable title="Unreferenced footnote">n</Expandable>',
     ].join("\n");
+
     expect(extractComponentAnchors(body)).toStrictEqual([
       "container",
       "html",
@@ -310,6 +325,7 @@ describe(extractComponentAnchors, () => {
       '<Tabs hash={{ toString: 1 }}><Tab title="Object">a</Tab></Tabs>',
       '<Tabs hash={["x"]}><Tab title="Array">b</Tab></Tabs>',
     ].join("\n");
+
     expect(extractComponentAnchors(body)).toStrictEqual([]);
   });
 
@@ -324,6 +340,7 @@ describe(extractComponentAnchors, () => {
       '<AccordionItem title="Mine">b</AccordionItem>',
       '<Expandable title="Kept">c</Expandable>',
     ].join("\n");
+
     expect(extractComponentAnchors(body)).toStrictEqual(["kept", "built-in"]);
   });
 
@@ -335,6 +352,7 @@ describe(extractComponentAnchors, () => {
   it("gives none when the page's statements can't be read", () => {
     const body =
       'import { from "x";\n\n<AccordionItem title="x">a</AccordionItem>\n';
+
     expect(extractComponentAnchors(body)).toStrictEqual([]);
   });
 
@@ -345,6 +363,7 @@ describe(extractComponentAnchors, () => {
       '<AccordionItem title="Slow installs">a</AccordionItem>',
       '<Note><AccordionItem id="in-note" title="x">b</AccordionItem></Note>',
     ].join("\n");
+
     expect(extractComponentAnchors(body)).toStrictEqual(["slow-installs"]);
   });
 
@@ -362,6 +381,7 @@ describe(extractComponentAnchors, () => {
       '<Visibility><AccordionItem id="declared" title="x">e</AccordionItem></Visibility>',
       '<Prompt><AccordionItem id="class" title="x">f</AccordionItem></Prompt>',
     ].join("\n");
+
     // Only a type-only import leaves its tag the built-in.
     expect(extractComponentAnchors(body)).toStrictEqual(["type-only"]);
   });
@@ -374,6 +394,7 @@ describe(extractComponentAnchors, () => {
       '<Tree.Folder name="b"><Tab id="in-folder">d</Tab></Tree.Folder>',
       '<Expandable title="Built in">e</Expandable>',
     ].join("\n");
+
     expect(
       extractComponentAnchors(body, {
         ownComponents: new Set(["AccordionItem", "Callout", "Tree"]),
@@ -400,6 +421,7 @@ describe(extractComponentAnchors, () => {
       '<TypeTable type={{}}><Tab id="type-table">d</Tab></TypeTable>',
       '<Diff><Tab id="diff">e</Tab></Diff>',
     ].join("\n");
+
     expect(extractComponentAnchors(body)).toStrictEqual([
       "user-properties",
       "param",
@@ -417,6 +439,7 @@ describe(extractComponentAnchors, () => {
       // `<Update>` isn't an MDX component, so it is the project's own.
       '<Update label="Bug fixes">d</Update>',
     ].join("\n");
+
     expect(extractComponentAnchors(body)).toStrictEqual([
       "bug-fixes",
       "bug-fixes-2",
@@ -432,6 +455,7 @@ describe(extractComponentAnchors, () => {
       '<AccordionItem title={"Escaped \\" quote"}>d</AccordionItem>',
       "<AccordionItem title={frontmatter.faq}>e</AccordionItem>",
     ].join("\n");
+
     expect(
       extractComponentAnchors(body, {
         frontmatter: { faq: "From front matter" },
@@ -448,6 +472,7 @@ describe(extractComponentAnchors, () => {
   it("lets the last of a repeated prop win, as JSX does", () => {
     const body =
       '<AccordionItem id="first" id="second" title="x">a</AccordionItem>\n';
+
     expect(extractComponentAnchors(body)).toStrictEqual(["second"]);
   });
 
@@ -456,6 +481,7 @@ describe(extractComponentAnchors, () => {
       '<Tab data-id="x" title="Linux">a</Tab>',
       "<Tabs><Tab data-id='y'>b</Tab></Tabs>",
     ].join("\n");
+
     expect(extractComponentAnchors(body)).toStrictEqual([]);
   });
 
@@ -498,6 +524,7 @@ describe(extractComponentAnchors, () => {
       // The rest of the page still parses and counts.
       '<AccordionItem title="Control">o</AccordionItem>',
     ].join("\n");
+
     expect(extractComponentAnchors(body)).toStrictEqual([
       "for-humans",
       "control",
@@ -522,6 +549,7 @@ describe("normalizeEntry component anchors", () => {
     defaultType: "doc",
     source: { name: "docs", staged: false },
   };
+
   const body = [
     '<a id="raw"></a>',
     "",
@@ -532,6 +560,7 @@ describe("normalizeEntry component anchors", () => {
     "</Accordion>",
     "",
   ].join("\n");
+
   const anchorsOf = (format: "md" | "mdx", forValidate = true) =>
     normalizeEntry(
       {

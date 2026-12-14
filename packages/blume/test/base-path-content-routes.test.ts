@@ -34,6 +34,7 @@ const scan = async (input: BlumeConfigInput, files: string[]) => {
     })
   );
   const collection = resolveDocsCollection(config, contentRoot);
+
   const { pages } = await discoverContent({
     basePath: config.basePath,
     contentRoot,
@@ -42,14 +43,17 @@ const scan = async (input: BlumeConfigInput, files: string[]) => {
     i18n: config.i18n,
     include: collection.include,
   });
+
   const graph = buildContentGraph(pages, {
     basePath: config.basePath,
     folderMeta: new Map(),
     i18n: config.i18n,
     navigation: config.navigation,
   });
+
   // SAFETY: buildManifest reads only contentRoot and root from the context.
   const context = { contentRoot, root } as ProjectContext;
+
   return { graph, manifest: buildManifest({ config, context, graph }) };
 };
 
@@ -72,6 +76,7 @@ describe("content routes under a basePath", () => {
       "index.md",
       "intro.md",
     ]);
+
     expect(graph.pages.map((page) => page.route).toSorted()).toStrictEqual([
       "/docs",
       "/docs/docs",
@@ -100,6 +105,7 @@ describe("content routes under a basePath", () => {
       },
       ["fr/docs/guide.md"]
     );
+
     // The French page lives at /docs/fr/docs/guide; its English fallback copy
     // sits in the hidden default locale, where the logical `/docs/guide`
     // still gets the base in front of it.

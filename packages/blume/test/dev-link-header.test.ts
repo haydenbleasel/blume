@@ -69,6 +69,7 @@ const homeLinkHeader = (): string | undefined => {
     },
     () => {}
   );
+
   return headers.Link;
 };
 
@@ -115,6 +116,7 @@ describe("the dev server's homepage Link header", () => {
       searchClientPath: "./src/generated/search-client.ts",
       themePath: "./src/generated/app.css",
     });
+
     expect(out).toContain(`"homeLinkHeader":${JSON.stringify(DEV_HEADER)}`);
     expect(out).not.toContain("llms.txt");
   });

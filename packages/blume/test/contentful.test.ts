@@ -134,6 +134,7 @@ describe("contentfulRichTextToMarkdown", () => {
         },
       }
     );
+
     expect(md).toBe(`## Title
 
 plain **bold** *em* \`x*y\` ~~old~~ under [site](https://x.dev) entry [file](https://images.ctfassets.net/s/chart.png) <Callout>Entry e1</Callout>
@@ -167,6 +168,7 @@ plain **bold** *em* \`x*y\` ~~old~~ under [site](https://x.dev) entry [file](htt
   it("keeps a table's rows whole around a backslash, a pipe, and a bare URL", async () => {
     const cell = (...content: JsonValue[]): JsonObject =>
       node("table-cell", [paragraph(...content)]);
+
     const md = contentfulRichTextToMarkdown(
       node("document", [
         node("table", [
@@ -186,6 +188,7 @@ plain **bold** *em* \`x*y\` ~~old~~ under [site](https://x.dev) entry [file](htt
         ]),
       ])
     );
+
     expect(md).toBe(
       [
         "| Command | Docs |  |",
@@ -226,6 +229,7 @@ plain **bold** *em* \`x*y\` ~~old~~ under [site](https://x.dev) entry [file](htt
         },
       }
     );
+
     expect(md).toBe(`![A chart](https://images.ctfassets.net/s/chart.png)
 
 <Callout>Inline</Callout>
@@ -305,6 +309,7 @@ plain **bold** *em* \`x*y\` ~~old~~ under [site](https://x.dev) entry [file](htt
         resolveEntry: (id) => (id === "gone" ? null : slugEntry(id)),
       }
     );
+
     expect(md).toBe(
       "[**Install**](/guides/install) [resolved](/guides/setup) no route missing resource\n"
     );
@@ -337,6 +342,7 @@ plain **bold** *em* \`x*y\` ~~old~~ under [site](https://x.dev) entry [file](htt
           sys: { id: "pdf" },
         },
       });
+
     expect(
       contentfulRichTextToMarkdown(
         node("document", [file({ title: "The [guide]" }), file({})])
@@ -366,12 +372,15 @@ describe("contentfulSource", () => {
       node("embedded-asset-block", [], link("asset-1", "Asset")),
       node("embedded-entry-block", [], link("note-1", "Entry")),
     ]);
+
     const note: JsonObject = {
       fields: { label: "Careful" },
       sys: { contentType: { sys: { id: "callout" } }, id: "note-1" },
     };
+
     const { calls, fetchImpl } = recordingFetch(({ url }): JsonValue => {
       const skip = Number(url.searchParams.get("skip"));
+
       if (skip === 0) {
         return {
           includes: { Asset: [resolvedAsset], Entry: [note] },
@@ -387,11 +396,13 @@ describe("contentfulSource", () => {
           total: 3,
         };
       }
+
       return {
         items: [entry("c", { body: 42, title: "No slug" }), { fields: {} }],
         total: 3,
       };
     });
+
     const source = contentfulSource(
       {
         contentType: "doc",
@@ -453,10 +464,12 @@ describe("contentfulSource", () => {
       // `includes` never repeats an entry `items` holds.
       node("embedded-entry-block", [], link("b", "Entry")),
     ]);
+
     const { fetchImpl } = recordingFetch(() => ({
       items: [entry("a", { body, slug: "a" }), entry("b", { title: "B" })],
       total: 2,
     }));
+
     const source = contentfulSource(
       {
         contentType: "doc",
@@ -471,6 +484,7 @@ describe("contentfulSource", () => {
       },
       ctxFor(await tempDir("contentful-unresolved"))
     );
+
     const { diagnostics, entries } = await source.load();
     expect(entries[0]?.body.text).toBe(
       '{/* unsupported Contentful embedded entry */}\n\n{/* unsupported Contentful embedded entry */}\n\n<Card title="B" />\n'
@@ -491,6 +505,7 @@ describe("contentfulSource", () => {
   it("links an entry hyperlink to its page when the source builds one", async () => {
     const hyperlink = (id: string, label: string): JsonObject =>
       node("entry-hyperlink", [text(label)], link(id, "Entry"));
+
     const body = node("document", [
       paragraph(
         hyperlink("b", "same response"),
@@ -506,11 +521,14 @@ describe("contentfulSource", () => {
         hyperlink("gone", "unpublished")
       ),
     ]);
+
     const note: JsonObject = {
       fields: { label: "Careful" },
       sys: { contentType: { sys: { id: "callout" } }, id: "note-1" },
     };
+
     const later = [entry("c", { slug: "SDK/Set up" }), entry("d", {})];
+
     const { fetchImpl } = recordingFetch(({ url }): JsonValue => {
       if (url.searchParams.get("skip") === "0") {
         return {
@@ -527,8 +545,10 @@ describe("contentfulSource", () => {
           total: 4,
         };
       }
+
       return { items: later, total: 4 };
     });
+
     const source = contentfulSource(
       {
         contentType: "doc",
@@ -541,6 +561,7 @@ describe("contentfulSource", () => {
       },
       ctxFor(await tempDir("contentful-hyperlink"))
     );
+
     const { diagnostics, entries } = await source.load();
     expect(entries.map((e) => e.ref)).toStrictEqual([
       "intro.md",
@@ -571,6 +592,7 @@ describe("contentfulSource", () => {
         node("entry-hyperlink", [text("v1")], link("old", "Entry"))
       ),
     ]);
+
     // Under --preview the Preview API answers, drafts among its entries, and
     // they link the same way.
     const { calls, fetchImpl } = recordingFetch(() => ({
@@ -582,6 +604,7 @@ describe("contentfulSource", () => {
       ],
       total: 4,
     }));
+
     const { i18n, versions } = blumeConfigSchema.parse({
       i18n: {
         defaultLocale: "en",
@@ -593,6 +616,7 @@ describe("contentfulSource", () => {
       },
       versions: { archived: [{ id: "v1" }], current: { label: "v2" } },
     });
+
     const source = contentfulSource(
       {
         contentType: "doc",
@@ -606,8 +630,10 @@ describe("contentfulSource", () => {
       },
       ctxFor(await tempDir("contentful-hyperlink-routes"), { preview: true })
     );
+
     const { entries } = await source.load();
     expect(calls[0]?.url.origin).toBe("https://preview.contentful.com");
+
     // The routes the pipeline gives the linked pages.
     const routes = new Map(
       entries.flatMap((staged) =>
@@ -619,6 +645,7 @@ describe("contentfulSource", () => {
         }).pages.map((page) => [staged.ref, page.route])
       )
     );
+
     expect(routes.get("setup.md")).toBe("/en/cms/setup");
     expect(routes.get("fr/index.md")).toBe("/fr/cms");
     expect(routes.get("v1/setup.md")).toBe("/en/v1/cms/setup");
@@ -632,6 +659,7 @@ describe("contentfulSource", () => {
       items: [],
       total: 0,
     }));
+
     const options = {
       contentType: "doc",
       fetchImpl,
@@ -642,6 +670,7 @@ describe("contentfulSource", () => {
       space: "s",
       token: "delivery",
     };
+
     await contentfulSource(
       options,
       ctxFor(await tempDir("contentful-eu"))
@@ -664,6 +693,7 @@ describe("contentfulSource", () => {
       ],
       total: 2,
     }));
+
     const source = contentfulSource(
       {
         contentType: "doc",
@@ -675,6 +705,7 @@ describe("contentfulSource", () => {
       },
       ctxFor(await tempDir("contentful-order"))
     );
+
     const { entries } = await source.load();
     // Only a number is an order.
     expect(entries.map((e) => e.data)).toStrictEqual([
@@ -688,6 +719,7 @@ describe("contentfulSource", () => {
       items: [],
       total: 0,
     }));
+
     const source = contentfulSource(
       {
         contentType: "doc",
@@ -700,6 +732,7 @@ describe("contentfulSource", () => {
       },
       ctxFor(await tempDir("contentful-preview"), { preview: true })
     );
+
     await source.load();
     expect(calls[0]?.url.origin).toBe("https://preview.contentful.com");
     expect(calls[0]?.url.pathname).toBe(
@@ -713,6 +746,7 @@ describe("contentfulSource", () => {
       items: [],
       total: 0,
     }));
+
     const options = { contentType: "doc", fetchImpl, name: "g", space: "s1" };
     await withEnv("CONTENTFUL_ACCESS_TOKEN", "env-delivery", async () => {
       await withEnv("CONTENTFUL_PREVIEW_TOKEN", "env-preview", async () => {
@@ -772,6 +806,7 @@ describe("contentfulSource", () => {
     const denied = recordingFetch(
       () => new Response("", { status: 401, statusText: "Unauthorized" })
     );
+
     await expect(
       contentfulSource(
         {
@@ -788,10 +823,13 @@ describe("contentfulSource", () => {
 
   it("polls for changes when pollInterval is set", async () => {
     let calls = 0;
+
     const { fetchImpl } = recordingFetch(() => {
       calls += 1;
+
       return { items: [entry("a", { title: `v${calls}` })], total: 1 };
     });
+
     const source = contentfulSource(
       {
         contentType: "doc",
@@ -803,11 +841,14 @@ describe("contentfulSource", () => {
       },
       ctxFor(await tempDir("contentful-poll"), { refresh: false })
     );
+
     await source.load();
     let changes = 0;
+
     const stop = source.watch?.(() => {
       changes += 1;
     });
+
     await sleep(80);
     stop?.();
     expect(changes).toBeGreaterThanOrEqual(1);
@@ -823,6 +864,7 @@ describe("resolveSources (contentful)", () => {
         ],
       },
     });
+
     const sources = resolveSources(config, projectContext, { mode: "build" });
     expect(sources).toHaveLength(1);
     expect(sources[0]?.name).toBe("cms");
@@ -846,12 +888,15 @@ describe("resolveSources (contentful)", () => {
         ],
       },
     });
+
     const outDir = await tempDir("contentful-resolve");
+
     const [source] = resolveSources(
       config,
       { ...projectContext, outDir, root: outDir },
       { mode: "build" }
     );
+
     const { fetchImpl } = recordingFetch(() => ({
       items: [
         entry("a", {
@@ -864,8 +909,10 @@ describe("resolveSources (contentful)", () => {
       ],
       total: 2,
     }));
+
     const original = globalThis.fetch;
     globalThis.fetch = fetchImpl;
+
     try {
       await withEnv("CONTENTFUL_ACCESS_TOKEN", "delivery", async () => {
         const { entries } = (await source?.load()) ?? { entries: [] };

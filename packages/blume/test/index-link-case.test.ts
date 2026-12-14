@@ -55,6 +55,7 @@ describe("folder index detection matches route mapping", () => {
       makePage("guides/Index.md", "/guides/Index", "./setup"),
       makePage("guides/setup.md", "/guides/setup"),
     ]);
+
     expect(diagnostics).toStrictEqual([]);
   });
 
@@ -63,6 +64,7 @@ describe("folder index detection matches route mapping", () => {
       makePage("guides/index.md", "/guides", "./setup"),
       makePage("guides/setup.md", "/guides/setup"),
     ]);
+
     expect(diagnostics).toStrictEqual([]);
   });
 });

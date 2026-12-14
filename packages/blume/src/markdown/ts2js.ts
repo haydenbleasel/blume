@@ -98,22 +98,29 @@ const tidy = (js: string, source: string): string => {
   const eol = source.includes("\r\n") ? "\r\n" : "\n";
   const srcLines = source.split(/\r?\n/u);
   const srcLine = (index: number): string => srcLines[index] ?? "";
+
   const lines = js.split(/\r?\n/u).map((line, index): TidyLine => {
     const src = srcLine(index);
+
     if (line === src) {
       return { erased: false, text: line };
     }
+
     if (COMMENT_ONLY.test(line) && !COMMENT_ONLY.test(src)) {
       return { erased: true, text: "" };
     }
+
     const text = line.replace(/[ \t]+;$/u, ";").replace(/[ \t]+$/u, "");
+
     return { erased: text.length === 0, text };
   });
+
   // An own-line notation marker anchors to the line below it; if erasure
   // blanked that target, the marker would highlight whatever ends up there
   // instead, so it goes too.
   for (const [index, line] of lines.entries()) {
     const next = lines[index + 1];
+
     if (
       next &&
       NOTATION_COMMENT.test(line.text) &&
@@ -124,9 +131,11 @@ const tidy = (js: string, source: string): string => {
       line.text = "";
     }
   }
+
   const out: string[] = [];
   let blankRun: TidyLine[] = [];
   let sawCode = false;
+
   const flushBlanks = (atEnd: boolean) => {
     if (blankRun.some((line) => line.erased)) {
       if (sawCode && !atEnd && blankRun.some((line) => !line.erased)) {
@@ -135,8 +144,10 @@ const tidy = (js: string, source: string): string => {
     } else {
       out.push(...blankRun.map((line) => line.text));
     }
+
     blankRun = [];
   };
+
   for (const line of lines) {
     if (isBlank(line.text)) {
       blankRun.push(line);
@@ -146,7 +157,9 @@ const tidy = (js: string, source: string): string => {
       sawCode = true;
     }
   }
+
   flushBlanks(true);
+
   return out.join(eol);
 };
 
@@ -189,9 +202,11 @@ export const ts2jsPlugin = (loadSucrase: SucraseLoader = defaultLoader) => {
         sucrase = null;
       }
     }
+
     if (sucrase === null) {
       return undefined;
     }
+
     try {
       return tidy(
         sucrase.transform(code, {
@@ -223,19 +238,25 @@ export const ts2jsPlugin = (loadSucrase: SucraseLoader = defaultLoader) => {
     code(node: CodeNode, ctx: MdastVisitorContext) {
       const lang = node.lang ?? "";
       const jsLang = JS_LANG.get(lang);
+
       if (!jsLang) {
         return;
       }
+
       const tokens = metaTokens(node.meta);
+
       if (!tokens.includes("ts2js") || TWOSLASH.test(node.meta ?? "")) {
         return;
       }
+
       const js = stripTypes(node.value, lang);
+
       // Empty output means a types-only snippet; a blank JavaScript tab helps
       // nobody, so keep the TypeScript fence as-is.
       if (!js) {
         return;
       }
+
       const kept = tokens.filter((token) => token !== "ts2js");
       const jsMeta = kept.filter((token) => !isLineRange(token));
       ctx.replaceNode(

@@ -26,11 +26,13 @@ const messages = (found: Diagnostic[]): string[] =>
 describe("theme contrast checks", () => {
   it("passes the default theme and every accent preset", async () => {
     expect(await audit()).toStrictEqual([]);
+
     const presets = await Promise.all(
       ["blue", "green", "orange", "pink", "purple", "red", "teal"].map(
         (accent) => audit({ accent, action: accent })
       )
     );
+
     expect(presets.flat()).toStrictEqual([]);
   });
 
@@ -61,6 +63,7 @@ describe("theme contrast checks", () => {
     const found = messages(
       await audit({ accent: "#777777", action: "#777777" })
     );
+
     expect(found).toStrictEqual([
       "THEME_CONTRAST_LOW: Accent text on the page in light mode is 4.48:1, under the 4.5:1 WCAG AA asks of body text (`theme.accent`).",
       "THEME_CONTRAST_LOW: Button labels on the accent in light mode is 4.48:1, under the 4.5:1 WCAG AA asks of body text (`theme.accent`).",
@@ -72,6 +75,7 @@ describe("theme contrast checks", () => {
     const found = messages(
       await audit({ background: { dark: "oklch(0.3 0 0)", light: "#999999" } })
     );
+
     expect(found.every((line) => line.startsWith("THEME_CONTRAST_LOW"))).toBe(
       true
     );
@@ -86,6 +90,7 @@ describe("theme contrast checks", () => {
     expect(messages(await audit({ accent: "var(--brand)" }))).toStrictEqual([
       'THEME_COLOR_UNCHECKED: `theme.accent` is "var(--brand)", which the audit can\'t read as a color, so its contrast went unchecked.',
     ]);
+
     const background = messages(
       await audit({
         accent: "#8ab4f8",
@@ -93,6 +98,7 @@ describe("theme contrast checks", () => {
         background: { light: "color-mix(in oklab, white, red)" },
       })
     );
+
     expect(background).toStrictEqual([
       'THEME_COLOR_UNCHECKED: `theme.background` is "color-mix(in oklab, white, red)", which the audit can\'t read as a color, so its contrast went unchecked.',
       'THEME_COLOR_UNCHECKED: `theme.action` is "color-mix(in oklab, red, blue)", which the audit can\'t read as a color, so its contrast went unchecked.',

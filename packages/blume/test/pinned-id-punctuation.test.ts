@@ -36,6 +36,7 @@ const PINS = [
   "## Hidden [!toc] [#c--d]",
   "## Typed [#a–b]",
 ].join("\n\n");
+
 const PINNED = ["a--b", "a---b", "wait...what", `it's-"quoted"`, "c--d", "a–b"];
 
 describe("a pinned id with punctuation smart punctuation rewrites", () => {
@@ -71,9 +72,11 @@ describe("a pinned id with punctuation smart punctuation rewrites", () => {
       },
       { defaultType: "doc", source: { name: "s", staged: false } }
     ).pages;
+
     if (!page) {
       throw new Error("expected a page");
     }
+
     const graph = {
       diagnostics: [],
       navigation: { featured: [], selectors: [], sidebar: [], tabs: [] },
@@ -82,11 +85,13 @@ describe("a pinned id with punctuation smart punctuation rewrites", () => {
       pages: [page],
       routes: new Map([[page.route, page.id]]),
     };
+
     // SAFETY: link validation reads only pages and routes; the empty nav
     // shells stand in for the graph fields it never touches.
     const diagnostics = await validateLinks(graph as ContentGraph, {
       publicDir: null,
     });
+
     expect(diagnostics).toStrictEqual([]);
   });
 });
@@ -110,14 +115,17 @@ describe("a pinned heading in an included partial", () => {
       .then((renderer) =>
         renderer.render(page, { fileURL: pathToFileURL(join(root, "p.md")) })
       );
+
     expect(md.code).toContain(
       '<h2 id="p--q"><a class="blume-heading-anchor" href="#p--q">Part – x</a></h2>'
     );
 
     const processor = blumeMdxProcessor({ contentRoot: root });
+
     if (!processor.createMdxRenderer) {
       throw new Error("The satteri processor has no MDX renderer.");
     }
+
     const mdx = await processor.createMdxRenderer({}, { optimize: false });
     const { code } = await mdx.process(page, join(root, "p.mdx"), {});
     expect(code).toContain('id: "p--q"');

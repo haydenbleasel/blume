@@ -181,9 +181,11 @@ export const graphqlSignature = (
   // SAFETY: the GraphQL extractor only ever assigns member kinds as the
   // method (see `extractGraphqlOperations`).
   const member = operation.method as GraphqlMember;
+
   const keyword = isGraphqlOperationKind(member)
     ? member
     : GRAPHQL_TYPE_KEYWORDS[member];
+
   return `${keyword} ${operation.path}`;
 };
 
@@ -216,12 +218,14 @@ export const extractGraphqlOperations = (
         ])
       : []
   );
+
   const collector = operationCollector(baseRoute, new Map(), names);
   const rootNames = new Set(Object.values(document.roots));
 
   for (const kind of GRAPHQL_OPERATION_KINDS) {
     const rootName = document.roots[kind];
     const root = rootName === undefined ? undefined : document.types[rootName];
+
     for (const field of root?.fields ?? []) {
       collector.add({
         deprecated: field.deprecationReason !== undefined,
@@ -245,6 +249,7 @@ export const extractGraphqlOperations = (
           type.kind === kind && !(type.builtIn || rootNames.has(type.name))
       )
       .toSorted(byName);
+
     for (const type of members) {
       collector.add({
         deprecated: false,
@@ -270,8 +275,10 @@ export const graphqlRootField = (
   if (!isGraphqlOperationKind(ref.method)) {
     return undefined;
   }
+
   const rootName = document.roots[ref.method];
   const root = rootName === undefined ? undefined : document.types[rootName];
+
   return root?.fields?.find((field) => field.name === ref.operationId);
 };
 
@@ -281,5 +288,6 @@ export const graphqlTypeDef = (
   ref: ApiOperationRef
 ): GraphqlTypeDef | undefined => {
   const type = document.types[ref.operationId ?? ""];
+
   return type && type.kind === ref.method ? type : undefined;
 };

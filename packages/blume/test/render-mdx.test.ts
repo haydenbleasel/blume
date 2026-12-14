@@ -50,6 +50,7 @@ describe("operationMdx descriptions", () => {
       description:
         "See [the guide](https://x.dev/g), [a trap](javascript:alert(1)), <javascript:alert(2)>, and [`code` {x}](data:text/html,hi). Code `[k](javascript:no)` stays.",
     });
+
     expect(page.body).toContain(
       String.raw`See [the guide](https://x.dev/g), a trap, javascript\:alert(2), and code \{x\}.`
     );

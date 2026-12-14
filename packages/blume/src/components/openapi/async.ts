@@ -70,11 +70,14 @@ const channelMessage = (
   if (!isObject(raw)) {
     return undefined;
   }
+
   const resolved = resolveComponentRef(raw, components, "messages");
+
   // Still a bare `$ref` after resolution means it pointed nowhere useful.
   if (isString(resolved.$ref)) {
     return undefined;
   }
+
   // SAFETY: `resolved` is a plain message object; the permissive message view
   // only narrows the fields the components render, all of them optional.
   return resolved as AsyncApiMessageLike;
@@ -92,41 +95,54 @@ export const operationMessages = (
   document: AsyncApiDocument
 ): NamedMessage[] => {
   const { components } = document;
+
   const messageMap: Record<string, AsyncApiRefLike> = isObject(
     channel?.messages
   )
     ? channel.messages
     : {};
+
   const refs = operation?.messages;
+
   if (!Array.isArray(refs) || refs.length === 0) {
     const all: NamedMessage[] = [];
+
     for (const [key, raw] of Object.entries(messageMap)) {
       const message = channelMessage(raw, components);
+
       if (message) {
         all.push({ key, message });
       }
     }
+
     return all;
   }
+
   const named: NamedMessage[] = [];
+
   for (const ref of refs) {
     if (!isObject(ref)) {
       continue;
     }
+
     const pointer = isString(ref.$ref)
       ? CHANNEL_MESSAGE_REF.exec(ref.$ref)?.groups?.name
       : undefined;
+
     const key = pointer === undefined ? undefined : unescapePointer(pointer);
+
     // A channel-message pointer resolves through the channel map; anything
     // else (a components ref, an inline message) resolves directly.
     const message =
       key === undefined
         ? channelMessage(ref, components)
         : channelMessage(messageMap[key], components);
+
     if (message) {
       named.push({ key: key ?? message.name ?? "message", message });
     }
   }
+
   return named;
 };
 
@@ -153,6 +169,7 @@ export const schemaOf = (value: AsyncApiSpecValue): SchemaLike | undefined => {
   if (!isObject(value)) {
     return undefined;
   }
+
   if (isString(value.schemaFormat) && "schema" in value) {
     // Match the media type proper (parameters like `;version=…` stripped)
     // against the JSON-Schema-compatible formats AsyncAPI registers. A
@@ -161,14 +178,18 @@ export const schemaOf = (value: AsyncApiSpecValue): SchemaLike | undefined => {
     const format = (value.schemaFormat.split(";")[0] ?? "")
       .trim()
       .toLowerCase();
+
     const jsonish = JSON_SCHEMA_FORMAT.test(format);
+
     if (jsonish && isObject(value.schema)) {
       // SAFETY: a JSON-Schema-format schema object; the permissive SchemaLike
       // view only narrows the fields the schema tables render, all optional.
       return value.schema as SchemaLike;
     }
+
     return undefined;
   }
+
   // SAFETY: a bare schema object; the permissive SchemaLike view only narrows
   // the fields the schema tables render, all of them optional.
   return value as SchemaLike;
@@ -198,10 +219,12 @@ export const channelParameters = (
 ): ParameterLike[] => {
   const parameters: ParameterLike[] = [];
   const declared: Record<string, AsyncApiRefLike> = channel?.parameters ?? {};
+
   for (const [name, raw] of Object.entries(declared)) {
     if (!isObject(raw)) {
       continue;
     }
+
     // SAFETY: the permissive parameter view only narrows the fields lowered
     // below; each one is runtime-checked before use.
     const parameter = resolveComponentRef(
@@ -209,13 +232,17 @@ export const channelParameters = (
       document.components,
       "parameters"
     );
+
     const schema: SchemaLike = { type: "string" };
+
     if (Array.isArray(parameter.enum)) {
       schema.enum = parameter.enum;
     }
+
     if (parameter.default !== undefined) {
       schema.default = parameter.default;
     }
+
     const lowered: ParameterLike = {
       description: isString(parameter.description)
         ? parameter.description
@@ -225,17 +252,21 @@ export const channelParameters = (
       required: true,
       schema,
     };
+
     // AsyncAPI parameters carry `examples` (an array of strings) rather than
     // OpenAPI's singular; the first usable one lowers into the shared slot so
     // the composer can prefill from it.
     const example = Array.isArray(parameter.examples)
       ? parameter.examples.find(isString)
       : undefined;
+
     if (example !== undefined) {
       lowered.example = example;
     }
+
     parameters.push(lowered);
   }
+
   return parameters;
 };
 
@@ -257,22 +288,28 @@ export const namedChannelServers = (
 ): NamedServer[] => {
   const all = document.servers ?? {};
   const refs = channel?.servers;
+
   if (!Array.isArray(refs) || refs.length === 0) {
     return Object.entries(all).flatMap(([name, server]) =>
       isObject(server) ? [{ name, server }] : []
     );
   }
+
   const servers: NamedServer[] = [];
+
   for (const ref of refs) {
     const pointer = SERVER_REF.exec(
       isObject(ref) && isString(ref.$ref) ? ref.$ref : ""
     )?.groups?.name;
+
     const name = pointer === undefined ? undefined : unescapePointer(pointer);
     const server = name === undefined ? undefined : all[name];
+
     if (name !== undefined && isObject(server)) {
       servers.push({ name, server });
     }
   }
+
   return servers;
 };
 
@@ -313,12 +350,16 @@ export const resolveBindings = (
   components?: Components
 ): BindingMap | undefined => {
   const ref = bindings?.$ref;
+
   if (!isString(ref)) {
     return bindings;
   }
+
   const groups = BINDINGS_REF.exec(ref)?.groups;
+
   const target =
     components?.[groups?.section ?? ""]?.[unescapePointer(groups?.name ?? "")];
+
   return isObject(target) ? target : undefined;
 };
 
@@ -328,6 +369,7 @@ const kafkaBinding = (
   components?: Components
 ): Record<string, AsyncApiSpecValue> | undefined => {
   const kafka = resolveBindings(bindings, components)?.kafka;
+
   return isObject(kafka) ? kafka : undefined;
 };
 
@@ -340,6 +382,7 @@ export const kafkaTopic = (
   components?: Components
 ): string | undefined => {
   const topic = kafkaBinding(channel?.bindings, components)?.topic;
+
   return isString(topic) && topic !== "" ? topic : undefined;
 };
 
@@ -374,10 +417,13 @@ export const protocolOf = (
     Object.keys(resolveBindings(operation?.bindings, components) ?? {})[0] ??
     Object.keys(resolveBindings(channel?.bindings, components) ?? {})[0] ??
     servers.find((server) => isString(server.protocol))?.protocol;
+
   if (!isString(declared) || declared === "") {
     return undefined;
   }
+
   const lower = declared.toLowerCase();
+
   // SAFETY: guarded by the `in` check, `lower` is one of the alias keys.
   return lower in PROTOCOL_ALIASES
     ? PROTOCOL_ALIASES[lower as keyof typeof PROTOCOL_ALIASES]
@@ -402,39 +448,50 @@ export const asyncApiSecurity = (
   if (Array.isArray(operation?.security)) {
     return resolveAsyncApiSecurity(operation.security, schemes);
   }
+
   const entries: { entry: AsyncApiRefLike; servers: string[] }[] = [];
   const byRef = new Map<string, string[]>();
   const unauthenticated: string[] = [];
+
   for (const { name, server } of servers) {
     const declared = Array.isArray(server.security)
       ? server.security.filter(isObject)
       : [];
+
     if (declared.length === 0) {
       unauthenticated.push(name);
     }
+
     for (const entry of declared) {
       const shared = isString(entry.$ref) ? byRef.get(entry.$ref) : undefined;
+
       if (shared) {
         shared.push(name);
         continue;
       }
+
       const names = [name];
+
       if (isString(entry.$ref)) {
         byRef.set(entry.$ref, names);
       }
+
       entries.push({ entry, servers: names });
     }
   }
+
   const agree =
     entries.length === 0 ||
     (unauthenticated.length === 0 &&
       entries.every((item) => item.servers.length === servers.length));
+
   if (agree) {
     return resolveAsyncApiSecurity(
       entries.map(({ entry }) => entry),
       schemes
     );
   }
+
   return {
     // A scheme every server declares needs no server list of its own.
     alternatives: entries.map(({ entry, servers: names }) =>
@@ -468,18 +525,22 @@ export const bindingGroups = (
   components?: Components
 ): BindingGroup[] => {
   const groups: BindingGroup[] = [];
+
   for (const [protocol, fields] of Object.entries(
     resolveBindings(bindings, components) ?? {}
   )) {
     if (!isObject(fields)) {
       continue;
     }
+
     const rows = Object.entries(fields)
       .filter(([name]) => name !== "bindingVersion")
       .map(([name, value]) => ({ name, value }));
+
     if (rows.length > 0) {
       groups.push({ protocol, rows });
     }
   }
+
   return groups;
 };

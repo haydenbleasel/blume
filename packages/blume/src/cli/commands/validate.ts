@@ -42,6 +42,7 @@ import {
  */
 const ownComponents = async (root: string): Promise<Set<string> | null> => {
   const componentsFile = findComponentsFile(root);
+
   try {
     const [islands, overrides] = await Promise.all([
       discoverIslands(root),
@@ -51,6 +52,7 @@ const ownComponents = async (root: string): Promise<Set<string> | null> => {
           )
         : [],
     ]);
+
     return new Set([
       ...islands.islands.map((island) => island.name),
       ...overrides.map((override) => override.key),
@@ -59,6 +61,7 @@ const ownComponents = async (root: string): Promise<Set<string> | null> => {
     if (error instanceof ComponentOverridesError) {
       return null;
     }
+
     throw error;
   }
 };
@@ -72,6 +75,7 @@ const componentAnchors = async (
   root: string
 ): Promise<MdxAnchorReader | undefined> => {
   const own = await ownComponents(root);
+
   return own
     ? (body, frontmatter) =>
         extractComponentAnchors(body, { frontmatter, ownComponents: own })
@@ -112,6 +116,7 @@ export const validateCommand = defineCommand({
         mdxAnchors: await componentAnchors(root),
         mode: "build",
       });
+
       // Surface content/graph problems too: a page that fails to parse is a
       // link-validation blind spot, so silently passing would be misleading.
       diagnostics.push(...project.diagnostics);
@@ -123,10 +128,12 @@ export const validateCommand = defineCommand({
       const userPages = project.context.pagesRoot
         ? await discoverPages(project.context.pagesRoot)
         : [];
+
       const extraRoutes = [
         ...customStaticRoutes(userPages),
         ...referenceRoutes(project.config),
       ];
+
       if (hasGeneratedChangelog(project, userPages)) {
         extraRoutes.push("/changelog");
       }
@@ -141,6 +148,7 @@ export const validateCommand = defineCommand({
           context: project.context,
           graph: project.graph,
         });
+
         extraRoutes.push(
           ...manifest.routes.flatMap((route) =>
             route.fallback ? [route.path] : []
@@ -186,17 +194,21 @@ export const validateCommand = defineCommand({
       // truncate the JSON payload mid-write when stdout is a pipe — exactly how
       // `--json` is consumed in CI/editors.
       const hadErrors = reportDiagnosticsJson(diagnostics, root);
+
       if (hadErrors || strictFailure) {
         await flushStdout();
         process.exit(1);
       }
+
       return;
     }
 
     const hadErrors = reportDiagnostics(diagnostics, root);
+
     if (diagnostics.length === 0) {
       logger.success("No broken links found.");
     }
+
     if (hadErrors || strictFailure) {
       // Set the code and return rather than `process.exit`, which doesn't wait
       // for a piped stderr: a long diagnostic list would be cut off.

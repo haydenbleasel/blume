@@ -43,6 +43,7 @@ const box = (name: string, payload: Buffer, size = 8 + payload.length) => {
   const header = Buffer.alloc(8);
   header.writeUInt32BE(size, 0);
   header.write(name, 4, "latin1");
+
   return Buffer.concat([header, payload]);
 };
 
@@ -70,6 +71,7 @@ const zeroLengthIcns = (): Buffer => {
   bytes.writeUInt32BE(32, 4);
   bytes.write("ic07", 8, "latin1");
   bytes.writeUInt32BE(0, 12);
+
   return bytes;
 };
 
@@ -125,6 +127,7 @@ const staticDir = async (files: Record<string, Buffer>): Promise<string> => {
       writeFile(join(dir, name), bytes)
     )
   );
+
   return dir;
 };
 
@@ -148,6 +151,7 @@ const run = async (
 ): Promise<string[]> => {
   ctx.staticDir = dir;
   ctx.files = files;
+
   return codes(await ogImageChecks.run(ctx));
 };
 
@@ -174,6 +178,7 @@ describe("ogImageChecks", () => {
 
   it("reads a shared og:image once across pages", async () => {
     const dir = await staticDir({ "og.png": await png(400, 200) });
+
     const ctx = context({
       pages: [
         withOg(`${SITE}/og.png`),
@@ -181,6 +186,7 @@ describe("ogImageChecks", () => {
       ],
       site: SITE,
     });
+
     const found = await run(ctx, dir, new Map([["/og.png", 24]]));
     expect(found.filter((code) => code === "OG_IMAGE_SMALL")).toHaveLength(2);
   });
@@ -195,6 +201,7 @@ describe("ogImageChecks", () => {
 
   it("skips external images, unknown formats, and pages with no og:image", async () => {
     const dir = await staticDir({ "og.svg": Buffer.from("<svg/>") });
+
     const ctx = context({
       pages: [
         withOg("https://cdn.example.com/og.png"),
@@ -203,6 +210,7 @@ describe("ogImageChecks", () => {
       ],
       site: SITE,
     });
+
     expect(await run(ctx, dir, new Map([["/og.svg", 6]]))).toEqual([]);
   });
 });

@@ -176,7 +176,9 @@ export const toIso = (value: DateInput | undefined): string | undefined => {
   if (!value) {
     return;
   }
+
   const date = new Date(value);
+
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 };
 
@@ -185,11 +187,13 @@ const definedStrings = (
   source: Record<string, string | undefined>
 ): JsonLdNode => {
   const node: JsonLdNode = {};
+
   for (const [key, value] of Object.entries(source)) {
     if (value) {
       node[key] = value;
     }
   }
+
   return node;
 };
 
@@ -216,15 +220,19 @@ const organizationNode = (
       url: organization.url ?? context.defaults?.url,
     }),
   };
+
   if (organization.logo) {
     node.logo = context.absolutize(organization.logo);
   }
+
   if (organization.email) {
     node.email = organization.email;
   }
+
   if (organization.telephone) {
     node.telephone = organization.telephone;
   }
+
   if (organization.email || organization.telephone) {
     node.contactPoint = {
       "@type": "ContactPoint",
@@ -235,15 +243,19 @@ const organizationNode = (
       }),
     };
   }
+
   const address = organization.address
     ? definedStrings({ ...organization.address })
     : {};
+
   if (Object.keys(address).length > 0) {
     node.address = { "@type": "PostalAddress", ...address };
   }
+
   if (organization.sameAs.length > 0) {
     node.sameAs = organization.sameAs;
   }
+
   return node;
 };
 
@@ -271,10 +283,13 @@ const softwareNode = (
     name: software.name ?? context.siteName,
     url: context.rootUrl,
   };
+
   const description = software.description ?? context.description;
+
   if (description) {
     node.description = description;
   }
+
   Object.assign(
     node,
     definedStrings({
@@ -285,6 +300,7 @@ const softwareNode = (
       softwareVersion: software.softwareVersion,
     })
   );
+
   if (software.price !== undefined) {
     node.offers = {
       "@type": "Offer",
@@ -292,15 +308,19 @@ const softwareNode = (
       priceCurrency: software.priceCurrency,
     };
   }
+
   if (software.license) {
     node.license = software.license;
   }
+
   if (software.sameAs.length > 0) {
     node.sameAs = software.sameAs;
   }
+
   if (context.organizationId) {
     node.publisher = { "@id": context.organizationId };
   }
+
   return node;
 };
 
@@ -309,7 +329,9 @@ const pageSchemaType = (input: StructuredDataInput, home: boolean): string => {
   if (home) {
     return "WebPage";
   }
+
   const pageType = input.pageType ?? "";
+
   return isArticleType(pageType) ? ARTICLE_TYPES[pageType] : "TechArticle";
 };
 
@@ -349,40 +371,54 @@ const pageNode = (
     name: input.title,
     url: context.pageUrl,
   };
+
   if (!context.home) {
     node.headline = input.title;
   }
+
   if (input.description) {
     node.description = input.description;
   }
+
   const published = toIso(input.published);
+
   if (published) {
     node.datePublished = published;
   }
+
   const modified = toIso(input.modified);
+
   if (modified) {
     node.dateModified = modified;
   }
+
   // A shared id is already absolute, so it holds without a site URL too.
   const websiteId =
     input.jsonLd?.websiteId ??
     (context.base ? `${context.base}#website` : null);
+
   if (websiteId) {
     node.isPartOf = { "@id": websiteId };
   }
+
   const publisher = input.jsonLd?.publisher?.["@id"] ?? context.organizationId;
+
   if (publisher) {
     node.publisher = { "@id": publisher };
   }
+
   const authors = input.authors ? authorNodes(input.authors) : [];
+
   if (authors.length > 0) {
     node.author = authors;
   } else if (input.jsonLd?.author) {
     node.author = input.jsonLd.author;
   }
+
   if (input.image) {
     node.image = input.image;
   }
+
   return node;
 };
 
@@ -400,9 +436,11 @@ const breadcrumbNode = (
   const linked = breadcrumbs.filter(
     (crumb): crumb is Required<Crumb> => typeof crumb.route === "string"
   );
+
   if (linked.length <= 1) {
     return null;
   }
+
   return {
     "@type": "BreadcrumbList",
     itemListElement: linked.map((crumb, index) => ({
@@ -433,9 +471,11 @@ const addWebsiteNode = (
       name: input.siteName,
       url: rootUrl,
     };
+
     if (organizationId) {
       website.publisher = { "@id": organizationId };
     }
+
     graph.push(website);
   }
 };
@@ -483,11 +523,13 @@ export const buildStructuredData = (input: StructuredDataInput): JsonLdNode => {
   // the same rule as the WebSite node they attach to.
   const organization = base ? input.identity?.organization : undefined;
   const software = base ? input.identity?.software : undefined;
+
   const organizationId =
     input.jsonLd?.organizationId ??
     (organization ? `${base}#organization` : null);
 
   addWebsiteNode(graph, input, base, rootUrl, organizationId);
+
   if (organization && organizationId) {
     graph.push(
       organizationNode(organization, {
@@ -511,6 +553,7 @@ export const buildStructuredData = (input: StructuredDataInput): JsonLdNode => {
   // deeper pages are articles with a breadcrumb trail.
   const home = input.route === (input.homeRoute ?? "/");
   graph.push(pageNode(input, { base, home, organizationId, pageUrl }));
+
   if (home) {
     if (software && base) {
       graph.push(
@@ -525,11 +568,14 @@ export const buildStructuredData = (input: StructuredDataInput): JsonLdNode => {
     }
   } else {
     const breadcrumbs = breadcrumbNode(input.breadcrumbs, base, deployBase);
+
     if (breadcrumbs) {
       graph.push(breadcrumbs);
     }
   }
+
   const faq = faqNode(input, pageUrl);
+
   if (faq) {
     graph.push(faq);
   }

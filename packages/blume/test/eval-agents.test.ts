@@ -32,6 +32,7 @@ afterAll(async () => {
 const scratch = async (): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), "blume-eval-agents-"));
   dirs.push(dir);
+
   return dir;
 };
 
@@ -61,11 +62,13 @@ describe("runAgentHeadless", () => {
   it("delivers the prompt on stdin and captures stdout, stderr, and the exit code", async () => {
     const dir = await scratch();
     const bin = await fakeBin(dir, "echo");
+
     const result = await runAgentHeadless(bin, [], {
       cwd: dir,
       prompt: "the prompt text",
       timeoutMs: 10_000,
     });
+
     expect(result.stdout).toBe("the prompt text");
     expect(result.stderr).toBe("warned\n");
     expect(result.code).toBe(3);
@@ -75,11 +78,13 @@ describe("runAgentHeadless", () => {
   it("kills a run at the deadline and reports the timeout", async () => {
     const dir = await scratch();
     const bin = await fakeBin(dir, "sleep");
+
     const result = await runAgentHeadless(bin, [], {
       cwd: dir,
       prompt: "",
       timeoutMs: 200,
     });
+
     expect(result.timedOut).toBe(true);
   });
 
@@ -94,12 +99,14 @@ describe("runAgentHeadless", () => {
       await writeFile(bin, "#!/bin/sh\ntrap '' TERM\nexec sleep 5\n", {
         mode: 0o755,
       });
+
       const result = await runAgentHeadless(bin, [], {
         cwd: dir,
         killGraceMs: 100,
         prompt: "",
         timeoutMs: 500,
       });
+
       expect(result.timedOut).toBe(true);
     }
   );
@@ -119,6 +126,7 @@ describe("runAgentHeadless", () => {
 describe("writeMcpConfig", () => {
   it("writes a config whose server relaunches this CLI as the stdio bridge", async () => {
     const dir = await scratch();
+
     const launch = await writeMcpConfig(dir, "/tmp/mcp-data.json", {
       args: [
         "/repo/src/cli/index.ts",
@@ -128,6 +136,7 @@ describe("writeMcpConfig", () => {
       ],
       command: "/usr/local/bin/bun",
     });
+
     const written = JSON.parse(await readFile(launch.configPath, "utf-8"));
     expect(written.mcpServers.docs.command).toBe("/usr/local/bin/bun");
     expect(written.mcpServers.docs.args).toEqual([
@@ -160,6 +169,7 @@ describe("agentArgs", () => {
       lastMessagePath: "/work/answer.txt",
       mcp,
     });
+
     expect(args).toEqual([
       "-p",
       "--output-format",
@@ -217,6 +227,7 @@ describe("agentArgs", () => {
       lastMessagePath: "/work/answer.txt",
       mcp,
     });
+
     expect(args[0]).toBe("exec");
     expect(args).toEqual(
       expect.arrayContaining([
@@ -281,6 +292,7 @@ describe("readAgentOutput", () => {
       }),
       "/nowhere"
     );
+
     expect(output.isError).toBe(false);
     expect(output.text).toBe("Node 22.12 or newer.");
     expect(output.costUsd).toBe(0.12);
@@ -292,6 +304,7 @@ describe("readAgentOutput", () => {
       finished({ stdout: JSON.stringify({ is_error: true, result: "nope" }) }),
       "/nowhere"
     );
+
     expect(flagged.isError).toBe(true);
 
     const garbage = await readAgentOutput(
@@ -299,6 +312,7 @@ describe("readAgentOutput", () => {
       finished({ stdout: "not json" }),
       "/nowhere"
     );
+
     expect(garbage.isError).toBe(true);
     expect(garbage.detail).toContain("unparseable");
 
@@ -307,6 +321,7 @@ describe("readAgentOutput", () => {
       finished({ stdout: JSON.stringify({ result: 42 }) }),
       "/nowhere"
     );
+
     expect(mistyped.isError).toBe(true);
     expect(mistyped.detail).toContain("shape");
   });
@@ -325,6 +340,7 @@ describe("readAgentOutput", () => {
       finished({}),
       join(dir, "never-written.txt")
     );
+
     expect(missing.isError).toBe(true);
     expect(missing.detail).toContain("no last message");
 
@@ -340,6 +356,7 @@ describe("readAgentOutput", () => {
       finished({ timedOut: true }),
       "/nowhere"
     );
+
     expect(timedOut.isError).toBe(true);
     expect(timedOut.detail).toBe("timed out");
 
@@ -348,6 +365,7 @@ describe("readAgentOutput", () => {
       finished({ code: 2, stderr: "boom\n" }),
       "/nowhere"
     );
+
     expect(crashed.isError).toBe(true);
     expect(crashed.detail).toBe("boom");
 
@@ -356,6 +374,7 @@ describe("readAgentOutput", () => {
       finished({ code: 1 }),
       "/nowhere"
     );
+
     expect(silent.detail).toBe("exited with code 1");
   });
 });
@@ -373,6 +392,7 @@ describe("parseVerdict", () => {
     const verdict = parseVerdict(
       'Here you go:\n```json\n{"pass": false, "score": 0.4, "missing": ["the adapter"], "notes": "close"}\n```\nDone.'
     );
+
     expect(verdict?.pass).toBe(false);
     expect(verdict?.score).toBe(0.4);
     expect(verdict?.missing).toEqual(["the adapter"]);
@@ -406,6 +426,7 @@ describe("prompts", () => {
       "/tmp/report.json",
       "blume eval --agent claude --file qa.yaml"
     );
+
     expect(prompt).toContain("/tmp/report.json");
     expect(prompt).toContain("Never delete questions");
     expect(prompt).toContain(

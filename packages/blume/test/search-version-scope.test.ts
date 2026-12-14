@@ -33,6 +33,7 @@ describe("search dialog version toggle", () => {
       new URL("../src/components/layout/Search.astro", import.meta.url),
       { encoding: "utf-8" }
     );
+
     expect(source).toMatch(
       /const version = scopesVersions\(data\.config\.search\.provider\)\s+\? viewedVersion\s+: null;/u
     );

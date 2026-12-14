@@ -34,12 +34,16 @@ export const lazyCommand = <Args extends ArgsDef, Key extends string>(
 ): CommandDef<Args> => {
   const command = async () => {
     const module = await load();
+
     return module[key];
   };
+
   const name = meta.name ?? key;
+
   return {
     args: async () => {
       const { args } = await command();
+
       // SAFETY: every Blume command passes `args` to `defineCommand` as a plain
       // object literal (the "command registry" test checks it); citty's
       // `Resolvable` widening is the only reason the type also admits a thunk
@@ -53,6 +57,7 @@ export const lazyCommand = <Args extends ArgsDef, Key extends string>(
     meta,
     run: async (context) => {
       const loaded = await command();
+
       try {
         await loaded.run?.(context);
       } catch (error) {
@@ -61,6 +66,7 @@ export const lazyCommand = <Args extends ArgsDef, Key extends string>(
         } else {
           reportInternalError(error);
         }
+
         process.exit(1);
       }
     },
@@ -68,15 +74,18 @@ export const lazyCommand = <Args extends ArgsDef, Key extends string>(
       const loaded = await command();
       // SAFETY: as for `args` above, every command's `args` is a plain object.
       const argsDef = (loaded.args ?? {}) as ArgsDef;
+
       const unknown = unknownFlags(
         context.rawArgs,
         argsDef,
         COMMAND_HANDLED_FLAGS.get(name)
       );
+
       if (unknown.length > 0) {
         reportDiagnostics([unknownFlagsDiagnostic(name, unknown, argsDef)]);
         process.exit(1);
       }
+
       await loaded.setup?.(context);
     },
   };

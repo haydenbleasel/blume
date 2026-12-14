@@ -63,6 +63,7 @@ const initRepo = (dir: string): string => {
   runGit(dir, ["init"]);
   runGit(dir, ["config", "user.email", "test@blume.dev"]);
   runGit(dir, ["config", "user.name", "Blume Test"]);
+
   return runGit(dir, ["rev-parse", "--show-toplevel"]);
 };
 
@@ -226,6 +227,7 @@ describe("scanProject lastModified", () => {
         await writeFile(abs, content);
       })
     );
+
     return root;
   };
 
@@ -247,6 +249,7 @@ describe("scanProject lastModified", () => {
       "docs/index.md":
         "---\ntitle: Home\nlastModified: 2020-01-02\n---\n# Home\n",
     });
+
     const project = await scanProject(root);
     expect(project.manifest.routes[0]?.lastModified).toBe(
       "2020-01-02T00:00:00.000Z"
@@ -269,6 +272,7 @@ describe("scanProject lastModified", () => {
         "documentation/index.md": "# Home\n",
       })
     );
+
     runGit(root, ["add", "-A"]);
     runGit(root, ["-c", "commit.gpgsign=false", "commit", "-m", "add docs"]);
 
@@ -295,18 +299,22 @@ describe("scanProject lastModified", () => {
         "vault/Welcome.md": "# Welcome\n",
       })
     );
+
     // `Draft.md` stays untracked: an undated page beside a dated one drives
     // the undated count down the covered-roots path.
     runGit(root, ["add", "vault/Welcome.md"]);
     runGit(root, ["-c", "commit.gpgsign=false", "commit", "-m", "add vault"]);
 
     const project = await scanProject(root);
+
     const welcome = project.manifest.routes.find(
       (route) => route.path === "/welcome"
     );
+
     const draft = project.manifest.routes.find(
       (route) => route.path === "/draft"
     );
+
     expect(welcome?.lastModified).toMatch(/^\d{4}-\d{2}-\d{2}T/u);
     expect(draft?.lastModified).toBeUndefined();
   });
@@ -318,6 +326,7 @@ describe("gitRepositoryRoot", () => {
   const makeDir = async (): Promise<string> => {
     const root = await mkdtemp(join(tmpdir(), "blume-gitroot-"));
     dirs.push(root);
+
     return root;
   };
 
@@ -348,6 +357,7 @@ describe("gitFileDates", () => {
   const makeDir = async (): Promise<string> => {
     const root = await mkdtemp(join(tmpdir(), "blume-gitmod-"));
     dirs.push(root);
+
     return root;
   };
 
@@ -393,6 +403,7 @@ describe("gitFileDates", () => {
     runGit(root, ["-c", "commit.gpgsign=false", "commit", "-m", "add docs"]);
 
     const untracked = join(contentRoot, "missing.md");
+
     const times = gitFileDates(
       root,
       [contentRoot],
@@ -434,8 +445,10 @@ describe("gitFileDates", () => {
     const root = initRepo(await makeDir());
     const contentRoot = join(root, "docs");
     await mkdir(contentRoot, { recursive: true });
+
     const boilerplate =
       "# Page\n\nShared intro.\nShared setup.\nShared steps.\n";
+
     await writeFile(join(contentRoot, "old.md"), boilerplate);
     await writeFile(join(contentRoot, "guide.md"), "# Guide\n");
     commitAt(root, "2020-01-01T00:00:00Z", "add docs");
@@ -469,6 +482,7 @@ describe("gitFileDates", () => {
 
     const previous = process.env.GIT_DIR;
     process.env.GIT_DIR = join(root, "elsewhere", ".git");
+
     try {
       const times = gitFileDates(root, [contentRoot], [tracked]).modified;
       expect(times.get(tracked)).toMatch(/^\d{4}-\d{2}-\d{2}T/u);
@@ -491,21 +505,25 @@ describe("gitFileDates", () => {
     runGit(root, ["-c", "commit.gpgsign=false", "commit", "-m", "add note"]);
 
     const outside = await makeDir();
+
     const times = gitFileDates(
       root,
       [join(outside, "vault")],
       [tracked]
     ).modified;
+
     expect(times.size).toBe(0);
   });
 
   it("returns an empty map outside a git repository", async () => {
     const root = await makeDir();
+
     const times = gitFileDates(
       root,
       [join(root, "docs")],
       [join(root, "docs", "index.md")]
     ).modified;
+
     expect(times.size).toBe(0);
   });
 
@@ -522,6 +540,7 @@ describe("shallow clone detection", () => {
   const makeRepoDir = async (): Promise<string> => {
     const root = realpathSync(await mkdtemp(join(tmpdir(), "blume-shallow-")));
     dirs.push(root);
+
     return root;
   };
 
@@ -544,6 +563,7 @@ describe("shallow clone detection", () => {
       `file://${full}`,
       shallow,
     ]);
+
     return { full, shallow };
   };
 
@@ -581,8 +601,10 @@ describe("shallow clone detection", () => {
     commitAt(full, "2021-01-02T00:00:00Z", "two");
 
     const deep = await scanProject(full);
+
     const published = (project: typeof deep, path: string) =>
       project.manifest.routes.find((route) => route.path === path)?.published;
+
     // Git dates the page that has no date of its own; front matter wins.
     expect(new Date(published(deep, "/") ?? "").toISOString()).toBe(
       "2020-01-02T00:00:00.000Z"
@@ -602,9 +624,11 @@ describe("shallow clone detection", () => {
     ]);
     const cut = await scanProject(shallow);
     expect(published(cut, "/")).toBeUndefined();
+
     const warning = cut.diagnostics.find(
       (d) => d.code === "BLUME_SHALLOW_GIT_HISTORY"
     );
+
     expect(warning?.message).toContain("datePublished");
     expect(warning?.message).toContain("1 page(s)");
     expect(datePublishedShallowWarning(0)).toHaveLength(0);

@@ -31,6 +31,7 @@ describe(consentClientTemplate, () => {
     const hosted = consentClientTemplate(
       osano({ configId: "c", customerId: "u" })
     );
+
     expect(hosted).toContain(
       "export const startConsentClient = (): void => {};"
     );
@@ -58,11 +59,13 @@ describe("an ejected site", () => {
   it("writes the module and aliases it", async () => {
     const root = await mkdtemp(join(tmpdir(), "blume-eject-consent-"));
     roots.push(root);
+
     // The descriptor as JSON: a temp project can't import `blume/consent`.
     const files = {
       "blume.config.ts": `export default { consent: ${JSON.stringify(native())} };\n`,
       "docs/index.md": "---\ntitle: Home\n---\n# Home\n",
     };
+
     await Promise.all(
       Object.entries(files).map(async ([rel, content]) => {
         await mkdir(dirname(join(root, rel)), { recursive: true });

@@ -43,10 +43,12 @@ const compile = async (source: string, withFrontmatter = true) => {
   // The render data Astro hands a compile, with the frontmatter plugins write to.
   const data: Record<string, { frontmatter: Record<string, boolean> }> =
     withFrontmatter ? { astro: { frontmatter: {} } } : {};
+
   const result = await mdxToJs(source, {
     data,
     mdastPlugins: [asMdastPlugin(apiRailPlugin())],
   });
+
   return { code: result.code, data };
 };
 
@@ -104,6 +106,7 @@ describe("the Markdown downlevel", () => {
       "```",
       "</ResponseExample>",
     ].join("\n");
+
     expect(await downlevelComponents(source)).toBe(
       ["```bash cURL", "curl x", "```", "", "```json 200", "{}", "```"].join(
         "\n"

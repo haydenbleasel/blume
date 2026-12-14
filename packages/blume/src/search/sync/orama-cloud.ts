@@ -19,14 +19,18 @@ export const syncOramaCloud = async (
   if (!config.indexId) {
     throw new Error("oramaCloud({ indexId }) is required to sync.");
   }
+
   const privateKey = process.env.ORAMA_PRIVATE_API_KEY;
+
   if (!privateKey) {
     throw new Error("ORAMA_PRIVATE_API_KEY is not set.");
   }
+
   // `require`, not `import()`: this runs in `astro:build:done` (see
   // `core/node-require.ts`).
   const { CloudManager }: typeof OramaCloudSdk =
     nodeRequire("@oramacloud/client");
+
   const manager = new CloudManager({ api_key: privateKey });
   const index = manager.index(config.indexId);
   await index.snapshot(

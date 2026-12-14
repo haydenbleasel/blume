@@ -123,6 +123,7 @@ describe("questionLine and summaryLine", () => {
         status: "skip",
       })
     );
+
     expect(skip).toContain("⊘");
     expect(skip).toContain("skipped");
   });
@@ -179,6 +180,7 @@ describe("fixLines", () => {
       },
       "/root"
     ).map(strip);
+
     expect(lines).toEqual([
       '  fix: docs/deploy.mdx Docs could not answer: "How do I deploy to Vercel?"',
       '  run failed: evals.yaml:20 The agent run failed for "Where are the logs?" — reader timed out, so the docs weren\'t graded.',
@@ -200,6 +202,7 @@ describe("a finding on a page with no local file", () => {
       { ...result, diagnostics: [{ ...remote, severity: "error" }] },
       "/root"
     ).map(strip);
+
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatch(
       /^ {2}fix: +Docs could not answer: "How do I deploy to Vercel\?"$/u
@@ -218,12 +221,14 @@ describe("a finding on a page with no local file", () => {
 
 describe("a warning-severity miss", () => {
   const warned: QuestionResult = { ...failResult, severity: "warning" };
+
   const finding = {
     code: "BLUME_EVAL_QUESTION_FAILED",
     file: "/root/docs/deploy.mdx",
     message: 'Docs could not answer: "How do I deploy to Vercel?"',
     severity: "warning" as const,
   };
+
   const withWarning: EvalResult = {
     ...result,
     counts: { error: 0, fail: 1, pass: 1, skip: 0 },
@@ -309,6 +314,7 @@ describe("evalReportJson", () => {
         1
       )
     );
+
     expect(parsed.diagnostics[0].file).toBeUndefined();
     expect(parsed.summary).toEqual({ error: 1, info: 0, warning: 0 });
   });

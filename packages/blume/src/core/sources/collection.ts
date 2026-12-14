@@ -46,6 +46,7 @@ export const resolveDocsCollection = (
   projectRoot: string
 ): DocsCollection => {
   const [first, ...rest] = sourcesOfKind(config, "filesystem");
+
   if (!first) {
     return {
       base: resolveSourceRoot(projectRoot, "docs"),
@@ -53,12 +54,15 @@ export const resolveDocsCollection = (
       include: DEFAULT_CONTENT_INCLUDE,
     };
   }
+
   const include = [
     ...new Set([first, ...rest].flatMap((source) => source.options.include)),
   ];
+
   const exclude = first.options.exclude.filter((pattern) =>
     rest.every((source) => source.options.exclude.includes(pattern))
   );
+
   return {
     base: resolveSourceRoot(projectRoot, first.options.root),
     exclude,

@@ -25,10 +25,12 @@ interface CreatedInstance {
 
 /** The page the client reads its language and base URI from. */
 const page = { lang: "en" };
+
 const documentDescriptor = Object.getOwnPropertyDescriptor(
   globalThis,
   "document"
 );
+
 const originalFetch = globalThis.fetch;
 
 /** The `pagefind-entry.json` served, and the URLs fetched. */
@@ -56,6 +58,7 @@ beforeAll(() => {
   globalThis.fetch = Object.assign(
     (input: Parameters<typeof fetch>[0]) => {
       fetched.push(String(input));
+
       return Promise.resolve(new Response(entry));
     },
     { preconnect: originalFetch.preconnect }
@@ -71,6 +74,7 @@ afterAll(() => {
   // SAFETY: views globalThis as carrying just the document faked above, so
   // `delete` can remove it where no original descriptor existed.
   const globals = globalThis as { document?: unknown };
+
   if (documentDescriptor) {
     Object.defineProperty(globalThis, "document", documentDescriptor);
   } else {
@@ -103,6 +107,7 @@ const bundle = async (): Promise<{
   const url = pathToFileURL(file).href;
   // SAFETY: the stand-in written above exports `created` as this list.
   const { created } = (await import(url)) as { created: CreatedInstance[] };
+
   return { created, url };
 };
 
@@ -120,6 +125,7 @@ const merged = async (lang: string) => {
   await (
     await createSearch({ url })
   )("q");
+
   return mergedLanguages(created);
 };
 
@@ -214,11 +220,13 @@ describe("Pagefind search client", () => {
       () => Promise.reject(new Error("offline")),
       { preconnect: originalFetch.preconnect }
     );
+
     try {
       await expect(search("q")).rejects.toThrow("offline");
     } finally {
       globalThis.fetch = working;
     }
+
     const { hits } = await search("q");
     expect(hits).toHaveLength(3);
     expect(created).toHaveLength(2);

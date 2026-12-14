@@ -29,6 +29,7 @@ afterAll(async () => {
 const tempDir = async (): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), "blume-releases-"));
   dirs.push(dir);
+
   return dir;
 };
 
@@ -99,12 +100,15 @@ interface ReleasesFetch {
 /** A fetch stub that serves a fixed release payload per `page` query param. */
 const releasesFetch = (pages: Record<number, Release[]>): ReleasesFetch => {
   const calls: Call[] = [];
+
   const fetchImpl = asFetch((input, init) => {
     const url = String(input);
     const page = Number(url.match(/[?&]page=(?<n>\d+)/u)?.groups?.n ?? "1");
     calls.push({ auth: new Headers(init?.headers).get("Authorization"), url });
+
     return Promise.resolve(Response.json(pages[page] ?? []));
   });
+
   return { calls, fetchImpl };
 };
 
@@ -130,14 +134,17 @@ const noindexParses = (noindex: boolean | { [key: string]: number }) =>
 describe("githubReleasesSource", () => {
   it("watch polls fresh past the dev cache and fires on a new release", async () => {
     let version = 0;
+
     const fetchImpl = asFetch(() => {
       version += 1;
+
       return Promise.resolve(
         Response.json([
           makeRelease({ id: version, tag_name: `v${version}.0.0` }),
         ])
       );
     });
+
     const source = githubReleasesSource(
       {
         fetchImpl,
@@ -149,12 +156,15 @@ describe("githubReleasesSource", () => {
       // Dev-like context: regular loads are cache-first.
       ctxFor(await tempDir(), false)
     );
+
     await source.load();
 
     let changes = 0;
+
     const stop = source.watch?.(() => {
       changes += 1;
     });
+
     await sleep(80);
     stop?.();
     // The cache-first dev loader would have served v1 forever; the poller must
@@ -166,6 +176,7 @@ describe("githubReleasesSource", () => {
     const { fetchImpl } = releasesFetch({
       1: [makeRelease({ body: "- Added widgets\r\n- Fixed bugs" })],
     });
+
     const source = githubReleasesSource(
       {
         fetchImpl,
@@ -204,11 +215,14 @@ describe("githubReleasesSource", () => {
       "- cf8fa22: Fix the spacing inside directive callouts (`:::note`). The global prose paragraph rule leaks a 1rem margin onto the callout's paragraphs even though the callout is `not-prose`.",
       "- bb5944d: Gate the [language icon](https://example.com/docs) on `data-language`.",
     ].join("\n");
+
     const { fetchImpl } = releasesFetch({ 1: [makeRelease({ body })] });
+
     const source = githubReleasesSource(
       { fetchImpl, name: "changelog", owner: "acme", repo: "sdk" },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     const description = metaOf(entries[0]).seo?.description ?? "";
     // The section heading and changeset hash prefixes are noise, not summary.
@@ -241,6 +255,7 @@ describe("githubReleasesSource", () => {
       "",
       "### Patch Changes",
     ].join("\n");
+
     const { fetchImpl } = releasesFetch({
       1: [
         makeRelease({ body, id: 1, tag_name: "v2.0.0" }),
@@ -248,10 +263,12 @@ describe("githubReleasesSource", () => {
         makeRelease({ body: "Setext\n======\n\n### Detail", id: 3 }),
       ],
     });
+
     const source = githubReleasesSource(
       { fetchImpl, name: "changelog", owner: "acme", repo: "sdk" },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     expect(entries[0]?.body.text).toBe(
       [
@@ -283,13 +300,16 @@ describe("githubReleasesSource", () => {
     // `javascript:` link would run as the docs site when a reader clicked it.
     const body =
       "Fixes [the bug](https://x.dev/1) and [a trap](javascript:alert(1)).\n\n[ref]: data:text/html,hi";
+
     const { fetchImpl } = releasesFetch({
       1: [makeRelease({ body, id: 1, tag_name: "v1.0.0" })],
     });
+
     const source = githubReleasesSource(
       { fetchImpl, name: "changelog", owner: "acme", repo: "sdk" },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     expect(entries[0]?.body.text).toBe(
       "Fixes [the bug](https://x.dev/1) and a trap."
@@ -304,10 +324,12 @@ describe("githubReleasesSource", () => {
     // grapheme-safe.
     const body = `- abc1234: ${"x".repeat(158)}💥${"y".repeat(40)}`;
     const { fetchImpl } = releasesFetch({ 1: [makeRelease({ body })] });
+
     const source = githubReleasesSource(
       { fetchImpl, name: "changelog", owner: "acme", repo: "sdk" },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     const description = metaOf(entries[0]).seo?.description ?? "";
     expect(description).toEndWith("…");
@@ -320,22 +342,28 @@ describe("githubReleasesSource", () => {
     // Four words of prose: the heading and the commit hash don't count.
     const short = "### Patch Changes\n\n- 5437f81: Attempt the fix again";
     const long = "- Added widgets that resize themselves to fit the window";
+
     const releases = [
       makeRelease({ body: short, id: 1, tag_name: "v1.0.0" }),
       makeRelease({ body: long, id: 2, tag_name: "v2.0.0" }),
       makeRelease({ body: "", id: 3, tag_name: "v3.0.0" }),
     ];
+
     const load = async (
       noindex?: boolean | { minWords: number }
     ): Promise<ReleaseMeta[]> => {
       const { fetchImpl } = releasesFetch({ 1: releases });
+
       const source = githubReleasesSource(
         { fetchImpl, name: "changelog", noindex, owner: "acme", repo: "sdk" },
         ctxFor(await tempDir())
       );
+
       const { entries } = await source.load();
+
       return entries.map((entry) => metaOf(entry));
     };
+
     const [shortMeta, longMeta, emptyMeta] = await load({ minWords: 5 });
     expect(shortMeta?.seo).toEqual({
       description: "Attempt the fix again",
@@ -367,10 +395,12 @@ describe("githubReleasesSource", () => {
         makeRelease({ body: "  ", id: 2, tag_name: "v1.1.0" }),
       ],
     });
+
     const source = githubReleasesSource(
       { fetchImpl, name: "changelog", owner: "acme", repo: "sdk" },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     expect(metaOf(entries[0]).seo?.description).toBe("Added widgets");
     expect(metaOf(entries[1]).seo).toBeUndefined();
@@ -383,10 +413,12 @@ describe("githubReleasesSource", () => {
     // summary must budget in the same columns the audit measures.
     const body = `- abc1234: ${"あ".repeat(120)}`;
     const { fetchImpl } = releasesFetch({ 1: [makeRelease({ body })] });
+
     const source = githubReleasesSource(
       { fetchImpl, name: "changelog", owner: "acme", repo: "sdk" },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     const description = metaOf(entries[0]).seo?.description ?? "";
     expect(stringWidth(description)).toBeGreaterThanOrEqual(110);
@@ -397,10 +429,12 @@ describe("githubReleasesSource", () => {
   it("hard-cuts a description whose word boundary falls under the minimum", async () => {
     const body = `Fix ${"a".repeat(200)}`;
     const { fetchImpl } = releasesFetch({ 1: [makeRelease({ body })] });
+
     const source = githubReleasesSource(
       { fetchImpl, name: "changelog", owner: "acme", repo: "sdk" },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     const description = metaOf(entries[0]).seo?.description ?? "";
     expect(description.length).toBe(160);
@@ -409,6 +443,7 @@ describe("githubReleasesSource", () => {
 
   it("normalizes into a staged /changelog/<version> page", async () => {
     const { fetchImpl } = releasesFetch({ 1: [makeRelease({})] });
+
     const source = githubReleasesSource(
       {
         fetchImpl,
@@ -419,15 +454,19 @@ describe("githubReleasesSource", () => {
       },
       ctxFor(await tempDir())
     );
+
     const loaded = await source.load();
     const [entry] = loaded.entries;
+
     if (!entry) {
       throw new Error("expected a release entry");
     }
+
     const { pages } = normalizeEntry(entry, {
       defaultType: "doc",
       source: { name: "changelog", prefix: "changelog", staged: true },
     });
+
     expect(pages[0]?.contentType).toBe("changelog");
     expect(pages[0]?.route).toBe("/changelog/v1-2-0");
     expect(pages[0]?.collection).toBe("staged");
@@ -442,10 +481,12 @@ describe("githubReleasesSource", () => {
         makeRelease({ draft: true, id: 3, tag_name: "v0.9.0" }),
       ],
     });
+
     const source = githubReleasesSource(
       { fetchImpl, name: "changelog", owner: "acme", repo: "sdk" },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     expect(entries.map((e) => e.ref)).toStrictEqual(["v1-0-0.md"]);
   });
@@ -458,6 +499,7 @@ describe("githubReleasesSource", () => {
         makeRelease({ draft: true, id: 3, tag_name: "v0.9.0" }),
       ],
     });
+
     const source = githubReleasesSource(
       {
         drafts: true,
@@ -469,6 +511,7 @@ describe("githubReleasesSource", () => {
       },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     expect(entries).toHaveLength(3);
     const rc = entries.find((e) => e.ref === "v1-1-0-rc-1.md");
@@ -482,14 +525,17 @@ describe("githubReleasesSource", () => {
     const page1 = Array.from({ length: 100 }, (_, i) =>
       makeRelease({ id: i + 1, tag_name: `v1.0.${i}` })
     );
+
     const { calls, fetchImpl } = releasesFetch({
       1: page1,
       2: [makeRelease({ id: 101, tag_name: "v2.0.0" })],
     });
+
     const source = githubReleasesSource(
       { fetchImpl, limit: 150, name: "changelog", owner: "acme", repo: "sdk" },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     expect(entries).toHaveLength(101);
     expect(
@@ -505,10 +551,12 @@ describe("githubReleasesSource", () => {
         makeRelease({ id: 3, tag_name: "v1.0.0" }),
       ],
     });
+
     const source = githubReleasesSource(
       { fetchImpl, limit: 1, name: "changelog", owner: "acme", repo: "sdk" },
       ctxFor(await tempDir())
     );
+
     const { entries } = await source.load();
     expect(entries).toHaveLength(1);
   });
@@ -526,10 +574,12 @@ describe("githubReleasesSource", () => {
         }),
       ],
     });
+
     const source = githubReleasesSource(
       { fetchImpl, name: "changelog", owner: "acme", repo: "sdk" },
       ctxFor(await tempDir())
     );
+
     const loaded = await source.load();
     const [entry] = loaded.entries;
     expect(entry?.ref).toBe("release-7.md");
@@ -542,6 +592,7 @@ describe("githubReleasesSource", () => {
 
   it("sends a bearer token from GITHUB_TOKEN, and omits it otherwise", async () => {
     const original = process.env.GITHUB_TOKEN;
+
     try {
       process.env.GITHUB_TOKEN = "t0ken";
       const withToken = releasesFetch({ 1: [makeRelease({})] });
@@ -604,6 +655,7 @@ describe("githubReleasesSource", () => {
       },
       ctxFor(await tempDir())
     );
+
     const result = await source.load();
     expect(result.entries).toHaveLength(0);
     expect(result.diagnostics[0]?.code).toBe("BLUME_SOURCE_UNAVAILABLE");
@@ -629,6 +681,7 @@ describe("githubReleasesSource", () => {
       },
       ctxFor(cacheDir)
     ).load();
+
     expect(offline.entries).toHaveLength(1);
     expect(offline.diagnostics[0]?.code).toBe("BLUME_SOURCE_OFFLINE");
   });
@@ -636,10 +689,12 @@ describe("githubReleasesSource", () => {
   it("reads a body from the live snapshot and the cache", async () => {
     const cacheDir = await tempDir();
     const { fetchImpl } = releasesFetch({ 1: [makeRelease({})] });
+
     const source = githubReleasesSource(
       { fetchImpl, name: "changelog", owner: "acme", repo: "sdk" },
       ctxFor(cacheDir)
     );
+
     await source.load();
     expect(await source.read?.("v1-2-0.md")).toContain("type: changelog");
     expect(await source.read?.("missing.md")).toBe("");
@@ -654,6 +709,7 @@ describe("githubReleasesSource", () => {
       },
       ctxFor(cacheDir)
     );
+
     expect(await reopened.read?.("v1-2-0.md")).toContain("type: changelog");
     expect(await reopened.read?.("missing.md")).toBe("");
   });
@@ -685,6 +741,7 @@ describe("resolveSources (github-releases)", () => {
         ],
       },
     });
+
     // SAFETY: resolveSources reads only root, contentRoot, and outDir from the
     // project context; the remaining fields are never touched.
     const context = {
@@ -705,6 +762,7 @@ describe("generateRuntime with a staged changelog source", () => {
   it("makes the changelog page read the staged collection", async () => {
     const root = await mkdtemp(join(tmpdir(), "blume-staged-cl-"));
     dirs.push(root);
+
     const files = {
       "blume.config.ts": `export default {
   content: {
@@ -738,6 +796,7 @@ describe("generateRuntime with a staged changelog source", () => {
 `,
       "docs/index.md": "# Home\n",
     };
+
     await Promise.all(
       Object.entries(files).map(async ([rel, content]) => {
         const abs = join(root, rel);
@@ -764,6 +823,7 @@ describe("generateRuntime with a staged changelog source", () => {
   it("still generates the /changelog page when the releases source yields nothing", async () => {
     const root = await mkdtemp(join(tmpdir(), "blume-empty-cl-"));
     dirs.push(root);
+
     const files = {
       "blume.config.ts": `export default {
   content: {
@@ -776,6 +836,7 @@ describe("generateRuntime with a staged changelog source", () => {
 `,
       "docs/index.md": "# Home\n",
     };
+
     await Promise.all(
       Object.entries(files).map(async ([rel, content]) => {
         const abs = join(root, rel);
@@ -788,13 +849,16 @@ describe("generateRuntime with a staged changelog source", () => {
     // the page must still be generated so its nav tab does not 404.
     const originalFetch = globalThis.fetch;
     globalThis.fetch = asFetch(() => Promise.resolve(Response.json([])));
+
     try {
       const project = await scanProject(root, { mode: "build" });
       await generateRuntime(project);
+
       const changelog = join(
         project.context.outDir,
         "src/pages/changelog.astro"
       );
+
       expect(existsSync(changelog)).toBe(true);
     } finally {
       globalThis.fetch = originalFetch;
@@ -806,6 +870,7 @@ describe("release pages under i18n", () => {
   it("marks release routes monolingual and copies none into other locales", async () => {
     const root = await mkdtemp(join(tmpdir(), "blume-mono-cl-"));
     dirs.push(root);
+
     const files = {
       "blume.config.ts": `export default {
   content: {
@@ -825,6 +890,7 @@ describe("release pages under i18n", () => {
 `,
       "docs/index.md": "# Home\n",
     };
+
     await Promise.all(
       Object.entries(files).map(async ([rel, content]) => {
         const abs = join(root, rel);
@@ -837,11 +903,14 @@ describe("release pages under i18n", () => {
     globalThis.fetch = asFetch(() =>
       Promise.resolve(Response.json([makeRelease({})]))
     );
+
     try {
       const project = await scanProject(root, { mode: "build" });
+
       const releaseRoutes = project.manifest.routes.filter(
         (route) => route.contentType === "changelog"
       );
+
       // The release publishes in one language: it carries the flag (so it
       // renders no language switcher) and gets no German fallback copy, while
       // a filesystem page still does.
@@ -861,6 +930,7 @@ describe("release pages under i18n", () => {
       const data = JSON.parse(buildRuntimeData(project)) as {
         routes: { contentType?: string; monolingual: boolean; path: string }[];
       };
+
       const byPath = new Map(data.routes.map((route) => [route.path, route]));
       expect(byPath.get("/")?.monolingual).toBe(false);
       expect(

@@ -30,17 +30,20 @@ describe("a Yarn Plug'n'Play project", () => {
     await writeFile(join(root, ".pnp.cjs"), "");
     const env = { ...process.env };
     delete env.NODE_ENV;
+
     const proc = Bun.spawn([process.execPath, CLI, "build"], {
       cwd: root,
       env,
       stderr: "pipe",
       stdout: "pipe",
     });
+
     const [exitCode, stdout, stderr] = await Promise.all([
       proc.exited,
       new Response(proc.stdout).text(),
       new Response(proc.stderr).text(),
     ]);
+
     const output = stdout + stderr;
     expect(exitCode).toBe(1);
     expect(output).toContain("BLUME_YARN_PNP");

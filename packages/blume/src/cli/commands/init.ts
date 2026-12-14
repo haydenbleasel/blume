@@ -42,24 +42,30 @@ const installScaffold = async (
 ): Promise<void> => {
   const command = commandsFor(answers.packageManager).install;
   const spinner = interactive ? clack.spinner() : undefined;
+
   if (spinner) {
     spinner.start(`Installing dependencies (${command})`);
   } else {
     logger.info(`Installing dependencies (${command})…`);
   }
+
   const outcome = await installDependencies(root, answers.packageManager, {
     quiet: interactive,
   });
+
   if (outcome.failure === undefined) {
     if (spinner) {
       spinner.stop("Installed dependencies");
     } else {
       logger.success("Installed dependencies");
     }
+
     return;
   }
+
   const retry = [...cdStep(answers), command];
   const hint = `Project created successfully, but dependency installation failed.\n\nRetry with:\n\n  ${retry.join("\n  ")}\n`;
+
   if (spinner) {
     spinner.stop("Dependency installation failed");
     clack.log.error(outcome.failure);
@@ -69,6 +75,7 @@ const installScaffold = async (
     logger.error(outcome.failure);
     logger.box(hint.trimEnd());
   }
+
   process.exit(1);
 };
 
@@ -87,6 +94,7 @@ const ejectScaffold = async (
   const commands = commandsFor(answers.packageManager);
   const cd = cdStep(answers);
   const install = needsInstall ? [commands.install] : [];
+
   try {
     const { dependencies } = await eject(root);
     // The scaffolded scripts point at the Blume CLI; the ejected app runs
@@ -133,12 +141,14 @@ const printNextSteps = async (
   const existing = outcome.createdPackage
     ? undefined
     : await readExistingPackage(root);
+
   const steps = nextSteps(
     answers,
     outcome.needsInstall,
     existing,
     outcome.needsInstall ? outcome.note : undefined
   );
+
   if (outcome.interactive) {
     clack.note(steps.trimEnd());
     clack.outro("You're all set.");
@@ -158,21 +168,25 @@ const resolveFlags = (args: {
   template?: string;
 }) => {
   const template = TEMPLATES.find((candidate) => candidate === args.template);
+
   if (args.template !== undefined && template === undefined) {
     logger.error(
       `Unknown template "${args.template}" (use ${TEMPLATES.join(" | ")}).`
     );
     process.exit(1);
   }
+
   const pm = PACKAGE_MANAGERS.find(
     (candidate) => candidate === args["package-manager"]
   );
+
   if (args["package-manager"] !== undefined && pm === undefined) {
     logger.error(
       `Unknown package manager "${args["package-manager"]}" (use ${PACKAGE_MANAGERS.join(" | ")}).`
     );
     process.exit(1);
   }
+
   return { pm, template };
 };
 
@@ -223,8 +237,10 @@ export const initCommand = defineCommand({
       !clack.isCI();
 
     let answers: InitAnswers;
+
     if (interactive) {
       clack.intro("blume init");
+
       const collected = await collectAnswers(
         clack,
         {
@@ -235,10 +251,12 @@ export const initCommand = defineCommand({
         },
         { cwd, userAgent: process.env.npm_config_user_agent }
       );
+
       if (collected === null) {
         clack.cancel("Canceled — nothing was written.");
         process.exit(0);
       }
+
       answers = collected;
     } else {
       answers = {
@@ -253,6 +271,7 @@ export const initCommand = defineCommand({
     }
 
     const root = resolve(cwd, answers.directory);
+
     // Interactive runs validate this inline, but an explicit --content-dir
     // flag skips that prompt, so guard here in both modes.
     if (validateContentDir(root, answers.contentDir) !== undefined) {
@@ -264,10 +283,12 @@ export const initCommand = defineCommand({
 
     const sink = interactive ? clack.log : logger;
     const env = { userAgent: process.env.npm_config_user_agent };
+
     const { createdPackage } = await applyPlan(
       buildPlan(root, answers, env),
       sink
     );
+
     // A workspace the project joins keeps its own package-manager config,
     // which `init` leaves alone; say what it still needs before installing.
     const note = workspaceNote(root, answers, env);
@@ -283,6 +304,7 @@ export const initCommand = defineCommand({
       "dist/",
       ".env.local",
     ]);
+
     if (ignored.length > 0) {
       sink.success(`Added ${ignored.join(", ")} to .gitignore`);
     }
@@ -293,16 +315,20 @@ export const initCommand = defineCommand({
     // installing it, so that one waits until the note's change is made.
     const shouldInstall =
       createdPackage && args.install && !outsidePnpmWorkspace(root, answers);
+
     if (note) {
       (interactive ? clack.log : logger).warn(note);
     }
+
     if (shouldInstall) {
       await installScaffold(root, answers, interactive);
     }
+
     const needsInstall = createdPackage && !shouldInstall;
 
     if (args.eject) {
       await ejectScaffold(root, answers, needsInstall);
+
       return;
     }
 

@@ -60,9 +60,11 @@ const HEADING = /^heading-(?<level>[1-6])$/u;
 /** The file behind an asset entry, or null when it carries none. */
 export const assetFromEntry = (asset: JsonObject): ContentfulAsset | null => {
   const url = asString(getPath(asset, "fields.file.url"));
+
   if (!url) {
     return null;
   }
+
   return {
     contentType: asString(getPath(asset, "fields.file.contentType")),
     description: asString(getPath(asset, "fields.description")),
@@ -76,27 +78,33 @@ const children = (node: JsonObject): JsonObject[] => objectsIn(node.content);
 
 const marksOf = (node: JsonObject): InlineMarks => {
   const marks: InlineMarks = {};
+
   for (const mark of objectsIn(node.marks)) {
     switch (asString(mark.type)) {
       case "bold": {
         marks.bold = true;
         break;
       }
+
       case "italic": {
         marks.italic = true;
         break;
       }
+
       case "code": {
         marks.code = true;
         break;
       }
+
       case "strikethrough": {
         marks.strike = true;
         break;
       }
+
       default:
     }
   }
+
   return marks;
 };
 
@@ -109,12 +117,15 @@ const linkedTarget = (
   resolve?: (id: string) => JsonObject | null
 ): JsonObject | null => {
   const target = getPath(node, "data.target");
+
   if (getPath(node, "data.target.fields") !== undefined) {
     // SAFETY: `data.target.fields` resolved through the object, so `target`
     // is that object.
     return target as JsonObject;
   }
+
   const id = asString(getPath(node, "data.target.sys.id"));
+
   return id ? (resolve?.(id) ?? null) : null;
 };
 
@@ -124,9 +135,12 @@ const linkedAsset = (
 ): ContentfulAsset | null => {
   if (getPath(node, "data.target.fields") !== undefined) {
     const inline = linkedTarget(node);
+
     return inline ? assetFromEntry(inline) : null;
   }
+
   const id = asString(getPath(node, "data.target.sys.id"));
+
   return id ? (options.resolveAsset?.(id) ?? null) : null;
 };
 
@@ -135,15 +149,19 @@ const embeddedEntry = (
   options: ContentfulRichTextOptions
 ): string => {
   const entry = linkedTarget(node, options.resolveEntry);
+
   const contentType = entry
     ? asString(getPath(entry, "sys.contentType.sys.id"))
     : undefined;
+
   const serializer = contentType
     ? options.serializers?.[contentType]
     : undefined;
+
   if (entry && serializer) {
     return serializer(entry);
   }
+
   return unsupported(
     `Contentful embedded entry${contentType ? `: ${contentType}` : ""}`,
     writesMdx(options.serializers)
@@ -165,26 +183,32 @@ const inlineNodeParts = (
     case "text": {
       return [{ marks: marksOf(node), text: asString(node.value) ?? "" }];
     }
+
     case "hyperlink": {
       return linkParts(
         inlineParts(children(node), options),
         asString(getPath(node, "data.uri"))
       );
     }
+
     case "asset-hyperlink": {
       return linkParts(
         inlineParts(children(node), options),
         linkedAsset(node, options)?.url
       );
     }
+
     case "entry-hyperlink": {
       const entry = linkedTarget(node, options.resolveEntry);
       const href = entry ? options.entryHref?.(entry) : undefined;
+
       return linkParts(inlineParts(children(node), options), href);
     }
+
     case "embedded-entry-inline": {
       return [{ markdown: embeddedEntry(node, options) }];
     }
+
     default: {
       // Anything unknown: the label.
       return inlineParts(children(node), options);
@@ -243,48 +267,62 @@ const renderBlock = (
 ): string => {
   const type = asString(node.nodeType) ?? "";
   const heading = HEADING.exec(type)?.groups?.level;
+
   if (heading) {
     return `${headingPrefix(Number(heading))}${blockText(node, options)}`;
   }
+
   switch (type) {
     case "paragraph": {
       return blockText(node, options);
     }
+
     case "blockquote": {
       return blockquote(
         joinBlocks(children(node).map((child) => renderBlock(child, options)))
       );
     }
+
     case "unordered-list": {
       return renderList(children(node), () => "-", options);
     }
+
     case "ordered-list": {
       return renderList(children(node), (index) => `${index + 1}.`, options);
     }
+
     case "hr": {
       return "---";
     }
+
     case "embedded-asset-block": {
       const asset = linkedAsset(node, options);
+
       if (!asset) {
         return "";
       }
+
       // Any file can be embedded: one that isn't an image (a PDF, a video)
       // would render as a broken image, so it's a link to the file.
       if (asset.contentType && !asset.contentType.startsWith("image/")) {
         const label = asset.title ?? asset.fileName ?? asset.url;
+
         return renderInline(linkParts([{ marks: {}, text: label }], asset.url));
       }
+
       // Contentful's own rich-text renderer uses the description as alt text
       // and the title only as a fallback.
       return image(asset.description ?? asset.title ?? "", asset.url);
     }
+
     case "embedded-entry-block": {
       return embeddedEntry(node, options);
     }
+
     case "table": {
       return renderTable(node, options);
     }
+
     default: {
       return unsupported(
         `Contentful node: ${type}`,

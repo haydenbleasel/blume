@@ -78,11 +78,13 @@ export const MIXPANEL_DEFAULT_INIT = {
  */
 export const mixpanelHead = (options: MixpanelOptions): HeadScript[] => {
   const { region, token, ...init } = options;
+
   const initOptions = {
     ...MIXPANEL_DEFAULT_INIT,
     api_host: MIXPANEL_REGION_HOSTS[region ?? "us"],
     ...init,
   };
+
   return [
     {
       attributes: {},

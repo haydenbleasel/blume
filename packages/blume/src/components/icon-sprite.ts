@@ -41,6 +41,7 @@ export const iconSpriteFor = (
  */
 export const createIconSprite = (locals: IconSpriteLocals): IconSprite => {
   locals.blumeIconSprite ??= { symbols: new Map() };
+
   return locals.blumeIconSprite;
 };
 
@@ -59,9 +60,11 @@ export const registerIconSymbol = (
   symbol: IconSymbol
 ): string => {
   const id = iconSymbolId(name);
+
   if (!sprite.symbols.has(id)) {
     sprite.symbols.set(id, symbol);
   }
+
   return id;
 };
 
@@ -83,11 +86,13 @@ export const renderIconSprite = (sprite: IconSprite): string => {
   if (sprite.symbols.size === 0) {
     return "";
   }
+
   const symbols = [...sprite.symbols]
     .map(
       ([id, symbol]) =>
         `<symbol id="${id}" viewBox="${symbol.viewBox}">${symbol.body}</symbol>`
     )
     .join("");
+
   return `<svg aria-hidden="true" hidden xmlns="http://www.w3.org/2000/svg">${symbols}</svg>`;
 };

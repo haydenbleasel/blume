@@ -35,6 +35,7 @@ export const createSearch = async (opts: {
     },
     tokenize: "forward",
   });
+
   for (const doc of documents) {
     index.add({ ...doc, keywords: doc.keywords?.join(" ") ?? "" });
   }
@@ -45,14 +46,18 @@ export const createSearch = async (opts: {
     const groups = index.search(query, { limit: RESULT_POOL });
     const matched: IndexedDocument[] = [];
     const seen = new Set<string>();
+
     for (const group of groups) {
       for (const id of group.result) {
         const route = String(id);
+
         if (seen.has(route)) {
           continue;
         }
+
         seen.add(route);
         const doc = byRoute.get(route);
+
         // Filter to the active locale and version (when requested) before
         // shaping, so section counts and results stay within scope. `""` is
         // the current version, so version presence is tested explicitly.
@@ -66,6 +71,7 @@ export const createSearch = async (opts: {
         }
       }
     }
+
     // FlexSearch returns an order, not scores: rank by position, then apply
     // each page's `search.boost` to that.
     const ranked = byBoost(
@@ -75,6 +81,7 @@ export const createSearch = async (opts: {
         score: 1 / (position + 1),
       }))
     );
+
     return Promise.resolve(buildResult(ranked, query, options?.section));
   };
 };

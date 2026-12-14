@@ -35,12 +35,14 @@ export const resolveSlot = <T>(
   if (override === undefined || override === null || isPathString(override)) {
     return fallback;
   }
+
   if (isResolvedIsland(override)) {
     // SAFETY: `ComponentReference` is untyped (`unknown`); the generated
     // components map stores real components for this slot, so the descriptor's
     // component is renderable as the slot's component type.
     return override.component as T;
   }
+
   // SAFETY: same untyped `ComponentReference` — a bare value here is the
   // imported component the config referenced for this slot.
   return override as T;

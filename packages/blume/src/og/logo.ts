@@ -12,10 +12,13 @@ export const resolveOgLogo = (
   if (!source?.toLowerCase().endsWith(".svg")) {
     return;
   }
+
   const relative = source.replace(/^\//u, "");
+
   const file = [
     join(project.context.root, "public", relative),
     join(project.context.root, relative),
   ].find((path) => existsSync(path));
+
   return file ? readFileSync(file, "utf-8") : undefined;
 };

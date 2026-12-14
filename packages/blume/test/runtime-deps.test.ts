@@ -62,6 +62,7 @@ describe("assistantProviderDependencies", () => {
       enabled: true,
       provider: openrouter({ model: "x/y" }),
     });
+
     expect(assistantProviderDependencies(ask, root, root)).toEqual([
       {
         dep: "@openrouter/ai-sdk-provider",
@@ -119,6 +120,7 @@ describe("narrationProviderDependencies", () => {
       const { narration } = blumeConfigSchema.parse({
         narration: { provider },
       });
+
       expect(narrationProviderDependencies(narration, root, root)).toEqual([
         {
           dep: "@ai-sdk/openai",
@@ -151,6 +153,7 @@ describe("deploymentAdapterDependencies", () => {
     const { deployment } = blumeConfigSchema.parse({
       deployment: cloudflare(),
     });
+
     expect(deploymentAdapterDependencies(deployment, root, root)).toEqual([
       {
         dep: "@astrojs/cloudflare",
@@ -199,9 +202,11 @@ describe("missingDependencyDiagnostic", () => {
 
   it("names one missing package and its install command", async () => {
     await writeFile(join(root, "package-lock.json"), "{}\n");
+
     const single = blumeConfigSchema.parse({
       search: algolia({ apiKey: "k", appId: "a", indexName: "i" }),
     });
+
     expect(
       await missingDependencyDiagnostic(single, root, "warning", [], root)
     ).toEqual({

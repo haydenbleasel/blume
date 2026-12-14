@@ -24,6 +24,7 @@ const makeProject = async (files: Record<string, string>): Promise<string> => {
       await writeFile(abs, content);
     })
   );
+
   return root;
 };
 
@@ -50,8 +51,10 @@ const cut = async (hideDefaultLocalePrefix: boolean) => {
     "docs/guides/setup.mdx": `---\ntitle: Setup\n---\n# Setup\n\n${LINKS} [En](/en/guides/setup)\n`,
     "docs/index.mdx": "---\ntitle: Home\n---\n# Home\n",
   });
+
   await cutVersion(root, "v1.0");
   const read = (rel: string) => readFile(join(root, rel), "utf-8");
+
   return {
     english: await read("docs/v1.0/guides/setup.mdx"),
     french: await read("docs/v1.0/fr/guides/setup.mdx"),

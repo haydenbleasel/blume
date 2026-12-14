@@ -15,6 +15,7 @@ const source = async (path: string): Promise<string> => {
     new URL(`../src/${path}`, import.meta.url),
     "utf-8"
   );
+
   // A Windows checkout may carry CRLF line endings.
   return text.replaceAll("\r\n", "\n");
 };
@@ -33,6 +34,7 @@ describe("print stylesheet", () => {
     /@media print \{\s*(?<selectors>[^{]+)\{\s*display: none !important;/u.exec(
       entry
     )?.groups?.selectors ?? "";
+
   const selectors = hidden
     .split(",")
     .map((selector) => selector.trim())
@@ -72,6 +74,7 @@ describe("print stylesheet", () => {
       "components/islands/assistant.tsx",
       "components/layout/SiteFooter.astro",
     ]);
+
     expect(header).toContain("data-blume-header\n");
     expect(root).toContain("data-blume-nav-drawer");
     expect(root).toContain("data-blume-toc");
@@ -174,6 +177,7 @@ describe("sidebar", () => {
 
   it("uses logical spacing so the tree mirrors in RTL", async () => {
     const tree = await source("components/layout/NavTree.astro");
+
     for (const physical of [
       "-ml-1",
       "text-left",
@@ -183,6 +187,7 @@ describe("sidebar", () => {
     ]) {
       expect(tree).not.toContain(physical);
     }
+
     expect(tree).toContain("border-s ps-3");
     expect(tree).toContain("-ms-1");
     expect(tree).toContain("ms-auto");
@@ -216,14 +221,17 @@ describe("header", () => {
       "components/layout/PageLayout.astro",
       "components/layout/NavTabMenu.astro",
     ]);
+
     expect(header).toMatch(
       /tab\.items && tab\.items\.length > 0 \? \(\s*<NavTabMenu[\s\S]*?variant="bar"/u
     );
+
     for (const layout of [root, page]) {
       expect(layout).toMatch(
         /tab\.items && tab\.items\.length > 0 \? \(\s*<NavTabMenu[\s\S]*?variant="drawer"/u
       );
     }
+
     // The header dropdown opts into the shared light-dismiss and clamp.
     expect(menu).toContain(
       '<details class="group relative" data-blume-dropdown>'
@@ -243,8 +251,10 @@ describe("header", () => {
       "components/layout/PageLayout.astro",
       "components/layout/ReferenceLayout.astro",
     ]);
+
     expect(banner).toContain("(navigation.bannerHref ?? banner.link.href)");
     expect(banner).toContain("href={withBase(linkHref)}");
+
     for (const shell of shells) {
       expect(shell).toContain(
         "<Banner banner={banner} locale={locale} strings={strings.banner} />"
@@ -277,9 +287,11 @@ describe("content components", () => {
         "components/content/GithubInfo.astro",
         "components/layout/Search.astro",
       ]);
+
     for (const key of ["prop", "type", "default"]) {
       expect(table).toContain(`{strings.${key}}`);
     }
+
     expect(component).toContain("title={strings.preview}");
     expect(component).toContain("title={strings.code}");
     expect(tabs).toContain("data-i18n-tab={strings.tab}");
@@ -301,15 +313,19 @@ describe("content components", () => {
       "components/layout/Banner.astro",
       "components/islands/assistant.tsx",
     ]);
+
     for (const markup of [card, tile, banner]) {
       const arrows = (markup ?? "").match(
         /<Icon[^>]*name="arrow-right"[^>]*>/gu
       );
+
       expect(arrows?.length).toBeGreaterThan(0);
+
       for (const arrow of arrows ?? []) {
         expect(arrow).toContain("rtl:-scale-x-100");
       }
     }
+
     expect(assistant).toMatch(
       /className="rtl:-scale-x-100"\s*path=\{icons\.close\}/u
     );
@@ -331,6 +347,7 @@ describe("page dates", () => {
       "components/layout/RootLayout.astro",
       "components/layout/PageLayout.astro",
     ]);
+
     // A locale's, basePath's, or version's root is its homepage too.
     expect(root).toContain("homeRoute: navigation.root,");
     expect(root).toContain("modified: lastModified,");

@@ -34,6 +34,7 @@ interface PagefindEntry {
  */
 export const buildSearchIndex = async (outDir: string): Promise<number> => {
   const { index } = await createIndex({});
+
   if (!index) {
     throw new Error("Failed to create Pagefind index.");
   }
@@ -46,9 +47,11 @@ export const buildSearchIndex = async (outDir: string): Promise<number> => {
   await close();
 
   const searchDir = join(outDir, "pagefind");
+
   const directories = new Set(
     files.map((file) => dirname(join(searchDir, file.path)))
   );
+
   await Promise.all(
     [...directories].map((directory) => mkdir(directory, { recursive: true }))
   );
@@ -59,11 +62,13 @@ export const buildSearchIndex = async (outDir: string): Promise<number> => {
   // Pagefind always writes the entry file, listing no languages when nothing
   // was indexed.
   const entry = files.find((file) => file.path === "pagefind-entry.json");
+
   // SAFETY: the entry file is Pagefind's JSON, which counts each language's
   // pages in `page_count`.
   const { languages } = JSON.parse(
     new TextDecoder().decode(entry?.content)
   ) as PagefindEntry;
+
   return Object.values(languages).reduce(
     (sum, language) => sum + language.page_count,
     0

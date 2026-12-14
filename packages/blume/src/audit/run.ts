@@ -110,6 +110,7 @@ const readSources = async (
   const paths = [
     ...new Set(pages.flatMap((page) => (page.source ? [page.source] : []))),
   ];
+
   const entries = await pMap(
     paths,
     async (path) => {
@@ -123,6 +124,7 @@ const readSources = async (
     },
     { concurrency: READ_CONCURRENCY }
   );
+
   return new Map(entries.filter((entry) => entry !== null));
 };
 
@@ -138,12 +140,14 @@ export const runAudit = async (options: AuditOptions): Promise<AuditResult> => {
     manifest: project.manifest,
     staticDir,
   });
+
   if (crawl.pages.length === 0) {
     throw new NoBuildError(staticDir);
   }
 
   const origin = options.origin ?? null;
   const byUrl = new Map(crawl.pages.map((page) => [page.url, page]));
+
   const context: AuditContext = {
     byUrl,
     files: crawl.files,
@@ -189,9 +193,9 @@ export const runAudit = async (options: AuditOptions): Promise<AuditResult> => {
   } satisfies Record<AuditTier, boolean>;
 
   const results = await Promise.all(
-    MODULES.filter((module) => tiers[module.tier]).map((module) =>
-      module.run(context)
-    )
+    MODULES.values()
+      .filter((module) => tiers[module.tier])
+      .map((module) => module.run(context))
   );
 
   // SAFETY: audit diagnostics are created through `finding()`, whose codes

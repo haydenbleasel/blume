@@ -28,6 +28,7 @@ interface FooterInput {
 /** The config paths a footer fails validation at, with their messages. */
 const footerIssues = (footer: FooterInput): string[] => {
   const result = blumeConfigSchema.safeParse({ footer });
+
   return result.success
     ? []
     : result.error.issues.map(
@@ -49,6 +50,7 @@ describe("the footer config", () => {
         socials: { github: "https://github.com/acme", x: "https://x.com/acme" },
       },
     });
+
     expect(footer?.links).toHaveLength(2);
     expect(blumeConfigSchema.parse({ footer: {} }).footer).toEqual({
       links: [],

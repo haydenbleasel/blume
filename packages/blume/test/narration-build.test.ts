@@ -43,6 +43,7 @@ import type { NarrationCues } from "../src/narration/script.ts";
  */
 
 const dirs: string[] = [];
+
 const KEYS = [
   "AI_GATEWAY_API_KEY",
   "OPENAI_API_KEY",
@@ -50,6 +51,7 @@ const KEYS = [
   "VERCEL_OIDC_TOKEN",
   "NARRATION_TEST_KEY",
 ];
+
 const saved = new Map(KEYS.map((key) => [key, process.env[key]]));
 
 afterEach(() => {
@@ -95,10 +97,12 @@ const page = (options: {
   route: string;
 }): string => {
   const base = options.base ?? "";
+
   const manifest =
     options.manifest === undefined
       ? `${base}/blume-narration${options.route}.json`
       : options.manifest;
+
   const attrs = [
     `data-audio-base="${base}/blume-narration/audio/"`,
     'data-blume-narration="skip"',
@@ -107,6 +111,7 @@ const page = (options: {
     options.lang ? `data-lang="${options.lang}"` : "",
     manifest === null ? "" : `data-manifest="${manifest}"`,
   ].join(" ");
+
   return `<!doctype html><html><body><main id="blume-content"><article><h1>Title</h1><div ${attrs}><button>Listen</button></div>${
     options.body ?? `<aside data-blume-callout="tip"><p>${PROSE}</p></aside>`
   }</article></main></body></html>`;
@@ -130,6 +135,7 @@ const fixture = async (
       await writeFile(target, html, "utf-8");
     })
   );
+
   return { dist, root };
 };
 
@@ -173,9 +179,11 @@ const gatewayProvider = (
   options?: AssistantGatewayOptions
 ): GatewayNarrationProvider => {
   const provider = narrationProviderSchema.parse(gateway(options));
+
   if (provider.kind !== "gateway") {
     throw new Error("expected a gateway() provider");
   }
+
   return provider;
 };
 
@@ -184,9 +192,11 @@ const openaiProvider = (
   options: AssistantOpenAIOptions
 ): OpenAINarrationProvider => {
   const provider = narrationProviderSchema.parse(openai(options));
+
   if (provider.kind !== "openai") {
     throw new Error("expected an openai() provider");
   }
+
   return provider;
 };
 
@@ -231,6 +241,7 @@ const withSpeechServer = async (
   globalThis.AI_SDK_LOG_WARNINGS = (options) => {
     warnings.push(...options.warnings);
   };
+
   const fakeFetch = async (
     input: Parameters<typeof fetch>[0],
     init?: Parameters<typeof fetch>[1]
@@ -243,31 +254,39 @@ const withSpeechServer = async (
       url: String(input),
     });
     await Promise.resolve();
+
     return new Response(body, {
       headers: contentType === null ? {} : { "content-type": contentType },
     });
   };
+
   // SAFETY: the fake implements the call shape the OpenAI provider uses;
   // `fetch.preconnect` is never touched.
   globalThis.fetch = fakeFetch as typeof fetch;
+
   try {
     await task();
   } finally {
     globalThis.fetch = originalFetch;
     globalThis.AI_SDK_LOG_WARNINGS = originalLogger;
   }
+
   expect(warnings).toEqual([]);
+
   return requests;
 };
 
 /** A speaker that records what it was asked to say. */
 const recorder = () => {
   const said: string[] = [];
+
   const speak = async (text: string, lang: string) => {
     said.push(`${lang}:${text}`);
     await Promise.resolve();
+
     return new TextEncoder().encode(`audio:${text}`);
   };
+
   return { said, speak };
 };
 
@@ -276,9 +295,11 @@ describe("htmlTree", () => {
     const root = parse('<p class="a">Hi</p>');
     const [p] = root.childNodes;
     const [text] = p?.childNodes ?? [];
+
     if (!(p && text)) {
       throw new Error("expected a paragraph with text");
     }
+
     expect(htmlTree.tag(p)).toBe("p");
     expect(htmlTree.attr(p, "class")).toBe("a");
     expect(htmlTree.attr(p, "missing")).toBeNull();
@@ -333,6 +354,7 @@ describe(clipKey, () => {
     expect(clipKey(provider, "en", "Hello.")).toBe(
       "c614df04bc0d8f736de2f4c1ec4702d2"
     );
+
     const tuned = narrationProviderSchema.parse(
       gateway({
         instructions: "Read calmly.",
@@ -340,6 +362,7 @@ describe(clipKey, () => {
         voice: "nova",
       })
     );
+
     expect(clipKey(tuned, "de-AT", "Hallo.")).toBe(
       "cf7d36833ceb18dce563ca35a3d0a070"
     );
@@ -347,9 +370,11 @@ describe(clipKey, () => {
 
   it("follows the provider and endpoint that speak", () => {
     Reflect.deleteProperty(process.env, "OPENAI_BASE_URL");
+
     const hosted = narrationProviderSchema.parse(
       openai({ model: "openai/tts-1-hd" })
     );
+
     const keys = [
       provider,
       hosted,
@@ -363,17 +388,21 @@ describe(clipKey, () => {
         openai({ baseUrl: "http://tts.internal/v1", model: "openai/tts-1-hd" })
       ),
     ].map((each) => clipKey(each, "en", "Hello."));
+
     expect(new Set(keys).size).toBe(keys.length);
     // OPENAI_BASE_URL moves openai() to another server, so the key follows.
     process.env.OPENAI_BASE_URL = "http://llm-proxy.internal/v1";
     expect(clipKey(hosted, "en", "Hello.")).not.toBe(keys[1]);
+
     // A trailing slash names the same server.
     const slashed = narrationProviderSchema.parse(
       openai({ baseUrl: "http://tts.internal/v1/", model: "openai/tts-1-hd" })
     );
+
     const unslashed = narrationProviderSchema.parse(
       openai({ baseUrl: "http://tts.internal/v1", model: "openai/tts-1-hd" })
     );
+
     expect(clipKey(slashed, "en", "Hello.")).toBe(
       clipKey(unslashed, "en", "Hello.")
     );
@@ -397,14 +426,17 @@ describe(clipKey, () => {
 describe(gatewaySpeaker, () => {
   it("asks the gateway's speech model for MP3 in the page's language", async () => {
     process.env.NARRATION_TEST_KEY = "test-key";
+
     const provider = gatewayProvider({
       apiKeyEnv: "NARRATION_TEST_KEY",
       instructions: "Read calmly.",
       model: "openai/tts-1",
       voice: "nova",
     });
+
     const requests: { body: string; model: string | null; url: string }[] = [];
     const originalFetch = globalThis.fetch;
+
     const fakeFetch = async (
       input: Parameters<typeof fetch>[0],
       init?: Parameters<typeof fetch>[1]
@@ -415,17 +447,21 @@ describe(gatewaySpeaker, () => {
         url: String(input),
       });
       await Promise.resolve();
+
       return Response.json({ audio: Buffer.from("mp3!").toString("base64") });
     };
+
     // SAFETY: the fake implements the call shape the gateway provider uses;
     // `fetch.preconnect` is never touched.
     globalThis.fetch = fakeFetch as typeof fetch;
+
     try {
       const audio = await gatewaySpeaker(provider)("Hallo.", "de-AT");
       expect(new TextDecoder().decode(audio)).toBe("mp3!");
     } finally {
       globalThis.fetch = originalFetch;
     }
+
     expect(requests).toHaveLength(1);
     expect(requests[0]?.url.endsWith("/speech-model")).toBe(true);
     expect(requests[0]?.model).toBe("openai/tts-1");
@@ -444,6 +480,7 @@ describe(openaiSpeaker, () => {
   it("asks a custom endpoint for MP3 without a key", async () => {
     // OpenAI's key is never sent to a server that didn't name it.
     process.env.OPENAI_API_KEY = "sk-openai";
+
     const speak = openaiSpeaker(
       openaiProvider({
         baseUrl: "http://localhost:8880/v1",
@@ -453,10 +490,13 @@ describe(openaiSpeaker, () => {
         voice: "af_heart",
       })
     );
+
     let audio: Uint8Array = new Uint8Array();
+
     const requests = await withSpeechServer(async () => {
       audio = await speak("Hallo.", "de-AT");
     });
+
     expect(audio).toEqual(MP3);
     expect(requests).toHaveLength(1);
     expect(requests[0]?.url).toBe("http://localhost:8880/v1/audio/speech");
@@ -478,12 +518,14 @@ describe(openaiSpeaker, () => {
     process.env.NARRATION_TEST_KEY = "test-key";
     process.env.OPENAI_API_KEY = "sk-openai";
     Reflect.deleteProperty(process.env, "OPENAI_BASE_URL");
+
     const hosted = openaiSpeaker(
       openaiProvider({
         instructions: "Read calmly.",
         model: "gpt-4o-mini-tts",
       })
     );
+
     const named = openaiSpeaker(
       openaiProvider({
         apiKeyEnv: "NARRATION_TEST_KEY",
@@ -491,6 +533,7 @@ describe(openaiSpeaker, () => {
         model: "tts",
       })
     );
+
     const ownAuth = openaiSpeaker(
       openaiProvider({
         baseUrl: "http://localhost:8880/v1",
@@ -498,11 +541,13 @@ describe(openaiSpeaker, () => {
         model: "kokoro",
       })
     );
+
     const requests = await withSpeechServer(async () => {
       await hosted("Hello.", "en");
       await named("Hello.", "en");
       await ownAuth("Hello.", "en");
     });
+
     expect(requests[0]?.url).toBe("https://api.openai.com/v1/audio/speech");
     expect(requests[0]?.authorization).toBe("Bearer sk-openai");
     expect(requests[0]?.body).toMatchObject({
@@ -518,6 +563,7 @@ describe(openaiSpeaker, () => {
     const speak = openaiSpeaker(
       openaiProvider({ baseUrl: "http://localhost:8880/v1", model: "kokoro" })
     );
+
     // A sign-in page a redirect led to, WAV from a server that ignored
     // `response_format`, and bytes nothing recognizes (raw PCM).
     const answers = [
@@ -531,6 +577,7 @@ describe(openaiSpeaker, () => {
       },
       { body: Uint8Array.of(1, 2, 3, 4, 5, 6), contentType: null },
     ];
+
     for (const answer of answers) {
       // oxlint-disable-next-line no-await-in-loop -- one fake server at a time
       await withSpeechServer(async () => {
@@ -539,6 +586,7 @@ describe(openaiSpeaker, () => {
         );
       }, answer);
     }
+
     // MP3 bytes are the clip whatever type they're served as.
     for (const contentType of ["application/octet-stream", null]) {
       let audio: Uint8Array = new Uint8Array();
@@ -557,6 +605,7 @@ describe(openaiSpeaker, () => {
     process.env.OPENAI_API_KEY = "sk-proxy";
     process.env.OPENAI_BASE_URL = "http://docs:hunter2@llm-proxy.internal/v1";
     const speak = openaiSpeaker(openaiProvider({ model: "tts-1" }));
+
     const requests = await withSpeechServer(async () => {
       const failure = await speak("Hello.", "en").catch((error) => error);
       expect(failure).toBeInstanceOf(Error);
@@ -564,6 +613,7 @@ describe(openaiSpeaker, () => {
         "OPENAI_BASE_URL has credentials in it, which fetch won't send: name the env var holding the key in apiKeyEnv instead"
       );
     });
+
     expect(requests).toEqual([]);
   });
 
@@ -571,13 +621,16 @@ describe(openaiSpeaker, () => {
     process.env.OPENAI_API_KEY = "sk-proxy";
     process.env.OPENAI_BASE_URL = "http://llm-proxy.internal/v1";
     const viaEnv = openaiSpeaker(openaiProvider({ model: "tts-1" }));
+
     const configured = openaiSpeaker(
       openaiProvider({ baseUrl: "http://localhost:8880/v1", model: "kokoro" })
     );
+
     const requests = await withSpeechServer(async () => {
       await viaEnv("Hello.", "en");
       await configured("Hello.", "en");
     });
+
     expect(requests[0]?.url).toBe("http://llm-proxy.internal/v1/audio/speech");
     expect(requests[0]?.authorization).toBe("Bearer sk-proxy");
     // A `baseUrl` in the config wins.
@@ -662,9 +715,11 @@ describe(buildNarration, () => {
   it("warns and skips generation without the provider's key", async () => {
     Reflect.deleteProperty(process.env, "NARRATION_TEST_KEY");
     Reflect.deleteProperty(process.env, "VERCEL_OIDC_TOKEN");
+
     const { dist, root } = await fixture(PROVIDER_CONFIG, {
       "guide/index.html": page({ route: "/guide" }),
     });
+
     const project = await scanProject(root, { mode: "build" });
     const log: Log = { info: [], warn: [] };
     const result = await buildNarration(project, dist, logger(log));
@@ -680,6 +735,7 @@ describe(buildNarration, () => {
     const { dist, root } = await fixture(PROVIDER_CONFIG, {
       "guide/index.html": page({ route: "/guide" }),
     });
+
     const project = await scanProject(root, { mode: "build" });
     const { said, speak } = recorder();
     await buildNarration(project, dist, logger({ info: [], warn: [] }), speak);
@@ -719,10 +775,12 @@ describe(buildNarration, () => {
 
   it("warns without OPENAI_API_KEY when openai() has no baseUrl", async () => {
     Reflect.deleteProperty(process.env, "OPENAI_API_KEY");
+
     const { dist, root } = await fixture(
       OPENAI_CONFIG.replace('baseUrl: "http://localhost:8880/v1", ', ""),
       { "guide/index.html": page({ route: "/guide" }) }
     );
+
     const project = await scanProject(root, { mode: "build" });
     const log: Log = { info: [], warn: [] };
     expect(await buildNarration(project, dist, logger(log))).toMatchObject({
@@ -737,15 +795,19 @@ describe(buildNarration, () => {
   it("keeps OPENAI_BASE_URL's credentials out of the build log", async () => {
     process.env.OPENAI_API_KEY = "sk-proxy";
     process.env.OPENAI_BASE_URL = "http://docs:hunter2@llm-proxy.internal/v1";
+
     const { dist, root } = await fixture(
       OPENAI_CONFIG.replace('baseUrl: "http://localhost:8880/v1", ', ""),
       { "guide/index.html": page({ route: "/guide" }) }
     );
+
     const project = await scanProject(root, { mode: "build" });
     const log: Log = { info: [], warn: [] };
+
     const requests = await withSpeechServer(async () => {
       await buildNarration(project, dist, logger(log));
     });
+
     expect(requests).toEqual([]);
     expect(log.warn).toEqual([
       "Narration stopped generating after a clip failed (OPENAI_BASE_URL has credentials in it, which fetch won't send: name the env var holding the key in apiKeyEnv instead). Pages missing clips will be read with browser voices.",
@@ -755,24 +817,30 @@ describe(buildNarration, () => {
 
   it("generates through a custom endpoint without a key", async () => {
     Reflect.deleteProperty(process.env, "OPENAI_API_KEY");
+
     const { dist, root } = await fixture(OPENAI_CONFIG, {
       "guide/index.html": page({ route: "/guide" }),
     });
+
     const project = await scanProject(root, { mode: "build" });
     const log: Log = { info: [], warn: [] };
     let result: Awaited<ReturnType<typeof buildNarration>> = null;
+
     const requests = await withSpeechServer(async () => {
       result = await buildNarration(project, dist, logger(log));
     });
+
     expect(log.warn).toEqual([]);
     expect(result).toMatchObject({ failed: 0, pages: 1, reused: 0 });
     expect(requests.length).toBeGreaterThan(0);
+
     // Every clip goes to the configured server, with no key and its voice.
     const sent = requests.map(({ authorization, body, url }) => ({
       authorization,
       url,
       voice: body.voice,
     }));
+
     expect(sent).toEqual(
       requests.map(() => ({
         authorization: null,
@@ -781,12 +849,15 @@ describe(buildNarration, () => {
       }))
     );
     expect(log.info[0]).toEndWith("with kokoro");
+
     const manifest = JSON.parse(
       await readFile(join(dist, "blume-narration", "guide.json"), "utf-8")
     );
+
     const clip = await readFile(
       join(dist, "blume-narration", "audio", manifest.segments[0].audio)
     );
+
     expect(new Uint8Array(clip)).toEqual(MP3);
   });
 
@@ -805,6 +876,7 @@ describe(buildNarration, () => {
         route: "/zh",
       }),
     });
+
     const project = await scanProject(root, { mode: "build" });
     const cacheDir = narrationCacheDir(project.context);
     await mkdir(cacheDir, { recursive: true });
@@ -813,12 +885,14 @@ describe(buildNarration, () => {
 
     const log: Log = { info: [], warn: [] };
     const first = recorder();
+
     const result = await buildNarration(
       project,
       dist,
       logger(log),
       first.speak
     );
+
     expect(result?.pages).toBe(2);
     expect(result?.failed).toBe(0);
     expect(result?.reused).toBe(0);
@@ -831,16 +905,19 @@ describe(buildNarration, () => {
     const manifest = JSON.parse(
       await readFile(join(dist, "blume-narration", "guide.json"), "utf-8")
     );
+
     expect(manifest.version).toBe(1);
     expect(manifest.blocks).toEqual(["Title", PROSE]);
     const [title, cue, sentence] = manifest.segments;
     expect(cue.text).toBe("Tip.");
     expect(title).toMatchObject({ block: 0, end: 5, start: 0 });
     expect(sentence).toMatchObject({ block: 1, start: 0 });
+
     const clip = await readFile(
       join(dist, "blume-narration", "audio", title.audio),
       "utf-8"
     );
+
     expect(clip).toBe("audio:Title");
     expect(existsSync(join(dist, "blume-narration", "zh.json"))).toBe(true);
     expect(
@@ -856,12 +933,14 @@ describe(buildNarration, () => {
     expect(cached).toHaveLength(first.said.length);
 
     const again = recorder();
+
     const rebuilt = await buildNarration(
       project,
       dist,
       logger({ info: [], warn: [] }),
       again.speak
     );
+
     expect(again.said).toEqual([]);
     expect(rebuilt).toEqual({
       failed: 0,
@@ -885,6 +964,7 @@ describe(buildNarration, () => {
         }),
       }
     );
+
     const project = await scanProject(root, { mode: "build" });
     const { speak } = recorder();
     await buildNarration(project, dist, logger({ info: [], warn: [] }), speak);
@@ -897,6 +977,7 @@ describe(buildNarration, () => {
     const { dist, root } = await fixture(PROVIDER_CONFIG, {
       "index.html": "<html><body><p>Plain.</p></body></html>",
     });
+
     const project = await scanProject(root, { mode: "build" });
     const { speak } = recorder();
     expect(
@@ -906,17 +987,21 @@ describe(buildNarration, () => {
 
   it("stops at the first failed clip and leaves those pages to browser voices", async () => {
     process.env.NARRATION_TEST_KEY = "set";
+
     const { dist, root } = await fixture(PROVIDER_CONFIG, {
       "guide/index.html": page({ route: "/guide" }),
     });
+
     const project = await scanProject(root, { mode: "build" });
     const log: Log = { info: [], warn: [] };
     let calls = 0;
+
     const failing = async (): Promise<Uint8Array> => {
       calls += 1;
       await Promise.resolve();
       throw new Error("Invalid API key");
     };
+
     const result = await buildNarration(project, dist, logger(log), failing);
     expect(result?.pages).toBe(0);
     expect(result?.generated).toBe(0);
@@ -936,6 +1021,7 @@ describe(buildNarration, () => {
         throw "quota";
       }
     );
+
     expect(thrown?.failed).toBeGreaterThan(0);
     expect(log.warn.at(-1)).toContain("(quota)");
   });

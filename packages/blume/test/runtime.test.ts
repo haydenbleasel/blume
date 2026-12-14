@@ -40,6 +40,7 @@ describe("getBlumeCollection", () => {
         route({ fallback: true, id: "f", path: "/f" }),
       ])
     );
+
     expect(result.map((r) => r.path)).toEqual(["/a", "/b"]);
   });
 
@@ -51,6 +52,7 @@ describe("getBlumeCollection", () => {
       ]),
       { prefix: "/blog" }
     );
+
     expect(result.map((r) => r.path)).toEqual(["/blog/one"]);
   });
 
@@ -63,6 +65,7 @@ describe("getBlumeCollection", () => {
       ]),
       { collection: "docs", locale: "fr" }
     );
+
     expect(result.map((r) => r.id)).toEqual(["fr"]);
   });
 
@@ -71,6 +74,7 @@ describe("getBlumeCollection", () => {
       data([route({ draft: true, id: "d", path: "/d" })]),
       { includeHidden: true }
     );
+
     expect(result).toHaveLength(1);
   });
 });

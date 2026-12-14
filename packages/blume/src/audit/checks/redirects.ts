@@ -50,8 +50,10 @@ export const redirectChecks: CheckModule = {
       } else if (redirect.outcome === "broken") {
         // A pattern's chain starts at the bare path it also matches.
         const [start] = redirect.chain;
+
         const what =
           start === from ? from : `${from}, which also matches ${start},`;
+
         found.push(
           finding(
             "BLUME_AUDIT_REDIRECT_BROKEN",
@@ -61,8 +63,10 @@ export const redirectChecks: CheckModule = {
         );
       } else if (redirect.outcome === "chain") {
         const hops = redirect.chain.length - 1;
+
         const severity =
           hops > context.thresholds.maxRedirectHops ? " (too long)" : "";
+
         found.push(
           finding(
             "BLUME_AUDIT_REDIRECT_CHAIN",

@@ -113,6 +113,7 @@ const humanize = (segment: string): string =>
 
 const numericOrder = (segment: string): number => {
   const value = orderingPrefix(segment);
+
   return value ? Math.trunc(Number(value)) : Number.POSITIVE_INFINITY;
 };
 
@@ -179,19 +180,24 @@ export const folderChildKeys = (
   navPaths: Iterable<string>
 ): Map<string, Set<string>> => {
   const keys = new Map<string, Set<string>>();
+
   const add = (group: string, key: string): void => {
     const children = keys.get(group) ?? new Set<string>();
     children.add(key);
     keys.set(group, children);
   };
+
   for (const navPath of navPaths) {
     const dirs = navPath.split("/");
     const filename = dirs.pop() ?? navPath;
+
     for (const [depth, dir] of dirs.entries()) {
       add(dirs.slice(0, depth).join("/"), segmentKey(dir));
     }
+
     add(dirs.join("/"), pageKey(filename));
   }
+
   return keys;
 };
 
@@ -268,18 +274,23 @@ const ensureGroup = (
   rawSegment: string
 ): MutableGroup => {
   const existing = parent.index.get(rawSegment);
+
   if (existing) {
     return existing;
   }
+
   const path = parent.path ? `${parent.path}/${rawSegment}` : rawSegment;
+
   const group = createGroup(
     segmentKey(rawSegment),
     path,
     humanize(groupName(rawSegment) ?? rawSegment),
     folderOrder(rawSegment)
   );
+
   parent.index.set(rawSegment, group);
   parent.children.push(group);
+
   return group;
 };
 
@@ -293,9 +304,11 @@ const pageOrder = (page: PageRecord, filename: string): PageOrder => {
   if (page.meta.sidebar.order !== undefined) {
     return { order: page.meta.sidebar.order, orderIsAuthored: true };
   }
+
   if (isIndexStem(stemOf(filename))) {
     return { order: Number.NEGATIVE_INFINITY, orderIsAuthored: false };
   }
+
   // Changelog entries read newest-first, matching the generated timeline. Sort
   // on the negated publish timestamp so a later date yields a smaller order
   // under the ascending comparator; undated entries fall back to filename order.
@@ -304,14 +317,17 @@ const pageOrder = (page: PageRecord, filename: string): PageOrder => {
   if (page.contentType === "changelog") {
     const iso = page.meta.date ?? page.meta.changelog?.date;
     const time = iso ? Date.parse(iso) : Number.NaN;
+
     if (!Number.isNaN(time)) {
       return { order: -time, orderIsAuthored: false };
     }
   }
+
   // An undated changelog entry's numeric filename prefix is usually a date
   // (`20240105-release.md`) rather than a rank, so it is derived too. An ISO
   // date (`2024-01-05-release.md`) is no ordering prefix at all.
   const order = numericOrder(filename);
+
   return {
     order,
     orderIsAuthored: page.contentType !== "changelog" && Number.isFinite(order),
@@ -327,6 +343,7 @@ const metaKey = (path: string, metaPrefix: string): string => {
   if (!metaPrefix) {
     return path;
   }
+
   return path ? `${metaPrefix}/${path}` : metaPrefix;
 };
 
@@ -371,12 +388,14 @@ const applyFolderMeta = (
   // no link: their row would 404.
   group.route = indexRoute.get(group.path);
   group.routePath ??= group.folderPath;
+
   // Locale-specific meta wins; a shared `meta.$.*` (keyed by the locale-stripped
   // group path — version-prefixed inside a snapshot) applies to every locale
   // otherwise.
   const localeMeta =
     folderMeta.get(metaKey(group.path, metaPrefix)) ??
     sharedMeta.get(metaKey(group.path, sharedMetaPrefix));
+
   // A locale with neither mirrors the fallback locale's group, the way its
   // tree mirrors that locale's untranslated pages: the fallback's folder
   // meta, and — ahead of it, as in the fallback's own tree — the display its
@@ -391,6 +410,7 @@ const applyFolderMeta = (
     indexDisplay.get(group.path) ??
     (mirrored ? fallback.indexDisplay.get(group.path) : undefined) ??
     meta?.display;
+
   if (meta) {
     applyMetaFields(group, meta);
   }
@@ -416,11 +436,14 @@ const applyFolderMeta = (
   // `sidebar.order`.
   if (meta?.pages) {
     const rank = new Map(meta.pages.map((key, i) => [key, i]));
+
     for (const child of group.children) {
       const position = rank.get(child.key);
+
       if (position !== undefined) {
         child.order = position;
         child.ranked = true;
+
         if (child.kind === "page") {
           child.orderIsAuthored = true;
         }
@@ -476,9 +499,11 @@ const indexTitleMismatchDiagnostic = (
   ) {
     return undefined;
   }
+
   const meta =
     folderMeta.get(metaKey(folderPath, metaPrefix)) ??
     sharedMeta.get(metaKey(folderPath, sharedMetaPrefix));
+
   if (
     !meta?.title ||
     meta.title === page.title ||
@@ -486,6 +511,7 @@ const indexTitleMismatchDiagnostic = (
   ) {
     return undefined;
   }
+
   return {
     code: "BLUME_NAV_INDEX_TITLE_MISMATCH",
     file: page.sourcePath ?? page.id,
@@ -518,11 +544,14 @@ const sidebarDisplayIgnoredDiagnostics = (
   explicitSidebar: boolean
 ): Diagnostic[] => {
   const diagnostics: Diagnostic[] = [];
+
   for (const page of pages) {
     if (!page.meta.sidebar.display) {
       continue;
     }
+
     const isIndex = isIndexStem(navStem(page.navPath));
+
     if (explicitSidebar) {
       diagnostics.push({
         code: "BLUME_SIDEBAR_DISPLAY_IGNORED",
@@ -534,6 +563,7 @@ const sidebarDisplayIgnoredDiagnostics = (
       });
       continue;
     }
+
     if (isIndex && !page.navPath.includes("/")) {
       diagnostics.push({
         code: "BLUME_SIDEBAR_DISPLAY_IGNORED",
@@ -545,9 +575,11 @@ const sidebarDisplayIgnoredDiagnostics = (
       });
       continue;
     }
+
     if (isIndex) {
       continue;
     }
+
     diagnostics.push({
       code: "BLUME_SIDEBAR_DISPLAY_IGNORED",
       file: page.sourcePath ?? page.id,
@@ -557,6 +589,7 @@ const sidebarDisplayIgnoredDiagnostics = (
         "Move display to the folder's index page frontmatter, or set it in the folder's meta.ts.",
     });
   }
+
   return diagnostics;
 };
 
@@ -579,33 +612,42 @@ const isAuthoredOrder = (node: MutableNode): boolean =>
  */
 const duplicateOrderDiagnostics = (nodes: MutableNode[]): Diagnostic[] => {
   const byOrder = new Map<string, { order: number; tied: MutableNode[] }>();
+
   for (const node of nodes) {
     if (!Number.isFinite(node.order) || !isAuthoredOrder(node)) {
       continue;
     }
+
     const key = `${node.ranked === true}:${node.order}`;
     const entry = byOrder.get(key);
+
     if (entry) {
       entry.tied.push(node);
     } else {
       byOrder.set(key, { order: node.order, tied: [node] });
     }
   }
+
   const diagnostics: Diagnostic[] = [];
+
   for (const { order, tied } of byOrder.values()) {
     if (tied.length > 1) {
       const names = tied.map((node) => `"${node.label}"`);
+
       const list =
         names.length > 2
           ? `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`
           : names.join(" and ");
+
       const verb = tied.length > 2 ? "all have" : "both have";
+
       // Anchor the diagnostic to one tied source file so tooling can point
       // somewhere concrete; the message names the rest. Folder-only ties
       // (folder-meta `order`) have no single file, so `file` stays unset.
       const file = tied.find(
         (node): node is MutablePage => node.kind === "page"
       )?.file;
+
       diagnostics.push({
         code: "BLUME_DUPLICATE_SIDEBAR_ORDER",
         file,
@@ -616,6 +658,7 @@ const duplicateOrderDiagnostics = (nodes: MutableNode[]): Diagnostic[] => {
       });
     }
   }
+
   return diagnostics;
 };
 
@@ -625,8 +668,10 @@ const sortNodes = (nodes: MutableNode[], diagnostics: Diagnostic[]): void => {
     if (a.order !== b.order) {
       return a.order - b.order;
     }
+
     return a.label.localeCompare(b.label);
   });
+
   for (const node of nodes) {
     if (node.kind === "group") {
       sortNodes(node.children, diagnostics);
@@ -651,10 +696,12 @@ const hoistPages = (
   hoist: boolean
 ): void => {
   const groups = nodes.filter((node) => node.kind === "group");
+
   if (hoist || groups.some((group) => (group.display ?? display) === "flat")) {
     const pages = nodes.filter((node) => node.kind === "page");
     nodes.splice(0, nodes.length, ...pages, ...groups);
   }
+
   for (const group of groups) {
     hoistPages(group.children, display, false);
   }
@@ -681,6 +728,7 @@ const hoistTabSections = (
     if (node.kind !== "group") {
       continue;
     }
+
     if (node.routePath !== undefined && tabPaths.has(node.routePath)) {
       hoistPages(node.children, display, true);
       const inner = new Set(tabPaths);
@@ -688,6 +736,7 @@ const hoistTabSections = (
       hoistTabSections(node.children, inner, display);
       continue;
     }
+
     hoistTabSections(node.children, tabPaths, display);
   }
 };
@@ -713,7 +762,9 @@ const toNavNode = (
       route: node.route,
     };
   }
+
   const directory = node.directory ?? inheritedDirectory;
+
   return {
     children: node.children.map((child) =>
       toNavNode(child, display, directory)
@@ -746,6 +797,7 @@ const buildFileSystemSidebar = (
   // Collected before the hidden filter (like the title check): hiding the index
   // row from the panel shouldn't stop it configuring its group.
   const indexDisplay = new Map<string, SidebarDisplay>();
+
   // What a group with no meta of this locale's mirrors from the fallback
   // locale (see `applyFolderMeta`).
   const fallback: FallbackFolderMeta = {
@@ -755,6 +807,7 @@ const buildFileSystemSidebar = (
         ? undefined
         : folderMeta.get(metaKey(path, fallbackMetaPrefix)),
   };
+
   // Folder path -> that folder's index page route, for the group row's link.
   // Also collected before the hidden filter: hiding the index row is how a
   // site drops the duplicate label under a linked header, so the link must
@@ -780,9 +833,11 @@ const buildFileSystemSidebar = (
         metaPrefix,
         sharedMetaPrefix
       );
+
       if (diagnostic) {
         diagnostics.push(diagnostic);
       }
+
       // A fallback-filled index's display is kept apart (like the title check
       // above exempts it): its frontmatter belongs to the fallback locale, so
       // it only speaks for a group this locale has no meta for — letting it
@@ -794,6 +849,7 @@ const buildFileSystemSidebar = (
           page.meta.sidebar.display
         );
       }
+
       if (dirs.length > 0) {
         indexRoute.set(dirs.join("/"), page.route);
       }
@@ -811,12 +867,15 @@ const buildFileSystemSidebar = (
     // An index page's route IS its folder's route (no page segment to drop),
     // and `(group)` folders contribute no route segment at all.
     const routeSegments = page.route.split("/").filter(Boolean);
+
     const folderParts = isIndexStem(stem)
       ? routeSegments
       : routeSegments.slice(0, -1);
+
     const routeDirCount = dirs.filter(
       (dir) => groupName(dir) === undefined
     ).length;
+
     const offset = Math.max(0, folderParts.length - routeDirCount);
     // A frontmatter `slug` publishes the page away from its folder, so its
     // route says nothing about where the folder lives (`guides/a.md` with
@@ -825,6 +884,7 @@ const buildFileSystemSidebar = (
     // (whatever precedes the slug's own `versionKey`), and only where no
     // other page under the folder supplies one.
     const slugged = page.meta.slug !== undefined;
+
     const leading = routeSegments.slice(
       0,
       Math.max(
@@ -836,12 +896,15 @@ const buildFileSystemSidebar = (
     let parent = root;
     let consumed = offset;
     const folders: string[] = [];
+
     for (const dir of dirs) {
       parent = ensureGroup(parent, dir);
+
       if (groupName(dir) === undefined) {
         consumed += 1;
         folders.push(stripOrderingPrefix(dir));
       }
+
       if (slugged) {
         parent.folderPath ??= `/${[...leading, ...folders].join("/")}`;
       } else {
@@ -879,6 +942,7 @@ const buildFileSystemSidebar = (
   sortNodes(root.children, diagnostics);
   hoistPages(root.children, display, true);
   hoistTabSections(root.children, tabPaths, display);
+
   return root.children.map((child) =>
     toNavNode(child, display, root.directory)
   );
@@ -892,14 +956,17 @@ export const normalizeRef = (ref: string): string => {
   if (ref === "index") {
     return "/";
   }
+
   const withSlash = ref.startsWith("/") ? ref : `/${ref}`;
   // Routes are stored slashless (`/guides`, not `/guides/`); a hand-written
   // `"guides/"` ref must still find its page instead of being silently
   // dropped from the sidebar.
   const noTrailing = withSlash.replace(/\/+$/u, "");
+
   const trimmed = noTrailing.endsWith("/index")
     ? noTrailing.slice(0, -"/index".length)
     : noTrailing;
+
   // "/index" trims to "" — that's the root, not an empty route.
   return trimmed === "" ? "/" : trimmed;
 };
@@ -912,7 +979,9 @@ const routeForRef = (
   if (!ref) {
     return undefined;
   }
+
   const normalized = normalizeRef(ref);
+
   // A matched page carries an already-based `route`; an unmatched ref is an
   // author-written root-relative path that still needs the base applied.
   return byRoute.get(normalized)?.route ?? withBasePath(basePath, normalized);
@@ -938,14 +1007,17 @@ export const pagesByRef = (
   const byRoute = new Map(
     pages.map((page) => [byLogical ? page.translationKey : page.route, page])
   );
+
   if (basePath && !byLogical) {
     for (const page of pages) {
       const bare = stripBasePath(basePath, page.route);
+
       if (!byRoute.has(bare)) {
         byRoute.set(bare, page);
       }
     }
   }
+
   return byRoute;
 };
 
@@ -961,9 +1033,11 @@ const configItemToNode = (
 ): NavNode | null => {
   if (isPageRef(item)) {
     const page = byRoute.get(normalizeRef(item));
+
     if (!page) {
       return null;
     }
+
     return {
       badge: page.meta.sidebar.badge,
       deprecated: page.meta.deprecated || undefined,
@@ -978,6 +1052,7 @@ const configItemToNode = (
 
   if (item.root) {
     const page = byRoute.get(normalizeRef(item.root));
+
     return {
       badge: item.badge,
       deprecated: page?.meta.deprecated || undefined,
@@ -1012,6 +1087,7 @@ const buildConfigSidebar = (
   inheritedDirectory?: DirectoryMode
 ): NavNode[] => {
   const nodes: NavNode[] = [];
+
   for (const item of items) {
     if (!isPageRef(item) && item.items) {
       const directory = item.directory ?? inheritedDirectory;
@@ -1034,11 +1110,14 @@ const buildConfigSidebar = (
       });
       continue;
     }
+
     const node = configItemToNode(item, byRoute, basePath);
+
     if (node) {
       nodes.push(node);
     }
   }
+
   return nodes;
 };
 
@@ -1061,9 +1140,11 @@ const pathUnder = (path: string, root: string): string | undefined => {
   if (root === "/") {
     return path;
   }
+
   if (path === root) {
     return "/";
   }
+
   return path.startsWith(`${root}/`) ? path.slice(root.length) : undefined;
 };
 
@@ -1101,21 +1182,28 @@ const resolveTabHref = (
   if (extraRoutes.has(path)) {
     return path;
   }
+
   const rest = pathUnder(path, roots.tabs);
+
   // An archived tree's root tab links back to the current docs: its section
   // is the whole current tree, no page of which this tree holds.
   if (rest === "/" && roots.tree !== roots.tabs) {
     return path;
   }
+
   const section =
     rest === undefined || rest === "/" ? path : joinRoute(roots.tree, rest);
+
   let first: string | undefined;
+
   const walk = (nodes: NavNode[]): boolean => {
     for (const node of nodes) {
       const { route } = node;
+
       if (route === section) {
         return true;
       }
+
       // `isUnderPath`, not a `${section}/` prefix: a root tab's section is
       // `/`, which every route sits under but none starts `//`.
       if (
@@ -1125,22 +1213,29 @@ const resolveTabHref = (
       ) {
         first = route;
       }
+
       if (node.kind === "group" && walk(node.children)) {
         return true;
       }
     }
+
     return false;
   };
+
   if (walk(sidebar)) {
     return section;
   }
+
   const bare = stripBasePath(basePath, path);
+
   if (extraRoutes.has(bare)) {
     return bare;
   }
+
   if (rest !== undefined && extraRoutes.has(rest)) {
     return rest;
   }
+
   return first ?? path;
 };
 
@@ -1163,6 +1258,7 @@ const withTabHrefs = (
     const href =
       tab.href ??
       resolveTabHref(sidebar, tab.path, extraRoutes, basePath, roots);
+
     return href === tab.path ? tab : { ...tab, href };
   });
 
@@ -1196,17 +1292,21 @@ const rebaseNavChrome = (
   const featured = options.featured ?? [];
   const selectors = options.selectors ?? [];
   const tabs = options.tabs ?? [];
+
   if (!basePath) {
     return { actions, cta, featured, selectors, tabs };
   }
+
   const rebaseHref = <T extends { href: string }>(item: T): T => ({
     ...item,
     href: withBasePath(basePath, item.href),
   });
+
   const rebasePath = <T extends { path: string }>(item: T): T => ({
     ...item,
     path: withBasePath(basePath, item.path),
   });
+
   return {
     actions: actions.map(rebaseHref),
     cta: cta ? rebaseHref(cta) : null,
@@ -1221,9 +1321,11 @@ const rebaseNavChrome = (
         items: tab.items?.map(rebasePath),
         path: withBasePath(basePath, tab.path),
       };
+
       if (tab.href) {
         rebased.href = withBasePath(basePath, tab.href);
       }
+
       return rebased;
     }),
   };
@@ -1316,6 +1418,7 @@ export const buildNavigation = (
     basePath,
     options
   );
+
   const byRoute = pagesByRef(pages, basePath, Boolean(options.refByLogical));
 
   // A tab pointing at the tree root spans the whole sidebar rather than one
@@ -1329,6 +1432,7 @@ export const buildNavigation = (
   // paths stay in current-docs space, so root-tab checks use `isRootTab`
   // containment, not equality.
   const rootTabPath = withBasePath(basePath, options.localizedRoot ?? "/");
+
   const tabRoots: TabRoots = {
     tabs: withBasePath(
       basePath,
@@ -1352,6 +1456,7 @@ export const buildNavigation = (
       display,
       basePath
     );
+
     return {
       actions,
       cta,
@@ -1376,6 +1481,7 @@ export const buildNavigation = (
     diagnostics,
     options.fallbackMetaPrefix
   );
+
   return {
     actions,
     cta,

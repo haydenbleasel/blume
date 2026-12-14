@@ -30,6 +30,7 @@ export const mermaidPlugin = () => ({
     if (node.lang !== "mermaid") {
       return;
     }
+
     ctx.replaceNode(
       node,
       jsxFlowElement(

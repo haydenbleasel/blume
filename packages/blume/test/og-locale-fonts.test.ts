@@ -111,6 +111,7 @@ describe("resolveOgFonts fallbacks", () => {
       },
       ROOT
     );
+
     expect(resolved.families).toEqual({ body: "Geist", title: "Geist" });
     expect(resolved.fallbacks?.map((font) => font.name)).toEqual(DEFAULT_ORDER);
   });
@@ -125,6 +126,7 @@ describe("resolveOgFonts fallbacks", () => {
       },
       ROOT
     );
+
     expect(resolved.families).toEqual({ body: "Inter" });
     expect(resolved.fonts).toEqual([{ name: "Inter", weight: "400..700" }]);
     expect(resolved.fallbacks?.[0]).toEqual({
@@ -143,6 +145,7 @@ describe("resolveOgFonts fallbacks", () => {
       },
       ROOT
     );
+
     expect(resolved.fonts).toEqual([
       { name: "Noto Sans JP", weight: CARD_WEIGHTS },
     ]);

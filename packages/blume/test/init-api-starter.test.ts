@@ -24,6 +24,7 @@ const answers = (overrides: Partial<InitAnswers> = {}): InitAnswers => ({
 const starterSpec = (): ApiSpecData => {
   const document: ApiDocument = JSON.parse(STARTER_OPENAPI_JSON);
   const { operations, tags } = extractOperations(document, "/api");
+
   return {
     codeSamples: [],
     description: document.info?.description ?? "",
@@ -55,6 +56,7 @@ describe("the api starter", () => {
     const paths = buildPlan("/proj", answers({ sources: ["notion"] })).map(
       (file) => file.path
     );
+
     expect(paths).toContain("/proj/openapi.json");
     expect(paths).not.toContain("/proj/docs/index.mdx");
   });
@@ -63,17 +65,21 @@ describe("the api starter", () => {
     const paths = buildPlan("/proj", answers({ template: "docs" })).map(
       (file) => file.path
     );
+
     expect(paths).not.toContain("/proj/openapi.json");
   });
 
   it("gives every generated page a description blume audit accepts", () => {
     const { descriptionMax, descriptionMin } = DEFAULT_THRESHOLDS;
     const spec = starterSpec();
+
     const pages = [
       overviewMdx(spec),
       ...Object.values(spec.operations).map((op) => operationMdx(spec, op)),
     ];
+
     expect(pages).toHaveLength(6);
+
     for (const page of pages) {
       const width = stringWidth(page.data.seo.description);
       expect(width).toBeGreaterThanOrEqual(descriptionMin);

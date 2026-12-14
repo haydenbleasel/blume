@@ -29,6 +29,7 @@ export const pagefindRanking = (search: {
   keywords?: string[];
 }): PagefindRanking => {
   const { boost, keywords } = search;
+
   return {
     ...(boost !== undefined &&
       boost !== 1 && {

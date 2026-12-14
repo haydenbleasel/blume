@@ -51,11 +51,13 @@ const project = async (
 ): Promise<BlumeProject> => {
   const root = await mkdtemp(join(tmpdir(), "blume-netlify-headers-"));
   dirs.push(root);
+
   const tree = {
     "blume.config.ts": `export default { deployment: ${deployment}, agents: { webBotAuth: { keys: [${JSON.stringify(ED25519_PUBLIC)}] } } };\n`,
     "docs/index.md": "# Home\n\nWelcome.\n",
     ...files,
   };
+
   await Promise.all(
     Object.entries(tree).map(async ([rel, content]) => {
       const abs = join(root, rel);
@@ -63,17 +65,20 @@ const project = async (
       await writeFile(abs, content, "utf-8");
     })
   );
+
   return scanProject(root, { mode: "build" });
 };
 
 const recorder = () => {
   const warnings: string[] = [];
+
   const log: BuildLog = {
     error: () => {},
     info: () => {},
     success: () => {},
     warn: (message) => warnings.push(message),
   };
+
   return { log, warnings };
 };
 
@@ -93,12 +98,14 @@ describe("buildNetlifyConfigHeaders", () => {
     const config = blumeConfigSchema.parse({ deployment: { base: "/docs/" } });
     const entries = buildNetlifyConfigHeaders(config, "</llms.txt>; rel=x");
     const rules = headerRules(config, "</llms.txt>; rel=x");
+
     // Every rule lands on its path, and no path repeats.
     for (const rule of rules) {
       expect(
         entries.find((entry) => entry.for === rule.path)?.values[rule.name]
       ).toBe(rule.value);
     }
+
     expect(new Set(entries.map((entry) => entry.for)).size).toBe(
       entries.length
     );
@@ -113,10 +120,12 @@ describe("buildNetlifyConfigHeaders", () => {
         "X-Robots-Tag": "noindex",
       },
     });
+
     // The same paths the static `_headers` file names.
     const staticPaths = buildNetlifyHeaders(config, "</llms.txt>; rel=x")
       .split("\n")
       .filter((line) => line.startsWith("/"));
+
     expect(entries.map((entry) => entry.for)).toStrictEqual([
       ...new Set(staticPaths),
     ]);
@@ -128,6 +137,7 @@ describe("emitNetlifyHeaders", () => {
     const built = await project(JSON.stringify(netlify({ base: "/docs" })), {
       [NETLIFY_CONFIG_FILE]: JSON.stringify(ADAPTER_CONFIG),
     });
+
     const configPath = join(built.context.root, NETLIFY_CONFIG_FILE);
     const quiet = recorder();
     await emitNetlifyHeaders(built, quiet.log);
@@ -137,11 +147,14 @@ describe("emitNetlifyHeaders", () => {
       built.config,
       markdownRoutePaths(built)
     );
+
     expect(homeLink).not.toBeNull();
+
     const written: {
       headers: NetlifyConfigHeaders[];
       images: { remote_images: string[] };
     } = JSON.parse(await readFile(configPath, "utf-8"));
+
     expect(written).toStrictEqual({
       headers: [
         ...ADAPTER_CONFIG.headers,
@@ -179,6 +192,7 @@ describe("emitNetlifyHeaders", () => {
     const built = await project(JSON.stringify(netlify()), {
       [NETLIFY_CONFIG_FILE]: "{}",
     });
+
     await emitNetlifyHeaders(built, recorder().log);
     expect(
       JSON.parse(

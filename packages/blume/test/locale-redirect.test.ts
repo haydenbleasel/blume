@@ -93,6 +93,7 @@ interface Visit {
 /** Run the inline script for a visit, returning where it sent the visitor. */
 const visit = (options: Visit): string | null => {
   let sent: string | null = null;
+
   const document = {
     currentScript:
       options.script === false
@@ -108,6 +109,7 @@ const visit = (options: Visit): string | null => {
     readyState: options.swapped ? "complete" : "loading",
     referrer: options.referrer ?? "",
   };
+
   // The key is spelled out: the script reads it from the constant, and a
   // changed constant would forget every reader's pick.
   const localStorage = {
@@ -115,9 +117,11 @@ const visit = (options: Visit): string | null => {
       if (options.storageThrows) {
         throw new Error("blocked");
       }
+
       return key === "blume-locale" ? (options.stored ?? null) : null;
     },
   };
+
   const location = {
     hash: "#start",
     origin: "https://docs.example.com",
@@ -126,6 +130,7 @@ const visit = (options: Visit): string | null => {
     },
     search: "?a=1",
   };
+
   const navigator = { languages: options.languages };
   // oxlint-disable-next-line no-new-func -- runs the inline script as the page would
   new Function(
@@ -135,6 +140,7 @@ const visit = (options: Visit): string | null => {
     "navigator",
     LOCALE_REDIRECT_SCRIPT
   )(document, localStorage, location, navigator);
+
   return sent;
 };
 
@@ -180,6 +186,7 @@ describe("the browser-language script", () => {
   it("counts the rest of the origin as outside a site served under a base", () => {
     const from = (referrer: string): string | null =>
       visit({ base: "/docs/", languages: ["fr"], referrer });
+
     expect(from("https://docs.example.com/")).toBe("/docs/fr?a=1#start");
     expect(from("https://docs.example.com/pricing?plan=pro")).toBe(
       "/docs/fr?a=1#start"
@@ -205,6 +212,7 @@ describe("the browser-language script", () => {
 /** A `localStorage` stand-in, as the browser's would be. */
 const storage = (throws = false) => {
   const items = new Map<string, string>();
+
   const local: Storage = {
     clear: () => items.clear(),
     getItem: (key: string) => items.get(key) ?? null,
@@ -219,9 +227,11 @@ const storage = (throws = false) => {
       if (throws) {
         throw new Error("blocked");
       }
+
       items.set(key, value);
     },
   };
+
   return { items, local };
 };
 
@@ -252,6 +262,7 @@ const listen = (location?: { hash: string }) => {
     },
     location: location ?? { hash: "" },
   });
+
   return (
     event: Parameters<ClickListener>[0],
     type: ClickType = "click"
@@ -266,6 +277,7 @@ const choice = (hreflang: string, href = "/fr/guide") => {
     ["hreflang", hreflang],
     ["href", href],
   ]);
+
   return {
     attributes,
     getAttribute: (name: string) => attributes.get(name) ?? null,
@@ -363,18 +375,23 @@ const transpiler = new Bun.Transpiler({ loader: "ts" });
  */
 const modulesReachedFrom = (code: string, dir: string): string[] => {
   const seen = new Set<string>();
+
   const walk = (source: string, from: string): void => {
     for (const { path: specifier } of transpiler.scanImports(source)) {
       const file = path.resolve(from, specifier);
+
       if (specifier.startsWith(".") && !seen.has(file)) {
         seen.add(file);
+
         if (file.endsWith(".ts")) {
           walk(readFileSync(file, "utf-8"), path.dirname(file));
         }
       }
     }
   };
+
   walk(code, dir);
+
   return [...seen].map((file) =>
     path.relative(SRC, file).replaceAll("\\", "/")
   );
@@ -389,16 +406,19 @@ describe("the switcher's browser script", () => {
       path.resolve(LAYOUT, "LanguageSwitcher.astro"),
       "utf-8"
     );
+
     const script = SWITCHER_SCRIPT.exec(switcher)?.groups?.code ?? "";
     const modules = modulesReachedFrom(script, LAYOUT);
     expect(modules).toContain("components/layout/locale-choice.ts");
     expect(modules.filter(isTranslationPack)).toStrictEqual([]);
+
     // The walk does find the packs from the module the pick used to live in,
     // which is what put them in the script.
     const redirect = modulesReachedFrom(
       readFileSync(path.resolve(LAYOUT, "locale-redirect.ts"), "utf-8"),
       LAYOUT
     );
+
     expect(redirect.some(isTranslationPack)).toBe(true);
   });
 });

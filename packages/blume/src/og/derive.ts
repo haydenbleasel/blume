@@ -60,18 +60,23 @@ const googleWeights = (
 ): number[] | string | undefined => {
   const numbers = weights.filter(isNumericWeight);
   const used = numbers.filter((weight) => CARD_WEIGHTS.includes(weight));
+
   if (used.length > 0) {
     return used;
   }
+
   if (numbers.length > 0) {
     return numbers;
   }
+
   const [first] = weights;
+
   return weights.length === 1 && isRangeWeight(first) ? first : undefined;
 };
 
 const googleOgFont = (name: string, weights: (number | string)[]): OgFont => {
   const weight = googleWeights(weights);
+
   return weight === undefined ? { name } : { name, weight };
 };
 
@@ -82,9 +87,11 @@ const localOgFonts = (font: LocalFontConfig, root: string): OgLocalFont[] =>
       name: font.name,
       src: absoluteSrc(root, variant.src),
     };
+
     const withWeight: OgLocalFont = isNumericWeight(variant.weight)
       ? { ...entry, weight: variant.weight }
       : entry;
+
     // Takumi's per-face style is normal/italic; oblique falls back to the file.
     return variant.style === "normal" || variant.style === "italic"
       ? { ...withWeight, style: variant.style }
@@ -101,15 +108,20 @@ const roleFonts = (value: FontValue, root: string): OgFont[] | null => {
     if (!isFontSlug(value)) {
       return null;
     }
+
     const def = GOOGLE_FONTS[value];
+
     return [googleOgFont(def.family, def.weights)];
   }
+
   if ("variants" in value) {
     return localOgFonts(value, root);
   }
+
   if ((value.provider ?? "google") !== "google") {
     return null;
   }
+
   return [googleOgFont(value.name, value.weights ?? CARD_WEIGHTS)];
 };
 
@@ -118,6 +130,7 @@ const roleFamily = (value: FontValue): string | null => {
   if (isFontName(value)) {
     return isFontSlug(value) ? GOOGLE_FONTS[value].family : null;
   }
+
   return value.name;
 };
 
@@ -138,17 +151,23 @@ export const deriveOgFonts = (
     ["title", fonts?.display],
     ["body", fonts?.body],
   ] as const;
+
   for (const [role, value] of roles) {
     if (value === undefined) {
       continue;
     }
+
     const roleEntries = roleFonts(value, root);
+
     if (!roleEntries) {
       continue;
     }
+
     families[role] = roleFamily(value) ?? undefined;
+
     for (const entry of roleEntries) {
       const key = JSON.stringify(entry);
+
       if (!seen.has(key)) {
         seen.add(key);
         derived.push(entry);
@@ -157,9 +176,11 @@ export const deriveOgFonts = (
   }
 
   const result: DerivedOgFonts = { fonts: derived };
+
   if (families.title || families.body) {
     result.families = families;
   }
+
   return result;
 };
 
@@ -232,15 +253,18 @@ const TRADITIONAL_CHINESE = new Set(["hant", "hk", "mo", "tw"]);
 /** The Noto family for one locale's script, or null when Geist covers it. */
 const localeFamily = (locale: string): string | null => {
   const [language = "", ...subtags] = locale.toLowerCase().split("-");
+
   if (
     language === "zh" &&
     subtags.some((tag) => TRADITIONAL_CHINESE.has(tag))
   ) {
     return "Noto Sans TC";
   }
+
   if (isScriptLanguage(language)) {
     return SCRIPT_FAMILIES[language];
   }
+
   // Anything past plain `latin` in the theme's subset table (Polish, Russian,
   // Greek, Vietnamese, …) needs glyphs Geist lacks and `Noto Sans` has.
   return localeFontSubsets([locale]).length > 1 ? "Noto Sans" : null;
@@ -268,11 +292,13 @@ const DEFAULT_FALLBACKS = [
  */
 export const ogFallbackFonts = (locales: string[]): OgFallbackFont[] => {
   const names = new Set<string>();
+
   for (const family of [...locales.map(localeFamily), ...DEFAULT_FALLBACKS]) {
     if (family) {
       names.add(family);
     }
   }
+
   return [...names].map((name) => ({ name, weight: CARD_WEIGHTS }));
 };
 
@@ -294,6 +320,7 @@ const withFallbacks = (
   locales: string[]
 ): DerivedOgFonts => {
   const loaded = new Set(derived.fonts.map(ogFontName));
+
   return {
     fallbacks: ogFallbackFonts(locales).filter(
       (font) => !loaded.has(font.name)
@@ -335,9 +362,11 @@ export const resolveOgFonts = (
   if (options.ogFonts) {
     return { fonts: resolveOgFontSources(options.ogFonts, root) };
   }
+
   const derived = options.themeFontsConfigured
     ? deriveOgFonts(options.themeFonts, root)
     : { fonts: [] };
+
   return withFallbacks(derived, options.locales ?? []);
 };
 
@@ -351,6 +380,7 @@ export const missingFontFiles = (
   root: string
 ): string[] => {
   const sources: string[] = [];
+
   for (const value of Object.values(options.themeFonts ?? {})) {
     if (!isFontName(value) && "variants" in value) {
       sources.push(
@@ -358,10 +388,12 @@ export const missingFontFiles = (
       );
     }
   }
+
   for (const font of options.ogFonts) {
     if (isLocalOgFont(font)) {
       sources.push(absoluteSrc(root, font.src));
     }
   }
+
   return [...new Set(sources)].filter((path) => !existsSync(path));
 };

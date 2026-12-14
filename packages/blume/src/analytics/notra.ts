@@ -128,18 +128,22 @@ const notraSource = (options: NotraOptions, base: string) => {
       src: withBasePath(normalizeBasePath(base), options.src),
     };
   }
+
   const directory = options.endpoint
     ? `${trimEnd(options.endpoint, "/")}/api/`
     : `${NOTRA_SCRIPT_ORIGIN}/`;
+
   if (options.pinned === false) {
     return {
       integrity: options.integrity,
       src: `${directory}${options.errors ? "notra.plus.js" : "notra.js"}`,
     };
   }
+
   const release = options.errors
     ? NOTRA_SCRIPT_PLUS_RELEASE
     : NOTRA_SCRIPT_RELEASE;
+
   return {
     integrity: options.integrity ?? release.integrity,
     src: `${directory}${release.file}`,
@@ -160,22 +164,28 @@ export const notraHead = (
   base: string
 ): HeadScript[] => {
   const { integrity, src } = notraSource(options, base);
+
   const attributes: HeadScript["attributes"] = {
     "data-key": options.webKey,
     defer: true,
     src,
   };
+
   const api =
     options.api ?? (options.endpoint || options.src ? null : NOTRA_COLLECT_URL);
+
   if (api) {
     attributes["data-api"] = api;
   }
+
   if (options.hash) {
     attributes["data-hash"] = true;
   }
+
   if (integrity) {
     attributes.crossorigin = "anonymous";
     attributes.integrity = integrity;
   }
+
   return [{ attributes, content: null }];
 };

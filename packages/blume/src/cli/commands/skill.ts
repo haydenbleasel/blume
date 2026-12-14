@@ -39,15 +39,18 @@ export const skillCommand = defineCommand({
   meta: commandMeta.skill,
   async run({ args }) {
     const root = process.cwd();
+
     // SAFETY: AGENTS is a closed record keyed by AgentKind, so its keys are
     // exactly the agent kinds.
     const agents = (Object.keys(AGENTS) as AgentKind[]).filter(
       (kind) => args[kind]
     );
+
     if (agents.length > 1) {
       logger.error("Pass at most one of --codex or --claude.");
       process.exit(1);
     }
+
     const [agent] = agents;
 
     try {
@@ -66,21 +69,25 @@ export const skillCommand = defineCommand({
         process.stderr.write(
           `  blume skill writes it with a coding agent: rerun with --codex or --claude.\n  Using another agent? Point it at ${join(skillDir, "SKILL.md")},\n  or install the skill where your agent looks for skills: npx skills add haydenbleasel/blume --skill blume-write-skill\n`
         );
+
         return;
       }
 
       const cli = AGENTS[agent];
       process.stderr.write(`  Handing it to ${cli.name}…\n\n`);
+
       const code = await launchInstalledAgent(
         cli.bin,
         writeSkillPrompt(plan, { skillDir, version: getBlumeVersion() })
       );
+
       if (code === null) {
         logger.error(
           `${cli.name} (\`${cli.bin}\`) was not found on PATH. Install it with \`${cli.install}\`.`
         );
         process.exit(1);
       }
+
       if (code !== 0) {
         process.exit(code);
       }
@@ -89,6 +96,7 @@ export const skillCommand = defineCommand({
         reportDiagnostics([error.diagnostic], root);
         process.exit(1);
       }
+
       reportInternalError(error);
       process.exit(1);
     }

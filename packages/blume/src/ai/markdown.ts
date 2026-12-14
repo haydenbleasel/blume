@@ -71,6 +71,7 @@ export const buildRawMarkdown = async (
     if (page) {
       return await readExpandedEntryText(project, page);
     }
+
     return route.sourcePath ? await readFile(route.sourcePath, "utf-8") : "";
   };
 
@@ -78,6 +79,7 @@ export const buildRawMarkdown = async (
     project.manifest.routes.map(async (route) => {
       const page = pageById.get(route.id);
       let text = await readRoute(route, page);
+
       if (route.sourcePath) {
         text = rewriteRelativeAssets({
           deployBase: project.config.deployment.options.base,
@@ -87,6 +89,7 @@ export const buildRawMarkdown = async (
           sourcePath: route.sourcePath,
         });
       }
+
       // `./install` means the page's sibling, not whatever the `.md` URL an
       // agent fetched resolves it to, and `/install` gains the base and the
       // page's locale the rendered link has — remote content included.
@@ -100,15 +103,20 @@ export const buildRawMarkdown = async (
       // The `.md` variant keeps the front-matter block in the output, but its
       // data must also be in scope for `prop={frontmatter.*}` expressions.
       const md = downlevelComponents(source, components, matter(source).data);
+
       const entry: RawMarkdownEntry =
         md === source ? { mdx: source } : { md, mdx: source };
+
       return [route.path, entry] as const;
     })
   );
+
   const map = Object.fromEntries(entries);
+
   const userPages = project.context.pagesRoot
     ? await discoverPages(project.context.pagesRoot)
     : [];
+
   // A landing-page homepage (user `.astro` page, or no home route at all) has
   // no Markdown source, but agents negotiating `Accept: text/markdown` on `/`
   // still expect a Markdown answer. The llms.txt index — the machine-readable
@@ -127,11 +135,13 @@ export const buildRawMarkdown = async (
       }),
     };
   }
+
   // The generated changelog index has no source either; its release list is
   // its mirror, so `/changelog.md` and `get_page` answer as the page does.
   if (hasGeneratedChangelog(project, userPages)) {
     map[CHANGELOG_INDEX_ROUTE] = { mdx: buildChangelogIndexMarkdown(project) };
   }
+
   return map;
 };
 
@@ -145,14 +155,18 @@ export const buildRawMarkdown = async (
  */
 export const markdownRoutePaths = (project: BlumeProject): string[] => {
   const paths = project.manifest.routes.map((route) => route.path);
+
   if (!paths.includes("/")) {
     paths.push("/");
   }
+
   const userPages = project.context.pagesRoot
     ? discoverPagesSync(project.context.pagesRoot)
     : [];
+
   if (hasGeneratedChangelog(project, userPages)) {
     paths.push(CHANGELOG_INDEX_ROUTE);
   }
+
   return paths;
 };

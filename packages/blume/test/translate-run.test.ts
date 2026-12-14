@@ -30,6 +30,7 @@ afterAll(async () => {
 const scratch = async (): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), "blume-translate-run-"));
   dirs.push(dir);
+
   return dir;
 };
 
@@ -60,6 +61,7 @@ const pageItem = async (
   const sourcePath = join(root, `docs/${name}.mdx`);
   await mkdir(dirname(sourcePath), { recursive: true });
   await writeFile(sourcePath, SOURCE);
+
   return {
     kind: "page",
     locale: "fr",
@@ -103,6 +105,7 @@ const notFoundRunner = (): Promise<HeadlessResult> => {
   // assigned on the next line.
   const missing = new Error("spawn claude ENOENT") as NodeJS.ErrnoException;
   missing.code = "ENOENT";
+
   return Promise.reject(missing);
 };
 
@@ -127,18 +130,22 @@ const claudeRunner = (
   replies: { result: string; costUsd?: number; isError?: boolean }[]
 ): ClaudeRunnerStub => {
   const calls: RecordedCall[] = [];
+
   return {
     calls,
     run: (bin, args, options) => {
       const reply = replies[calls.length] ?? { result: "" };
       calls.push({ args, bin, options });
+
       const envelope: ClaudeEnvelope = {
         is_error: reply.isError ?? false,
         result: reply.result,
       };
+
       if (reply.costUsd !== undefined) {
         envelope.total_cost_usd = reply.costUsd;
       }
+
       return Promise.resolve({
         code: 0,
         stderr: "",
@@ -156,6 +163,7 @@ describe("runTranslate pages", () => {
     const sourcePath = join(root, "docs/_snippets/example.ts");
     await mkdir(dirname(sourcePath), { recursive: true });
     await writeFile(sourcePath, code);
+
     const item: PageWorkItem = {
       kind: "page",
       locale: "fr",
@@ -166,6 +174,7 @@ describe("runTranslate pages", () => {
       targetRel: "docs/fr/_snippets/example.ts",
       verbatim: true,
     };
+
     const ledger = emptyLedger();
     const { calls, run } = claudeRunner([]);
 
@@ -192,6 +201,7 @@ describe("runTranslate pages", () => {
     const items = [await pageItem(root, "a"), await pageItem(root, "b")];
     const ledger = emptyLedger();
     const events: TranslateProgress[] = [];
+
     const { calls, run } = claudeRunner([
       { costUsd: 0.1, result: TRANSLATED },
       { costUsd: 0.25, result: TRANSLATED },
@@ -233,18 +243,22 @@ describe("runTranslate pages", () => {
 
   it("runs lanes concurrently, keeps results ordered, and persists after each item", async () => {
     const root = await scratch();
+
     const items = await Promise.all(
       ["a", "b", "c", "d"].map((name) => pageItem(root, name))
     );
+
     const ledger = emptyLedger();
     let inFlight = 0;
     let peak = 0;
+
     const run = async (): Promise<HeadlessResult> => {
       inFlight += 1;
       peak = Math.max(peak, inFlight);
       // Hold the lane long enough for the others to start.
       await delay(25);
       inFlight -= 1;
+
       return {
         code: 0,
         stderr: "",
@@ -252,6 +266,7 @@ describe("runTranslate pages", () => {
         timedOut: false,
       };
     };
+
     let persists = 0;
     const events: TranslateProgress[] = [];
 
@@ -262,6 +277,7 @@ describe("runTranslate pages", () => {
       onProgress: (event) => events.push(event),
       persistLedger: () => {
         persists += 1;
+
         return Promise.resolve(true);
       },
       project: project(root),
@@ -278,22 +294,27 @@ describe("runTranslate pages", () => {
     ).toEqual(items.map((item) => item.sourceRel));
     // The ledger was flushed once per finished item, and every item stamped.
     expect(persists).toBe(4);
+
     for (const item of items) {
       expect(ledger.files[item.sourceRel]).toEqual({ fr: hashSource(SOURCE) });
     }
+
     expect(events.filter((e) => e.kind === "item-start")).toHaveLength(4);
     expect(events.filter((e) => e.kind === "item-end")).toHaveLength(4);
   });
 
   it("sends the existing translation for a stale item, none for a missing one", async () => {
     const root = await scratch();
+
     const stale: PageWorkItem = {
       ...(await pageItem(root, "stale")),
       status: "stale",
     };
+
     await mkdir(dirname(stale.targetPath), { recursive: true });
     await writeFile(stale.targetPath, TRANSLATED);
     const fresh = await pageItem(root, "fresh");
+
     const { calls, run } = claudeRunner([
       { result: TRANSLATED },
       { result: TRANSLATED },
@@ -318,6 +339,7 @@ describe("runTranslate pages", () => {
     const root = await scratch();
     const items = [await pageItem(root, "bad"), await pageItem(root, "good")];
     const ledger = emptyLedger();
+
     // First reply drops the frontmatter; second is fine.
     const { run } = claudeRunner([
       { result: "# Accueil\n\nBonjour.\n" },
@@ -349,18 +371,22 @@ describe("runTranslate pages", () => {
     const items = [await pageItem(root)];
     const ledger = emptyLedger();
     const calls: RecordedCall[] = [];
+
     const run = async (
       bin: string,
       args: string[],
       options: HeadlessOptions
     ): Promise<HeadlessResult> => {
       calls.push({ args, bin, options });
+
       // SAFETY: the codex argv always carries `--output-last-message` followed
       // by its file path, so the index after it is populated.
       const messagePath = args[
         args.indexOf("--output-last-message") + 1
       ] as string;
+
       await writeFile(messagePath, TRANSLATED);
+
       return { code: 0, stderr: "progress noise", stdout: "", timedOut: false };
     };
 
@@ -387,6 +413,7 @@ describe("runTranslate pages", () => {
     const root = await scratch();
     const items = [await pageItem(root)];
     const { run } = claudeRunner([{ isError: true, result: "quota" }]);
+
     const result = await runTranslate({
       agent: "claude",
       ledger: emptyLedger(),
@@ -394,6 +421,7 @@ describe("runTranslate pages", () => {
       run,
       workList: workListOf(items),
     });
+
     expect(result.results[0]?.status).toBe("failed");
     expect(result.results[0]?.detail).toBe("agent failed");
   });
@@ -456,10 +484,12 @@ describe("runTranslate meta", () => {
   it("writes every generated module and stamps each entry on full success", async () => {
     const root = await scratch();
     const ledger = emptyLedger();
+
     const item = metaItem(root, [
       metaOf(root, "guides", "Guides"),
       metaOf(root, "reference", "Reference"),
     ]);
+
     const { calls, run } = claudeRunner([
       {
         result: '{"docs/guides": "Guides FR", "docs/reference": "Référence"}',
@@ -477,10 +507,12 @@ describe("runTranslate meta", () => {
     expect(result.counts).toEqual({ failed: 0, partial: 0, translated: 1 });
     expect(calls).toHaveLength(1);
     expect(calls[0]?.options.prompt).toContain('"docs/guides": "Guides"');
+
     const guides = await readFile(
       join(root, "docs/fr/guides/meta.ts"),
       "utf-8"
     );
+
     expect(guides).toContain('title: "Guides FR"');
     expect(guides).toContain("order: 1");
     expect(guides).toContain("Generated by `blume translate`");
@@ -491,10 +523,12 @@ describe("runTranslate meta", () => {
   it("lands the usable titles and reports the rest as a partial batch", async () => {
     const root = await scratch();
     const ledger = emptyLedger();
+
     const item = metaItem(root, [
       metaOf(root, "guides", "Guides"),
       metaOf(root, "reference", "Reference"),
     ]);
+
     const { run } = claudeRunner([{ result: '{"docs/guides": "Guides FR"}' }]);
 
     const result = await runTranslate({

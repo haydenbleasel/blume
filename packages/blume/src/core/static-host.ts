@@ -31,6 +31,7 @@ const UNHANDLED_PATH = /^\/(?:[_@./]|$)/u;
 /** A request URL's path and its query string, `?` included. */
 const splitUrl = (url: string): { pathname: string; search: string } => {
   const queryAt = url.search(/[?#]/u);
+
   return queryAt === -1
     ? { pathname: url, search: "" }
     : { pathname: url.slice(0, queryAt), search: url.slice(queryAt) };
@@ -42,11 +43,14 @@ const splitUrl = (url: string): { pathname: string; search: string } => {
  */
 export const publicFolder = (publicDir: string) => {
   const root = resolve(publicDir);
+
   return (path: string): boolean => {
     const index = join(root, path, "index.html");
+
     if (!index.startsWith(`${root}/`)) {
       return false;
     }
+
     try {
       return statSync(index).isFile();
     } catch {
@@ -70,23 +74,30 @@ export const trailingSlashAnswer = (
   isPublicFolder: (path: string) => boolean
 ): HostAnswer | null => {
   const { pathname, search } = splitUrl(request.url ?? "/");
+
   if (UNHANDLED_PATH.test(pathname)) {
     return null;
   }
+
   let path: string;
+
   try {
     path = decodeURIComponent(stripBasePath(base, pathname));
   } catch {
     return null;
   }
+
   const status =
     request.method === "GET" || request.method === "HEAD" ? 301 : 308;
+
   if (!pathname.endsWith("/")) {
     return isPublicFolder(path)
       ? { kind: "redirect", location: `${pathname}/${search}`, status }
       : null;
   }
+
   const slashless = trimEnd(pathname, "/");
+
   return isPublicFolder(trimEnd(path, "/"))
     ? { kind: "rewrite", url: `${slashless}/index.html${search}` }
     : { kind: "redirect", location: `${slashless}${search}`, status };
@@ -107,17 +118,21 @@ export const answerRequestsFirst = (
   server.removeAllListeners("request");
   server.on("request", (request: IncomingMessage, response: ServerResponse) => {
     const answered = answer(request);
+
     if (answered?.kind === "redirect") {
       response.writeHead(answered.status, {
         ...headers,
         Location: answered.location,
       });
       response.end();
+
       return;
     }
+
     if (answered) {
       request.url = answered.url;
     }
+
     for (const handler of handlers) {
       handler.call(server, request, response);
     }

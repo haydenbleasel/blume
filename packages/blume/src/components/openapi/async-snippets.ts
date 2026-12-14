@@ -38,9 +38,11 @@ export interface MessageSample {
 const hostParts = (server?: AsyncApiServerObject) => {
   const raw = server?.host ?? "localhost";
   const colon = raw.lastIndexOf(":");
+
   if (colon > 0 && /^\d+$/u.test(raw.slice(colon + 1))) {
     return { host: raw.slice(0, colon), port: raw.slice(colon + 1) };
   }
+
   return { host: raw, port: undefined };
 };
 
@@ -69,15 +71,18 @@ export const webSocketUrl = (sample: MessageSample): string => {
   const { server } = sample;
   const scheme = server?.protocol === "ws" ? "ws" : "wss";
   const host = server?.host ?? "localhost";
+
   const base = `${server?.pathname ?? ""}/${sample.address}`.replaceAll(
     /\/+/gu,
     "/"
   );
+
   return `${scheme}://${host}${base === "/" ? "" : base}`;
 };
 
 const wscatSnippet = (sample: MessageSample): string => {
   const connect = `wscat -c ${shellQuote(webSocketUrl(sample))}`;
+
   return sample.action === "receive"
     ? `${connect}\n> ${payloadInline(sample)}`
     : `# Prints each message as it arrives\n${connect}`;
@@ -85,6 +90,7 @@ const wscatSnippet = (sample: MessageSample): string => {
 
 const webSocketSnippet = (sample: MessageSample): string => {
   const open = `const socket = new WebSocket(${JSON.stringify(webSocketUrl(sample))});`;
+
   if (sample.action === "receive") {
     return [
       open,
@@ -94,6 +100,7 @@ const webSocketSnippet = (sample: MessageSample): string => {
       "});",
     ].join("\n");
   }
+
   return [
     open,
     "",
@@ -118,22 +125,27 @@ const SASL_MECHANISMS = new Map([
  */
 const kafkaSecurityFlags = (server?: AsyncApiServerObject): string[] => {
   const tls = server?.protocol?.toLowerCase() === "kafka-secure";
+
   const mechanism = (server?.security ?? [])
     .map((entry) => SASL_MECHANISMS.get(String(entry?.type)))
     .find((value) => value !== undefined);
+
   if (mechanism === undefined) {
     return tls ? ["-X security.protocol=SSL"] : [];
   }
+
   const flags = [
     `-X security.protocol=${tls ? "SASL_SSL" : "SASL_PLAINTEXT"}`,
     `-X sasl.mechanisms=${mechanism}`,
   ];
+
   if (mechanism !== "GSSAPI") {
     flags.push(
       '-X sasl.username="$KAFKA_USERNAME"',
       '-X sasl.password="$KAFKA_PASSWORD"'
     );
   }
+
   return flags;
 };
 
@@ -146,25 +158,31 @@ const KEY_DELIMITER = "|";
 const kcatSnippet = (sample: MessageSample): string => {
   const broker = sample.server?.host ?? "localhost:9092";
   const mode = sample.action === "receive" ? "-P" : "-C";
+
   const keyed =
     sample.key === undefined ? "" : ` -K ${shellQuote(KEY_DELIMITER)}`;
+
   const command = [
     `kcat -b ${shellQuote(broker)} -t ${shellQuote(sample.address)} ${mode}${keyed}`,
     ...kafkaSecurityFlags(sample.server),
   ].join(" \\\n  ");
+
   if (sample.action !== "receive") {
     return command;
   }
+
   const line =
     sample.key === undefined
       ? payloadInline(sample)
       : `${sample.key}${KEY_DELIMITER}${payloadInline(sample)}`;
+
   return `echo ${shellQuote(line)} | ${command}`;
 };
 
 const mosquittoSnippet = (sample: MessageSample): string => {
   const { host, port } = hostParts(sample.server);
   const target = `-h ${shellQuote(host)}${port ? ` -p ${port}` : ""} -t ${shellQuote(sample.address)}`;
+
   return sample.action === "receive"
     ? `mosquitto_pub ${target} -m ${shellQuote(payloadInline(sample))}`
     : `mosquitto_sub ${target} -v`;
@@ -221,23 +239,29 @@ export const asyncSampleLanguages = (
   protocol?: string
 ): AsyncSampleLanguage[] => {
   const candidates = PROTOCOL_TOOLS.get(protocol ?? "") ?? [];
+
   if (ids === false || candidates.length === 0) {
     return [];
   }
+
   if (ids.length === 0) {
     return candidates.map((id) => TOOLS[id]);
   }
+
   const chosen: AsyncSampleLanguage[] = [];
   const seen = new Set<string>();
+
   for (const raw of ids) {
     // Case-insensitive like `sampleLanguages` — the docs spell the tools
     // `WebSocket`/`mosquitto_pub`, so configured ids arrive in any casing.
     const id = ALIASES.get(raw.toLowerCase()) ?? raw.toLowerCase();
     const match = candidates.find((candidate) => candidate === id);
+
     if (match && !seen.has(match)) {
       seen.add(match);
       chosen.push(TOOLS[match]);
     }
   }
+
   return chosen;
 };

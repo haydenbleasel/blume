@@ -46,9 +46,11 @@ const FENCE_LINE = /^\s*(?:```|~~~)/u;
  */
 export const stripOuterFence = (text: string): string => {
   const trimmed = text.trim();
+
   const match = trimmed.match(
     /^(?<fence>`{3,}|~{3,})[^\n]*\n(?<inner>[\s\S]*?)\n\k<fence>\s*$/u
   );
+
   return match?.groups?.inner ?? trimmed;
 };
 
@@ -68,12 +70,15 @@ const getPath = (
   path: readonly string[]
 ): FrontmatterValue | undefined => {
   let value: FrontmatterValue | undefined = data;
+
   for (const key of path) {
     if (!isKeyedObject(value)) {
       return;
     }
+
     value = value[key];
   }
+
   return value;
 };
 
@@ -84,11 +89,13 @@ const setPath = (
   value: string
 ): void => {
   let parent = data;
+
   for (const key of path.slice(0, -1)) {
     // SAFETY: callers only set paths that getPath already resolved to a string
     // on this same (cloned) data, so every intermediate step is a keyed object.
     parent = parent[key] as FrontmatterData;
   }
+
   // SAFETY: every TRANSLATABLE_KEY_PATHS entry is a non-empty tuple, so the
   // path always has a final key.
   parent[path.at(-1) as string] = value;
@@ -103,10 +110,13 @@ const setPath = (
  */
 const dropCanonical = (data: FrontmatterData): void => {
   const { seo } = data;
+
   if (!isKeyedObject(seo) || !("canonical" in seo)) {
     return;
   }
+
   const { canonical: _canonical, ...rest } = seo;
+
   if (Object.keys(rest).length > 0) {
     data.seo = rest;
   } else {
@@ -132,10 +142,12 @@ export const validateTranslation = (
   // for such a source the reply loses its outer fence only when it has more
   // fence lines than the source.
   const sourceIsFenced = stripOuterFence(sourceText) !== sourceText.trim();
+
   const candidate =
     sourceIsFenced && countFenceLines(agentText) <= countFenceLines(sourceText)
       ? agentText.trim()
       : stripOuterFence(agentText);
+
   if (candidate === "") {
     return { ok: false, reason: "agent returned empty output" };
   }
@@ -151,12 +163,14 @@ export const validateTranslation = (
   }
 
   let parsed: { content: string; data: FrontmatterData };
+
   try {
     parsed = matter(candidate);
   } catch (error) {
     // js-yaml's message leads with the problem and its line:column in the
     // file, then a multi-line code frame; the first line is enough to act on.
     const message = error instanceof Error ? error.message : String(error);
+
     return {
       ok: false,
       reason: `frontmatter does not parse as YAML: ${message.replace(/\n[\s\S]*$/u, "")}`,
@@ -164,12 +178,14 @@ export const validateTranslation = (
   }
 
   const rawBody = ensureTrailingNewline(parsed.content.replace(/^\r?\n/u, ""));
+
   if (rawBody.trim() === "") {
     return { ok: false, reason: "translation has an empty body" };
   }
 
   const sourceFences = countFenceLines(source.content);
   const candidateFences = countFenceLines(rawBody);
+
   if (sourceFences !== candidateFences) {
     return {
       ok: false,
@@ -191,9 +207,11 @@ export const validateTranslation = (
   // only the translatable key paths where both sides hold a string and the
   // translation is non-empty.
   const data: FrontmatterData = structuredClone(source.data);
+
   for (const path of TRANSLATABLE_KEY_PATHS) {
     const original = getPath(source.data, path);
     const translated = getPath(parsed.data, path);
+
     if (
       isString(original) &&
       isString(translated) &&
@@ -202,6 +220,7 @@ export const validateTranslation = (
       setPath(data, path, translated);
     }
   }
+
   dropCanonical(data);
 
   return {
@@ -228,6 +247,7 @@ export const parseMetaTitles = (
   const start = agentText.indexOf("{");
   const end = agentText.lastIndexOf("}");
   let parsed: FrontmatterValue | undefined;
+
   if (start !== -1 && end > start) {
     try {
       parsed = JSON.parse(agentText.slice(start, end + 1));
@@ -235,17 +255,21 @@ export const parseMetaTitles = (
       parsed = undefined;
     }
   }
+
   const record: FrontmatterData = isKeyedObject(parsed) ? parsed : {};
 
   const titles: Record<string, string> = {};
   const missing: string[] = [];
+
   for (const key of expectedKeys) {
     const value = record[key];
+
     if (isString(value) && value.trim() !== "") {
       titles[key] = value;
     } else {
       missing.push(key);
     }
   }
+
   return { missing, titles };
 };

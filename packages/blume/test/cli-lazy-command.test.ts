@@ -41,15 +41,18 @@ const guardedCli = async (selected?: string, ...args: string[]) => {
       "",
     ].join("\n")
   );
+
   const proc = Bun.spawn(
     [process.execPath, "--preload", preload, CLI, ...args],
     { cwd: root, stderr: "pipe", stdout: "pipe" }
   );
+
   const [exitCode, stderr, stdout] = await Promise.all([
     proc.exited,
     new Response(proc.stderr).text(),
     new Response(proc.stdout).text(),
   ]);
+
   return { exitCode, stderr, stdout };
 };
 
@@ -81,6 +84,7 @@ describe("lazy CLI commands", () => {
     const result = await guardedCli(undefined, "--help");
     expect(result.exitCode).toBe(0);
     expect(result.stderr).not.toContain(GUARD);
+
     for (const meta of Object.values(commandMeta)) {
       expect(result.stdout).toContain(meta.name);
       expect(result.stdout).toContain(meta.description);

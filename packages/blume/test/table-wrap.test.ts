@@ -40,6 +40,7 @@ describe("tableWrapPlugin", () => {
       tagName: "table",
       type: "element",
     };
+
     const result = tableWrapPlugin().element.visit(table);
 
     expect(result?.tagName).toBe("div");
@@ -59,6 +60,7 @@ describe("tableWrapPlugin", () => {
     const table = tableWith(
       thead([th([]), th([{ type: "text", value: "  " }])])
     );
+
     const result = tableWrapPlugin().element.visit(table);
 
     expect(result?.children?.[0]?.children?.map((c) => c.tagName)).toEqual([
@@ -81,6 +83,7 @@ describe("tableWrapPlugin", () => {
     const head = thead([
       th([{ children: [], properties: {}, tagName: "img", type: "element" }]),
     ]);
+
     const table = tableWith(head);
     const result = tableWrapPlugin().element.visit(table);
 

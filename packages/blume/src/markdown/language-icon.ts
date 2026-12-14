@@ -152,9 +152,11 @@ export const languageIconTransformer = (): LanguageIconTransformer => ({
   name: "blume:language-icon",
   pre(node) {
     const icon = LANGUAGE_ICONS[(this.options.lang ?? "").toLowerCase()];
+
     if (!icon) {
       return;
     }
+
     // The icon itself is CSS: the theme paints `pre[data-icon="<slug>"]::after`
     // with the brand path as a mask (see `languageIconCss`), so a block
     // carries a short attribute instead of ~1 kB of SVG — on a reference page
@@ -179,14 +181,17 @@ const PROP_LANGUAGE = /\blang(?:uage)?=["'](?<lang>[\w+#.-]+)["']/gu;
  */
 export const languageIconSlugsIn = (markdown: string): string[] => {
   const slugs = new Set<string>();
+
   for (const pattern of [FENCE_LANGUAGE, PROP_LANGUAGE]) {
     for (const match of markdown.matchAll(pattern)) {
       const slug = languageIconSlug(match.groups?.lang ?? "");
+
       if (slug) {
         slugs.add(slug);
       }
     }
   }
+
   return [...slugs].toSorted();
 };
 
@@ -205,12 +210,16 @@ const maskUri = (path: string): string =>
  */
 export const languageIconCss = (slugs: string[]): string =>
   slugs
+    .values()
     .map((slug) => {
       const icon = iconBySlug(slug);
+
       if (!icon) {
         return "";
       }
+
       const mask = maskUri(icon.path);
+
       return `.prose > :where(pre[data-language][data-icon="${slug}"])::after {
   background-color: var(--blume-muted-foreground);
   -webkit-mask-image: ${mask};
@@ -218,4 +227,5 @@ export const languageIconCss = (slugs: string[]): string =>
 }`;
     })
     .filter((rule) => rule !== "")
+    .toArray()
     .join("\n");

@@ -17,8 +17,10 @@ import type { Mounted } from "pele";
 // here would load the renderer everywhere.
 const importPele = () => import("pele");
 let loader: ReturnType<typeof importPele> | null = null;
+
 const loadPele = async () => {
   loader ??= importPele();
+
   try {
     return await loader;
   } catch (error) {
@@ -43,6 +45,7 @@ export class BlumeMermaid extends HTMLElement {
 
   connectedCallback() {
     const source = this.dataset.source ?? "";
+
     if (!source.trim()) {
       return;
     }
@@ -56,14 +59,17 @@ export class BlumeMermaid extends HTMLElement {
     const token = this.#renderToken;
     // Whether Pele has drawn this diagram at least once.
     let drawn = false;
+
     const showError = (error: Error) => {
       if (token !== this.#renderToken) {
         return;
       }
+
       // Readers get only the message below; the writer needs Pele's parser
       // error (line and snippet) to fix the source. It goes to the console,
       // and `blume dev` also shows it under the message.
       console.error("[blume] Pele could not render a diagram:", error);
+
       // A re-layout that fails after a good render leaves Pele's last drawing
       // on screen, dimmed under its own one-line error, and Pele restores it
       // on the next layout that works. Replacing that here would strand the
@@ -72,26 +78,31 @@ export class BlumeMermaid extends HTMLElement {
       if (drawn) {
         return;
       }
+
       // Pele writes its own error text before calling back; replace it with
       // the localized message the rest of the chrome uses.
       output.replaceChildren();
       output.textContent = errorMessage();
+
       if (import.meta.env.DEV) {
         const detail = document.createElement("pre");
         detail.className = "mt-2 overflow-x-auto text-muted-foreground text-xs";
         detail.textContent = String(error);
         output.append(detail);
       }
+
       output.removeAttribute("aria-busy");
     };
 
     const mountDiagram = async () => {
       try {
         const { mount } = await loadPele();
+
         // The element may have been removed or remounted while Pele loaded.
         if (token !== this.#renderToken || !this.isConnected) {
           return;
         }
+
         this.#diagram?.destroy();
         // `mount` reads `--pele-font` from the computed style, measures the
         // labels, lays the diagram out for the column (wide flowcharts reflow

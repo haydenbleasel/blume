@@ -62,7 +62,9 @@ const partsOf = (entry: RelatedEntry): EntryParts | undefined => {
   if (isPath(entry)) {
     return { link: entry };
   }
+
   const [first] = Object.entries(entry);
+
   return first ? { link: first[1], title: first[0] } : undefined;
 };
 
@@ -74,12 +76,16 @@ export const relatedLinks = (
   if (!entries) {
     return [];
   }
+
   const served = routeSetFor(context.routes);
+
   return entries.flatMap((entry): RelatedLink[] => {
     const parts = partsOf(entry);
+
     if (!parts) {
       return [];
     }
+
     if (isExternalUrl(parts.link)) {
       return [
         {
@@ -89,10 +95,12 @@ export const relatedLinks = (
         },
       ];
     }
+
     const at = parts.link.search(/[#?]/u);
     const path = at === -1 ? parts.link : parts.link.slice(0, at);
     const suffix = at === -1 ? "" : parts.link.slice(at);
     const authored = withBasePath(context.basePath, normalizeRoute(path));
+
     const route = context.i18n
       ? localizeLinkPath(authored, {
           basePath: context.basePath,
@@ -101,10 +109,13 @@ export const relatedLinks = (
           routes: served,
         })
       : authored;
+
     const page = context.routes.find((candidate) => candidate.path === route);
+
     if (!page) {
       return [];
     }
+
     return [
       {
         description: page.description ?? undefined,
@@ -125,6 +136,7 @@ export const relatedPageLinks = (
 ): PageLink[] =>
   (entries || []).flatMap((entry) => {
     const link = partsOf(entry)?.link;
+
     return link && !isExternalUrl(link)
       ? [{ column: 1, line: 1, target: link }]
       : [];

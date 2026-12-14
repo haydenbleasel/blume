@@ -16,11 +16,14 @@ const source = (path: string): Promise<string> =>
 /** The client script's tab-strip branch: where each trigger is wired. */
 const stripBranch = (tabs: string): string => {
   const start = tabs.indexOf("const instance = ++instanceCount;");
+
   const end = tabs.indexOf(
     "this.activate(this.#initialIndex(), false, false);"
   );
+
   expect(start).toBeGreaterThan(-1);
   expect(end).toBeGreaterThan(start);
+
   return tabs.slice(start, end);
 };
 

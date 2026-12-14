@@ -37,13 +37,16 @@ class BlumeToc extends HTMLElement {
       'a[href^="#"]'
     )) {
       const id = decodeURIComponent(link.hash.slice(1));
+
       const heading = id
         ? document.querySelector<HTMLElement>(`#${CSS.escape(id)}`)
         : null;
+
       if (heading) {
         this.#entries.push({ heading, link });
       }
     }
+
     if (this.#entries.length === 0) {
       return;
     }
@@ -52,9 +55,11 @@ class BlumeToc extends HTMLElement {
       rootMargin: `-${TRIGGER_OFFSET}px 0px -70% 0px`,
       threshold: 0,
     });
+
     for (const { heading } of this.#entries) {
       this.#observer.observe(heading);
     }
+
     // The scroll listener is the intentional fallback for the one case the
     // IntersectionObserver can't cover (a final section too short to push its
     // heading past the trigger line), so replacing it with an observer would
@@ -75,6 +80,7 @@ class BlumeToc extends HTMLElement {
     if (this.#ticking) {
       return;
     }
+
     this.#ticking = true;
     requestAnimationFrame(() => {
       this.#ticking = false;
@@ -84,9 +90,11 @@ class BlumeToc extends HTMLElement {
 
   #update() {
     const active = this.#activeLink();
+
     if (active === this.#current) {
       return;
     }
+
     this.#current?.removeAttribute("aria-current");
     active?.setAttribute("aria-current", "location");
     this.#current = active;
@@ -96,6 +104,7 @@ class BlumeToc extends HTMLElement {
     const scrolledToBottom =
       window.innerHeight + window.scrollY >=
       document.documentElement.scrollHeight - 2;
+
     return (
       activeTocEntry(this.#entries, TRIGGER_OFFSET, scrolledToBottom)?.link ??
       null

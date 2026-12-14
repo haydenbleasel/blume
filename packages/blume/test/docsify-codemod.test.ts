@@ -35,8 +35,10 @@ const runCodemod = (cwd: string, ...args: string[]): string => {
     cwd,
     encoding: "utf-8",
   });
+
   expect(result.stderr).toBe("");
   expect(result.status).toBe(0);
+
   return result.stdout;
 };
 
@@ -48,9 +50,11 @@ const site = async (files: Record<string, string>): Promise<string> => {
     Object.entries(files).map(([file, text]) => {
       const path = join(root, "docs", file);
       mkdirSync(join(path, ".."), { recursive: true });
+
       return writeFile(path, text);
     })
   );
+
   return root;
 };
 
@@ -198,7 +202,9 @@ describe("docsify-codemod", () => {
       "index.html": INDEX_V4,
       "usage.md": "# Root usage\n",
     };
+
     const root = await site(files);
+
     const report = runCodemod(
       root,
       "--write",
@@ -206,6 +212,7 @@ describe("docsify-codemod", () => {
       "https://acme.example",
       "docs"
     );
+
     expect(report).toContain("README.md → index.md");
     expect(report).toContain("/_media/file.json");
     expect(await read(root, "index.md")).toContain(
@@ -228,6 +235,7 @@ describe("docsify-codemod", () => {
         "loadSidebar: true, relativePath: true"
       ),
     });
+
     runCodemod(relative, "--write", "docs");
     expect(await read(relative, "guide/install.md")).toContain(
       "[root-relative](./usage.md#flags) [folder](./usage.md)"
@@ -249,6 +257,7 @@ describe("docsify-codemod", () => {
       "guide/usage.md": "Intro prose first.\n\n# Flags\n\n## Short flags\n",
       "index.html": INDEX_V4,
     });
+
     const report = runCodemod(root, "--write", "docs");
     expect(report).toContain(
       'REVIEW line 7: content comes before the first H1, so the title is "Usage"'
@@ -307,21 +316,26 @@ describe("docsify-codemod", () => {
       "[](_part.md ':include')",
       "",
     ].join("\n");
+
     const ids = async (index: string): Promise<string[]> => {
       const root = await site({
         "_part.md": "## Included\n",
         "index.html": index,
         "quirks.md": page,
       });
+
       runCodemod(root, "--snapshot", "snapshot", "docs");
+
       const html = await readFile(
         join(root, "snapshot", "quirks", "index.html"),
         "utf-8"
       );
+
       return [...html.matchAll(/ id="(?<id>[^"]*)"/gu)].map(
         (match) => match.groups?.id ?? ""
       );
     };
+
     // Checked against Docsify 4.13.1 and 5.0.0 rendering in Chromium.
     expect(await ids(INDEX_V4)).toEqual([
       "quirks",
@@ -373,6 +387,7 @@ describe("docsify-codemod", () => {
       "pages/intro.md": "# Intro\n\nNext: [setup](/pages/setup.md?id=steps)\n",
       "pages/setup.md": "# Setup\n\n## Steps\n",
     });
+
     const report = runCodemod(root, "--write", "--group-folders", "docs");
     expect(report).toContain("3 route(s) changed");
     expect(existsSync(join(root, "docs", "index.md"))).toBe(true);
@@ -424,6 +439,7 @@ describe("docsify-codemod", () => {
       "[](../_media/part.md ':include :type=code :fragment=p')",
       "",
     ].join("\n");
+
     const files = {
       "_media/part.md": "intro\n### [p]\nkept\n### [p]\noutro\n",
       "_media/root.png": "",
@@ -432,6 +448,7 @@ describe("docsify-codemod", () => {
       "guide/_media/snippet.js": "guide();\n",
       "guide/install.md": page,
     };
+
     const root = await site({ ...files, "index.html": INDEX_V4 });
     const report = runCodemod(root, "--write", "docs");
     // Docsify 4 cut a fragment from code includes only.
@@ -470,6 +487,7 @@ describe("docsify-codemod", () => {
       "index.html":
         '<script src="//cdn.jsdelivr.net/npm/docsify@5/dist/docsify.min.js"></script>\n',
     });
+
     runCodemod(v5, "--write", "docs");
     expect(await read(v5, "guide/install.mdx")).toContain(
       "<include>../_media/part.p.md</include>"
@@ -513,6 +531,7 @@ describe("docsify-codemod", () => {
       ].join("\n"),
       "usage.md": "# Usage\n\n## Flags\n",
     });
+
     const report = runCodemod(root, "--write", "--group-folders", "docs");
     expect(report).toContain("cover.md: rebuild the cover");
     expect(report).toContain("nav.md: map its links");
@@ -570,6 +589,7 @@ describe("docsify-codemod", () => {
         "{ loadSidebar: true, routerMode: 'history' }"
       ),
     });
+
     runCodemod(root, "--write", "docs");
     // The browser read both from /guide/; only a page's file has a copy.
     expect(await read(root, "guide/setup.md")).toContain(
@@ -582,6 +602,7 @@ describe("docsify-codemod", () => {
       mkdtempSync(join(tmpdir(), "blume-docsify-emoji-")),
       "emojis.json"
     );
+
     roots.push(join(emoji, ".."));
     await writeFile(
       emoji,
@@ -590,6 +611,7 @@ describe("docsify-codemod", () => {
           "https://github.githubassets.com/images/icons/emoji/unicode/1f680.png?v8",
       })
     );
+
     const root = await site({
       "index.html": INDEX_V4,
       "page.md": [
@@ -613,6 +635,7 @@ describe("docsify-codemod", () => {
         "",
       ].join("\n"),
     });
+
     const report = runCodemod(root, "--write", "--emoji", emoji, "docs");
     expect(report).toContain(
       "emoji shortcode :unknown: renders as text in Blume"

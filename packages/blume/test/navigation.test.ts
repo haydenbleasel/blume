@@ -71,6 +71,7 @@ const asGroup = (node: NavNode | undefined) => {
   if (!node || node.kind !== "group") {
     throw new Error("expected a group node");
   }
+
   return node;
 };
 
@@ -78,6 +79,7 @@ const asPage = (node: NavNode | undefined) => {
   if (!node || node.kind !== "page") {
     throw new Error("expected a page node");
   }
+
   return node;
 };
 
@@ -112,6 +114,7 @@ describe("buildNavigation — filesystem sidebar", () => {
       [page("a.md", "/a", "A"), page("b.md", "/b", "B", { hidden: true })],
       { folderMeta: empty }
     );
+
     expect(labels(nav.sidebar)).toStrictEqual(["A"]);
   });
 
@@ -120,6 +123,7 @@ describe("buildNavigation — filesystem sidebar", () => {
       [page("a.md", "/a", "Original", { badge: "New", label: "Custom" })],
       { folderMeta: empty }
     );
+
     const node = asPage(nav.sidebar[0]);
     expect(node.label).toBe("Custom");
     expect(node.badge).toBe("New");
@@ -134,6 +138,7 @@ describe("buildNavigation — filesystem sidebar", () => {
       ],
       { folderMeta: empty }
     );
+
     expect(labels(nav.sidebar)).toStrictEqual(["B", "A"]);
   });
 
@@ -142,6 +147,7 @@ describe("buildNavigation — filesystem sidebar", () => {
       [page("(legal)/privacy.md", "/privacy", "Privacy")],
       { folderMeta: empty }
     );
+
     const group = asGroup(nav.sidebar[0]);
     expect(group.label).toBe("Legal");
     expect(labels(group.children)).toStrictEqual(["Privacy"]);
@@ -156,6 +162,7 @@ describe("buildNavigation — filesystem sidebar", () => {
       ],
       { folderMeta: empty }
     );
+
     // Alphabetically "Provider" sorts before "Rules"/"Setup", but a loose page
     // after a flat group header would read as that group's child.
     expect(labels(nav.sidebar)).toStrictEqual(["Rules", "Setup", "Provider"]);
@@ -169,6 +176,7 @@ describe("buildNavigation — filesystem sidebar", () => {
       ],
       { folderMeta: empty }
     );
+
     const guide = asGroup(nav.sidebar[0]);
     expect(labels(guide.children)).toStrictEqual(["Usage", "Advanced"]);
   });
@@ -183,6 +191,7 @@ describe("buildNavigation — filesystem sidebar", () => {
       ],
       { display: "group", folderMeta: empty }
     );
+
     // Root-level loose pages hoist above groups in every display mode.
     expect(labels(nav.sidebar)).toStrictEqual(["Rules", "Guide", "Provider"]);
     expect(asGroup(nav.sidebar[1]).display).toBe("group");
@@ -208,6 +217,7 @@ describe("buildNavigation — filesystem sidebar", () => {
         tabs: [{ label: "Docs", path: "/docs" }],
       }
     );
+
     const section = asGroup(nav.sidebar[0]);
     expect(section.path).toBe("/docs");
     // Loose pages come first (index still leads), then the group.
@@ -228,6 +238,7 @@ describe("buildNavigation — filesystem sidebar", () => {
       ["docs/(data)", { pages: ["accounts", "reports", "statements"] }],
       ["docs/(data)/reports", { display: "group" }],
     ]);
+
     const nav = buildNavigation(
       [
         page("docs/index.mdx", "/docs", "Overview"),
@@ -242,6 +253,7 @@ describe("buildNavigation — filesystem sidebar", () => {
         tabs: [{ label: "Docs", path: "/docs" }],
       }
     );
+
     const section = asGroup(nav.sidebar[0]);
     // The section's own top level still hoists its loose pages.
     expect(labels(section.children)).toStrictEqual([
@@ -268,12 +280,15 @@ describe("buildNavigation — filesystem sidebar", () => {
       page("(intro)/alpha/one.md", "/docs/alpha/one", "One"),
       page("(intro)/zeta.md", "/docs/zeta", "Zeta"),
     ];
+
     const options = {
       display: "group" as const,
       folderMeta: empty,
       tabs: [{ label: "Docs", path: "/" }],
     };
+
     const based = buildNavigation(pages, { ...options, basePath: "/docs" });
+
     const baseless = buildNavigation(
       [
         page("(intro)/alpha/one.md", "/alpha/one", "One"),
@@ -281,6 +296,7 @@ describe("buildNavigation — filesystem sidebar", () => {
       ],
       options
     );
+
     // The based sidebar must order exactly like the base-less one.
     expect(labels(asGroup(based.sidebar[0]).children)).toStrictEqual(
       labels(asGroup(baseless.sidebar[0]).children)
@@ -297,6 +313,7 @@ describe("buildNavigation — filesystem sidebar", () => {
     const folderMeta = new Map<string, FolderMeta>([
       ["examples", { order: 0, pages: ["hello-world", "goodbye"] }],
     ]);
+
     const nav = buildNavigation(
       [
         page("examples/goodbye.mdx", "/examples/goodbye", "Goodbye"),
@@ -308,6 +325,7 @@ describe("buildNavigation — filesystem sidebar", () => {
       ],
       { folderMeta, tabs: [{ label: "Examples", path: "/examples" }] }
     );
+
     const firstPage = asPage(asGroup(nav.sidebar[0]).children[0]);
     expect(firstPage.route).toBe("/examples/hello-world");
     expect(nav.tabs[0]?.href).toBe("/examples/hello-world");
@@ -321,6 +339,7 @@ describe("buildNavigation — filesystem sidebar", () => {
       ],
       { folderMeta: empty, tabs: [{ label: "Docs", path: "/docs" }] }
     );
+
     expect(nav.tabs[0]?.href).toBeUndefined();
   });
 
@@ -338,6 +357,7 @@ describe("buildNavigation — filesystem sidebar", () => {
         tabs: [{ href: "/changelog", label: "Changelog", path: "/changelog" }],
       }
     );
+
     expect(nav.tabs[0]?.href).toBe("/changelog");
   });
 
@@ -351,6 +371,7 @@ describe("buildNavigation — filesystem sidebar", () => {
       ],
       { folderMeta: empty, tabs: [{ label: "Docs", path: "/" }] }
     );
+
     expect(nav.tabs[0]?.href).toBe("/welcome");
   });
 
@@ -370,6 +391,7 @@ describe("buildNavigation — filesystem sidebar", () => {
         tabs: [{ label: "Docs", path: "/" }],
       }
     );
+
     expect(nav.tabs[0]?.path).toBe("/docs");
     expect(nav.tabs[0]?.href).toBeUndefined();
   });
@@ -389,6 +411,7 @@ describe("buildNavigation — filesystem sidebar", () => {
         tabs: [{ label: "Changelog", path: "/changelog" }],
       }
     );
+
     expect(nav.tabs[0]?.path).toBe("/docs/changelog");
     expect(nav.tabs[0]?.href).toBe("/changelog");
   });
@@ -408,6 +431,7 @@ describe("buildNavigation — filesystem sidebar", () => {
         tabs: [{ label: "Changelog", path: "/changelog" }],
       }
     );
+
     expect(nav.tabs[0]?.href).toBeUndefined();
   });
 
@@ -425,6 +449,7 @@ describe("buildNavigation — filesystem sidebar", () => {
         tabs: [{ label: "Changelog", path: "/changelog" }],
       }
     );
+
     expect(nav.tabs[0]?.href).toBeUndefined();
   });
 
@@ -440,6 +465,7 @@ describe("buildNavigation — filesystem sidebar", () => {
         },
       ],
     ]);
+
     const nav = buildNavigation(
       [
         page("guide/alpha.md", "/guide/alpha", "Alpha"),
@@ -447,6 +473,7 @@ describe("buildNavigation — filesystem sidebar", () => {
       ],
       { folderMeta }
     );
+
     const group = asGroup(nav.sidebar[0]);
     expect(group.label).toBe("Guides");
     expect(group.collapsed).toBe(true);
@@ -459,6 +486,7 @@ describe("buildNavigation — filesystem sidebar", () => {
       ["guide", { directory: "accordion" }],
       ["guide/advanced/deep", { directory: "none" }],
     ]);
+
     const nav = buildNavigation(
       [
         page("guide/index.md", "/guide", "Guide"),
@@ -468,13 +496,17 @@ describe("buildNavigation — filesystem sidebar", () => {
       ],
       { folderMeta }
     );
+
     const guide = asGroup(nav.sidebar.find((node) => node.label === "Guide"));
+
     const advanced = asGroup(
       guide.children.find((node) => node.label === "Advanced")
     );
+
     const deep = asGroup(
       advanced.children.find((node) => node.kind === "group")
     );
+
     expect(guide.directory).toBe("accordion");
     expect(advanced.directory).toBe("accordion");
     expect(deep.directory).toBe("none");
@@ -488,6 +520,7 @@ describe("buildNavigation — filesystem sidebar", () => {
     const nav = buildNavigation([page("guide/index.md", "/guide", "Guide")], {
       folderMeta: new Map<string, FolderMeta>(),
     });
+
     expect(asGroup(nav.sidebar[0]).directory).toBeUndefined();
   });
 
@@ -500,6 +533,7 @@ describe("buildNavigation — filesystem sidebar", () => {
       ],
       { folderMeta: new Map<string, FolderMeta>() }
     );
+
     // The numeric prefix orders "FAQ" first and drops out of the label.
     expect(nav.sidebar.map((node) => asGroup(node).label)).toStrictEqual([
       "FAQ",
@@ -542,6 +576,7 @@ describe("buildNavigation — per-group display", () => {
         ]),
       }
     );
+
     // Groups sort alphabetically: "API" first, then "Guide".
     expect(asGroup(nav.sidebar[1]).display).toBe("page");
     // The sibling group keeps the global mode (default `flat`).
@@ -560,6 +595,7 @@ describe("buildNavigation — per-group display", () => {
         ]),
       }
     );
+
     const guide = asGroup(nav.sidebar[0]);
     expect(guide.display).toBe("page");
     // The index page still lists first inside the drill-in panel.
@@ -571,6 +607,7 @@ describe("buildNavigation — per-group display", () => {
       [page("guide/setup.md", "/guide/setup", "Setup")],
       { display: "group", folderMeta: empty }
     );
+
     expect(asGroup(nav.sidebar[0]).display).toBe("group");
   });
 
@@ -582,6 +619,7 @@ describe("buildNavigation — per-group display", () => {
       ],
       { folderMeta: empty }
     );
+
     const guide = asGroup(nav.sidebar[0]);
     expect(guide.display).toBe("page");
     // The subgroup resolves its own chain and lands on the global default.
@@ -597,6 +635,7 @@ describe("buildNavigation — per-group display", () => {
         ]),
       }
     );
+
     expect(asGroup(nav.sidebar[0]).display).toBe("page");
   });
 
@@ -611,6 +650,7 @@ describe("buildNavigation — per-group display", () => {
       ],
       { folderMeta: empty }
     );
+
     const guide = asGroup(nav.sidebar[0]);
     expect(guide.display).toBe("page");
     expect(labels(guide.children)).toStrictEqual(["Setup"]);
@@ -629,6 +669,7 @@ describe("buildNavigation — per-group display", () => {
         ]),
       }
     );
+
     // "Advanced" renders as a plain flat section header inside the
     // collapsible "Guide" group, so a loose page sorted after it would
     // visually read as its last child — hoist exactly like a flat sidebar.
@@ -650,6 +691,7 @@ describe("buildNavigation — per-group display", () => {
         ]),
       }
     );
+
     const guide = asGroup(nav.sidebar[0]);
     expect(guide.display).toBe("page");
     // Inside the drill-in panel the collapsible "Alpha" row is
@@ -673,10 +715,12 @@ describe("buildNavigation — per-group display", () => {
 
   it("warns for a non-index sidebar.display even with an explicit sidebar", () => {
     const diagnostics: Diagnostic[] = [];
+
     const nav = buildNavigation(
       [page("guide/setup.md", "/guide/setup", "Setup", { display: "page" })],
       { diagnostics, folderMeta: empty, sidebar: ["guide/setup"] }
     );
+
     // The explicit sidebar still renders unchanged...
     expect(labels(nav.sidebar)).toStrictEqual(["Setup"]);
     // ...but the dead key is flagged instead of silently dropped.
@@ -738,6 +782,7 @@ describe("buildNavigation — group route paths", () => {
       ],
       { folderMeta: empty }
     );
+
     expect(asGroup(nav.sidebar[0]).path).toBe("/guides");
   });
 
@@ -753,6 +798,7 @@ describe("buildNavigation — group route paths", () => {
       ],
       { folderMeta: empty }
     );
+
     const group = asGroup(nav.sidebar[0]);
     expect(group.path).toBe("/guides");
     expect(labels(group.children)).toStrictEqual(["Guide Home", "Setup"]);
@@ -762,6 +808,7 @@ describe("buildNavigation — group route paths", () => {
     const nav = buildNavigation([page("a/b/index.mdx", "/a/b", "B Home")], {
       folderMeta: empty,
     });
+
     const a = asGroup(nav.sidebar[0]);
     expect(a.path).toBe("/a");
     expect(asGroup(a.children[0]).path).toBe("/a/b");
@@ -772,6 +819,7 @@ describe("buildNavigation — group route paths", () => {
       [page("(main)/guides/setup.mdx", "/guides/setup", "Setup")],
       { folderMeta: empty }
     );
+
     const main = asGroup(nav.sidebar[0]);
     // The wrapper group contributes no route segment and spans the root.
     expect(main.path).toBe("/");
@@ -786,6 +834,7 @@ describe("buildNavigation — group route paths", () => {
       ],
       { folderMeta: empty }
     );
+
     expect(asGroup(nav.sidebar[0]).path).toBe("/fr/guides");
   });
 });
@@ -804,6 +853,7 @@ describe("buildNavigation — explicit config sidebar", () => {
       { items: ["/bar"], label: "Group" },
       { href: "https://x.com", label: "External" },
     ];
+
     const nav = buildNavigation(pages, { folderMeta: empty, sidebar });
 
     expect(labels(nav.sidebar)).toStrictEqual([
@@ -839,6 +889,7 @@ describe("buildNavigation — explicit config sidebar", () => {
       folderMeta: empty,
       sidebar: ["foo/", "/bar/"],
     });
+
     expect(labels(nav.sidebar)).toStrictEqual(["Foo", "Bar"]);
   });
 
@@ -848,17 +899,20 @@ describe("buildNavigation — explicit config sidebar", () => {
       folderMeta: empty,
       sidebar: ["/index"],
     });
+
     const home = asPage(nav.sidebar[0]);
     expect(home.route).toBe("/");
   });
 
   it("passes tabs through unchanged", () => {
     const tabs = [{ label: "Docs", path: "/docs" }];
+
     const nav = buildNavigation(pages, {
       folderMeta: empty,
       sidebar: [],
       tabs,
     });
+
     expect(nav.tabs).toStrictEqual(tabs);
     expect(nav.sidebar).toStrictEqual([]);
   });
@@ -868,6 +922,7 @@ describe("buildNavigation — explicit config sidebar", () => {
       { href: "https://blog.example.com", icon: "newspaper", label: "Blog" },
       { href: "/contact", label: "Contact" },
     ];
+
     // Config-sidebar path.
     expect(
       buildNavigation(pages, { featured, folderMeta: empty, sidebar: [] })
@@ -887,6 +942,7 @@ describe("buildNavigation — explicit config sidebar", () => {
     const sidebar: SidebarItemConfig[] = [
       { items: ["/bar"], label: "Group", root: "/foo" },
     ];
+
     const nav = buildNavigation(pages, { folderMeta: empty, sidebar });
     const group = asGroup(nav.sidebar[0]);
     // routeForRef maps the ref through byRoute to the page's route.
@@ -906,6 +962,7 @@ describe("buildNavigation — explicit config sidebar", () => {
       },
       { items: ["/bar"], label: "Plain" },
     ];
+
     const nav = buildNavigation(pages, { folderMeta: empty, sidebar });
     const outer = asGroup(nav.sidebar[0]);
     expect(outer.directory).toBe("card");
@@ -919,11 +976,13 @@ describe("buildNavigation — explicit config sidebar", () => {
       { items: ["/bar"], label: "Drill" },
       { display: "flat", items: ["/foo"], label: "Flat" },
     ];
+
     const nav = buildNavigation(pages, {
       display: "page",
       folderMeta: empty,
       sidebar,
     });
+
     expect(asGroup(nav.sidebar[0]).display).toBe("page");
     expect(asGroup(nav.sidebar[1]).display).toBe("flat");
   });
@@ -933,6 +992,7 @@ describe("buildNavigation — explicit config sidebar", () => {
       { label: "Matched", root: "/foo" },
       { label: "Unmatched", root: "/missing" },
     ];
+
     const nav = buildNavigation(pages, { folderMeta: empty, sidebar });
 
     const matched = asPage(nav.sidebar[0]);
@@ -961,6 +1021,7 @@ describe("buildNavigation — page icons", () => {
       [withIcons("install.md", "/install", { icon: "download" })],
       { folderMeta: empty }
     );
+
     expect(asPage(nav.sidebar[0]).icon).toBe("download");
   });
 
@@ -974,6 +1035,7 @@ describe("buildNavigation — page icons", () => {
       ],
       { folderMeta: empty }
     );
+
     expect(asPage(nav.sidebar[0]).icon).toBe("rocket");
   });
 
@@ -982,6 +1044,7 @@ describe("buildNavigation — page icons", () => {
       [withIcons("install.md", "/install", { icon: "download" })],
       { folderMeta: empty, sidebar: ["install"] }
     );
+
     expect(asPage(nav.sidebar[0]).icon).toBe("download");
   });
 });
@@ -993,6 +1056,7 @@ describe("buildNavigation — index title / folder meta title diagnostics", () =
     const folderMeta = new Map<string, FolderMeta>([
       ["guide", { title: "Guides" }],
     ]);
+
     const diagnostics: Diagnostic[] = [];
     buildNavigation(
       [page("guide/index.md", "/guide", "Guide Home", { hidden: true })],
@@ -1010,6 +1074,7 @@ describe("buildNavigation — index title / folder meta title diagnostics", () =
     const folderMeta = new Map<string, FolderMeta>([
       ["guide", { title: "Guides" }],
     ]);
+
     const diagnostics: Diagnostic[] = [];
     buildNavigation(
       [page("guide/index.md", "/guide", "Guide Home", { hidden: true })],
@@ -1029,6 +1094,7 @@ describe("buildNavigation — index title / folder meta title diagnostics", () =
     const folderMeta = new Map<string, FolderMeta>([
       ["guide", { title: "Guides" }],
     ]);
+
     const diagnostics: Diagnostic[] = [];
     buildNavigation(
       [
@@ -1056,6 +1122,7 @@ describe("buildNavigation — index title / folder meta title diagnostics", () =
     const folderMeta = new Map<string, FolderMeta>([
       ["guide", { title: "Guides" }],
     ]);
+
     const diagnostics: Diagnostic[] = [];
     buildNavigation(
       [
@@ -1073,6 +1140,7 @@ describe("buildNavigation — index title / folder meta title diagnostics", () =
     const folderMeta = new Map<string, FolderMeta>([
       ["guide", { title: "Guides" }],
     ]);
+
     const diagnostics: Diagnostic[] = [];
     buildNavigation(
       [
@@ -1093,6 +1161,7 @@ describe("buildNavigation — index title / folder meta title diagnostics", () =
     const folderMeta = new Map<string, FolderMeta>([
       ["guide", { title: "Guides" }],
     ]);
+
     const diagnostics: Diagnostic[] = [];
     buildNavigation([page("guide/index.md", "/guide", "Guide Home")], {
       diagnostics,
@@ -1105,6 +1174,7 @@ describe("buildNavigation — index title / folder meta title diagnostics", () =
     const folderMeta = new Map<string, FolderMeta>([
       ["guide", { title: "Guides" }],
     ]);
+
     const diagnostics: Diagnostic[] = [];
     buildNavigation(
       [page("guide/index.md", "/guide", "Guides", { hidden: true })],
@@ -1126,6 +1196,7 @@ describe("buildNavigation — index title / folder meta title diagnostics", () =
     const folderMeta = new Map<string, FolderMeta>([
       ["guide", { title: "Guides" }],
     ]);
+
     const diagnostics: Diagnostic[] = [];
     buildNavigation(
       [page("guide/setup.md", "/guide/setup", "Setup", { hidden: true })],
@@ -1142,6 +1213,7 @@ describe("buildNavigation — index title / folder meta title diagnostics", () =
     const folderMeta = new Map<string, FolderMeta>([
       ["guide", { title: "Guides" }],
     ]);
+
     const diagnostics: Diagnostic[] = [];
     buildNavigation(
       [
@@ -1185,11 +1257,14 @@ describe("buildNavigation — index title / folder meta title diagnostics", () =
     const folderMeta = new Map<string, FolderMeta>([
       ["guide", { title: "Guides" }],
     ]);
+
     const diagnostics: Diagnostic[] = [];
+
     const nav = buildNavigation(
       [page("guide/index.md", "/guide", "Guide Home", { hidden: true })],
       { diagnostics, folderMeta }
     );
+
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]?.code).toBe("BLUME_NAV_INDEX_TITLE_MISMATCH");
     // Hidden means hidden: the diagnostic must not leak the page into the tree.
@@ -1200,6 +1275,7 @@ describe("buildNavigation — index title / folder meta title diagnostics", () =
     const folderMeta = new Map<string, FolderMeta>([
       ["guide", { title: "Guides" }],
     ]);
+
     const diagnostics: Diagnostic[] = [];
     buildNavigation(
       [
@@ -1256,6 +1332,7 @@ describe("buildNavigation — duplicate sidebar order diagnostics", () => {
       ["guide", { order: 4 }],
       ["reference", { order: 4 }],
     ]);
+
     const diagnostics: Diagnostic[] = [];
     buildNavigation(
       [
@@ -1331,6 +1408,7 @@ describe("buildNavigation — duplicate sidebar order diagnostics", () => {
     const folderMeta = new Map<string, FolderMeta>([
       ["guide", { pages: ["alpha"] }],
     ]);
+
     const diagnostics: Diagnostic[] = [];
     buildNavigation(
       [
@@ -1353,6 +1431,7 @@ describe("navigation.sidebar config schema", () => {
     const config = blumeConfigSchema.parse({
       navigation: { sidebar: ["intro"] },
     });
+
     expect(config.navigation.sidebar).toStrictEqual({
       display: "flat",
       items: ["intro"],
@@ -1363,6 +1442,7 @@ describe("navigation.sidebar config schema", () => {
     const config = blumeConfigSchema.parse({
       navigation: { sidebar: { display: "group" } },
     });
+
     expect(config.navigation.sidebar).toStrictEqual({ display: "group" });
   });
 });
@@ -1420,6 +1500,7 @@ describe("buildNavigation — basePath", () => {
       { href: "/external-page", label: "Ext" },
       { items: [], label: "Missing", root: "/nope" },
     ];
+
     const nav = buildNavigation(pages, {
       basePath: "/docs",
       folderMeta: empty,
@@ -1442,6 +1523,7 @@ describe("buildNavigation — generated group links", () => {
       ],
       { folderMeta: empty }
     );
+
     const group = asGroup(nav.sidebar[0]);
     expect(group.route).toBe("/guides");
     // The index page keeps its own row: existing sidebars and pagination
@@ -1454,6 +1536,7 @@ describe("buildNavigation — generated group links", () => {
       [page("guides/setup.mdx", "/guides/setup", "Setup")],
       { folderMeta: empty }
     );
+
     const group = asGroup(nav.sidebar[0]);
     expect(group.path).toBe("/guides");
     expect(group.route).toBeUndefined();
@@ -1469,6 +1552,7 @@ describe("buildNavigation — generated group links", () => {
       ],
       { folderMeta: empty }
     );
+
     const group = asGroup(nav.sidebar[0]);
     expect(group.route).toBe("/guides");
     expect(labels(group.children)).toStrictEqual(["Setup"]);
@@ -1483,6 +1567,7 @@ describe("buildNavigation — generated group links", () => {
       ],
       { folderMeta: empty }
     );
+
     // The root is not a group; its index stays a plain page row.
     expect(asPage(nav.sidebar[0]).route).toBe("/");
     const a = asGroup(nav.sidebar[1]);
@@ -1500,6 +1585,7 @@ describe("buildNavigation — generated group links", () => {
       ],
       { folderMeta: empty, tabs: [{ label: "Docs", path: "/docs" }] }
     );
+
     expect(nav.tabs[0]?.href).toBeUndefined();
   });
 
@@ -1510,6 +1596,7 @@ describe("buildNavigation — generated group links", () => {
       [page("docs/setup.mdx", "/docs/setup", "Setup")],
       { folderMeta: empty, tabs: [{ label: "Setup", path: "/docs/setup" }] }
     );
+
     expect(nav.tabs[0]?.href).toBeUndefined();
   });
 });

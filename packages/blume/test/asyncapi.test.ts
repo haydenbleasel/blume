@@ -52,6 +52,7 @@ const tempSpec = async (contents: AsyncApiDocument): Promise<string> => {
   const dir = await mkdtemp(join(tmpdir(), "blume-asyncapi-"));
   const file = join(dir, "spec.json");
   await writeFile(file, JSON.stringify(contents));
+
   return dir;
 };
 
@@ -211,11 +212,13 @@ describe("parse.parseAsyncApiSpec", () => {
         },
       },
     });
+
     const { document, warnings } = await parseAsyncApiSpec(
       "spec.json",
       dir,
       {}
     );
+
     expect(warnings).toStrictEqual([]);
     const operation = document.operations?.op;
     expect(operation?.traits).toBeUndefined();
@@ -235,11 +238,13 @@ describe("parse.parseAsyncApiSpec", () => {
 
   it("normalizes a 2.x document to 3.0 with the official converter", async () => {
     const dir = await tempSpec(ASYNC_SPEC_2);
+
     const { document, warnings } = await parseAsyncApiSpec(
       "spec.json",
       dir,
       {}
     );
+
     expect(document.asyncapi).toBe("3.0.0");
     // publish → receive (application point of view), explicit id kept.
     expect(document.operations?.onUserSignup?.action).toBe("receive");
@@ -278,6 +283,7 @@ describe("asyncapi.extractAsyncApiOperations", () => {
       ASYNC_SPEC_3,
       "/events"
     );
+
     expect(warnings).toStrictEqual([]);
     expect(operations).toHaveLength(2);
 
@@ -327,6 +333,7 @@ describe("asyncapi.extractAsyncApiOperations", () => {
       },
       "/events"
     );
+
     expect(operations).toStrictEqual([]);
     expect(warnings).toHaveLength(3);
     expect(warnings[0]).toContain('"bad" declares no send/receive action');
@@ -342,6 +349,7 @@ describe("asyncapi.extractAsyncApiOperations", () => {
         "get/thing": { action: "receive", channel: { $ref: "#/channels/c" } },
       },
     };
+
     const { operations } = extractAsyncApiOperations(document, "/");
     expect(operations.map((op) => op.key)).toStrictEqual([
       "get-thing",
@@ -369,10 +377,12 @@ describe("asyncapi.extractAsyncApiOperations", () => {
         sendSignup: { $ref: "#/components/operations/sendSignup" },
       },
     });
+
     const { operations, warnings } = extractAsyncApiOperations(
       document,
       "/events"
     );
+
     // The component channel's real address flows through, not the map key.
     expect(operations).toHaveLength(1);
     expect(operations[0]).toMatchObject({
@@ -407,6 +417,7 @@ describe("asyncapi.extractAsyncApiOperations", () => {
         second: { $ref: "#/components/operations/publish" },
       },
     });
+
     const first = document.operations?.first;
     const second = document.operations?.second;
     expect(first).not.toBe(second);
@@ -432,6 +443,7 @@ describe("asyncapi.extractAsyncApiOperations", () => {
         },
       },
     });
+
     // Both stay references for the extractor to report.
     expect(document.channels).toStrictEqual({
       crossed: { $ref: "#/components/operations/publish" },
@@ -457,6 +469,7 @@ describe("asyncapi.extractAsyncApiOperations", () => {
         },
       },
     });
+
     const operation = document.operations?.op;
     expect(operation?.summary).toBe("From trait");
     expect(operation?.bindings).toBeUndefined();
@@ -470,6 +483,7 @@ describe("asyncapi.extractAsyncApiOperations", () => {
         "!!!": { action: "send", channel: { $ref: "#/channels/c" } },
       },
     };
+
     const { operations } = extractAsyncApiOperations(document, "/events");
     expect(operations[0]?.key).toBe("send-topic");
   });
@@ -495,6 +509,7 @@ describe("asyncapi.extractAsyncApiOperations", () => {
         },
       },
     };
+
     const { operations } = extractAsyncApiOperations(document, "/events");
     expect(operations[0]?.summary).toBe("Nice title");
   });
@@ -504,6 +519,7 @@ describe("asyncapi.extractAsyncApiOperations", () => {
     // operation exists.
     const ref = extractAsyncApiOperations(ASYNC_SPEC_3, "/events")
       .operations[0] as ApiOperationRef;
+
     expect(asyncApiOperationObject(ASYNC_SPEC_3, ref)?.action).toBeDefined();
     expect(
       asyncApiOperationObject(ASYNC_SPEC_3, { ...ref, operationId: undefined })
@@ -511,6 +527,7 @@ describe("asyncapi.extractAsyncApiOperations", () => {
     expect(
       asyncApiOperationObject(ASYNC_SPEC_3, { ...ref, operationId: "nope" })
     ).toBeUndefined();
+
     // The OpenAPI resolver refuses AsyncAPI actions outright.
     const spec = {
       codeSamples: [],
@@ -527,6 +544,7 @@ describe("asyncapi.extractAsyncApiOperations", () => {
       title: "Events",
       version: "2.0.0",
     } satisfies ApiSpecData;
+
     expect(operationObject(spec, ref)).toBeUndefined();
   });
 
@@ -545,6 +563,7 @@ describe("asyncapi.extractAsyncApiOperations", () => {
         },
       },
     };
+
     applyAsyncApiTraits(document);
     // SAFETY: applyAsyncApiTraits merged the trait's `name` into the message
     // object above.
@@ -576,6 +595,7 @@ describe("components/openapi/async helpers", () => {
       channel,
       ASYNC_SPEC_3
     );
+
     expect(messages.map((named) => named.key)).toStrictEqual(["UserSignedUp"]);
   });
 
@@ -593,6 +613,7 @@ describe("components/openapi/async helpers", () => {
       channel,
       ASYNC_SPEC_3
     );
+
     expect(messages).toHaveLength(1);
     // SAFETY: the length assertion above guarantees a first message.
     expect(messageLabel(messages[0] as NamedMessage)).toBe("Inline");
@@ -653,6 +674,7 @@ describe("components/openapi/async helpers", () => {
       },
     ]);
     expect(channelParameters(undefined, ASYNC_SPEC_3)).toStrictEqual([]);
+
     // Component refs resolve; malformed entries drop. The first *string*
     // `examples` entry lowers into the shared `example` slot (AsyncAPI
     // parameters are string-only, so a non-string entry is spec noise).
@@ -672,6 +694,7 @@ describe("components/openapi/async helpers", () => {
         },
       }
     );
+
     expect(viaRef).toStrictEqual([
       {
         description: "Ref'd",
@@ -689,6 +712,7 @@ describe("components/openapi/async helpers", () => {
       { parameters: { bare: {}, numeric: { description: 42 } } },
       {}
     );
+
     // Neither row carries a description, but both still lower as required
     // string parameters the address template needs.
     expect(bare).toMatchObject({
@@ -708,6 +732,7 @@ describe("components/openapi/async helpers", () => {
       protocol: "kafka",
       security: [{ $ref: "#/components/securitySchemes/sasl" }],
     };
+
     expect(channelServers(channel, ASYNC_SPEC_3)).toStrictEqual([prod]);
     // No channel-level servers: every server applies.
     expect(
@@ -741,10 +766,12 @@ describe("components/openapi/async helpers", () => {
   it("unions server security unless the operation declares its own", () => {
     const schemes = { sasl: { type: "scramSha256" } };
     const sasl = { key: "sasl", scheme: schemes.sasl, scopes: [] };
+
     const first = {
       name: "a",
       server: { security: [{ $ref: "#/components/securitySchemes/sasl" }] },
     };
+
     const servers = [
       first,
       {
@@ -759,6 +786,7 @@ describe("components/openapi/async helpers", () => {
         },
       },
     ];
+
     // SASL is on both servers, so it names none; the inline scheme is on b only.
     expect(asyncApiSecurity(undefined, servers, schemes)).toStrictEqual({
       alternatives: [
@@ -789,10 +817,12 @@ describe("components/openapi/async helpers", () => {
 
   it("names the servers that need no security beside ones that do", () => {
     const schemes = { scram: { type: "scramSha512" } };
+
     const production = {
       name: "production",
       server: { security: [{ $ref: "#/components/securitySchemes/scram" }] },
     };
+
     // SAFETY: a non-array `security` exercises the list guard.
     const local = { name: "local", server: { security: "none" as never } };
     expect(
@@ -941,6 +971,7 @@ describe("components/openapi/async-snippets", () => {
 
   it("keys kcat messages and passes the server's SASL settings", () => {
     const [kcat] = asyncSampleLanguages([], "kafka");
+
     const secure: MessageSample = {
       ...base,
       key: "ord_7Hq2",
@@ -950,6 +981,7 @@ describe("components/openapi/async-snippets", () => {
         security: [{ type: "X509" }, { type: "scramSha512" }],
       },
     };
+
     expect(kcat?.build(secure)).toBe(
       [
         `echo 'ord_7Hq2|{"id":"u1"}' | kcat -b 'kafka.acme.example:9093' -t 'user/signedup' -P -K '|' \\`,
@@ -1004,10 +1036,12 @@ describe("components/openapi/async-snippets", () => {
 
   it("builds mosquitto pub/sub samples, splitting host and port", () => {
     const [mosquitto] = asyncSampleLanguages([], "mqtt");
+
     const sample: MessageSample = {
       ...base,
       server: { host: "broker.example.com:1883", protocol: "mqtt" },
     };
+
     expect(mosquitto?.build(sample)).toBe(
       `mosquitto_pub -h 'broker.example.com' -p 1883 -t 'user/signedup' -m '{"id":"u1"}'`
     );
@@ -1022,12 +1056,14 @@ describe("components/openapi/async-snippets", () => {
 
   it("builds wscat and WebSocket samples from the channel address", () => {
     const [wscat, js] = asyncSampleLanguages([], "ws");
+
     const sample: MessageSample = {
       action: "receive",
       address: "chat/{roomId}",
       payload: { text: "hi" },
       server: { host: "example.com", pathname: "/v1", protocol: "wss" },
     };
+
     expect(wscat?.build(sample)).toBe(
       `wscat -c 'wss://example.com/v1/chat/{roomId}'\n> {"text":"hi"}`
     );
@@ -1039,11 +1075,13 @@ describe("components/openapi/async-snippets", () => {
       'const socket = new WebSocket("wss://example.com/v1/chat/{roomId}");'
     );
     expect(send).toContain("socket.send(JSON.stringify(");
+
     const listen = js?.build({
       ...sample,
       action: "send",
       server: { host: "example.com", protocol: "ws" },
     });
+
     expect(listen).toContain('new WebSocket("ws://example.com/chat/{roomId}")');
     expect(listen).toContain("JSON.parse(event.data)");
     // No server at all: a wss placeholder host.
@@ -1072,6 +1110,7 @@ describe("security.resolveAsyncApiSecurity", () => {
       ],
       schemes
     );
+
     expect(security.optional).toBe(false);
     expect(security.alternatives).toHaveLength(5);
     expect(security.alternatives[0]).toStrictEqual([
@@ -1104,11 +1143,13 @@ describe("security.resolveAsyncApiSecurity", () => {
       ["gssapi", "SASL/GSSAPI"],
       ["httpApiKey", "API key"],
     ];
+
     for (const [type, labelText] of expected) {
       expect(
         schemeLabel({ key: "k", scheme: { type }, scopes: [] }, EN_UI.reference)
       ).toBe(labelText);
     }
+
     expect(
       schemeCarrier({
         key: "k",
@@ -1150,6 +1191,7 @@ describe("render-mdx for AsyncAPI operations", () => {
       tag: "ping",
       tagSlug: "ping",
     };
+
     const page = operationMdx(spec, operation);
     expect(page.data.title).toBe("SEND user/signedup");
     expect(page.data.seo).toStrictEqual({
@@ -1183,6 +1225,7 @@ describe("render-mdx for AsyncAPI operations", () => {
         tagSlug: "ping",
       }
     );
+
     expect(page.data.seo).toStrictEqual({
       description:
         "Reference for the send operation on user/signedup in the Events API.",
@@ -1222,6 +1265,7 @@ describe("source.openApiSource with AsyncAPI references", () => {
 
   it("lowers per-source indexing controls into frontmatter", async () => {
     const dir = await tempSpec(ASYNC_SPEC_3);
+
     const source = openApiSource(
       [
         {
@@ -1233,21 +1277,26 @@ describe("source.openApiSource with AsyncAPI references", () => {
       ],
       ctx(dir)
     );
+
     const { entries } = await source.load();
+
     for (const entry of entries) {
       expect(entry.data.ai).toStrictEqual({ exclude: true });
       expect(entry.data.search).toMatchObject({ exclude: true });
       expect(entry.data.seo).toMatchObject({ noindex: true });
     }
+
     await rm(dir, { force: true, recursive: true });
   });
 
   it("surfaces converter warnings and skipped operations as diagnostics", async () => {
     const dir = await tempSpec(ASYNC_SPEC_2);
+
     const { diagnostics } = await openApiSource(
       [asyncReference],
       ctx(dir)
     ).load();
+
     expect(
       diagnostics.some(
         (diagnostic) =>
@@ -1263,10 +1312,12 @@ describe("source.openApiSource with AsyncAPI references", () => {
       asyncapi: "3.0.0",
       info: { title: "Empty", version: "1" },
     });
+
     const { diagnostics, entries } = await openApiSource(
       [asyncReference],
       ctx(dir)
     ).load();
+
     expect(entries).toHaveLength(1);
     expect(diagnostics[0]?.code).toBe("BLUME_ASYNCAPI_EMPTY");
     expect(diagnostics[0]?.suggestion).toContain("`channels` and `operations`");
@@ -1283,10 +1334,12 @@ describe("source.openApiSource with AsyncAPI references", () => {
         headless: { channel: { $ref: "#/channels/c" } },
       },
     });
+
     const { diagnostics } = await openApiSource(
       [asyncReference],
       ctx(dir)
     ).load();
+
     expect(diagnostics[0]?.code).toBe("BLUME_ASYNCAPI_SKIPPED_OPERATION");
     expect(diagnostics[0]?.message).toContain('In AsyncAPI spec "spec.json"');
     await rm(dir, { force: true, recursive: true });
@@ -1295,10 +1348,12 @@ describe("source.openApiSource with AsyncAPI references", () => {
   it("fails loudly on a non-AsyncAPI document with a kind-specific hint", async () => {
     const dir = await mkdtemp(join(tmpdir(), "blume-asyncapi-"));
     await writeFile(join(dir, "spec.json"), JSON.stringify({ not: "a spec" }));
+
     const { diagnostics } = await openApiSource(
       [asyncReference],
       ctx(dir)
     ).load();
+
     expect(diagnostics[0]?.code).toBe("BLUME_ASYNCAPI_UNAVAILABLE");
     expect(diagnostics[0]?.severity).toBe("error");
     expect(diagnostics[0]?.message).toContain(
@@ -1321,6 +1376,7 @@ describe("source.openApiSource with AsyncAPI references", () => {
         },
       })
     );
+
     const source = openApiSource(
       [
         {
@@ -1338,6 +1394,7 @@ describe("source.openApiSource with AsyncAPI references", () => {
       ],
       ctx(dir)
     );
+
     const { entries } = await source.load();
     const data = source.openApiData();
     expect(data.events?.kind).toBe("asyncapi");

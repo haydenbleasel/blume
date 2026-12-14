@@ -20,9 +20,11 @@ export const nodePlatform: DeployPlatform = {
   astro: {
     config: ({ allowedDomains }) => {
       const config: Record<string, JsonValue> = {};
+
       if (allowedDomains) {
         config.security = { allowedDomains };
       }
+
       return config;
     },
     configOptions: ["allowedDomains"],
@@ -35,6 +37,7 @@ export const nodePlatform: DeployPlatform = {
     if (!isolated) {
       await wrapNodeEntry(project, log);
     }
+
     return true;
   },
   hiddenRuntime: {

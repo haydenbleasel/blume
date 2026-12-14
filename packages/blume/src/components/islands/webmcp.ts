@@ -71,9 +71,11 @@ export interface ModelContext {
 
 const text = (value: string, isError = false): WebMcpResult => {
   const result: WebMcpResult = { content: [{ text: value, type: "text" }] };
+
   if (isError) {
     result.isError = true;
   }
+
   return result;
 };
 
@@ -116,17 +118,22 @@ const toSkillEntry = (
   if (!isJsonObject(value)) {
     return null;
   }
+
   const { description, digest, name, type, url } = value;
+
   if (
     !(isString(name) && isString(url)) ||
     (type !== "archive" && type !== "skill-md")
   ) {
     return null;
   }
+
   const resolved = URL.parse(url, index);
+
   if (resolved?.origin !== index.origin) {
     return null;
   }
+
   return {
     description: isString(description) ? description : "",
     digest: isString(digest) ? digest : undefined,
@@ -152,10 +159,12 @@ const TAG = /<[^>]*>?/gu;
 const plain = (html: string): string => {
   let stripped = html;
   let previous: string;
+
   do {
     previous = stripped;
     stripped = stripped.replaceAll(TAG, "");
   } while (stripped !== previous);
+
   return unescape(stripped);
 };
 
@@ -200,15 +209,19 @@ export const buildWebMcpTools = (options: WebMcpToolOptions): WebMcpTool[] => {
         "Full-text search across this documentation site. Returns matching pages with their title, URL, and a short excerpt.",
       async execute(input) {
         const query = isString(input.query) ? input.query : "";
+
         if (!query.trim()) {
           return text("Provide a non-empty `query` string.", true);
         }
+
         try {
           searchFn ??= await options.loadSearch();
           const { hits } = await searchFn(query);
+
           if (hits.length === 0) {
             return text(`No results for "${query}".`);
           }
+
           return text(
             hits
               .map(
@@ -219,6 +232,7 @@ export const buildWebMcpTools = (options: WebMcpToolOptions): WebMcpTool[] => {
           );
         } catch {
           searchFn = null;
+
           return text("Search is unavailable right now.", true);
         }
       },
@@ -239,19 +253,24 @@ export const buildWebMcpTools = (options: WebMcpToolOptions): WebMcpTool[] => {
       "Fetch a page of this site as plain Markdown. Pass the page's root-relative route, e.g. `/quickstart`.",
     async execute(input) {
       const route = isString(input.route) ? input.route : "";
+
       if (!isRootRelative(route)) {
         return text("Pass a root-relative route, e.g. `/quickstart`.", true);
       }
+
       const trimmed = route.length > 1 ? route.replace(/\/+$/u, "") : route;
       const target = trimmed === "/" ? "/index" : trimmed;
+
       // The agent may hand back a served URL `search_docs` returned, base
       // included, so a path already under the base keeps it (`prefixBase`).
       const response = await fetchFn(
         `${prefixBase(options.base, target)}.md`
       ).catch(() => null);
+
       if (!response?.ok) {
         return text(`No Markdown found for ${route}.`, true);
       }
+
       return text(await response.text());
     },
     inputSchema: {
@@ -276,9 +295,11 @@ export const buildWebMcpTools = (options: WebMcpToolOptions): WebMcpTool[] => {
         const response = await fetchFn(
           joinBase(options.base, "llms.txt")
         ).catch(() => null);
+
         if (!response?.ok) {
           return text("The page index (llms.txt) is unavailable.", true);
         }
+
         return text(await response.text());
       },
       inputSchema: { properties: {}, type: "object" },
@@ -291,17 +312,21 @@ export const buildWebMcpTools = (options: WebMcpToolOptions): WebMcpTool[] => {
       joinBase(options.base, ".well-known/agent-skills/index.json"),
       options.origin ?? window.location.origin
     );
+
     /** The published skills, or null when the index is missing or malformed. */
     const fetchSkills = async (): Promise<SkillsIndexEntry[] | null> => {
       try {
         const response = await fetchFn(index.pathname);
+
         if (!response.ok) {
           return null;
         }
+
         // SAFETY: parsed JSON is always a WebMcpJsonValue; its shape is
         // checked field by field below.
         const body = (await response.json()) as WebMcpJsonValue;
         const skills = isJsonObject(body) ? body.skills : undefined;
+
         return Array.isArray(skills)
           ? skills.flatMap((entry) => toSkillEntry(entry, index) ?? [])
           : null;
@@ -309,27 +334,35 @@ export const buildWebMcpTools = (options: WebMcpToolOptions): WebMcpTool[] => {
         return null;
       }
     };
+
     // One index fetch per page; a failed one retries on the next call rather
     // than latching "no skills".
     let skillsIndex: Promise<SkillsIndexEntry[] | null> | null = null;
+
     const loadSkills = async (): Promise<SkillsIndexEntry[]> => {
       skillsIndex ??= fetchSkills();
       const skills = await skillsIndex;
+
       if (skills === null) {
         skillsIndex = null;
       }
+
       return skills ?? [];
     };
+
     tools.push({
       annotations: readOnly,
       description:
         "Read one of this site's agent skills as Markdown. Omit `name` to list the available skills with their descriptions.",
       async execute(input) {
         const skills = await loadSkills();
+
         if (skills.length === 0) {
           return text("This site publishes no agent skills.", true);
         }
+
         const name = isString(input.name) ? input.name.trim() : "";
+
         if (!name) {
           return text(
             skills
@@ -341,27 +374,34 @@ export const buildWebMcpTools = (options: WebMcpToolOptions): WebMcpTool[] => {
               .join("\n")
           );
         }
+
         const skill = skills.find((entry) => entry.name === name);
+
         if (!skill) {
           return text(
             `No skill named "${name}". Available: ${skills.map((entry) => entry.name).join(", ")}.`,
             true
           );
         }
+
         if (skill.type === "archive") {
           // Skills with supporting files ship as a .tar.gz the agent must
           // download and unpack; there's no single Markdown file to return.
           const digest = skill.digest ? ` Its digest is ${skill.digest}.` : "";
+
           return text(
             `"${name}" is an archive skill: download ${skill.url.href} and unpack it.${digest}`
           );
         }
+
         const response = await fetchFn(
           `${skill.url.pathname}${skill.url.search}`
         ).catch(() => null);
+
         if (!response?.ok) {
           return text(`The "${name}" skill is unavailable.`, true);
         }
+
         return text(await response.text());
       },
       inputSchema: {
@@ -379,6 +419,7 @@ export const buildWebMcpTools = (options: WebMcpToolOptions): WebMcpTool[] => {
 
   const navigate =
     options.navigate ?? ((url: string) => window.location.assign(url));
+
   tools.push({
     // Not read-only: it moves the user's tab, though never off-site.
     annotations: { openWorldHint: false, readOnlyHint: false },
@@ -386,17 +427,20 @@ export const buildWebMcpTools = (options: WebMcpToolOptions): WebMcpTool[] => {
       "Open a page of this site in the current browser tab. Pass the page's path as `search_docs` returns it, e.g. `/quickstart`, optionally with a `#heading` fragment.",
     execute(input) {
       const route = isString(input.route) ? input.route : "";
+
       if (!isRootRelative(route)) {
         return Promise.resolve(
           text("Pass a root-relative route, e.g. `/quickstart`.", true)
         );
       }
+
       // Like `get_page`, a path already under the base (the served URL
       // `search_docs` returns) keeps it.
       const url = prefixBase(options.base, route);
       // Navigate once the result is handed back, so the host receives it
       // before the page starts to unload.
       setTimeout(() => navigate(url), 0);
+
       return Promise.resolve(text(`Navigating to ${url}.`));
     },
     inputSchema: {
@@ -428,15 +472,20 @@ export const registerWebMcpTools = (
   if (!context) {
     return false;
   }
+
   if (isCallable(context.provideContext)) {
     context.provideContext({ tools });
+
     return true;
   }
+
   if (isCallable(context.registerTool)) {
     for (const tool of tools) {
       context.registerTool(tool);
     }
+
     return true;
   }
+
   return false;
 };

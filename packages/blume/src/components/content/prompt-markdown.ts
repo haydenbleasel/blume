@@ -49,23 +49,28 @@ const fenceFor = (text: string, minimum: number): string => {
     0,
     ...(text.match(/`+/gu) ?? []).map((run) => run.length)
   );
+
   return "`".repeat(Math.max(minimum, longest + 1));
 };
 
 /** Wrap `inner` in `marker`, keeping edge spaces outside the markers. */
 const wrap = (marker: string, inner: string): string => {
   const trimmed = inner.trim();
+
   if (!trimmed) {
     return inner;
   }
+
   const lead = inner.startsWith(" ") ? " " : "";
   const trail = inner.endsWith(" ") ? " " : "";
+
   return `${lead}${marker}${trimmed}${marker}${trail}`;
 };
 
 const inlineCode = (text: string): string => {
   const fence = fenceFor(text, 1);
   const pad = text.startsWith("`") || text.endsWith("`") ? " " : "";
+
   return `${fence}${pad}${text}${pad}${fence}`;
 };
 
@@ -81,41 +86,54 @@ const inline = (node: Node): string => {
     // HTML collapses runs of whitespace (source newlines included) to one space.
     return node.text.replaceAll(/\s+/gu, " ");
   }
+
   if (isSkipped(node)) {
     return "";
   }
+
   const children = () => node.childNodes.map(inline).join("");
+
   switch (node.tagName) {
     case "A": {
       const href = node.getAttribute("href");
       const label = children().trim();
+
       if (!href) {
         return label;
       }
+
       return label && label !== href ? `[${label}](${href})` : href;
     }
+
     case "B":
     case "STRONG": {
       return wrap("**", children());
     }
+
     case "BR": {
       return "\n";
     }
+
     case "CODE": {
       return inlineCode(node.text);
     }
+
     case "DEL":
     case "S": {
       return wrap("~~", children());
     }
+
     case "EM":
     case "I": {
       return wrap("_", children());
     }
+
     case "IMG": {
       const src = node.getAttribute("src");
+
       return src ? `![${node.getAttribute("alt") ?? ""}](${src})` : "";
     }
+
     default: {
       return children();
     }
@@ -131,13 +149,16 @@ const indent = (text: string, prefix: string): string =>
 
 const codeBlock = (pre: HTMLElement): string => {
   const code = pre.querySelector("code");
+
   const language =
     pre.attributes["data-language"] ??
     /\blanguage-(?<lang>\S+)/u.exec(code?.getAttribute("class") ?? "")?.groups
       ?.lang ??
     "";
+
   const text = (code ?? pre).text.replace(/\n$/u, "");
   const fence = fenceFor(text, 3);
+
   return `${fence}${language}\n${text}\n${fence}`;
 };
 
@@ -145,17 +166,21 @@ const listBlock = (list: HTMLElement): string => {
   const ordered = list.tagName === "OL";
   let number = Number(list.getAttribute("start") ?? "1") || 1;
   const items: string[] = [];
+
   for (const item of list.childNodes) {
     if (!isElement(item) || item.tagName !== "LI") {
       continue;
     }
+
     const marker = ordered ? `${number}.` : "-";
     number += 1;
+
     // A tight item (no paragraphs of its own) keeps its nested list on the
     // next line; a loose one separates its blocks with a blank line.
     const loose = item.childNodes.some(
       (child) => isElement(child) && child.tagName === "P"
     );
+
     // oxlint-disable-next-line no-use-before-define -- mutual recursion: an item holds blocks, including nested lists
     const body = blocks(item).join(loose ? "\n\n" : "\n");
     const [first = "", ...rest] = body.split("\n");
@@ -166,6 +191,7 @@ const listBlock = (list: HTMLElement): string => {
         : `${marker} ${first}`
     );
   }
+
   return items.join("\n");
 };
 
@@ -206,25 +232,33 @@ const tableBlock = (table: HTMLElement): string => {
     .querySelectorAll("tr")
     .filter((row) => !isSkipped(row))
     .map((row) => row.childNodes.filter(isCell));
+
   const [head, ...body] = rows;
+
   if (!head) {
     return "";
   }
+
   const width = Math.max(...rows.map((row) => row.length));
   const columns = Array.from({ length: width }, (_, index) => index);
+
   const row = (cells: HTMLElement[]): string =>
     `| ${columns.map((index) => tableCell(cells[index])).join(" | ")} |`;
+
   const delimiter = `| ${columns
     .map((index) => DELIMITERS.get(cellAlign(head[index])) ?? "---")
     .join(" | ")} |`;
+
   return [row(head), delimiter, ...body.map(row)].join("\n");
 };
 
 const block = (element: HTMLElement): string[] => {
   const heading = HEADING.exec(element.tagName)?.groups?.level;
+
   if (heading) {
     return [`${"#".repeat(Number(heading))} ${collapse(inline(element))}`];
   }
+
   switch (element.tagName) {
     case "BLOCKQUOTE": {
       // Every line is quoted, blank ones included, so the paragraphs stay in
@@ -234,24 +268,31 @@ const block = (element: HTMLElement): string[] => {
         .join("\n\n")
         .split("\n")
         .map((line) => (line ? `> ${line}` : ">"));
+
       return [quoted.join("\n")];
     }
+
     case "HR": {
       return ["---"];
     }
+
     case "OL":
     case "UL": {
       return [listBlock(element)];
     }
+
     case "P": {
       return [collapse(inline(element))];
     }
+
     case "PRE": {
       return [codeBlock(element)];
     }
+
     case "TABLE": {
       return [tableBlock(element)];
     }
+
     default: {
       // oxlint-disable-next-line no-use-before-define -- mutual recursion: a container holds blocks
       return blocks(element);
@@ -263,16 +304,21 @@ const block = (element: HTMLElement): string[] => {
 const blocks = (container: HTMLElement): string[] => {
   const out: string[] = [];
   let run = "";
+
   const flush = () => {
     const text = collapse(run);
+
     if (text) {
       out.push(text);
     }
+
     run = "";
   };
+
   for (const child of container.childNodes) {
     if (isElement(child) && BLOCKS.has(child.tagName)) {
       flush();
+
       if (!isSkipped(child)) {
         out.push(...block(child).filter(Boolean));
       }
@@ -280,7 +326,9 @@ const blocks = (container: HTMLElement): string[] => {
       run += inline(child);
     }
   }
+
   flush();
+
   return out;
 };
 

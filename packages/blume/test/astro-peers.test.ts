@@ -37,10 +37,13 @@ const owningManifest = async (
   name: string
 ): Promise<Manifest | null> => {
   const dir = dirname(file);
+
   if (dir === file) {
     return null;
   }
+
   const manifest = await readManifest(dir);
+
   return manifest?.name === name ? manifest : owningManifest(dir, name);
 };
 
@@ -55,6 +58,7 @@ describe("astro peer ranges", () => {
     const astro = await readManifest(join(NODE_MODULES, "astro"));
     expect(blume).not.toBeNull();
     expect(astro).not.toBeNull();
+
     if (!(blume && astro)) {
       return;
     }
@@ -63,20 +67,26 @@ describe("astro peer ranges", () => {
       ...blume.dependencies,
       ...blume.devDependencies,
     });
+
     const manifests = await Promise.all(
       names.map(async (name) => ({
         manifest: await readManifest(join(NODE_MODULES, name)),
         name,
       }))
     );
+
     const checked: string[] = [];
     const rejected: string[] = [];
+
     for (const { manifest, name } of manifests) {
       const range = manifest?.peerDependencies?.astro;
+
       if (!(manifest && range)) {
         continue;
       }
+
       checked.push(name);
+
       if (!Bun.semver.satisfies(astro.version, range)) {
         rejected.push(`${name}@${manifest.version} wants astro ${range}`);
       }
@@ -103,10 +113,13 @@ describe("oxc-transform-react peer ranges", () => {
     const astroReact = createRequire(
       pathToFileURL(join(PACKAGE_ROOT, "_.js")).href
     ).resolve("@astrojs/react");
+
     const pluginReact = createRequire(astroReact).resolve(
       "@vitejs/plugin-react"
     );
+
     const oxc = createRequire(pluginReact).resolve("oxc-transform-react");
+
     const [blume, chain, installed] = await Promise.all([
       readManifest(PACKAGE_ROOT),
       Promise.all([
@@ -115,11 +128,13 @@ describe("oxc-transform-react peer ranges", () => {
       ]),
       owningManifest(oxc, "oxc-transform-react"),
     ]);
+
     const [astroReactManifest, pluginReactManifest] = chain;
     expect(blume).not.toBeNull();
     expect(astroReactManifest).not.toBeNull();
     expect(pluginReactManifest).not.toBeNull();
     expect(installed).not.toBeNull();
+
     if (!(blume && astroReactManifest && pluginReactManifest && installed)) {
       return;
     }
@@ -128,7 +143,9 @@ describe("oxc-transform-react peer ranges", () => {
     expect(pluginReactManifest.version).toBe(
       blume.dependencies?.["@vitejs/plugin-react"] ?? ""
     );
+
     const rejected = [astroReactManifest, pluginReactManifest]
+      .values()
       .map((manifest) => ({
         manifest,
         range: manifest.peerDependencies?.["oxc-transform-react"] ?? "",
@@ -137,7 +154,9 @@ describe("oxc-transform-react peer ranges", () => {
       .map(
         ({ manifest, range }) =>
           `${manifest.name}@${manifest.version} wants oxc-transform-react ${range}`
-      );
+      )
+      .toArray();
+
     expect(rejected).toEqual([]);
   });
 });

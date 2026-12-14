@@ -22,10 +22,13 @@ export const variablesVitePlugin = (
   name: "blume:variables",
   transform(code, id) {
     const [path = ""] = id.split("?");
+
     if (!path.endsWith(".mdx")) {
       return null;
     }
+
     const next = substituteVariables(code, variables);
+
     return next === code ? null : { code: next, map: null };
   },
 });

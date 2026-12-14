@@ -41,25 +41,32 @@ export const verifyCaptcha = async (
   if (!token || token.length > MAX_TOKEN_LENGTH) {
     return false;
   }
+
   const form = new URLSearchParams({ response: token, secret: options.secret });
   const address = clientAddressOf(context);
+
   if (address) {
     form.set("remoteip", address);
   }
+
   if (adapter.kind === "hcaptcha") {
     form.set("sitekey", adapter.options.siteKey);
   }
+
   try {
     const response = await (options.fetch ?? fetch)(
       adapter.kind === "hcaptcha" ? HCAPTCHA_VERIFY_URL : TURNSTILE_VERIFY_URL,
       { body: form, method: "POST" }
     );
+
     // SAFETY: both providers answer JSON with a `success` flag; anything
     // else reads as a failure below.
     const reply = (await response.json()) as VerifyReply;
+
     if (reply.success === true) {
       return true;
     }
+
     console.warn(
       `The ${adapter.kind} check refused a question:`,
       reply["error-codes"] ?? response.status
@@ -67,5 +74,6 @@ export const verifyCaptcha = async (
   } catch (error) {
     console.error(`The ${adapter.kind} check could not be reached:`, error);
   }
+
   return false;
 };

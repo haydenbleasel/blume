@@ -33,6 +33,7 @@ afterAll(async () => {
 const runCodemod = (...args: string[]): string => {
   const result = spawnSync("node", [CODEMOD, ...args], { encoding: "utf-8" });
   expect(result.status).toBe(0);
+
   return result.stdout;
 };
 
@@ -44,9 +45,11 @@ const site = async (files: Record<string, string>): Promise<string> => {
     Object.entries(files).map(([file, text]) => {
       const path = join(root, file);
       mkdirSync(join(path, ".."), { recursive: true });
+
       return writeFile(path, text);
     })
   );
+
   return root;
 };
 
@@ -444,6 +447,7 @@ describe("vitepress-codemod", () => {
 
   it("prints .html redirects for the pages a VitePress build wrote", async () => {
     const page = '<meta name="generator" content="VitePress v1.6.4">';
+
     const root = await site({
       "404.html": page,
       "guide/index.html": page,
@@ -451,6 +455,7 @@ describe("vitepress-codemod", () => {
       "index.html": page,
       "pure.html": "<p>A file from public/</p>",
     });
+
     expect(JSON.parse(runCodemod("--redirects", root))).toEqual([
       { from: "/guide/setup.html", to: "/guide/setup" },
     ]);

@@ -19,6 +19,7 @@ const matchesBoth = (pattern: string | undefined, accept: string): boolean => {
   const partial = new RegExp(pattern ?? "", "u").test(accept);
   const full = new RegExp(`^(?:${pattern ?? ""})$`, "u").test(accept);
   expect(partial).toBe(full);
+
   return partial;
 };
 
@@ -69,6 +70,7 @@ describe("accept-header conditions", () => {
       "text/markdownx",
       "text/markdown x",
     ];
+
     for (const accept of headers) {
       expect({
         accept,
@@ -99,6 +101,7 @@ describe("accept-header conditions", () => {
     ]) {
       expect(fires(ACCEPT_JSON_CONDITIONS, accept)).toBe(true);
     }
+
     for (const accept of [
       "*/*",
       "text/html,application/xhtml+xml",
@@ -117,6 +120,7 @@ describe("buildNegotiationRoutes", () => {
       "/docs/a",
       "/docs/b",
     ]);
+
     // One rewrite per condition pair: full-weight Markdown, and partial
     // weight with no HTML above zero.
     expect(rewriteRoutes).toStrictEqual(
@@ -152,6 +156,7 @@ describe("buildNegotiationRoutes", () => {
       "/",
       "/guide",
     ]);
+
     expect(rewriteRoutes[0]).toMatchObject({
       dest: "/index.md",
       src: "^/$",
@@ -169,12 +174,14 @@ describe("buildNegotiationRoutes", () => {
 
   it("stamps x-markdown-tokens on the home rewrite when a count is given", () => {
     const { rewriteRoutes } = buildNegotiationRoutes(["/", "/guide"], 128);
+
     for (const home of rewriteRoutes.slice(0, 2)) {
       expect(home.headers).toStrictEqual({
         vary: "Accept",
         "x-markdown-tokens": "128",
       });
     }
+
     // Chunked rewrites span many pages, so a per-page count never rides them.
     expect(rewriteRoutes[2]?.headers).toStrictEqual({ vary: "Accept" });
     // Without a count the home rewrite stays as before.
@@ -187,6 +194,7 @@ describe("buildNegotiationRoutes", () => {
       "/ja/はじめに",
       "/docs/c++ (v2)",
     ]);
+
     const src = rewriteRoutes[0]?.src ?? "";
     expect(src).toContain(encodeURI("/ja/はじめに"));
     expect(src).toContain("/docs/c\\+\\+%20\\(v2\\)");
@@ -200,16 +208,20 @@ describe("buildNegotiationRoutes", () => {
       { length: 300 },
       (_, index) => `/docs/section-${index}/some-fairly-long-page-slug-${index}`
     );
+
     const { headerRoutes, rewriteRoutes } = buildNegotiationRoutes(routes);
     expect(rewriteRoutes.length).toBeGreaterThan(1);
+
     for (const route of [...rewriteRoutes, ...headerRoutes]) {
       expect((route.src ?? "").length).toBeLessThan(4096);
     }
+
     // Every route is matched by exactly one chunk's pair of rewrites.
     for (const path of routes) {
       const matches = rewriteRoutes.filter((route) =>
         new RegExp(route.src ?? "", "u").test(path)
       );
+
       expect(matches).toHaveLength(ACCEPT_MARKDOWN_CONDITIONS.length);
       expect(new Set(matches.map((route) => route.src)).size).toBe(1);
     }
@@ -267,6 +279,7 @@ describe("injectNegotiationRoutes", () => {
     const injected = injectNegotiationRoutes(JSON.stringify(baseConfig), [
       "/docs/a",
     ]);
+
     expect(injected).not.toBeNull();
     const config = JSON.parse(injected ?? "");
     expect(config.version).toBe(3);
@@ -292,6 +305,7 @@ describe("injectNegotiationRoutes", () => {
     const injected = injectNegotiationRoutes(JSON.stringify(baseConfig), [
       "/docs/a",
     ]);
+
     const config = JSON.parse(injected ?? "");
     expect(
       config.routes.filter((route: { status?: number }) => route.status === 308)
@@ -303,6 +317,7 @@ describe("injectNegotiationRoutes", () => {
       "/docs/a",
       "/docs/b",
     ]);
+
     const twice = injectNegotiationRoutes(once ?? "", ["/docs/a", "/docs/b"]);
     expect(twice).toBe(once ?? "");
   });
@@ -311,24 +326,30 @@ describe("injectNegotiationRoutes", () => {
     const injected = injectNegotiationRoutes(JSON.stringify(baseConfig), [
       "/docs/a",
     ]);
+
     expect(injected?.endsWith("}\n")).toBe(true);
     expect(injected).toContain('\n\t"routes"');
   });
 
   it("splices a homepage Link route before handle:filesystem when given", () => {
     const link = '</llms.txt>; rel="describedby"; type="text/plain"';
+
     const injected = injectNegotiationRoutes(
       JSON.stringify(baseConfig),
       ["/docs/a"],
       link
     );
+
     const config = JSON.parse(injected ?? "");
+
     const filesystemIndex = config.routes.findIndex(
       (route: { handle?: string }) => route.handle === "filesystem"
     );
+
     const linkRoute = config.routes.find(
       (route: { headers?: Record<string, string> }) => route.headers?.link
     );
+
     expect(linkRoute).toStrictEqual({
       continue: true,
       headers: { link },
@@ -341,11 +362,13 @@ describe("injectNegotiationRoutes", () => {
 
   it("injects only the Link route when there are no content routes", () => {
     const link = '</llms.txt>; rel="describedby"; type="text/plain"';
+
     const injected = injectNegotiationRoutes(
       JSON.stringify(baseConfig),
       [],
       link
     );
+
     const config = JSON.parse(injected ?? "");
     expect(
       config.routes.filter(
@@ -368,14 +391,18 @@ describe("injectNegotiationRoutes", () => {
       undefined,
       256
     );
+
     const config = JSON.parse(once ?? "");
+
     const homeRewrite = config.routes.find(
       (route: { dest?: string }) => route.dest === "/index.md"
     );
+
     expect(homeRewrite.headers).toStrictEqual({
       vary: "Accept",
       "x-markdown-tokens": "256",
     });
+
     // Re-injection with a fresh count replaces rather than duplicates.
     const twice = injectNegotiationRoutes(
       once ?? "",
@@ -384,10 +411,13 @@ describe("injectNegotiationRoutes", () => {
       undefined,
       512
     );
+
     const updated = JSON.parse(twice ?? "").routes.filter(
       (route: { dest?: string }) => route.dest === "/index.md"
     );
+
     expect(updated).toHaveLength(ACCEPT_MARKDOWN_CONDITIONS.length);
+
     for (const route of updated) {
       expect(route.headers["x-markdown-tokens"]).toBe("512");
     }
@@ -399,11 +429,14 @@ describe("injectNegotiationRoutes", () => {
       ["/docs/a"],
       "old"
     );
+
     const twice = injectNegotiationRoutes(once ?? "", ["/docs/a"], "new");
     const config = JSON.parse(twice ?? "");
+
     const linkRoutes = config.routes.filter(
       (route: { headers?: Record<string, string> }) => route.headers?.link
     );
+
     expect(linkRoutes).toHaveLength(1);
     expect(linkRoutes[0].headers.link).toBe("new");
     expect(injectNegotiationRoutes(twice ?? "", ["/docs/a"], "new")).toBe(
@@ -416,6 +449,7 @@ describe("injectNegotiationRoutes", () => {
       ".well-known/http-message-signatures-directory":
         "application/http-message-signatures-directory+json",
     };
+
     const once = injectNegotiationRoutes(
       JSON.stringify({
         ...baseConfig,
@@ -425,6 +459,7 @@ describe("injectNegotiationRoutes", () => {
       null,
       overrides
     );
+
     const config = JSON.parse(once ?? "");
     expect(config.overrides).toStrictEqual({
       ".well-known/http-message-signatures-directory": {
@@ -436,6 +471,7 @@ describe("injectNegotiationRoutes", () => {
     expect(
       injectNegotiationRoutes(once ?? "", ["/docs/a"], null, overrides)
     ).toBe(once ?? "");
+
     // Overrides alone are enough to warrant an injection.
     const alone = injectNegotiationRoutes(
       JSON.stringify(baseConfig),
@@ -443,11 +479,13 @@ describe("injectNegotiationRoutes", () => {
       null,
       overrides
     );
+
     expect(JSON.parse(alone ?? "").overrides).toBeDefined();
   });
 
   it("stamps Access-Control-Allow-Origin on the discovery documents before handle:filesystem", () => {
     const cors = ["/.well-known/ai-catalog.json", "/.well-known/api-catalog"];
+
     const once = injectNegotiationRoutes(
       JSON.stringify(baseConfig),
       [],
@@ -457,13 +495,17 @@ describe("injectNegotiationRoutes", () => {
       {},
       cors
     );
+
     const routes: VercelRoute[] = JSON.parse(once ?? "").routes;
+
     const filesystemIndex = routes.findIndex(
       (route) => route.handle === "filesystem"
     );
+
     const corsRoutes = routes.filter(
       (route) => route.headers?.["access-control-allow-origin"] === "*"
     );
+
     expect(corsRoutes).toStrictEqual([
       {
         continue: true,
@@ -476,9 +518,11 @@ describe("injectNegotiationRoutes", () => {
         src: "^/\\.well-known/api-catalog$",
       },
     ]);
+
     for (const route of corsRoutes) {
       expect(routes.indexOf(route)).toBeLessThan(filesystemIndex);
     }
+
     // Re-injection replaces the CORS routes instead of duplicating them.
     expect(
       injectNegotiationRoutes(once ?? "", [], null, {}, undefined, {}, cors)
@@ -487,6 +531,7 @@ describe("injectNegotiationRoutes", () => {
 
   it("returns the config untouched-in-shape when there is nothing to add", () => {
     const text = JSON.stringify(baseConfig);
+
     for (const injected of [
       injectNegotiationRoutes(text, []),
       injectNegotiationRoutes(text, [], null),
@@ -506,16 +551,21 @@ describe("injectNegotiationRoutes", () => {
       undefined,
       { markdown: true }
     );
+
     const routes: VercelRoute[] = JSON.parse(injected ?? "").routes;
+
     const fallbackIndex = routes.findIndex(
       (route) => route.dest === "/404.html"
     );
+
     expect(fallbackIndex).toBeGreaterThan(0);
+
     // Miss phase (after handle:filesystem), after the server routes, and
     // immediately ahead of the HTML fallback.
     const filesystemIndex = routes.findIndex(
       (route) => route.handle === "filesystem"
     );
+
     const serverIndex = routes.findIndex((route) => route.dest === "_render");
     expect(routes.slice(fallbackIndex - 3, fallbackIndex - 1)).toStrictEqual(
       negotiatedNotFound("/404.md", ACCEPT_MARKDOWN_CONDITIONS)
@@ -539,12 +589,14 @@ describe("injectNegotiationRoutes", () => {
     const withoutFlag = injectNegotiationRoutes(JSON.stringify(baseConfig), [
       "/docs/a",
     ]);
+
     expect(withoutFlag).not.toContain("/404.md");
 
     const noFallback = {
       routes: baseConfig.routes.filter((route) => route.status !== 404),
       version: 3,
     };
+
     const injected = injectNegotiationRoutes(
       JSON.stringify(noFallback),
       ["/docs/a"],
@@ -553,6 +605,7 @@ describe("injectNegotiationRoutes", () => {
       undefined,
       { markdown: true }
     );
+
     expect(injected).not.toBeNull();
     expect(injected).not.toContain("/404.md");
   });
@@ -566,6 +619,7 @@ describe("injectNegotiationRoutes", () => {
       undefined,
       { markdown: true }
     );
+
     const twice = injectNegotiationRoutes(
       once ?? "",
       ["/docs/a"],
@@ -574,6 +628,7 @@ describe("injectNegotiationRoutes", () => {
       undefined,
       { markdown: true }
     );
+
     expect(twice).toBe(once ?? "");
     expect((once ?? "").match(/\/404\.md/gu)).toHaveLength(3);
     // Dropping the flag on a re-injection removes them again.
@@ -590,10 +645,13 @@ describe("injectNegotiationRoutes", () => {
       undefined,
       { json: true, markdown: true }
     );
+
     const routes: VercelRoute[] = JSON.parse(injected ?? "").routes;
+
     const fallbackIndex = routes.findIndex(
       (route) => route.dest === "/404.html"
     );
+
     expect(routes.slice(fallbackIndex - 6, fallbackIndex)).toStrictEqual([
       ...negotiatedNotFound("/404.md", ACCEPT_MARKDOWN_CONDITIONS),
       { dest: "/404.md", src: "^/.*\\.mdx?$", status: 404 },
@@ -615,8 +673,10 @@ describe("injectNegotiationRoutes", () => {
       undefined,
       { json: true }
     );
+
     expect(jsonOnly).not.toContain("/404.md");
     expect((jsonOnly ?? "").match(/\/404\.json/gu)).toHaveLength(3);
+
     const twice = injectNegotiationRoutes(
       jsonOnly ?? "",
       ["/docs/a"],
@@ -625,6 +685,7 @@ describe("injectNegotiationRoutes", () => {
       undefined,
       { json: true }
     );
+
     expect(twice).toBe(jsonOnly ?? "");
     const dropped = injectNegotiationRoutes(jsonOnly ?? "", ["/docs/a"]);
     expect(dropped).not.toContain("/404.json");
@@ -638,6 +699,7 @@ describe("injectNegotiationRoutes", () => {
         ...baseConfig.routes,
       ],
     };
+
     const once = injectPoweredBy(JSON.stringify(withRedirect), "/docs", true);
     const { routes } = JSON.parse(once);
     // Main phase and ahead of the adapter's redirects, so the prerendered
@@ -657,9 +719,11 @@ describe("injectNegotiationRoutes", () => {
     expect(injectPoweredBy(once, "/docs", false)).toBe(
       injectPoweredBy(JSON.stringify(withRedirect), "/docs")
     );
+
     const root = JSON.parse(
       injectPoweredBy(JSON.stringify(baseConfig), "", true)
     );
+
     expect(root.routes[0].src).toBe("^(?:/.*)?$");
     expect(new RegExp(root.routes[0].src, "u").test("/")).toBe(true);
   });

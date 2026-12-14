@@ -36,15 +36,20 @@ export const rewriteImports = (
     spec: string
   ): string => {
     const resolved = resolve(dirname(sourceFile), spec);
+
     if (resolved === sourceFile) {
       return match;
     }
+
     const rel = relative(srcRoot, resolved);
+
     if (rel.startsWith("..")) {
       return match;
     }
+
     return `${prefix}${quote}blume/${rel}${quote}`;
   };
+
   return content
     .replaceAll(FROM_IMPORT, rewrite)
     .replaceAll(SIDE_EFFECT_IMPORT, rewrite);

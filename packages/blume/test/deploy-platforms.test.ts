@@ -83,6 +83,7 @@ const project = async (
     "docs/intro.md": "# Intro\n\nHello.\n",
     ...files,
   });
+
   return scanProject(root, { mode: "build" });
 };
 
@@ -100,6 +101,7 @@ interface Recorder {
 
 const recorder = (): Recorder => {
   const recorded: Recorded = { error: [], info: [], success: [], warn: [] };
+
   return {
     log: {
       error: (message) => recorded.error.push(message),
@@ -156,6 +158,7 @@ describe("deployment schema", () => {
     const { deployment } = blumeConfigSchema.parse({
       deployment: { base: "/docs", site: "https://docs.example.com" },
     });
+
     expect(deployment.kind).toBe("static");
     expect(deployment.options).toEqual({
       base: "/docs",
@@ -168,6 +171,7 @@ describe("deployment schema", () => {
     const { deployment } = blumeConfigSchema.parse({
       deployment: vercel({ isr: true }),
     });
+
     expect(deployment).toEqual({
       kind: "vercel",
       options: { isr: true, output: "server" },
@@ -180,6 +184,7 @@ describe("deployment schema", () => {
     const { deployment } = blumeConfigSchema.parse({
       deployment: cloudflare({ output: "static" }),
     });
+
     expect(deployment.kind).toBe("cloudflare");
     expect(deployment.options.output).toBe("static");
     expect(deployment.runtimeDeps).toEqual([]);
@@ -189,6 +194,7 @@ describe("deployment schema", () => {
     const { deployment } = blumeConfigSchema.parse({
       deployment: { ...netlify(), runtimeDeps: ["tampered"] },
     });
+
     expect(deployment.runtimeDeps).toEqual(["@astrojs/netlify"]);
   });
 
@@ -245,6 +251,7 @@ describe("checkRequiredSecrets for a deployment", () => {
   it("requires the secrets the adapter declares", () => {
     const config = blumeConfigSchema.parse({ deployment: node() });
     Reflect.deleteProperty(process.env, "BLUME_TEST_DEPLOY_TOKEN");
+
     const result = checkRequiredSecrets({
       ...config,
       deployment: {
@@ -252,6 +259,7 @@ describe("checkRequiredSecrets for a deployment", () => {
         requiredSecrets: ["BLUME_TEST_DEPLOY_TOKEN"],
       },
     });
+
     expect(result).toHaveLength(1);
     expect(result[0]?.message).toContain("Deployment (node)");
     expect(result[0]?.message).toContain("BLUME_TEST_DEPLOY_TOKEN");
@@ -277,15 +285,18 @@ describe("vercel platform", () => {
       ".vercel/output/config.json": VERCEL_CONFIG,
       ".vercel/output/static/404.md": "# Not found\n",
     });
+
     const { log, recorded } = recorder();
     await emitVercelNegotiation(built, log);
     expect(recorded.success).toEqual([
       "Wired Accept: text/markdown negotiation into the Vercel routing config",
     ]);
+
     const config = await readFile(
       join(built.context.root, ".vercel", "output", "config.json"),
       "utf-8"
     );
+
     expect(config).toContain("text/markdown");
     // The content routes are rewritten to their `.md` mirrors.
     expect(config).toContain('"src": "^(/intro)/?$"');
@@ -298,12 +309,15 @@ describe("vercel platform", () => {
       { ".vercel/output/config.json": VERCEL_CONFIG },
       `, agents: { webBotAuth: { keys: [${JSON.stringify(ED25519_PUBLIC)}] } }`
     );
+
     const { log } = recorder();
     await emitVercelNegotiation(built, log);
+
     const config = await readFile(
       join(built.context.root, ".vercel", "output", "config.json"),
       "utf-8"
     );
+
     expect(config).toContain('".well-known/http-message-signatures-directory"');
   });
 
@@ -311,6 +325,7 @@ describe("vercel platform", () => {
     const built = await project(JSON.stringify(vercel()), {
       ".vercel/output/config.json": "not json",
     });
+
     const { log, recorded } = recorder();
     await emitVercelNegotiation(built, log);
     expect(recorded.warn[0]).toContain("Could not wire");
@@ -387,6 +402,7 @@ describe("vercel platform", () => {
     const built = await project(JSON.stringify(vercel()), {
       ".vercel/output/config.json": VERCEL_CONFIG,
     });
+
     const { log, recorded } = recorder();
     expect(
       await vercelPlatform.finalizeBuild?.({
@@ -402,6 +418,7 @@ describe("vercel platform", () => {
     const built = await project(JSON.stringify(vercel()), {
       ".vercel/output/config.json": VERCEL_CONFIG,
     });
+
     const { log, recorded } = recorder();
     expect(
       await vercelPlatform.finalizeBuild?.({
@@ -429,6 +446,7 @@ describe("vercel platform", () => {
       ".vercel/output/functions/_render.func/dist/server/entry.mjs":
         'import { z } from "zod";\n',
     });
+
     const { log, recorded } = recorder();
     expect(
       await vercelPlatform.finalizeBuild?.({
@@ -463,6 +481,7 @@ describe("vercel platform", () => {
       ".vercel/output/functions/_render.func/dist/server/entry.mjs":
         'import { z } from "zod";\n',
     });
+
     const { log, recorded } = recorder();
     expect(
       await vercelPlatform.finalizeBuild?.({
@@ -489,7 +508,9 @@ const workerFor = async (config: string): Promise<string> => {
     { "dist/server/wrangler.json": WRANGLER_CONFIG },
     config
   );
+
   await emitCloudflareNegotiation(built, recorder().log);
+
   return readFile(
     join(built.context.root, "dist", "server", NEGOTIATION_WORKER_FILE),
     "utf-8"
@@ -502,6 +523,7 @@ describe("cloudflare platform", () => {
       "dist/client/404.md": "# Page not found\n",
       "dist/server/wrangler.json": WRANGLER_CONFIG,
     });
+
     const { log, recorded } = recorder();
     await emitCloudflareNegotiation(built, log);
     expect(recorded.success).toEqual([
@@ -512,12 +534,14 @@ describe("cloudflare platform", () => {
     const wrangler = await readFile(join(serverDir, "wrangler.json"), "utf-8");
     expect(wrangler).toContain(NEGOTIATION_WORKER_FILE);
     expect(wrangler).toContain("run_worker_first");
+
     // The 404 twins are wired only when the build emitted them: the Markdown
     // one here, the JSON one not.
     const worker = await readFile(
       join(serverDir, NEGOTIATION_WORKER_FILE),
       "utf-8"
     );
+
     expect(worker).toContain(
       'const NOT_FOUND = {"json":false,"markdown":true};'
     );
@@ -543,6 +567,7 @@ describe("cloudflare platform", () => {
     const built = await project(JSON.stringify(cloudflare()), {
       "dist/server/wrangler.json": "{}",
     });
+
     const { log, recorded } = recorder();
     await emitCloudflareNegotiation(built, log);
     expect(recorded.warn[0]).toContain("Could not wire");
@@ -558,6 +583,7 @@ describe("cloudflare platform", () => {
     const built = await project(JSON.stringify(cloudflare()), {
       "dist/server/wrangler.json": WRANGLER_CONFIG,
     });
+
     const isolated = recorder();
     expect(
       await cloudflarePlatform.finalizeBuild?.({
@@ -574,6 +600,7 @@ describe("cloudflare platform", () => {
       "deploy",
       "config.json"
     );
+
     expect(existsSync(deployConfig)).toBe(false);
 
     const real = recorder();
@@ -612,6 +639,7 @@ describe("bindCloudflareRateLimit", () => {
       { "dist/server/wrangler.json": RUNTIME_WRANGLER },
       `, rateLimit: ${JSON.stringify(cloudflareRateLimit({ requests: 5 }))}`
     );
+
     const { log, recorded } = recorder();
     await bindCloudflareRateLimit(built, log);
     const wrangler = await builtWrangler(built);
@@ -631,6 +659,7 @@ describe("bindCloudflareRateLimit", () => {
     const built = await project(JSON.stringify(cloudflare()), {
       "dist/server/wrangler.json": RUNTIME_WRANGLER,
     });
+
     await bindCloudflareRateLimit(built, recorder().log);
     const wrangler = await builtWrangler(built);
     expect(wrangler.ratelimits).toBeUndefined();
@@ -642,6 +671,7 @@ describe("bindCloudflareRateLimit", () => {
       {},
       `, rateLimit: ${JSON.stringify(cloudflareRateLimit())}`
     );
+
     const { log, recorded } = recorder();
     await bindCloudflareRateLimit(built, log);
     expect(recorded.warn[0]).toContain("count in memory instead");
@@ -654,6 +684,7 @@ describe("nameCloudflareWorker", () => {
       "dist/server/wrangler.json": RUNTIME_WRANGLER,
       "package.json": JSON.stringify({ name: "@Acme/Docs Site" }),
     });
+
     const { log, recorded } = recorder();
     await nameCloudflareWorker(built, log);
     const wrangler = await builtWrangler(built);
@@ -668,6 +699,7 @@ describe("nameCloudflareWorker", () => {
       JSON.stringify(cloudflare({ site: "https://docs.example.com" })),
       { "dist/server/wrangler.json": RUNTIME_WRANGLER }
     );
+
     await nameCloudflareWorker(hosted, recorder().log);
     const hostedWrangler = await builtWrangler(hosted);
     expect(hostedWrangler.name).toBe("docs-example-com");
@@ -675,6 +707,7 @@ describe("nameCloudflareWorker", () => {
     const bare = await project(JSON.stringify(cloudflare()), {
       "dist/server/wrangler.json": JSON.stringify({ name: "blume-runtime" }),
     });
+
     await nameCloudflareWorker(bare, recorder().log);
     const wrangler = await builtWrangler(bare);
     expect(wrangler.name).toMatch(/^blume-platform-[\da-z-]+$/u);
@@ -686,6 +719,7 @@ describe("nameCloudflareWorker", () => {
       "dist/server/wrangler.json": WRANGLER_CONFIG,
       "package.json": JSON.stringify({ name: "acme" }),
     });
+
     const { log, recorded } = recorder();
     await nameCloudflareWorker(built, log);
     const wrangler = await builtWrangler(built);
@@ -719,6 +753,7 @@ describe("emitCloudflareDeployConfig", () => {
       }),
       "dist/server/wrangler.json": WRANGLER_CONFIG,
     });
+
     await emitCloudflareDeployConfig(built.context);
     expect(await rootDeployConfig(built)).toStrictEqual({
       auxiliaryWorkers: [{ configPath: "../../dist/aux/wrangler.json" }],
@@ -731,6 +766,7 @@ describe("emitCloudflareDeployConfig", () => {
     const built = await project(JSON.stringify(cloudflare()), {
       "dist/server/wrangler.json": WRANGLER_CONFIG,
     });
+
     await emitCloudflareDeployConfig(built.context);
     expect(await rootDeployConfig(built)).toStrictEqual({
       auxiliaryWorkers: [],

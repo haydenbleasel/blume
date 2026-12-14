@@ -52,6 +52,7 @@ const listItem = (
   ]
     .filter(Boolean)
     .join(" ");
+
   return `- [${inlineCode(signature)}](${routeTarget(href)})${tail ? ` — ${tail}` : ""}`;
 };
 
@@ -92,6 +93,7 @@ export const openapiComponentSerializers = (
   deployBase?: string
 ) => {
   const base = normalizeBasePath(deployBase);
+
   const spec = (source: EvaluatedValue) =>
     isString(source) ? specOf(specs, source) : undefined;
 
@@ -103,16 +105,20 @@ export const openapiComponentSerializers = (
      */
     ApiOverview: ({ props }) => {
       const data = spec(props.source);
+
       if (!data) {
         return null;
       }
+
       const { addresses, label } = specAddresses(data);
+
       const lines = [
         data.version ? `Version ${inlineText(data.version)}` : "",
         addresses.length > 0
           ? `${label}: ${addresses.map(inlineCode).join(", ")}`
           : "",
       ].filter(Boolean);
+
       return lines.length > 0 ? lines.join("\n\n") : null;
     },
 
@@ -120,9 +126,11 @@ export const openapiComponentSerializers = (
     ApiTagOperations: ({ props }) => {
       const { tag } = props;
       const data = spec(props.source);
+
       if (!(data && isString(tag))) {
         return null;
       }
+
       const items = Object.values(data.operations)
         .filter((operation) => operation.tagSlug === tag)
         .map((operation) =>
@@ -132,6 +140,7 @@ export const openapiComponentSerializers = (
             operation
           )
         );
+
       return items.length > 0 ? items.join("\n") : null;
     },
 
@@ -143,14 +152,19 @@ export const openapiComponentSerializers = (
     Operation: ({ props }) => {
       const { id } = props;
       const data = spec(props.source);
+
       if (!(data && isString(id))) {
         return null;
       }
+
       const operation = operationOf(data, id);
+
       if (!operation) {
         return null;
       }
+
       const signature = inlineCode(operationSignature(data, operation));
+
       const notes = [
         // An agent reading the page must not take a webhook for an endpoint
         // it can call.
@@ -159,9 +173,11 @@ export const openapiComponentSerializers = (
           : "",
         operation.deprecated ? "**Deprecated.**" : "",
       ].filter(Boolean);
+
       // The spec's own `x-codeSamples`, labeled as their tabs are.
       const object =
         data.kind === "openapi" ? operationObject(data, operation) : undefined;
+
       const samples = customCodeSamples({
         "x-code-samples": object?.["x-code-samples"],
         "x-codeSamples": object?.["x-codeSamples"],
@@ -169,6 +185,7 @@ export const openapiComponentSerializers = (
         (sample) =>
           `**${inlineText(sample.label)}**\n\n${fencedBlock(sample.lang, sample.source)}`
       );
+
       // SAFETY: an operation object only resolves out of an OpenAPI spec,
       // whose document is the OpenAPI shape; its bodies and responses are
       // the JSON `OperationParts` views, which the helpers read defensively.
@@ -179,6 +196,7 @@ export const openapiComponentSerializers = (
             operation.webhook === true
           )
         : [];
+
       return [signature, ...notes, ...samples, ...details].join("\n\n");
     },
   } satisfies Record<string, ComponentMarkdown>;

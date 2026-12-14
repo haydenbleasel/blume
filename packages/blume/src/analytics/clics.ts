@@ -48,11 +48,14 @@ export const clicsHead = (options: ClicsOptions): HeadScript[] => {
     defer: true,
     src: CLICS_SCRIPT_SRC,
   };
+
   if (options.allowLocalhost) {
     attributes["data-allow-localhost"] = true;
   }
+
   if (options.disableOutboundLinks) {
     attributes["data-disable-outbound-links"] = true;
   }
+
   return [{ attributes, content: null }];
 };

@@ -12,11 +12,14 @@ const clickScript = async (): Promise<string> => {
     join(packageRoot(), "src", "components", "layout", "Header.astro"),
     "utf-8"
   );
+
   const script = source.match(/const clickScript = `(?<body>[^`]+)`;/u)?.groups
     ?.body;
+
   if (script === undefined) {
     throw new Error("Header.astro no longer defines clickScript");
   }
+
   return script;
 };
 
@@ -26,6 +29,7 @@ interface StyleStub {
 }
 
 type ClickListener = (event: { target: { closest: Closest } }) => void;
+
 type Closest = (
   selector: string
 ) => { closest: Closest; getAttribute: (name: string) => string | null } | null;
@@ -40,6 +44,7 @@ const runClickScript = async (blocked: boolean) => {
   const head: StyleStub[] = [];
   const stored = new Map<string, string>();
   const rootAttributes = new Set<string>();
+
   const root = {
     dataset: { theme: "light" },
     hasAttribute: (name: string) => rootAttributes.has(name),
@@ -51,10 +56,13 @@ const runClickScript = async (blocked: boolean) => {
       if (rootAttributes.delete(name)) {
         return false;
       }
+
       rootAttributes.add(name);
+
       return true;
     },
   };
+
   const sandbox = {
     addEventListener: () => null,
     document: {
@@ -81,6 +89,7 @@ const runClickScript = async (blocked: boolean) => {
         if (blocked) {
           throw new Error("SecurityError: The operation is insecure.");
         }
+
         stored.set(key, value);
       },
     },
@@ -90,7 +99,9 @@ const runClickScript = async (blocked: boolean) => {
     setTimeout: (task: () => void) => task(),
     window: { getComputedStyle: () => ({ opacity: "1" }) },
   };
+
   runInContext(await clickScript(), createContext(sandbox));
+
   /** Click something that `closest` resolves to `hit` for one selector. */
   const click = (hit: string, attributes: Record<string, string> = {}) => {
     const element = {
@@ -98,8 +109,10 @@ const runClickScript = async (blocked: boolean) => {
         selector === hit || selector === "[data-blume-banner]" ? element : null,
       getAttribute: (name: string) => attributes[name] ?? null,
     };
+
     onClick?.({ target: element });
   };
+
   return { click, head, root, rootAttributes, stored };
 };
 

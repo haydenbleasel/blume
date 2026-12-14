@@ -45,7 +45,9 @@ const runCodemod = (...args: string[]): string => {
   const result = spawnSync("node", [CODEMOD, "--lucide", LUCIDE, ...args], {
     encoding: "utf-8",
   });
+
   expect(result.status).toBe(0);
+
   return result.stdout;
 };
 
@@ -57,9 +59,11 @@ const site = async (files: Record<string, string>): Promise<string> => {
     Object.entries(files).map(([file, text]) => {
       const path = join(root, file);
       mkdirSync(join(path, ".."), { recursive: true });
+
       return writeFile(path, text);
     })
   );
+
   return root;
 };
 
@@ -608,6 +612,7 @@ describe("docus-codemod", () => {
 
   it("leaves an H1 in code and a mid-line closer alone", async () => {
     const code = "```bash\n# not a heading\n```\n";
+
     const root = await site({
       "code.md": code,
       "midline.md": "::tip\nA :: mid-line is text.\n::\n",
@@ -658,6 +663,7 @@ describe("docus-codemod", () => {
       "> ::",
       "",
     ];
+
     const root = await site({
       "crlf.md": "---\r\ntitle: Win\r\n---\r\n\r\n::tip\r\nA { b }\r\n::\r\n",
       "page.md": page.join("\n"),
@@ -796,6 +802,7 @@ describe("docus-codemod", () => {
       "    icon: i-lucide-link",
       `    to: /link-${i}`,
     ]).flat();
+
     const root = await site({
       "2.0/changes.md": [
         "---",

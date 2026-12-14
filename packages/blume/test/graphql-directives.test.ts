@@ -23,6 +23,7 @@ describe("SDL with undeclared directives", () => {
         sku: String @shareable
       }
     `);
+
     const query = document.types.Query;
     expect(query?.fields?.map((field) => field.name)).toStrictEqual([
       "product",
@@ -46,6 +47,7 @@ describe("SDL with undeclared directives", () => {
         body: String @audit(level: 2)
       }
     `);
+
     expect(
       document.types.Note?.fields?.map((field) => field.name)
     ).toStrictEqual(["id", "body"]);
