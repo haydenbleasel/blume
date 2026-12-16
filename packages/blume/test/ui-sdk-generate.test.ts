@@ -70,7 +70,7 @@ const generated = (root: string, path: string): Promise<string> =>
 describe("generateRuntime with UI SDK installed", () => {
   it("writes a loader per entry, the per-page stylesheet, the plugin, and the layer order", async () => {
     const root = await project({ "docs/tabs.mdx": PAGE });
-    await generateRuntime(await scanProject(root));
+    const result = await generateRuntime(await scanProject(root));
 
     const uiSdkDir = join(root, ".blume/src/generated/ui-sdk");
     const written = await readdir(uiSdkDir);
@@ -102,6 +102,15 @@ describe("generateRuntime with UI SDK installed", () => {
       );
       expect(css).toContain("--ui-primary: var(--blume-accent);");
     }
+
+    // A typo'd tag is flagged where it's written.
+    expect(
+      result.warnings.some(
+        (warning) =>
+          warning.includes("BLUME_UI_SDK_UNKNOWN_TAG") &&
+          warning.includes("<ui-tbas-panel>")
+      )
+    ).toBe(true);
   });
 
   it("follows the styles and theme overrides", async () => {

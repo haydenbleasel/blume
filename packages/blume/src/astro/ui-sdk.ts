@@ -1,9 +1,13 @@
 import { readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 
 import { dirname, join, normalize } from "pathe";
+import { satisfies } from "semver";
 import { z } from "zod";
+
+import type { Diagnostic, PageRecord } from "../core/types.ts";
 
 /**
  * UI SDK (`@ui-sdk/web`) web components in pages. A project turns it on by
@@ -26,6 +30,9 @@ export const UI_SDK_WEB = "@ui-sdk/web";
 export const UI_SDK_CORE = "@ui-sdk/core";
 
 export const UI_SDK_REACT = "@ui-sdk/react";
+
+/** The UI SDK versions Blume supports, the peer range in its package.json. */
+export const UI_SDK_RANGE = ">=0.1.0-beta.24 <0.2.0";
 
 /** What `uiSdk.styles` asks for: the default look, the layer only, or none. */
 export type UiSdkStyles = "layer" | "web" | false;
@@ -259,6 +266,57 @@ export const missingUiSdkPackages = (uiSdk: ResolvedUiSdk | null): string[] =>
       ]
     : [];
 
+const isSupported = (version: string): boolean =>
+  satisfies(version, UI_SDK_RANGE, { includePrerelease: true });
+
+/**
+ * What `blume doctor` reports about the UI SDK install: `@ui-sdk/web` and
+ * `@ui-sdk/core` on different versions (they must be one release), a version
+ * outside the supported range, and `@ui-sdk/react` with React older than 19.
+ * A missing package is the dependency check's to report.
+ */
+export const uiSdkInstallDiagnostics = (
+  install: UiSdkInstall
+): Diagnostic[] => {
+  const diagnostics: Diagnostic[] = [];
+  const { core, react, uiReact, web } = install;
+
+  if (web && core && web.version !== core.version) {
+    diagnostics.push({
+      code: "BLUME_UI_SDK_VERSION_MISMATCH",
+      message: `${UI_SDK_WEB} is ${web.version} but ${UI_SDK_CORE} is ${core.version}; they ship as one release.`,
+      severity: "warning",
+      suggestion: `Install the same version of both: \`${UI_SDK_WEB}@${web.version} ${UI_SDK_CORE}@${web.version}\`.`,
+    });
+  }
+
+  for (const [name, pkg] of [
+    [UI_SDK_WEB, web],
+    [UI_SDK_CORE, core],
+    [UI_SDK_REACT, uiReact],
+  ] as const) {
+    if (pkg && !isSupported(pkg.version)) {
+      diagnostics.push({
+        code: "BLUME_UI_SDK_UNSUPPORTED_VERSION",
+        message: `${name} ${pkg.version} is outside the versions Blume supports (${UI_SDK_RANGE}).`,
+        severity: "warning",
+        suggestion: `Install a supported version: \`${name}@"${UI_SDK_RANGE}"\`.`,
+      });
+    }
+  }
+
+  if (uiReact && react && !satisfies(react.version, ">=19.0.0-0")) {
+    diagnostics.push({
+      code: "BLUME_UI_SDK_REACT_VERSION",
+      message: `${UI_SDK_REACT} needs React 19, but the project has React ${react.version}.`,
+      severity: "error",
+      suggestion: "Upgrade `react` and `react-dom` to 19.",
+    });
+  }
+
+  return diagnostics;
+};
+
 // ---------------------------------------------------------------------------
 // Tag scan
 // ---------------------------------------------------------------------------
@@ -353,6 +411,85 @@ export const uiSdkEntriesFor = (
   ].toSorted();
 
 /** The 1-based line and column of an offset. */
+/** A 1-based position in a source file. */
+export interface SourcePosition {
+  column: number;
+  line: number;
+}
+
+export const lineAndColumn = (text: string, index: number): SourcePosition => {
+  const before = text.slice(0, index);
+  const lineStart = before.lastIndexOf("\n") + 1;
+
+  return {
+    column: index - lineStart + 1,
+    line: before.split("\n").length,
+  };
+};
+
+/** A content page as the tag checks read it: its route, file, and source. */
+export interface UiSdkPageSource {
+  file: string;
+  route: string;
+  source: string;
+}
+
+/**
+ * The MDX pages the tag checks read, once per source file: a translation
+ * that falls back to another locale's file shares that file, so it's read
+ * (and reported) once. Markdown pages are left out, since the loaders reach
+ * only MDX.
+ */
+export const readUiSdkPageSources = async (
+  pages: readonly PageRecord[]
+): Promise<UiSdkPageSource[]> => {
+  const seen = new Set<string>();
+
+  const mdx = pages.filter((page) => {
+    const file = page.sourcePath ?? page.id;
+
+    if (page.format !== "mdx" || seen.has(file)) {
+      return false;
+    }
+
+    seen.add(file);
+
+    return true;
+  });
+
+  return await Promise.all(
+    mdx.map(async (page) => ({
+      file: page.sourcePath ?? page.id,
+      route: page.route,
+      source:
+        page.body?.text ??
+        (page.sourcePath ? await readFile(page.sourcePath, "utf-8") : ""),
+    }))
+  );
+};
+
+/**
+ * A `ui-*` tag the installed `@ui-sdk/web` doesn't define, most likely a
+ * typo: the browser leaves it an unknown element that never upgrades. One
+ * warning per use, so each points at its line.
+ */
+export const unknownUiSdkTagDiagnostics = (
+  pages: readonly UiSdkPageSource[],
+  entries: Map<string, string>
+): Diagnostic[] =>
+  pages.flatMap((page) =>
+    uiSdkTagUses(mdxMarkup(page.source))
+      .filter((use) => !entries.has(use.tag))
+      .map((use) => ({
+        code: "BLUME_UI_SDK_UNKNOWN_TAG",
+        file: page.file,
+        ...lineAndColumn(page.source, use.index),
+        message: `<${use.tag}> in ${page.route} isn't a tag the installed ${UI_SDK_WEB} defines, so it never upgrades.`,
+        severity: "warning" as const,
+        suggestion: `Check the spelling against ${UI_SDK_WEB}'s components (its custom-elements.json lists every tag).`,
+      }))
+  );
+
 // ---------------------------------------------------------------------------
 // Generated files
 // ---------------------------------------------------------------------------
@@ -563,6 +700,22 @@ export const planUiSdk = (
     files: uiSdkGeneratedFiles(uiSdk),
   };
 };
+
+/**
+ * The unknown-tag warnings for the project's pages (see
+ * {@link unknownUiSdkTagDiagnostics}), or none when `@ui-sdk/web` isn't
+ * installed, since there's no manifest to check the tags against.
+ */
+export const uiSdkTagWarnings = async (
+  uiSdk: ResolvedUiSdk | null,
+  pages: readonly PageRecord[]
+): Promise<Diagnostic[]> =>
+  uiSdk?.install.web
+    ? unknownUiSdkTagDiagnostics(
+        await readUiSdkPageSources(pages),
+        uiSdk.entries
+      )
+    : [];
 
 /**
  * The generated config's UI SDK plugin: its name for the `blume/astro`

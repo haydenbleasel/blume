@@ -7,11 +7,13 @@ import { dirname, join } from "pathe";
 import {
   astroMarkup,
   isInstalledPath,
+  lineAndColumn,
   mdxMarkup,
   missingUiSdkPackages,
   planUiSdk,
   readUiSdkEntries,
   readUiSdkInstall,
+  readUiSdkPageSources,
   resolvePackageDir,
   resolveUiSdk,
   scanAstroUiSdkTags,
@@ -22,17 +24,21 @@ import {
   uiSdkEntryComponentTemplate,
   uiSdkEntryCss,
   uiSdkGeneratedFiles,
+  uiSdkInstallDiagnostics,
   uiSdkPluginConfig,
   uiSdkStylesheetTemplate,
   uiSdkTagEntries,
+  uiSdkTagWarnings,
   uiSdkTagUses,
   uiSdkVitePlugin,
+  unknownUiSdkTagDiagnostics,
   withAstroLoaders,
   withMdxLoaders,
 } from "../src/astro/ui-sdk.ts";
 import type { ResolvedUiSdk, UiSdkInstall } from "../src/astro/ui-sdk.ts";
 import { blumeConfigSchema } from "../src/core/schema.ts";
 import type { BlumeConfigInput } from "../src/core/schema.ts";
+import type { PageRecord } from "../src/core/types.ts";
 import {
   FAKE_MANIFEST,
   FAKE_UI_SDK_VERSION,
@@ -112,6 +118,11 @@ const installedPlugin = async () => {
     root,
   };
 };
+
+const page = (over: Partial<PageRecord>): PageRecord =>
+  // SAFETY: the readers under test use only the fields a fixture sets (id,
+  // route, format, sourcePath, body); the other PageRecord fields go unread.
+  ({ format: "mdx", id: "p", route: "/p", ...over }) as PageRecord;
 
 describe("uiSdk config", () => {
   it("defaults to auto detection with the default look and the theme bridge", () => {
@@ -355,6 +366,72 @@ describe("missingUiSdkPackages", () => {
   });
 });
 
+describe("uiSdkInstallDiagnostics", () => {
+  it("passes one supported release on React 19", () => {
+    expect(
+      uiSdkInstallDiagnostics(install({ uiReact: pkg(FAKE_UI_SDK_VERSION) }))
+    ).toEqual([]);
+    expect(
+      uiSdkInstallDiagnostics(install({ core: null, react: null }))
+    ).toEqual([]);
+  });
+
+  it("flags web and core on different versions", () => {
+    const [mismatch] = uiSdkInstallDiagnostics(
+      install({ core: pkg("0.1.0-beta.24") })
+    );
+
+    expect(mismatch?.code).toBe("BLUME_UI_SDK_VERSION_MISMATCH");
+    expect(mismatch?.suggestion).toContain(
+      `@ui-sdk/core@${FAKE_UI_SDK_VERSION}`
+    );
+  });
+
+  it("flags a version outside the supported range", () => {
+    const codes = uiSdkInstallDiagnostics(
+      install({
+        core: pkg("0.2.0"),
+        uiReact: pkg("0.1.0-beta.20"),
+        web: pkg("0.2.0"),
+      })
+    ).map((diagnostic) => [diagnostic.code, diagnostic.message]);
+
+    expect(codes).toEqual([
+      [
+        "BLUME_UI_SDK_UNSUPPORTED_VERSION",
+        "@ui-sdk/web 0.2.0 is outside the versions Blume supports (>=0.1.0-beta.24 <0.2.0).",
+      ],
+      [
+        "BLUME_UI_SDK_UNSUPPORTED_VERSION",
+        "@ui-sdk/core 0.2.0 is outside the versions Blume supports (>=0.1.0-beta.24 <0.2.0).",
+      ],
+      [
+        "BLUME_UI_SDK_UNSUPPORTED_VERSION",
+        "@ui-sdk/react 0.1.0-beta.20 is outside the versions Blume supports (>=0.1.0-beta.24 <0.2.0).",
+      ],
+    ]);
+  });
+
+  it("errors on @ui-sdk/react with React older than 19, and accepts a 19 prerelease", () => {
+    const [react] = uiSdkInstallDiagnostics(
+      install({ react: pkg("18.3.1"), uiReact: pkg(FAKE_UI_SDK_VERSION) })
+    );
+
+    expect(react).toMatchObject({
+      code: "BLUME_UI_SDK_REACT_VERSION",
+      severity: "error",
+    });
+    expect(
+      uiSdkInstallDiagnostics(
+        install({
+          react: pkg("19.0.0-rc.1"),
+          uiReact: pkg(FAKE_UI_SDK_VERSION),
+        })
+      )
+    ).toEqual([]);
+  });
+});
+
 describe("the tag scan", () => {
   const source = [
     "---",
@@ -422,6 +499,8 @@ describe("the tag scan", () => {
       { index: 2, tag: "ui-tabs" },
       { index: 12, tag: "ui-tabs-list" },
     ]);
+    expect(lineAndColumn("ab\ncd <x", 6)).toEqual({ column: 4, line: 2 });
+    expect(lineAndColumn("<x", 0)).toEqual({ column: 1, line: 1 });
   });
 
   it("names each entry the tags need once, sorted, skipping unknown tags", () => {
@@ -437,6 +516,62 @@ describe("the tag scan", () => {
         entries
       )
     ).toEqual(["dialog", "tabs"]);
+  });
+});
+
+describe("readUiSdkPageSources", () => {
+  it("reads each MDX source file once, from the record or from disk", async () => {
+    const root = await projectRoot();
+    const file = join(root, "docs", "a.mdx");
+    await writeFiles(root, { "docs/a.mdx": "<ui-tabs></ui-tabs>\n" });
+
+    const sources = await readUiSdkPageSources([
+      page({ route: "/a", sourcePath: file }),
+      page({ fallback: true, route: "/de/a", sourcePath: file }),
+      page({ format: "md", route: "/md", sourcePath: join(root, "b.md") }),
+      page({
+        body: { format: "mdx", text: "<ui-dialog />" },
+        id: "notion:x",
+        route: "/x",
+      }),
+      page({ id: "orphan", route: "/orphan" }),
+    ]);
+
+    expect(sources).toEqual([
+      { file, route: "/a", source: "<ui-tabs></ui-tabs>\n" },
+      { file: "notion:x", route: "/x", source: "<ui-dialog />" },
+      { file: "orphan", route: "/orphan", source: "" },
+    ]);
+  });
+});
+
+describe("unknownUiSdkTagDiagnostics", () => {
+  it("points at each tag the install doesn't define", () => {
+    const diagnostics = unknownUiSdkTagDiagnostics(
+      [
+        {
+          file: "/docs/a.mdx",
+          route: "/a",
+          source:
+            "# A\n\n<ui-tabs>\n  <ui-tbas-list></ui-tbas-list>\n</ui-tabs>\n\n`<ui-in-code>`\n",
+        },
+      ],
+      new Map([["ui-tabs", "tabs"]])
+    );
+
+    expect(diagnostics).toEqual([
+      {
+        code: "BLUME_UI_SDK_UNKNOWN_TAG",
+        column: 3,
+        file: "/docs/a.mdx",
+        line: 4,
+        message:
+          "<ui-tbas-list> in /a isn't a tag the installed @ui-sdk/web defines, so it never upgrades.",
+        severity: "warning",
+        suggestion:
+          "Check the spelling against @ui-sdk/web's components (its custom-elements.json lists every tag).",
+      },
+    ]);
   });
 });
 
@@ -626,6 +761,26 @@ describe("planUiSdk", () => {
       dependencies: [],
       files: new Map(),
     });
+  });
+});
+
+describe("uiSdkTagWarnings", () => {
+  it("checks the pages' tags only when there's a manifest to check against", async () => {
+    const pages = [
+      page({ body: { format: "mdx", text: "<ui-typo></ui-typo>" }, id: "x" }),
+    ];
+
+    const warnings = await uiSdkTagWarnings(resolved(), pages);
+    expect(warnings.map((warning) => warning.code)).toEqual([
+      "BLUME_UI_SDK_UNKNOWN_TAG",
+    ]);
+    expect(
+      await uiSdkTagWarnings(
+        resolved({ install: install({ web: null }) }),
+        pages
+      )
+    ).toEqual([]);
+    expect(await uiSdkTagWarnings(null, pages)).toEqual([]);
   });
 });
 

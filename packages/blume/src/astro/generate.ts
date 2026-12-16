@@ -186,7 +186,12 @@ import {
   stagedContentDir,
 } from "./templates.ts";
 import type { ClientFeatures } from "./templates.ts";
-import { resolveUiSdk, planUiSdk, UI_SDK_COMPONENTS_DIR } from "./ui-sdk.ts";
+import {
+  resolveUiSdk,
+  planUiSdk,
+  UI_SDK_COMPONENTS_DIR,
+  uiSdkTagWarnings,
+} from "./ui-sdk.ts";
 
 // The render-deps plugin and the dependency-directory probe live in
 // `render-deps.ts`; `blume/astro` and existing callers import them from here.
@@ -2661,6 +2666,9 @@ export const generateRuntime = async (
     ...overrideAnalysis.mdx.map((entry) => entry.key),
   ]);
 
+  // A `ui-*` tag the installed UI SDK doesn't define (a typo) never upgrades.
+  const uiSdkTags = await uiSdkTagWarnings(uiSdk, project.graph.pages);
+
   warnings.push(
     ...validateUsedComponents(
       project.graph.pages,
@@ -2678,7 +2686,10 @@ export const generateRuntime = async (
       (diagnostic) =>
         formatDiagnostic(enrichDiagnostic(diagnostic), context.root)
     ),
-    ...dependencyWarnings
+    ...dependencyWarnings,
+    ...uiSdkTags.map((diagnostic) =>
+      formatDiagnostic(enrichDiagnostic(diagnostic), context.root)
+    )
   );
 
   if (hasScalarReferences(config)) {
