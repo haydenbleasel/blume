@@ -52,6 +52,8 @@ import type { ExampleSpec } from "./examples.ts";
 import type { BlumeIntegrationOptions, BlumePageRoute } from "./integration.ts";
 import type { OgCustomRoute } from "./pages.ts";
 import { RUNTIME_MODULE_FILES } from "./runtime-modules.ts";
+import { uiSdkPluginConfig } from "./ui-sdk.ts";
+import type { UiSdkConfigOption } from "./ui-sdk.ts";
 
 const WORKSPACE_MARKERS = [
   ".git",
@@ -462,6 +464,7 @@ const resolveOptimizeDeps = (options: {
   needsReact: boolean;
   reactCompiler: boolean | undefined;
   searchKind: SearchAdapterKind;
+  uiSdk: UiSdkConfigOption | undefined;
 }): OptimizeDepsConfig => {
   const { context, features } = options;
   const searchDep = SEARCH_CLIENT_DEPS[options.searchKind];
@@ -489,6 +492,11 @@ const resolveOptimizeDeps = (options: {
     ...(options.needsReact && options.reactCompiler
       ? ["react/compiler-runtime"]
       : []),
+    // Every UI SDK entry, not just the ones today's pages use: a page that
+    // gains a tag mid-session would otherwise re-optimize and reload, and
+    // listing only the used ones would rewrite this config (a restart) on
+    // every new tag. The list changes only when UI SDK is upgraded.
+    ...(options.uiSdk?.entries ?? []).map((entry) => `@ui-sdk/web/${entry}`),
   ];
 
   return { optimizeDepsEntries, optimizeDepsInclude };
@@ -663,6 +671,13 @@ export const astroConfigTemplate = (options: {
   contentRoot?: string;
   /** Bridge used to load configured integrations without serializing them. */
   integrationBridge?: IntegrationBridgeOptions;
+  /**
+   * UI SDK's per-page loading (see `ui-sdk.ts`): the loader components'
+   * directory, the generated files the plugin leaves alone, and every entry
+   * the installed `@ui-sdk/web` exports (pre-bundled in dev). Absent, the
+   * config is exactly what it is without UI SDK.
+   */
+  uiSdk?: UiSdkConfigOption;
 }): string => {
   const { context, config, needsReact, pages, themePath } = options;
 
@@ -707,6 +722,7 @@ export const astroConfigTemplate = (options: {
     needsReact,
     reactCompiler: options.reactCompiler,
     searchKind: config.search.provider.kind,
+    uiSdk: options.uiSdk,
   });
 
   const {
@@ -860,6 +876,10 @@ export const astroConfigTemplate = (options: {
     ? `variablesVitePlugin(${JSON.stringify(config.variables)}), `
     : "";
 
+  const uiSdkPlugin = uiSdkPluginConfig(options.uiSdk, context.root, (path) =>
+    configPath(path, ejected)
+  );
+
   const blumeImports = [
     "blumeIntegration",
     "includeHmrPlugin",
@@ -868,6 +888,7 @@ export const astroConfigTemplate = (options: {
     ...runtimeModuleImports,
     ...(adapterOption.includes("withAdapterRoot") ? ["withAdapterRoot"] : []),
     ...(substitutesVariables ? ["variablesVitePlugin"] : []),
+    ...uiSdkPlugin.imports,
   ];
 
   const blumeImport = `import { ${blumeImports.join(", ")} } from "blume/astro";\n`;
@@ -997,7 +1018,7 @@ ${userConfigSetup}export default defineConfig({
   // the overlap only adds memory.
   build: { concurrency: Math.min(8, availableParallelism()) },
   vite: {${viteCacheOption}
-    plugins: [${runtimeModulesPluginEntry}${variablesPluginEntry}tailwindcss(), includeHmrPlugin(${configPath(
+    plugins: [${runtimeModulesPluginEntry}${variablesPluginEntry}${uiSdkPlugin.entry}tailwindcss(), includeHmrPlugin(${configPath(
       `${context.outDir}/src/generated/includes.json`,
       ejected
     )}), mdxSourceErrorsPlugin(), prerenderDepsPlugin()],

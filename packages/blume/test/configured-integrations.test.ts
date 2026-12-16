@@ -3,6 +3,7 @@ import { once } from "node:events";
 import {
   mkdir,
   mkdtemp,
+  readdir,
   readFile,
   rename,
   rm,
@@ -16,6 +17,11 @@ import { dirname, join } from "pathe";
 
 import { readDevLock } from "../src/cli/dev-lock.ts";
 import { packageRoot } from "../src/core/package-root.ts";
+import {
+  entryMarker,
+  WEB_CSS_MARKER,
+  writeFakeUiSdk,
+} from "./ui-sdk-fixture.ts";
 
 const PACKAGE_ROOT = packageRoot();
 const CLI = join(PACKAGE_ROOT, "bin", "blume.mjs");
@@ -44,10 +50,20 @@ const offlineFontsSource = `theme: { fonts: ${JSON.stringify({
   mono: localFont,
 })} }`;
 
-const writeProject = async (files: Record<string, string>): Promise<string> => {
+/**
+ * The repository root. A fixture here resolves packages from the root
+ * `node_modules` only, so none of Blume's optional peers that another
+ * workspace installed (UI SDK, through the sandbox) are in reach.
+ */
+const REPO_ROOT = dirname(dirname(PACKAGE_ROOT));
+
+const writeProject = async (
+  files: Record<string, string>,
+  base = PACKAGE_ROOT
+): Promise<string> => {
   // Keep Blume's source files on one realpath so Astro's compiler metadata uses
   // the same module identities throughout the fixture build.
-  const root = await mkdtemp(join(PACKAGE_ROOT, "blume-integrations-"));
+  const root = await mkdtemp(join(base, "blume-integrations-"));
   roots.push(root);
   await Promise.all(
     Object.entries(files).map(async ([relativePath, content]) => {
@@ -1268,4 +1284,145 @@ it("prints startup diagnostics once when dev moves off a taken port, and still r
   expect(
     stderr().match(/Include target \.\/missing-first\.md was not found/gu) ?? []
   ).toHaveLength(2);
+}, 240_000);
+
+/** Every file under `dir`, keyed by its path relative to `dir`. */
+const readTree = async (dir: string): Promise<Map<string, Buffer>> => {
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+  const files = entries.filter((entry) => entry.isFile());
+
+  return new Map(
+    await Promise.all(
+      files.map(async (entry): Promise<[string, Buffer]> => {
+        const path = join(entry.parentPath, entry.name);
+
+        return [path.slice(dir.length + 1), await readFile(path)];
+      })
+    )
+  );
+};
+
+/** The paths whose bytes differ between two trees, or that only one holds. */
+const changedFiles = (
+  before: Map<string, Buffer>,
+  after: Map<string, Buffer>
+): string[] =>
+  [...new Set([...before.keys(), ...after.keys()])]
+    .filter((path) => {
+      const a = before.get(path);
+      const b = after.get(path);
+
+      return !(a && b && a.equals(b));
+    })
+    .toSorted();
+
+const UI_SDK_FILES = {
+  "docs/index.md": "# Home\n\nNo components here.\n",
+  "docs/tabs.mdx":
+    '---\ntitle: Tabs\n---\n\n<ui-tabs default-value="a">\n  <ui-tabs-list aria-label="Settings"><ui-tabs-tab value="a"><button>A</button></ui-tabs-tab></ui-tabs-list>\n</ui-tabs>\n\n`<ui-dialog>` is only written about.\n',
+};
+
+it("builds a site without UI SDK byte for byte the same as one with UI SDK installed and turned off", async () => {
+  // At the repository root, so nothing resolves `@ui-sdk/web`: the site
+  // has no UI SDK, the case every existing Blume site is in.
+  const root = await writeProject(
+    {
+      ...UI_SDK_FILES,
+      "blume.config.ts": `export default { ${offlineFontsSource} };\n`,
+    },
+    REPO_ROOT
+  );
+
+  const without = await runIsolatedBuild(root);
+  expect(without.exitCode, without.output).toBe(0);
+  const dist = join(root, ".blume-verify/dist");
+  const before = await readTree(dist);
+
+  // The same site, now with UI SDK installed but switched off: nothing the
+  // install brings may reach the output.
+  await writeFakeUiSdk(root);
+  await writeFile(
+    join(root, "blume.config.ts"),
+    `export default { uiSdk: { enabled: false }, ${offlineFontsSource} };\n`,
+    "utf-8"
+  );
+
+  const off = await runIsolatedBuild(root);
+  expect(off.exitCode, off.output).toBe(0);
+  const after = await readTree(dist);
+
+  expect(before.size).toBeGreaterThan(0);
+  expect(changedFiles(before, after)).toEqual([]);
+  expect([...before.values()].some((bytes) => bytes.includes("ui-sdk"))).toBe(
+    false
+  );
+  // Budget for two killed-and-retried 90s build attempts.
+}, 400_000);
+
+it("loads a UI SDK entry and its stylesheet only on the page whose tags need it", async () => {
+  const root = await writeProject({
+    ...UI_SDK_FILES,
+    "blume.config.ts": `export default { ${offlineFontsSource} };\n`,
+  });
+
+  // The fixture's own install, closest to it, wins over any other in reach.
+  await writeFakeUiSdk(root);
+
+  const built = await runIsolatedBuild(root);
+  expect(built.exitCode, built.output).toBe(0);
+
+  const client = join(root, ".blume-verify/dist");
+
+  const page = (route: string): Promise<string> =>
+    readFile(join(client, route, "index.html"), "utf-8");
+
+  /**
+   * A page and every `/_astro/` asset it links or imports directly: Astro
+   * inlines a small script into the page, so the page's own bytes count.
+   */
+  const assets = async (html: string): Promise<string> => {
+    const urls = [
+      ...html.matchAll(/(?:src|href)="(?<url>\/_astro\/[^"]+)"/gu),
+    ].map((match) => match.groups?.url ?? "");
+
+    const files = await Promise.all(
+      urls.map((url) => readFile(join(client, url), "utf-8"))
+    );
+
+    // One level of the entry's own imports, where the element registers.
+    const imported = await Promise.all(
+      files.flatMap((code) =>
+        [
+          ...code.matchAll(
+            /from\s*"\.\/(?<file>[^"]+\.js)"|import\s*"\.\/(?<bare>[^"]+\.js)"/gu
+          ),
+        ].map((match) =>
+          readFile(
+            join(
+              client,
+              "_astro",
+              match.groups?.file ?? match.groups?.bare ?? ""
+            ),
+            "utf-8"
+          )
+        )
+      )
+    );
+
+    return [html, ...files, ...imported].join("\n");
+  };
+
+  const tabs = await assets(await page("tabs"));
+  expect(tabs).toContain(entryMarker("tabs"));
+  expect(tabs).toContain(WEB_CSS_MARKER);
+  // Written about in code, so not loaded.
+  expect(tabs).not.toContain(entryMarker("dialog"));
+
+  const home = await assets(
+    await readFile(join(client, "index.html"), "utf-8")
+  );
+
+  expect(home).not.toContain(entryMarker("tabs"));
+  expect(home).not.toContain(WEB_CSS_MARKER);
+  // Budget for a killed-and-retried 90s build attempt.
 }, 240_000);

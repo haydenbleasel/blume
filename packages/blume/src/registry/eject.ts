@@ -68,6 +68,11 @@ import {
   searchEndpointTemplate,
   staticJsonEndpointTemplate,
 } from "../astro/templates.ts";
+import {
+  planUiSdk,
+  resolveUiSdk,
+  UI_SDK_COMPONENTS_DIR,
+} from "../astro/ui-sdk.ts";
 import { collectContentAssets } from "../core/content-assets.ts";
 import { buildIncludeGraph } from "../core/includes.ts";
 import { packageRoot } from "../core/package-root.ts";
@@ -666,6 +671,14 @@ export const eject = async (
   const needsVue = frameworks.has("vue");
   const needsSvelte = frameworks.has("svelte");
 
+  // UI SDK, as the generated runtime has it: the loader components move to
+  // `src/generated/ui-sdk`, and the config's plugin keeps loading each page's
+  // entries.
+  const uiSdk = planUiSdk(resolveUiSdk(config.uiSdk, root), {
+    componentsDir: `./src/${UI_SDK_COMPONENTS_DIR}`,
+    runtimeDir: "./src/generated",
+  });
+
   // A project-relative context so generated files use portable paths.
   const relContext: ProjectContext = {
     ...context,
@@ -740,6 +753,7 @@ export const eject = async (
         pages: relPages,
         searchClientPath: "./src/generated/search-client.ts",
         themePath: "./src/generated/app.css",
+        uiSdk: uiSdk.config,
       }),
       path: join(root, "astro.config.mjs"),
     },
@@ -786,6 +800,7 @@ export const eject = async (
         sources: exampleScanRoots(root, examples.dir).map(
           (dir) => `${relative(genDir, dir)}/${EXAMPLE_SCAN_GLOB}`
         ),
+        uiSdk: uiSdk.css,
         userCss: userExamplesCss,
       }),
       path: join(genDir, "examples.css"),
@@ -802,10 +817,15 @@ export const eject = async (
           "../../**/*.{astro,jsx,mdx,ts,tsx}",
         ],
         twoslashCss: twoslashCss(),
+        uiSdk: uiSdk.css,
         userTheme,
       }),
       path: join(genDir, "app.css"),
     },
+    ...[...uiSdk.files].map(([name, content]) => ({
+      content,
+      path: join(srcDir, UI_SDK_COMPONENTS_DIR, name),
+    })),
     { content: buildRuntimeData(project), path: join(genDir, "data.json") },
     // The header's Ask trigger behind the `blume:ask` alias. Always written — it
     // renders nothing when Ask is off — so the alias always resolves.
@@ -1061,12 +1081,18 @@ export const eject = async (
   await rm(context.outDir, { force: true, recursive: true });
 
   return {
-    dependencies: ejectDependencies({
-      config,
-      needsReact,
-      needsSvelte,
-      needsVue,
-    }),
+    // The UI SDK loaders and stylesheet import both packages by name, so
+    // they're declared even when only `@ui-sdk/web` is, as under a strict
+    // linker the peer it pulled in wouldn't resolve.
+    dependencies: [
+      ...ejectDependencies({
+        config,
+        needsReact,
+        needsSvelte,
+        needsVue,
+      }),
+      ...uiSdk.dependencies,
+    ],
     files: written.map((file) => file.path),
     warnings,
   };

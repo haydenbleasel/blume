@@ -1,0 +1,79 @@
+import { afterAll, describe, expect, it } from "bun:test";
+import { existsSync, readFileSync } from "node:fs";
+import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+
+import { join } from "pathe";
+
+import { eject } from "../src/registry/eject.ts";
+import { writeFakeUiSdk } from "./ui-sdk-fixture.ts";
+
+const dirs: string[] = [];
+
+afterAll(async () => {
+  await Promise.all(
+    dirs.map((dir) => rm(dir, { force: true, recursive: true }))
+  );
+});
+
+const project = async (uiSdk: boolean): Promise<string> => {
+  const root = await realpath(
+    await mkdtemp(join(tmpdir(), "blume-uisdkeject-"))
+  );
+
+  dirs.push(root);
+  await mkdir(join(root, "node_modules"), { recursive: true });
+
+  await mkdir(join(root, "docs"), { recursive: true });
+  await Promise.all([
+    writeFile(join(root, "blume.config.ts"), "export default {};\n", "utf-8"),
+    writeFile(
+      join(root, "docs/index.mdx"),
+      '---\ntitle: Home\n---\n<ui-tabs default-value="a"></ui-tabs>\n',
+      "utf-8"
+    ),
+  ]);
+
+  if (uiSdk) {
+    await writeFakeUiSdk(root);
+  }
+
+  return root;
+};
+
+const read = (root: string, path: string): string =>
+  readFileSync(join(root, path), "utf-8");
+
+describe("eject with UI SDK", () => {
+  it("moves the loaders into src/ and keeps the plugin, portably", async () => {
+    const root = await project(true);
+    const { dependencies } = await eject(root);
+
+    expect(read(root, "src/generated/ui-sdk/tabs.astro")).toContain(
+      'import "@ui-sdk/web/tabs";'
+    );
+    expect(existsSync(join(root, "src/generated/ui-sdk/styles.css"))).toBe(
+      true
+    );
+
+    const config = read(root, "astro.config.mjs");
+    expect(config).toContain(
+      'uiSdkVitePlugin({ componentsDir: fileURLToPath(new URL("./src/generated/ui-sdk", import.meta.url)), root: fileURLToPath(new URL(".", import.meta.url)), runtimeDir: fileURLToPath(new URL("./src/generated", import.meta.url)) })'
+    );
+    expect(config).not.toContain(root);
+    expect(read(root, "src/generated/app.css")).toContain("@layer ui-sdk;");
+    expect(dependencies).toEqual(
+      expect.arrayContaining(["@ui-sdk/web", "@ui-sdk/core"])
+    );
+  });
+
+  it("writes none of it without UI SDK", async () => {
+    const root = await project(false);
+    const { dependencies } = await eject(root);
+
+    expect(existsSync(join(root, "src/generated/ui-sdk"))).toBe(false);
+    expect(read(root, "astro.config.mjs")).not.toContain("uiSdkVitePlugin");
+    expect(read(root, "src/generated/app.css")).not.toContain("ui-sdk");
+    expect(dependencies).not.toContain("@ui-sdk/web");
+  });
+});
