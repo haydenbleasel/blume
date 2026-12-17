@@ -25,12 +25,14 @@ export const cs: UIStringsOverride = {
     scrollToTop: "Zpět nahoru",
   },
   agent: {
+    action: "Akce: {action}",
     allow: "Povolit",
     control: "Ovládací prvek: {label}",
     deny: "Zamítnout",
     intro:
       "Agent, který používá tuto stránku, chce udělat něco, co vyžaduje váš souhlas:",
     title: "Povolit tuto akci agenta?",
+    value: "Hodnota: {value}",
   },
   assistant: {
     ai: "AI",

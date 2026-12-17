@@ -232,7 +232,7 @@ agents: {
 
 On a page that uses [UI SDK](/docs/content/ui-sdk) web components, Blume also registers UI SDK's own tools next to the docs' tools: `snapshot` (the page's components, with their state and actions), `act` (runs steps, like selecting a tab or pressing a button), and `query` (finds components and list items). An agentic browser can then read and use the components the way a reader does. The tools, and the module behind them, load only on pages with UI SDK tags, and leave when the reader moves to a page without them. They come from `@ui-sdk/web`, so a page whose only UI SDK components are React islands doesn't get them.
 
-A person stays in charge of what matters. An agent can read the page and use any control freely, but a step on a control you mark with `data-agent-confirm` waits for the reader: Blume shows a dialog, in the page's language, with your sentence about what the control does, and the step runs only when they choose **Allow**. **Deny**, Escape, closing the dialog, or leaving the page refuses it, and so does no answer within five minutes. Only the reader's own click or key press counts as Allow, never a script's.
+A person stays in charge of what matters. An agent can read the page and use any control freely, but a step on a control you mark with `data-agent-confirm` waits for the reader: Blume shows a dialog, in the page's language, with your sentence about what the control does, the step's action, the value it would set (an option, some text, a menu item), and the control's name. The step runs only when they choose **Allow**. **Deny**, Escape, closing the dialog, or leaving the page refuses it, and so does no answer within five minutes. Only the reader's own click or key press counts as Allow, never a script's, and, as with a browser's permission prompts, not in the first half second after the dialog shows or the page comes back into focus, so a click or Enter meant for something else can't allow a step the reader never read.
 
 Three marks decide what an agent gets. Each covers its element and everything inside it:
 
@@ -280,7 +280,7 @@ Here's what an agent sees of that button, and of a tab list beside it, when it c
 ]
 ```
 
-An `act` step that selects the Password tab runs at once. One that presses **Delete project** opens the dialog first, and when the reader refuses, the agent's result says `The person said no to "Deletes the sample project".`
+An `act` step that selects the Password tab runs at once. One that presses **Delete project** opens the dialog first, and when the reader refuses, the agent's result says `The person said no to "Deletes the sample project".` When nobody was asked, or nobody answered, the result says that instead: under `confirm: "deny"` it says the site doesn't allow agents to run the step, and when the reader leaves the page first it says the question closed before they answered.
 
 To refuse every marked step without asking, so agents can never make a marked change, set `confirm: "deny"`. To keep UI SDK's tools off the page altogether, set `tools: false`. Turning off `webmcp` turns them off too.
 

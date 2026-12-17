@@ -25,12 +25,14 @@ export const fi: UIStringsOverride = {
     scrollToTop: "Takaisin ylös",
   },
   agent: {
+    action: "Toiminto: {action}",
     allow: "Salli",
     control: "Ohjain: {label}",
     deny: "Estä",
     intro:
       "Tätä sivua käyttävä agentti haluaa tehdä jotain, mikä vaatii hyväksyntäsi:",
     title: "Sallitaanko tämä agentin toiminto?",
+    value: "Arvo: {value}",
   },
   assistant: {
     ai: "Tekoäly",

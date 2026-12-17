@@ -25,11 +25,13 @@ export const ar: UIStringsOverride = {
     scrollToTop: "العودة إلى الأعلى",
   },
   agent: {
+    action: "الإجراء: {action}",
     allow: "السماح",
     control: "عنصر التحكم: {label}",
     deny: "رفض",
     intro: "يريد وكيل يستخدم هذه الصفحة تنفيذ إجراء يحتاج إلى موافقتك:",
     title: "هل تسمح بإجراء الوكيل هذا؟",
+    value: "القيمة: {value}",
   },
   assistant: {
     ai: "الذكاء الاصطناعي",

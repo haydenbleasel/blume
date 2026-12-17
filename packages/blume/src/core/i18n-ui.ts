@@ -44,9 +44,12 @@ const uiStringsObject = z.object({
   // The dialog that asks the reader before an agent's step on a UI SDK
   // control marked `data-agent-confirm` (`agents.uiSdk.confirm: "dialog"`).
   // The mark's own sentence, written by the site, goes between `intro` and
-  // `control`.
+  // `action`, then what the step does: `action`, `value` (only for a step
+  // that sets one) and `control`.
   agent: z
     .object({
+      // `{action}` is replaced with the step's action (`press`, `setValue`).
+      action: z.string().default("Action: {action}"),
       allow: z.string().default("Allow"),
       // `{label}` is replaced with the control's name.
       control: z.string().default("Control: {label}"),
@@ -57,6 +60,9 @@ const uiStringsObject = z.object({
           "An agent using this page wants to do something that needs your OK:"
         ),
       title: z.string().default("Allow this agent action?"),
+      // `{value}` is replaced with what the step sets: the option, the text,
+      // the menu item.
+      value: z.string().default("Value: {value}"),
     })
     .prefault({}),
   assistant: z

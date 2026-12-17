@@ -26,12 +26,14 @@ export const tr: UIStringsOverride = {
     scrollToTop: "Başa dön",
   },
   agent: {
+    action: "Eylem: {action}",
     allow: "İzin ver",
     control: "Denetim: {label}",
     deny: "Reddet",
     intro:
       "Bu sayfayı kullanan bir aracı, onayınızı gerektiren bir işlem yapmak istiyor:",
     title: "Aracının bu işlemine izin verilsin mi?",
+    value: "Değer: {value}",
   },
   assistant: {
     ai: "Yapay zekâ",

@@ -26,12 +26,14 @@ export const ko: UIStringsOverride = {
     scrollToTop: "맨 위로",
   },
   agent: {
+    action: "작업: {action}",
     allow: "허용",
     control: "컨트롤: {label}",
     deny: "거부",
     intro:
       "이 페이지를 사용하는 에이전트가 승인이 필요한 작업을 하려고 합니다:",
     title: "이 에이전트 작업을 허용할까요?",
+    value: "값: {value}",
   },
   assistant: {
     ai: "AI",

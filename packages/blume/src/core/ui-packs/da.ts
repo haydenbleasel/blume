@@ -25,12 +25,14 @@ export const da: UIStringsOverride = {
     scrollToTop: "Tilbage til toppen",
   },
   agent: {
+    action: "Handling: {action}",
     allow: "Tillad",
     control: "Kontrolelement: {label}",
     deny: "Afvis",
     intro:
       "En agent, der bruger denne side, vil gøre noget, der kræver din godkendelse:",
     title: "Vil du tillade denne handling fra agenten?",
+    value: "Værdi: {value}",
   },
   assistant: {
     ai: "AI",

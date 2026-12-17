@@ -25,11 +25,13 @@ export const th: UIStringsOverride = {
     scrollToTop: "กลับไปด้านบน",
   },
   agent: {
+    action: "การดำเนินการ: {action}",
     allow: "อนุญาต",
     control: "ตัวควบคุม: {label}",
     deny: "ปฏิเสธ",
     intro: "เอเจนต์ที่ใช้หน้านี้ต้องการทำบางอย่างที่ต้องได้รับการอนุมัติจากคุณ:",
     title: "อนุญาตการดำเนินการนี้ของเอเจนต์หรือไม่",
+    value: "ค่า: {value}",
   },
   assistant: {
     ai: "AI",

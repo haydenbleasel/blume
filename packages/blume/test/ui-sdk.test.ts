@@ -1017,7 +1017,11 @@ describe("planUiSdk", () => {
     expect([...plan.files.keys()]).toEqual(["styles.css", "styles.astro"]);
 
     // The agent bridge imports `@ui-sdk/web/agent`, so React alone has none.
-    const withAgent = planUiSdk(uiSdk, paths, { confirm: "dialog" });
+    const withAgent = planUiSdk(uiSdk, paths, {
+      confirm: "dialog",
+      nonce: "n",
+    });
+
     expect(withAgent.agent).toBeNull();
     expect(withAgent.config?.agent).toBe(false);
     expect([...withAgent.files.keys()]).not.toContain("blume-agent.astro");

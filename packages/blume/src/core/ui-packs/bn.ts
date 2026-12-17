@@ -25,12 +25,14 @@ export const bn: UIStringsOverride = {
     scrollToTop: "উপরে যান",
   },
   agent: {
+    action: "কাজ: {action}",
     allow: "অনুমতি দিন",
     control: "নিয়ন্ত্রণ: {label}",
     deny: "প্রত্যাখ্যান করুন",
     intro:
       "এই পেজ ব্যবহার করছে এমন একটি এজেন্ট এমন কিছু করতে চায় যার জন্য আপনার অনুমোদন দরকার:",
     title: "এজেন্টের এই কাজের অনুমতি দেবেন?",
+    value: "মান: {value}",
   },
   assistant: {
     ai: "AI",
