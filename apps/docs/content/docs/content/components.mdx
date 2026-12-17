@@ -741,6 +741,10 @@ export default defineConfig({
 }
 ```
 
+Examples built on [UI SDK](https://ui-sdk.dev)'s React components need no stylesheet of their own. Install `@ui-sdk/react` and `@ui-sdk/core`, and every preview frame gets UI SDK's default look, with its `--ui-*` tokens mapped onto the site's theme in both modes:
+
+<Component path="ui-sdk/dialog" />
+
 The directory is configurable too — set `source` (or use the string shorthand, `examples: "..."`) when your examples live elsewhere (e.g. a registry layout). `path` is always relative to it:
 
 ```ts
