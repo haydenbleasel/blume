@@ -99,6 +99,14 @@ The sandbox installs `@ui-sdk/web` and `@ui-sdk/core`, so Blume turns UI SDK on 
   <ui-tooltip-content hidden>Anyone with the link can view</ui-tooltip-content>
 </ui-tooltip>
 
+## Agents
+
+An agentic browser can read these components and drive them through UI SDK's `snapshot`, `act` and `query` tools, which Blume registers next to its own WebMCP tools on this page only. Selecting a tab runs at once. The button below is marked `data-agent-confirm`, so an agent's press waits until you choose Allow in Blume's dialog.
+
+<ui-button data-agent-confirm="Deletes the sample project">
+  <button type="button">Delete project</button>
+</ui-button>
+
 ## Written about, not used
 
 A tag inside code is documentation, so `<ui-slider>` here loads nothing:

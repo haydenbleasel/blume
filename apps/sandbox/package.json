@@ -7,12 +7,15 @@
     "build": "blume build",
     "preview": "blume preview",
     "typecheck": "blume check",
-    "audit": "blume audit"
+    "audit": "blume audit",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "blume": "workspace:*"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "@playwright/test": "^1.63.0",
     "@types/react": "^19.3.0",
     "@ui-sdk/core": "^0.1.0-beta.25",
     "@ui-sdk/web": "^0.1.0-beta.25",
