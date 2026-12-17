@@ -74,7 +74,9 @@ describe("generateRuntime with UI SDK installed", () => {
 
     const uiSdkDir = join(root, ".blume/src/generated/ui-sdk");
     const written = await readdir(uiSdkDir);
+    // The agent bridge's loader is there too: it's on by default.
     expect(written.toSorted()).toEqual([
+      "blume-agent.astro",
       "dialog.astro",
       "styles.css",
       "tabs.astro",
@@ -86,7 +88,7 @@ describe("generateRuntime with UI SDK installed", () => {
     const config = await generated(root, "astro.config.mjs");
     expect(config).toContain("uiSdkVitePlugin");
     expect(config).toContain(
-      `uiSdkVitePlugin({ componentsDir: ${JSON.stringify(uiSdkDir)}, root: ${JSON.stringify(root)}, runtimeDir: ${JSON.stringify(join(root, ".blume"))} })`
+      `uiSdkVitePlugin({ agent: true, componentsDir: ${JSON.stringify(uiSdkDir)}, root: ${JSON.stringify(root)}, runtimeDir: ${JSON.stringify(join(root, ".blume"))} })`
     );
     expect(config).toContain('"@ui-sdk/web/dialog","@ui-sdk/web/tabs"');
 

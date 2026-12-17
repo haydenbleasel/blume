@@ -71,6 +71,7 @@ import {
 import {
   planUiSdk,
   resolveUiSdk,
+  resolveUiSdkAgent,
   UI_SDK_COMPONENTS_DIR,
 } from "../astro/ui-sdk.ts";
 import { collectContentAssets } from "../core/content-assets.ts";
@@ -674,10 +675,14 @@ export const eject = async (
   // UI SDK, as the generated runtime has it: the loader components move to
   // `src/generated/ui-sdk`, and the config's plugin keeps loading each page's
   // entries.
-  const uiSdk = planUiSdk(resolveUiSdk(config.uiSdk, root), {
-    componentsDir: `./src/${UI_SDK_COMPONENTS_DIR}`,
-    runtimeDir: "./src/generated",
-  });
+  const uiSdk = planUiSdk(
+    resolveUiSdk(config.uiSdk, root),
+    {
+      componentsDir: `./src/${UI_SDK_COMPONENTS_DIR}`,
+      runtimeDir: "./src/generated",
+    },
+    resolveUiSdkAgent(config.agents)
+  );
 
   // A project-relative context so generated files use portable paths.
   const relContext: ProjectContext = {
@@ -826,7 +831,10 @@ export const eject = async (
       content,
       path: join(srcDir, UI_SDK_COMPONENTS_DIR, name),
     })),
-    { content: buildRuntimeData(project), path: join(genDir, "data.json") },
+    {
+      content: buildRuntimeData(project, uiSdk.agent),
+      path: join(genDir, "data.json"),
+    },
     // The header's Ask trigger behind the `blume:ask` alias. Always written — it
     // renders nothing when Ask is off — so the alias always resolves.
     {

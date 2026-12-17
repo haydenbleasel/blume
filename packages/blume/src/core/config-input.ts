@@ -987,6 +987,24 @@ export type ContentSignalsConfig =
       search?: boolean;
     };
 
+/** `agents.uiSdk`: the agent bridge for UI SDK components. */
+export interface UiSdkAgentConfig {
+  /**
+   * What happens to a step on a control marked `data-agent-confirm`:
+   * `"dialog"` (default) asks the reader in a Blume dialog, and the step
+   * runs only when they choose Allow; `"deny"` refuses every such step, for a
+   * site that wants agents to make no marked change. A step on an unmarked
+   * control runs either way.
+   */
+  confirm?: "deny" | "dialog";
+  /**
+   * Register UI SDK's `snapshot`, `act` and `query` next to Blume's WebMCP
+   * tools on pages that use a UI SDK tag. Needs UI SDK and `agents.webmcp`.
+   * Defaults to `true`.
+   */
+  tools?: boolean;
+}
+
 /**
  * The machine-readable surface agents consume: the JSON API, `llms.txt`, the
  * MCP server, published skills, discovery manifests, and the robots.txt usage
@@ -1075,6 +1093,19 @@ export interface AgentsConfig {
    * containing private material (`d`, `p`, `q`, …) is rejected.
    */
   webBotAuth?: WebBotAuthConfig;
+  /**
+   * The agent bridge for UI SDK components: on a page that uses a UI SDK
+   * tag, UI SDK's `snapshot`, `act` and `query` join Blume's WebMCP tools,
+   * so an agentic browser can read and drive them. A step on a control
+   * marked `data-agent-confirm` waits for the reader to allow it.
+   *
+   * ```ts
+   * agents: {
+   *   uiSdk: { confirm: "deny" },
+   * }
+   * ```
+   */
+  uiSdk?: UiSdkAgentConfig;
   /**
    * WebMCP: register in-page tools (search, page Markdown, the docs index,
    * agent skills, navigation) on the browser's model context, so agentic

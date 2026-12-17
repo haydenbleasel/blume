@@ -74,6 +74,24 @@ if (globalThis.customElements) {
 }
 `;
 
+/** A string the fake agent module carries, so its chunk can be found in a build. */
+export const AGENT_MARKER = "FAKE_UI_SDK_agent";
+
+/**
+ * The fake `@ui-sdk/web/agent`: the shape Blume's bridge takes (`agentTools`
+ * and `createAgent`), with a bridge whose page has no components.
+ */
+const agentModule = `globalThis[${JSON.stringify(AGENT_MARKER)}] = true;
+export const agentTools = [
+  { description: "Lists the page's components.", inputSchema: { type: "object" }, name: "snapshot" },
+];
+export const createAgent = () => ({
+  act: async () => ({ ok: true, steps: [] }),
+  query: async () => [],
+  snapshot: () => [],
+});
+`;
+
 const write = async (path: string, content: string): Promise<void> => {
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, content, "utf-8");
@@ -100,6 +118,7 @@ export const writeFakeUiSdk = async (
       join(web, "package.json"),
       JSON.stringify({
         exports: {
+          "./agent": "./dist/agent.js",
           "./dialog": "./dist/entries/dialog.js",
           "./package.json": "./package.json",
           "./tabs": {
@@ -114,6 +133,7 @@ export const writeFakeUiSdk = async (
       })
     ),
     write(join(web, "custom-elements.json"), JSON.stringify(FAKE_MANIFEST)),
+    write(join(web, "dist", "agent.js"), agentModule),
     write(
       join(web, "dist", "entries", "tabs.js"),
       entryModule("tabs", [

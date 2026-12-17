@@ -18,6 +18,7 @@ import { dirname, join } from "pathe";
 import { readDevLock } from "../src/cli/dev-lock.ts";
 import { packageRoot } from "../src/core/package-root.ts";
 import {
+  AGENT_MARKER,
   entryMarker,
   WEB_CSS_MARKER,
   writeFakeUiSdk,
@@ -1424,5 +1425,17 @@ it("loads a UI SDK entry and its stylesheet only on the page whose tags need it"
 
   expect(home).not.toContain(entryMarker("tabs"));
   expect(home).not.toContain(WEB_CSS_MARKER);
+
+  // The agent bridge loads with the components, and only there. The confirm
+  // dialog's template is on every page, in the page's language.
+  expect(tabs).toContain(AGENT_MARKER);
+  expect(tabs).toContain("<blume-ui-sdk-agent");
+  expect(home).not.toContain(AGENT_MARKER);
+  expect(home).not.toContain("<blume-ui-sdk-agent");
+
+  for (const html of [tabs, home]) {
+    expect(html).toContain("<template data-blume-agent-confirm>");
+    expect(html).toContain("Allow this agent action?");
+  }
   // Budget for a killed-and-retried 90s build attempt.
 }, 240_000);

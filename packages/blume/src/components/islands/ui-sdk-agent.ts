@@ -54,13 +54,34 @@ export interface UiSdkResult {
  */
 export type UiSdkAnswer = UiSdkResult | readonly object[];
 
+/** A step as an agent sends it to `act` (`AgentStep` in `@ui-sdk/core/agent`). */
+export interface UiSdkStepInput {
+  action: string;
+  args?: WebMcpJsonValue[];
+  ref: string;
+}
+
+/** What `act` takes. */
+export interface UiSdkActInput {
+  steps: UiSdkStepInput[];
+}
+
+/** What `query` takes. */
+export interface UiSdkQueryInput {
+  closed?: boolean;
+  from?: number;
+  kind?: string;
+  text?: string;
+  within?: string;
+}
+
 /** The bridge `createAgent` returns, as far as Blume calls it. */
 export interface UiSdkAgent {
   act: (
-    input: Record<string, WebMcpJsonValue>,
+    input: UiSdkActInput,
     options?: { signal?: AbortSignal }
   ) => Promise<UiSdkAnswer>;
-  query: (input: Record<string, WebMcpJsonValue>) => Promise<UiSdkAnswer>;
+  query: (input: UiSdkQueryInput) => Promise<UiSdkAnswer>;
   snapshot: () => UiSdkAnswer;
 }
 
@@ -250,19 +271,28 @@ const answer = (value: UiSdkAnswer, isError: boolean): WebMcpResult => {
   return result;
 };
 
+/** A tool call's input, as the agent supplied it. */
+type ToolInput = Record<string, WebMcpJsonValue>;
+
 const call = (
   agent: UiSdkAgent,
   name: string,
-  input: Record<string, WebMcpJsonValue>,
+  input: ToolInput,
   signal: AbortSignal | undefined
 ): Promise<UiSdkAnswer> => {
   if (name === "snapshot") {
     return Promise.resolve(agent.snapshot());
   }
 
+  // SAFETY: the agent's input goes to UI SDK as the agent sent it. UI SDK
+  // checks the shape of every `act` and `query` call before a step runs, and
+  // answers a malformed one with an error, so nothing acts on it unchecked.
   return name === "act"
-    ? agent.act(input, signal ? { signal } : undefined)
-    : agent.query(input);
+    ? agent.act(
+        input as UiSdkActInput & ToolInput,
+        signal ? { signal } : undefined
+      )
+    : agent.query(input as UiSdkQueryInput & ToolInput);
 };
 
 /**

@@ -10,6 +10,7 @@ import {
 } from "../src/components/islands/ui-sdk-agent.ts";
 import type {
   AskPerson,
+  UiSdkActInput,
   UiSdkAgent,
   UiSdkAgentModule,
   UiSdkAgentOptions,
@@ -17,6 +18,7 @@ import type {
   UiSdkAgentTool,
   UiSdkAllow,
   UiSdkConfirmMode,
+  UiSdkQueryInput,
 } from "../src/components/islands/ui-sdk-agent.ts";
 import type {
   ModelContext,
@@ -490,11 +492,9 @@ const agentTools: UiSdkAgentTool[] = [
   { description: "Not Blume's.", inputSchema: {}, name: "subscribe" },
 ];
 
-type ToolInput = Record<string, WebMcpJsonValue>;
-
 interface AgentCalls {
-  act: [ToolInput, { signal?: AbortSignal } | undefined][];
-  query: ToolInput[];
+  act: [UiSdkActInput, { signal?: AbortSignal } | undefined][];
+  query: UiSdkQueryInput[];
 }
 
 /** A bridge, and the calls it was given. */

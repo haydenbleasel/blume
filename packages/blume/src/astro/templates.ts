@@ -497,6 +497,8 @@ const resolveOptimizeDeps = (options: {
     // listing only the used ones would rewrite this config (a restart) on
     // every new tag. The list changes only when UI SDK is upgraded.
     ...(options.uiSdk?.entries ?? []).map((entry) => `@ui-sdk/web/${entry}`),
+    // The agent bridge, which pages with components load beside them.
+    ...(options.uiSdk?.agent ? ["@ui-sdk/web/agent"] : []),
   ];
 
   return { optimizeDepsEntries, optimizeDepsInclude };

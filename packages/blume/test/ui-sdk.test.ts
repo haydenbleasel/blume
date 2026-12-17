@@ -740,7 +740,11 @@ describe("planUiSdk", () => {
   it("plans the config, CSS, dependencies, and files with @ui-sdk/web installed", () => {
     const plan = planUiSdk(resolved(), paths);
 
-    expect(plan.config).toEqual({ ...paths, entries: ["dialog", "tabs"] });
+    expect(plan.config).toEqual({
+      ...paths,
+      agent: false,
+      entries: ["dialog", "tabs"],
+    });
     expect(plan.css?.prelude).toBe(UI_SDK_LAYER_ORDER);
     expect(plan.dependencies).toEqual(["@ui-sdk/web", "@ui-sdk/core"]);
     expect([...plan.files.keys()]).toContain("tabs.astro");
@@ -756,6 +760,7 @@ describe("planUiSdk", () => {
     expect(missing.css).toBeDefined();
     expect(missing.dependencies).toEqual([]);
     expect(planUiSdk(null, paths)).toEqual({
+      agent: null,
       config: undefined,
       css: undefined,
       dependencies: [],
@@ -788,7 +793,12 @@ describe("uiSdkPluginConfig", () => {
   it("renders the plugin entry with the config's own path form", () => {
     expect(
       uiSdkPluginConfig(
-        { componentsDir: "/gen/ui-sdk", entries: [], runtimeDir: "/gen" },
+        {
+          agent: false,
+          componentsDir: "/gen/ui-sdk",
+          entries: [],
+          runtimeDir: "/gen",
+        },
         "/root",
         (path) => `P(${path})`
       )

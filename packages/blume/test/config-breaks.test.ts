@@ -183,6 +183,7 @@ describe("agents", () => {
         route: "/mcp",
       },
       skillMd: true,
+      uiSdk: { confirm: "dialog", tools: true },
       webBotAuth: { keys: [] },
       webmcp: true,
     });

@@ -188,10 +188,12 @@ import {
 import type { ClientFeatures } from "./templates.ts";
 import {
   resolveUiSdk,
+  resolveUiSdkAgent,
   planUiSdk,
   UI_SDK_COMPONENTS_DIR,
   uiSdkTagWarnings,
 } from "./ui-sdk.ts";
+import type { UiSdkAgent } from "./ui-sdk.ts";
 
 // The render-deps plugin and the dependency-directory probe live in
 // `render-deps.ts`; `blume/astro` and existing callers import them from here.
@@ -1229,7 +1231,37 @@ const offersSkillsTool = ({ config, context }: BlumeProject): boolean =>
   servesSkillsIndex(config) ||
   existsSync(join(context.root, "public", AGENT_SKILLS_INDEX_PATH.slice(1)));
 
-export const buildRuntimeData = (project: BlumeProject): string => {
+/**
+ * The WebMCP flags the layout's `WebMcp.astro` reads. `uiSdk` is there only
+ * with the UI SDK agent bridge on, so a site without it keeps the same data.
+ */
+const webMcpData = (
+  project: BlumeProject,
+  uiSdkAgent: UiSdkAgent | null | undefined
+): BlumeDataConfig["webmcp"] => {
+  const { agents } = project.config;
+
+  const webmcp: BlumeDataConfig["webmcp"] = {
+    enabled: agents.webmcp,
+    llms: agents.llmsTxt.enabled,
+    skills: offersSkillsTool(project),
+  };
+
+  if (uiSdkAgent) {
+    webmcp.uiSdk = uiSdkAgent;
+  }
+
+  return webmcp;
+};
+
+/**
+ * The runtime data. `uiSdkAgent` is the UI SDK agent bridge, when it's on
+ * (see `planUiSdk`); the generate pass resolves it beside the rest of UI SDK.
+ */
+export const buildRuntimeData = (
+  project: BlumeProject,
+  uiSdkAgent?: UiSdkAgent | null
+): string => {
   const { config, context, graph, manifest } = project;
   const { github } = config;
   const repoUrl = github ? githubRepoUrl(github) : null;
@@ -1423,11 +1455,7 @@ export const buildRuntimeData = (project: BlumeProject): string => {
       title: config.title,
       toc: config.toc,
       versions: config.versions ?? null,
-      webmcp: {
-        enabled: config.agents.webmcp,
-        llms: config.agents.llmsTxt.enabled,
-        skills: offersSkillsTool(project),
-      },
+      webmcp: webMcpData(project, uiSdkAgent),
       x: config.seo.x,
     },
     feeds: buildRssFeeds(project).map((feed) => ({
@@ -2292,10 +2320,13 @@ export const generateRuntime = async (
   const uiSdk = resolveUiSdk(config.uiSdk, context.root);
   const uiSdkComponentsDir = join(srcDir, UI_SDK_COMPONENTS_DIR);
 
-  const uiSdkPlan = planUiSdk(uiSdk, {
-    componentsDir: uiSdkComponentsDir,
-    runtimeDir: out,
-  });
+  // With UI SDK on, pages with tags also load the agent bridge, unless
+  // `agents.uiSdk.tools` or `agents.webmcp` is off.
+  const uiSdkPlan = planUiSdk(
+    uiSdk,
+    { componentsDir: uiSdkComponentsDir, runtimeDir: out },
+    resolveUiSdkAgent(config.agents)
+  );
 
   // Whether react() turns the React Compiler on (false when off). Checked here,
   // Node-side, so an unresolvable compiler degrades to an uncompiled build
@@ -2711,7 +2742,7 @@ export const generateRuntime = async (
   // whether or not a reference is enabled; the specs were parsed during the
   // scan, so this is just serialization. `blume:data` is the page data every
   // layout reads. Neither is "structural" for Astro; publishing hot-reloads.
-  modules.set("blume:data", buildRuntimeData(project));
+  modules.set("blume:data", buildRuntimeData(project, uiSdkPlan.agent));
   modules.set("blume:openapi", JSON.stringify(openApiData));
   // These write to distinct trees and never read one another, so they batch.
   // `writeStagedContent` owns the `.blume/content` tree (its own pruning),

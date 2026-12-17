@@ -1868,6 +1868,20 @@ const seoConfigSchema = z.strictObject(
 );
 
 /**
+ * `agents.uiSdk`: the agent bridge for UI SDK components. `tools` registers
+ * UI SDK's `snapshot`, `act` and `query` on pages that use a UI SDK tag,
+ * when UI SDK is on and `agents.webmcp` is too. `confirm` decides a step on a
+ * control marked `data-agent-confirm`: `"dialog"` (default) asks the reader
+ * in a Blume dialog, and the step runs only on their Allow; `"deny"` refuses
+ * every such step, so agents can't make a marked change at all. A step on
+ * an unmarked control runs either way.
+ */
+const uiSdkAgentConfigSchema = z.strictObject({
+  confirm: z.enum(["dialog", "deny"]).default("dialog"),
+  tools: z.boolean().default(true),
+});
+
+/**
  * The machine-readable surface agents consume: the JSON API, `llms.txt`, the
  * MCP server, published skills, discovery manifests, and the robots.txt
  * usage policy. Everything reader-facing that talks to a model (the assistant, Open
@@ -1966,6 +1980,12 @@ const agentsConfigSchema = z.strictObject({
       keys: z.array(publicJwkSchema).default([]),
     })
     .prefault({}),
+  /**
+   * The UI SDK agent bridge: on a page with UI SDK components, register UI
+   * SDK's `snapshot`, `act` and `query` next to Blume's WebMCP tools.
+   * Needs `webmcp`. See {@link uiSdkAgentConfigSchema}.
+   */
+  uiSdk: uiSdkAgentConfigSchema.prefault({}),
   /**
    * WebMCP: register in-page tools (search, page Markdown, the docs index,
    * agent skills, navigation) on the browser's model context so agentic
