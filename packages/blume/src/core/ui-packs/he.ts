@@ -24,6 +24,13 @@ export const he: UIStringsOverride = {
     openInChatPrompt: "קרא את {url} כדי שאוכל לשאול שאלות על העמוד הזה.",
     scrollToTop: "חזרה למעלה",
   },
+  agent: {
+    allow: "אישור",
+    control: "רכיב: {label}",
+    deny: "דחייה",
+    intro: "סוכן שמשתמש בדף הזה רוצה לעשות משהו שדורש את האישור שלך:",
+    title: "לאשר את הפעולה הזו של הסוכן?",
+  },
   assistant: {
     ai: "AI",
     clear: "נקה שיחה",

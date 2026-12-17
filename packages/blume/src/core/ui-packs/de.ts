@@ -25,6 +25,14 @@ export const de: UIStringsOverride = {
       "Lies {url}, damit ich dir Fragen zu dieser Seite stellen kann.",
     scrollToTop: "Nach oben scrollen",
   },
+  agent: {
+    allow: "Erlauben",
+    control: "Element: {label}",
+    deny: "Ablehnen",
+    intro:
+      "Ein Agent auf dieser Seite möchte etwas tun, das deine Zustimmung braucht:",
+    title: "Diese Aktion des Agenten erlauben?",
+  },
   assistant: {
     ai: "KI",
     clear: "Unterhaltung löschen",

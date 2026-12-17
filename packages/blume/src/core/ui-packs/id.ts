@@ -25,6 +25,14 @@ export const id: UIStringsOverride = {
       "Baca {url} agar saya bisa mengajukan pertanyaan tentang halaman ini.",
     scrollToTop: "Kembali ke atas",
   },
+  agent: {
+    allow: "Izinkan",
+    control: "Kontrol: {label}",
+    deny: "Tolak",
+    intro:
+      "Agen yang menggunakan halaman ini ingin melakukan sesuatu yang memerlukan persetujuan Anda:",
+    title: "Izinkan tindakan agen ini?",
+  },
   assistant: {
     ai: "AI",
     clear: "Hapus percakapan",

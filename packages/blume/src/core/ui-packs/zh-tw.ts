@@ -24,6 +24,13 @@ export const zhTW: UIStringsOverride = {
     openInChatPrompt: "請閱讀 {url} 以便我針對此頁面提問。",
     scrollToTop: "回到頂部",
   },
+  agent: {
+    allow: "允許",
+    control: "控制項：{label}",
+    deny: "拒絕",
+    intro: "正在使用此頁面的代理程式想執行一項需要你同意的操作：",
+    title: "允許代理程式執行此操作？",
+  },
   assistant: {
     ai: "AI",
     clear: "清除對話",

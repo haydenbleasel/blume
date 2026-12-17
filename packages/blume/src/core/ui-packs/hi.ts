@@ -24,6 +24,14 @@ export const hi: UIStringsOverride = {
     openInChatPrompt: "{url} पढ़ें ताकि मैं इस पेज के बारे में प्रश्न पूछ सकूँ।",
     scrollToTop: "ऊपर जाएँ",
   },
+  agent: {
+    allow: "अनुमति दें",
+    control: "नियंत्रण: {label}",
+    deny: "अस्वीकार करें",
+    intro:
+      "इस पेज का उपयोग कर रहा एक एजेंट कुछ ऐसा करना चाहता है जिसके लिए आपकी मंज़ूरी चाहिए:",
+    title: "एजेंट की इस कार्रवाई की अनुमति दें?",
+  },
   assistant: {
     ai: "AI",
     clear: "बातचीत साफ़ करें",

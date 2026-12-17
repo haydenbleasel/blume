@@ -25,6 +25,14 @@ export const ko: UIStringsOverride = {
       "{url} 페이지를 읽어 주세요. 이 페이지에 대해 질문하겠습니다.",
     scrollToTop: "맨 위로",
   },
+  agent: {
+    allow: "허용",
+    control: "컨트롤: {label}",
+    deny: "거부",
+    intro:
+      "이 페이지를 사용하는 에이전트가 승인이 필요한 작업을 하려고 합니다:",
+    title: "이 에이전트 작업을 허용할까요?",
+  },
   assistant: {
     ai: "AI",
     clear: "대화 지우기",

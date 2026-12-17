@@ -41,6 +41,24 @@ const uiStringsObject = z.object({
       scrollToTop: z.string().default("Scroll to top"),
     })
     .prefault({}),
+  // The dialog that asks the reader before an agent's step on a UI SDK
+  // control marked `data-agent-confirm` (`agents.uiSdk.confirm: "dialog"`).
+  // The mark's own sentence, written by the site, goes between `intro` and
+  // `control`.
+  agent: z
+    .object({
+      allow: z.string().default("Allow"),
+      // `{label}` is replaced with the control's name.
+      control: z.string().default("Control: {label}"),
+      deny: z.string().default("Deny"),
+      intro: z
+        .string()
+        .default(
+          "An agent using this page wants to do something that needs your OK:"
+        ),
+      title: z.string().default("Allow this agent action?"),
+    })
+    .prefault({}),
   assistant: z
     .object({
       ai: z.string().default("AI"),

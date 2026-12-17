@@ -25,6 +25,14 @@ export const hu: UIStringsOverride = {
       "Olvasd el a következőt: {url}, hogy kérdéseket tehessek fel erről az oldalról.",
     scrollToTop: "Vissza a tetejére",
   },
+  agent: {
+    allow: "Engedélyezés",
+    control: "Vezérlő: {label}",
+    deny: "Elutasítás",
+    intro:
+      "Egy ezt az oldalt használó ügynök olyasmit szeretne tenni, amihez a jóváhagyásod kell:",
+    title: "Engedélyezed az ügynök műveletét?",
+  },
   assistant: {
     ai: "AI",
     clear: "Beszélgetés törlése",

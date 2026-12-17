@@ -24,6 +24,14 @@ export const fa: UIStringsOverride = {
     openInChatPrompt: "{url} را بخوانید تا بتوانم درباره این صفحه سؤال بپرسم.",
     scrollToTop: "بازگشت به بالا",
   },
+  agent: {
+    allow: "اجازه دادن",
+    control: "کنترل: {label}",
+    deny: "رد کردن",
+    intro:
+      "عاملی که از این صفحه استفاده می‌کند می‌خواهد کاری انجام دهد که به تأیید شما نیاز دارد:",
+    title: "این اقدام عامل مجاز شود؟",
+  },
   assistant: {
     ai: "هوش مصنوعی",
     clear: "پاک کردن گفتگو",

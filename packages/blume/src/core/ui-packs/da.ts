@@ -24,6 +24,14 @@ export const da: UIStringsOverride = {
     openInChatPrompt: "Læs {url}, så jeg kan stille spørgsmål om denne side.",
     scrollToTop: "Tilbage til toppen",
   },
+  agent: {
+    allow: "Tillad",
+    control: "Kontrolelement: {label}",
+    deny: "Afvis",
+    intro:
+      "En agent, der bruger denne side, vil gøre noget, der kræver din godkendelse:",
+    title: "Vil du tillade denne handling fra agenten?",
+  },
   assistant: {
     ai: "AI",
     clear: "Ryd samtalen",

@@ -25,6 +25,14 @@ export const hr: UIStringsOverride = {
       "Pročitajte {url} — postavljat ću pitanja o ovoj stranici.",
     scrollToTop: "Natrag na vrh",
   },
+  agent: {
+    allow: "Dopusti",
+    control: "Kontrola: {label}",
+    deny: "Odbij",
+    intro:
+      "Agent koji koristi ovu stranicu želi učiniti nešto za što je potrebno vaše odobrenje:",
+    title: "Dopustiti ovu radnju agenta?",
+  },
   assistant: {
     ai: "AI",
     clear: "Očisti razgovor",

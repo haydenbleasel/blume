@@ -24,6 +24,14 @@ export const vi: UIStringsOverride = {
     openInChatPrompt: "Hãy đọc {url} để tôi có thể đặt câu hỏi về trang này.",
     scrollToTop: "Lên đầu trang",
   },
+  agent: {
+    allow: "Cho phép",
+    control: "Điều khiển: {label}",
+    deny: "Từ chối",
+    intro:
+      "Một tác tử đang dùng trang này muốn làm một việc cần bạn chấp thuận:",
+    title: "Cho phép tác tử thực hiện thao tác này?",
+  },
   assistant: {
     ai: "AI",
     clear: "Xóa cuộc trò chuyện",
