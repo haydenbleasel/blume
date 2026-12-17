@@ -139,7 +139,7 @@ export default defineConfig({
 
 ## Agents
 
-On a page with UI SDK web components, Blume registers UI SDK's `snapshot`, `act`, and `query` tools next to its own WebMCP tools, so an agentic browser can read and use the components. A step on a control you mark `data-agent-confirm` runs only after the reader chooses **Allow** in a Blume dialog. `data-agent-hidden` keeps a region away from agents, and `data-agent-secret` redacts an input's value.
+On a page with UI SDK web components, Blume registers UI SDK's `snapshot`, `act`, and `query` tools next to its own WebMCP tools, so an agentic browser can read and use the components. A step on a control you mark `data-agent-confirm` runs only after the reader chooses **Allow** in a Blume dialog, which shows your sentence, the step's action, the value it would set, and the control's name. Allow doesn't count in the first half second after the dialog shows, so a click or key press meant for something else can't approve it. `data-agent-hidden` keeps a region away from agents, and `data-agent-secret` redacts an input's value.
 
 ```mdx guide.mdx
 <ui-button data-agent-confirm="Deletes the sample project">
@@ -177,7 +177,7 @@ export default defineConfig({
 | `uiSdk.styles` | `"web"` | `"web"` loads UI SDK's default look on the pages that use it. `"layer"` loads only its layer and pre-upgrade rules, for a site that styles the components itself. `false` loads no UI SDK CSS. |
 | `uiSdk.theme` | `true` | Map UI SDK's `--ui-*` tokens onto Blume's theme. |
 | `agents.uiSdk.tools` | `true` | Register UI SDK's agent tools on pages with web components. Needs `agents.webmcp`. |
-| `agents.uiSdk.confirm` | `"dialog"` | `"dialog"` asks the reader before a marked step; `"deny"` refuses every marked step without asking. |
+| `agents.uiSdk.confirm` | `"dialog"` | `"dialog"` asks the reader before a marked step; `"deny"` refuses every marked step without asking, and tells the agent the site doesn't allow agents to run it. |
 
 ## Eject and deploy
 
