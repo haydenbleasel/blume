@@ -262,6 +262,39 @@ Set a `--blume-font-*` token to any font stack to use a font outside the curated
 }
 ```
 
+### UI SDK tokens
+
+When the site uses [UI SDK](/docs/content/ui-sdk), Blume maps UI SDK's `--ui-*` tokens onto the design tokens above, so its components match the rest of the site:
+
+| UI SDK token                | Reads                       |
+| --------------------------- | --------------------------- |
+| `--ui-background`           | `--blume-background`        |
+| `--ui-foreground`           | `--blume-foreground`        |
+| `--ui-muted`                | `--blume-muted`             |
+| `--ui-muted-foreground`     | `--blume-muted-foreground`  |
+| `--ui-border`               | `--blume-border`            |
+| `--ui-input`                | `--blume-muted-foreground`  |
+| `--ui-ring`, `--ui-primary` | `--blume-accent`            |
+| `--ui-primary-foreground`   | `--blume-accent-foreground` |
+| `--ui-radius`               | `--blume-radius`            |
+| `--ui-font-mono`            | `--blume-font-mono`         |
+
+`--ui-input` draws the borders of form controls, which need 3:1 contrast against the page to be seen, so it reads the muted foreground rather than the lighter `--blume-border`.
+
+The bridge reads the `--blume-*` tokens, so it follows the color mode and any override of them in `theme.css` or `theme`. To change one UI SDK token alone, set it in `theme.css`, which comes after the bridge. A value you set under `:root` holds in both modes, so give the dark one too:
+
+```css theme.css lineNumbers
+:root {
+  --ui-primary: oklch(0.55 0.2 290);
+}
+
+:root[data-theme="dark"] {
+  --ui-primary: oklch(0.75 0.15 290);
+}
+```
+
+Set `uiSdk: { theme: false }` to drop the bridge and keep UI SDK's own values.
+
 ## Tailwind utilities
 
 Blume's theme is built with Tailwind v4 internally, and your project's `.astro`, `.jsx`, `.mdx`, `.ts`, and `.tsx` files are scanned too — so you can style custom components and pages with utility classes, no Tailwind setup required. Every token is exposed as a utility, so your components track the theme automatically:

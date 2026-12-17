@@ -230,7 +230,7 @@ agents: {
 
 ### UI SDK components
 
-On a page that uses [UI SDK](https://ui-sdk.dev) web components, Blume also registers UI SDK's own tools next to the docs' tools: `snapshot` (the page's components, with their state and actions), `act` (runs steps, like selecting a tab or pressing a button), and `query` (finds components and list items). An agentic browser can then read and use the components the way a reader does. The tools, and the module behind them, load only on pages with UI SDK tags, and leave when the reader moves to a page without them.
+On a page that uses [UI SDK](/docs/content/ui-sdk) web components, Blume also registers UI SDK's own tools next to the docs' tools: `snapshot` (the page's components, with their state and actions), `act` (runs steps, like selecting a tab or pressing a button), and `query` (finds components and list items). An agentic browser can then read and use the components the way a reader does. The tools, and the module behind them, load only on pages with UI SDK tags, and leave when the reader moves to a page without them. They come from `@ui-sdk/web`, so a page whose only UI SDK components are React islands doesn't get them.
 
 A person stays in charge of what matters. An agent can read the page and use any control freely, but a step on a control you mark with `data-agent-confirm` waits for the reader: Blume shows a dialog, in the page's language, with your sentence about what the control does, and the step runs only when they choose **Allow**. **Deny**, Escape, closing the dialog, or leaving the page refuses it, and so does no answer within five minutes. Only the reader's own click or key press counts as Allow, never a script's.
 

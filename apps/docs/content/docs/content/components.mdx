@@ -3,7 +3,7 @@ title: Components
 description: Cards, steps, tabs, accordions, badges, code groups, frames, trees, type tables, live previews, and diffs — the built-in components, usable in any MDX page.
 ---
 
-Blume ships an accessible, themeable component set available in any `.mdx` page with **no imports**. Each one is shown below with a live preview and its source. Components are vanilla and React-free; React switches on only when your project uses it — any `.tsx` or `.jsx` file in the project, a React [island](/docs/content/islands), [`<Component>`](#component) example, or [component override](/docs/configuration/customization) — or when the [assistant](/docs/configuration/assistant) is enabled.
+Blume ships an accessible, themeable component set available in any `.mdx` page with **no imports**. Each one is shown below with a live preview and its source. Components are vanilla and React-free; React switches on only when your project uses it — any `.tsx` or `.jsx` file in the project, a React [island](/docs/content/islands), [`<Component>`](#component) example, or [component override](/docs/configuration/customization) — or when the [assistant](/docs/configuration/assistant) is enabled. For components beyond the built-in set, [UI SDK](/docs/content/ui-sdk)'s web components and React components work in any page, and each page loads only the ones it uses.
 
 A component ignores props it doesn't take. Most show their children, so other docs tools' spellings can render empty: VitePress's `<Badge type="tip" text="beta" />` is a Badge with no children, which shows nothing. Blume warns about a childless component given props it doesn't take as `BLUME_UNKNOWN_PROP`, with the props it does take. Write the content between the tags instead: `<Badge>beta</Badge>`.
 
@@ -744,6 +744,8 @@ export default defineConfig({
 Examples built on [UI SDK](https://ui-sdk.dev)'s React components need no stylesheet of their own. Install `@ui-sdk/react` and `@ui-sdk/core`, and every preview frame gets UI SDK's default look, with its `--ui-*` tokens mapped onto the site's theme in both modes:
 
 <Component path="ui-sdk/dialog" />
+
+An `.astro` example can use UI SDK's web components too: with `@ui-sdk/web` installed, its tags load their modules in the frame. See [UI SDK](/docs/content/ui-sdk) for the rest of the setup.
 
 The directory is configurable too — set `source` (or use the string shorthand, `examples: "..."`) when your examples live elsewhere (e.g. a registry layout). `path` is always relative to it:
 
