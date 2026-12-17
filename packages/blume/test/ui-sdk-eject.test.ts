@@ -16,7 +16,9 @@ afterAll(async () => {
   );
 });
 
-const project = async (uiSdk: boolean): Promise<string> => {
+const project = async (
+  uiSdk: Parameters<typeof writeFakeUiSdk>[1] | false
+): Promise<string> => {
   const root = await realpath(
     await mkdtemp(join(tmpdir(), "blume-uisdkeject-"))
   );
@@ -34,8 +36,8 @@ const project = async (uiSdk: boolean): Promise<string> => {
     ),
   ]);
 
-  if (uiSdk) {
-    await writeFakeUiSdk(root);
+  if (uiSdk !== false) {
+    await writeFakeUiSdk(root, uiSdk);
   }
 
   return root;
@@ -46,7 +48,7 @@ const read = (root: string, path: string): string =>
 
 describe("eject with UI SDK", () => {
   it("moves the loaders into src/ and keeps the plugin, portably", async () => {
-    const root = await project(true);
+    const root = await project({});
     const { dependencies } = await eject(root);
 
     expect(read(root, "src/generated/ui-sdk/tabs.astro")).toContain(
@@ -58,12 +60,56 @@ describe("eject with UI SDK", () => {
 
     const config = read(root, "astro.config.mjs");
     expect(config).toContain(
-      'uiSdkVitePlugin({ agent: true, componentsDir: fileURLToPath(new URL("./src/generated/ui-sdk", import.meta.url)), root: fileURLToPath(new URL(".", import.meta.url)), runtimeDir: fileURLToPath(new URL("./src/generated", import.meta.url)) })'
+      'uiSdkVitePlugin({ agent: true, componentsDir: fileURLToPath(new URL("./src/generated/ui-sdk", import.meta.url)), examplesDir: fileURLToPath(new URL("./examples", import.meta.url)), root: fileURLToPath(new URL(".", import.meta.url)), runtimeDir: fileURLToPath(new URL("./src/generated", import.meta.url)), styles: true })'
     );
     expect(config).not.toContain(root);
     expect(read(root, "src/generated/app.css")).toContain("@layer ui-sdk;");
     expect(dependencies).toEqual(
       expect.arrayContaining(["@ui-sdk/web", "@ui-sdk/core"])
+    );
+  });
+
+  it("declares @ui-sdk/core, the stylesheet's import, for @ui-sdk/react alone", async () => {
+    const root = await project({ react: true, web: false });
+    const { dependencies } = await eject(root);
+
+    expect(existsSync(join(root, "src/generated/ui-sdk/styles.astro"))).toBe(
+      true
+    );
+    expect(existsSync(join(root, "src/generated/ui-sdk/tabs.astro"))).toBe(
+      false
+    );
+    expect(dependencies).toContain("@ui-sdk/core");
+    expect(dependencies).not.toContain("@ui-sdk/web");
+  });
+
+  it("hands the plugin the components.ts entries, files relative", async () => {
+    const root = await project({ react: true });
+    await mkdir(join(root, "widgets"), { recursive: true });
+    await Promise.all([
+      writeFile(
+        join(root, "widgets/picker.tsx"),
+        'export { Select as default } from "@ui-sdk/react/select";\n',
+        "utf-8"
+      ),
+      writeFile(
+        join(root, "components.ts"),
+        [
+          'import { Dialog } from "@ui-sdk/react/dialog";',
+          "",
+          "export default {",
+          '  mdx: { Dialog, Picker: { client: "visible", component: "./widgets/picker.tsx" } },',
+          "};",
+          "",
+        ].join("\n"),
+        "utf-8"
+      ),
+    ]);
+
+    await eject(root);
+
+    expect(read(root, "astro.config.mjs")).toContain(
+      'components: { "Dialog": "@ui-sdk/react/dialog", "Picker": fileURLToPath(new URL("./widgets/picker.tsx", import.meta.url)) }'
     );
   });
 

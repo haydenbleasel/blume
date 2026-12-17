@@ -492,11 +492,12 @@ const resolveOptimizeDeps = (options: {
     ...(options.needsReact && options.reactCompiler
       ? ["react/compiler-runtime"]
       : []),
-    // Every UI SDK entry, not just the ones today's pages use: a page that
-    // gains a tag mid-session would otherwise re-optimize and reload, and
-    // listing only the used ones would rewrite this config (a restart) on
-    // every new tag. The list changes only when UI SDK is upgraded.
-    ...(options.uiSdk?.entries ?? []).map((entry) => `@ui-sdk/web/${entry}`),
+    // Every UI SDK entry (web and React), not just the ones today's pages
+    // use: a page that gains a tag or an import mid-session would otherwise
+    // re-optimize and reload, and listing only the used ones would rewrite
+    // this config (a restart) on every new one. The list changes only when
+    // UI SDK is upgraded.
+    ...(options.uiSdk?.entries ?? []),
     // The agent bridge, which pages with components load beside them.
     ...(options.uiSdk?.agent ? ["@ui-sdk/web/agent"] : []),
   ];
@@ -675,8 +676,9 @@ export const astroConfigTemplate = (options: {
   integrationBridge?: IntegrationBridgeOptions;
   /**
    * UI SDK's per-page loading (see `ui-sdk.ts`): the loader components'
-   * directory, the generated files the plugin leaves alone, and every entry
-   * the installed `@ui-sdk/web` exports (pre-bundled in dev). Absent, the
+   * directory, the generated files the plugin leaves alone, the examples
+   * directory, whether there's a stylesheet, and every entry the installed
+   * `@ui-sdk/web` and `@ui-sdk/react` export (pre-bundled in dev). Absent, the
    * config is exactly what it is without UI SDK.
    */
   uiSdk?: UiSdkConfigOption;

@@ -148,7 +148,12 @@ describe("the agent loader", () => {
 });
 
 describe("planUiSdk with the agent bridge", () => {
-  const paths = { componentsDir: "/gen/ui-sdk", runtimeDir: "/gen" };
+  const paths = {
+    components: {},
+    componentsDir: "/gen/ui-sdk",
+    examplesDir: "/root/examples",
+    runtimeDir: "/gen",
+  };
 
   it("carries the bridge into the config, the files, and the plan", () => {
     const plan = planUiSdk(resolved(), paths, { confirm: "dialog" });
@@ -171,7 +176,7 @@ describe("planUiSdk with the agent bridge", () => {
 
   it("writes the plugin's agent option only when the bridge is on", () => {
     const on = uiSdkPluginConfig(
-      { ...paths, agent: true, entries: [] },
+      { ...paths, agent: true, entries: [], styles: true },
       "/root",
       String
     );
@@ -181,7 +186,7 @@ describe("planUiSdk with the agent bridge", () => {
     );
     expect(
       uiSdkPluginConfig(
-        { ...paths, agent: false, entries: [] },
+        { ...paths, agent: false, entries: [], styles: true },
         "/root",
         String
       ).entry
@@ -197,28 +202,31 @@ describe("uiSdkVitePlugin with the agent bridge", () => {
     const vite = uiSdkVitePlugin({
       agent: true,
       componentsDir,
+      examplesDir: join(root, "examples"),
       root,
       runtimeDir: join(root, ".blume"),
+      styles: true,
     });
 
-    const mdx = vite.transform(
-      "<ui-tabs></ui-tabs>\n",
-      join(root, "docs/a.mdx")
-    );
+    const transform = (code: string, id: string) =>
+      vite.transform.call(undefined, code, id);
+
+    // The stylesheet's loader, then the entry, then the bridge.
+    const mdx = transform("<ui-tabs></ui-tabs>\n", join(root, "docs/a.mdx"));
 
     expect(mdx?.code).toContain(
-      `import BlumeUiSdkEntry1 from "${join(componentsDir, "blume-agent.astro")}";`
+      `import BlumeUiSdkEntry2 from "${join(componentsDir, "blume-agent.astro")}";`
     );
-    expect(mdx?.code).toContain("<BlumeUiSdkEntry1 />");
+    expect(mdx?.code).toContain("<BlumeUiSdkEntry2 />");
 
-    const astro = vite.transform(
+    const astro = transform(
       "<ui-tabs></ui-tabs>\n",
       join(root, "pages/x.astro")
     );
 
     expect(astro?.code).toContain("blume-agent.astro");
 
-    expect(vite.transform("# Plain\n", join(root, "docs/b.mdx"))).toBeNull();
+    expect(transform("# Plain\n", join(root, "docs/b.mdx"))).toBeNull();
   });
 });
 

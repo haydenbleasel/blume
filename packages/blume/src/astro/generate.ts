@@ -2314,9 +2314,10 @@ export const generateRuntime = async (
   const needsVue = frameworks.has("vue");
   const needsSvelte = frameworks.has("svelte");
 
-  // UI SDK web components, when the project installs them (see ui-sdk.ts):
-  // one loader component per entry, which the Vite plugin hands to the pages
-  // that use its tags. Off, nothing below writes or emits a UI SDK line.
+  // UI SDK, when the project installs its web or React components (see
+  // ui-sdk.ts): one loader component per web entry, and one for the
+  // stylesheet, which the Vite plugin hands to the pages that use a tag or
+  // render a React component. Off, nothing below writes or emits a UI SDK line.
   const uiSdk = resolveUiSdk(config.uiSdk, context.root);
   const uiSdkComponentsDir = join(srcDir, UI_SDK_COMPONENTS_DIR);
 
@@ -2324,7 +2325,14 @@ export const generateRuntime = async (
   // `agents.uiSdk.tools` or `agents.webmcp` is off.
   const uiSdkPlan = planUiSdk(
     uiSdk,
-    { componentsDir: uiSdkComponentsDir, runtimeDir: out },
+    {
+      components: Object.fromEntries(
+        overrideAnalysis.mdx.map((entry) => [entry.key, entry.source.path])
+      ),
+      componentsDir: uiSdkComponentsDir,
+      examplesDir: exampleDiscovery.dir,
+      runtimeDir: out,
+    },
     resolveUiSdkAgent(config.agents)
   );
 
@@ -2488,7 +2496,7 @@ export const generateRuntime = async (
       ),
     ]),
     // One UI SDK loader component per entry the installed package exports,
-    // and the per-page stylesheet they share.
+    // and the per-page stylesheet with its own loader.
     Promise.all(
       [...uiSdkPlan.files].map(([name, content]) =>
         write(join(uiSdkComponentsDir, name), content)

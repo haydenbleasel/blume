@@ -21,6 +21,7 @@ import {
   AGENT_MARKER,
   entryMarker,
   WEB_CSS_MARKER,
+  REACT_MARKER,
   writeFakeUiSdk,
 } from "./ui-sdk-fixture.ts";
 
@@ -1437,5 +1438,61 @@ it("loads a UI SDK entry and its stylesheet only on the page whose tags need it"
     expect(html).toContain("<template data-blume-agent-confirm>");
     expect(html).toContain("Allow this agent action?");
   }
+  // Budget for a killed-and-retried 90s build attempt.
+}, 240_000);
+
+it("styles a UI SDK React island's page and the example frames, and no other page", async () => {
+  const root = await writeProject({
+    "blume.config.ts": `export default { ${offlineFontsSource} };\n`,
+    "docs/example.mdx":
+      '---\ntitle: Example\n---\n\n<Component path="ui-sdk/dialog" />\n',
+    "docs/index.md": "# Home\n\nNo components here.\n",
+    "docs/picker.mdx": "---\ntitle: Picker\n---\n\n<Picker />\n",
+    "examples/ui-sdk/dialog.tsx":
+      'import { Dialog } from "@ui-sdk/react/dialog";\n\nexport default () => <Dialog>Example</Dialog>;\n',
+    "islands/Picker.tsx":
+      'import { Select } from "@ui-sdk/react/select";\n\nexport default () => <Select>Island</Select>;\n',
+  });
+
+  // The fixture's own install, closest to it, wins over any other in reach.
+  await writeFakeUiSdk(root, { react: true });
+
+  const built = await runIsolatedBuild(root);
+  expect(built.exitCode, built.output).toBe(0);
+
+  const client = join(root, ".blume-verify/dist");
+
+  /** A page's HTML and every `/_astro/` stylesheet it links. */
+  const withStyles = async (file: string): Promise<string> => {
+    const html = await readFile(join(client, file), "utf-8");
+
+    const sheets = await Promise.all(
+      [...html.matchAll(/href="(?<url>\/_astro\/[^"]+\.css)"/gu)].map((match) =>
+        readFile(join(client, match.groups?.url ?? ""), "utf-8")
+      )
+    );
+
+    return [html, ...sheets].join("\n");
+  };
+
+  // The island renders on the server, and its page has the stylesheet.
+  const picker = await withStyles("picker/index.html");
+  expect(picker).toContain(`${REACT_MARKER}="Select"`);
+  expect(picker).toContain(WEB_CSS_MARKER);
+
+  // Every page imports the islands and examples; none of the rest gets it.
+  const others = await Promise.all(
+    ["index.html", "example/index.html"].map((file) => withStyles(file))
+  );
+
+  for (const other of others) {
+    expect(other).not.toContain(WEB_CSS_MARKER);
+  }
+
+  // The frame carries it, with the layer order and the theme bridge.
+  const frame = await withStyles("blume-examples/ui-sdk/dialog/index.html");
+  expect(frame).toContain(`${REACT_MARKER}="Dialog"`);
+  expect(frame).toContain(WEB_CSS_MARKER);
+  expect(frame).toContain("--ui-primary:var(--blume-accent)");
   // Budget for a killed-and-retried 90s build attempt.
 }, 240_000);
