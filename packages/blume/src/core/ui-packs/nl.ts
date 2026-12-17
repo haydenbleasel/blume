@@ -26,12 +26,14 @@ export const nl: UIStringsOverride = {
     scrollToTop: "Naar boven scrollen",
   },
   agent: {
+    action: "Actie: {action}",
     allow: "Toestaan",
     control: "Element: {label}",
     deny: "Weigeren",
     intro:
       "Een agent die deze pagina gebruikt, wil iets doen waarvoor je toestemming nodig is:",
     title: "Deze actie van de agent toestaan?",
+    value: "Waarde: {value}",
   },
   assistant: {
     ai: "AI",

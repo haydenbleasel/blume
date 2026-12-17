@@ -26,12 +26,14 @@ export const ro: UIStringsOverride = {
     scrollToTop: "Sus de tot",
   },
   agent: {
+    action: "Acțiune: {action}",
     allow: "Permite",
     control: "Control: {label}",
     deny: "Refuză",
     intro:
       "Un agent care folosește această pagină vrea să facă ceva ce are nevoie de aprobarea ta:",
     title: "Permiți această acțiune a agentului?",
+    value: "Valoare: {value}",
   },
   assistant: {
     ai: "AI",

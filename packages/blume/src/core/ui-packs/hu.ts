@@ -26,12 +26,14 @@ export const hu: UIStringsOverride = {
     scrollToTop: "Vissza a tetejére",
   },
   agent: {
+    action: "Művelet: {action}",
     allow: "Engedélyezés",
     control: "Vezérlő: {label}",
     deny: "Elutasítás",
     intro:
       "Egy ezt az oldalt használó ügynök olyasmit szeretne tenni, amihez a jóváhagyásod kell:",
     title: "Engedélyezed az ügynök műveletét?",
+    value: "Érték: {value}",
   },
   assistant: {
     ai: "AI",

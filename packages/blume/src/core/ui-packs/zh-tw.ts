@@ -25,11 +25,13 @@ export const zhTW: UIStringsOverride = {
     scrollToTop: "回到頂部",
   },
   agent: {
+    action: "操作：{action}",
     allow: "允許",
     control: "控制項：{label}",
     deny: "拒絕",
     intro: "正在使用此頁面的代理程式想執行一項需要你同意的操作：",
     title: "允許代理程式執行此操作？",
+    value: "值：{value}",
   },
   assistant: {
     ai: "AI",

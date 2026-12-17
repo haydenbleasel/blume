@@ -1433,9 +1433,20 @@ it("loads a UI SDK entry and its stylesheet only on the page whose tags need it"
   expect(home).not.toContain(AGENT_MARKER);
   expect(home).not.toContain("<blume-ui-sdk-agent");
 
+  // The template carries the build's nonce, and the bridge's loader the same
+  // one, so the bridge uses this template and no other.
+  const nonce =
+    /<template data-blume-agent-confirm="(?<nonce>[\da-f-]{36})">/u.exec(tabs)
+      ?.groups?.nonce;
+
+  expect(nonce).toBeString();
+  // However the minifier quotes it.
+  expect(tabs).toMatch(new RegExp(`nonce:["'\`]${nonce}["'\`]`, "u"));
+
   for (const html of [tabs, home]) {
-    expect(html).toContain("<template data-blume-agent-confirm>");
+    expect(html).toContain(`<template data-blume-agent-confirm="${nonce}">`);
     expect(html).toContain("Allow this agent action?");
+    expect(html).toContain("Action: {action}");
   }
   // Budget for a killed-and-retried 90s build attempt.
 }, 240_000);

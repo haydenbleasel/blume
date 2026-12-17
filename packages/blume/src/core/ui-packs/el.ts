@@ -26,12 +26,14 @@ export const el: UIStringsOverride = {
     scrollToTop: "Επιστροφή στην κορυφή",
   },
   agent: {
+    action: "Ενέργεια: {action}",
     allow: "Αποδοχή",
     control: "Στοιχείο ελέγχου: {label}",
     deny: "Απόρριψη",
     intro:
       "Ένας πράκτορας που χρησιμοποιεί αυτήν τη σελίδα θέλει να κάνει κάτι που χρειάζεται την έγκρισή σας:",
     title: "Να επιτραπεί αυτή η ενέργεια του πράκτορα;",
+    value: "Τιμή: {value}",
   },
   assistant: {
     ai: "AI",

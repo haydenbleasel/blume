@@ -1,12 +1,14 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 import {
   AGENT_MARKER,
+  ALLOW_DELAY_MS,
   askInDialog,
   buildUiSdkTools,
   CONFIRM_TEMPLATE,
   createUiSdkAllow,
   startUiSdkAgent,
+  UnansweredError,
 } from "../src/components/islands/ui-sdk-agent.ts";
 import type {
   AskPerson,
@@ -107,21 +109,51 @@ describe("createUiSdkAllow", () => {
     expect(await decide(createUiSdkAllow("dialog", ask), guarded)).toBe(false);
   });
 
-  it("refuses when asking fails", async () => {
-    const failing = asking(() => Promise.reject(new Error("no dialog")));
+  it("refuses, saying nobody was asked, when asking fails or there's no dialog", async () => {
+    // UI SDK words a false from `allow` as the person's no, so these throw.
+    const notAsked =
+      "The page couldn't ask the person about \"Deletes the project\", so press on c2 didn't run. Nobody said no";
 
-    expect(await decide(createUiSdkAllow("dialog", failing.ask), guarded)).toBe(
-      false
+    const reasons = [
+      new Error("no dialog"),
+      new UnansweredError("unavailable"),
+    ];
+
+    await Promise.all(
+      reasons.map(async (reason) => {
+        const failing = asking(() => {
+          throw reason;
+        });
+
+        await expect(
+          decide(createUiSdkAllow("dialog", failing.ask), guarded)
+        ).rejects.toThrow(notAsked);
+      })
     );
   });
 
-  it("refuses confirm steps outright under deny, and under any unknown mode", () => {
+  it("refuses, saying the person didn't answer, when the question closed first", async () => {
+    const left = asking(() => Promise.reject(new UnansweredError("closed")));
+
+    await expect(
+      decide(createUiSdkAllow("dialog", left.ask), guarded)
+    ).rejects.toThrow(
+      'The question about "Deletes the project" closed before the person answered (they left the page, or the step was cancelled), so press on c2 didn\'t run.'
+    );
+  });
+
+  it("refuses confirm steps outright under deny, and under any unknown mode, saying the site doesn't allow them", () => {
     const { ask, asked } = asking(() => Promise.resolve(true));
 
-    expect(decide(createUiSdkAllow("deny", ask), guarded)).toBe(false);
+    const denied =
+      "This site doesn't allow agents to run this step (\"Deletes the project\"), so press on c2 didn't run. Nobody was asked";
+
+    expect(() => decide(createUiSdkAllow("deny", ask), guarded)).toThrow(
+      denied
+    );
     // A mode Blume doesn't know, as a hand-edited loader could pass.
     const stray: UiSdkConfirmMode = JSON.parse('"allow"');
-    expect(decide(createUiSdkAllow(stray, ask), guarded)).toBe(false);
+    expect(() => decide(createUiSdkAllow(stray, ask), guarded)).toThrow(denied);
     expect(asked).toEqual([]);
   });
 
@@ -154,7 +186,13 @@ describe("createUiSdkAllow", () => {
     const outcomes = await Promise.all(
       cases.map(async ({ mode, said, step }) => {
         const { ask, asked } = asking(() => said);
-        const allowed = await decide(createUiSdkAllow(mode, ask), step);
+        let allowed: boolean | "threw";
+
+        try {
+          allowed = await decide(createUiSdkAllow(mode, ask), step);
+        } catch {
+          allowed = "threw";
+        }
 
         return { allowed, asked: asked.length, mode, said };
       })
@@ -163,7 +201,9 @@ describe("createUiSdkAllow", () => {
     expect(outcomes.length).toBe(16);
 
     for (const { allowed, asked, mode, said } of outcomes) {
-      expect(allowed).toBe(mode === "dialog" && said);
+      // Under deny it throws rather than return false, so UI SDK doesn't
+      // report a no from a person nobody asked.
+      expect(allowed).toBe(mode === "dialog" ? said : "threw");
       expect(asked).toBe(mode === "dialog" ? 1 : 0);
     }
   });
@@ -193,6 +233,7 @@ const eventTarget = () => {
         listener(event);
       }
     },
+    listening: (type: string): number => listeners.get(type)?.length ?? 0,
     removeEventListener: (type: string, listener: Listener) => {
       listeners.set(
         type,
@@ -202,17 +243,29 @@ const eventTarget = () => {
   };
 };
 
-/** The page as the dialog reads it: what's focused, and where it appends. */
-interface FakePage {
+/** The nonce the fake build rendered on Blume's template. */
+const NONCE = "nonce-1";
+
+type FakeTarget = ReturnType<typeof eventTarget>;
+
+/**
+ * The page as the dialog reads it: what's focused, where it appends, its
+ * templates, the clock, and the window and document focus events.
+ */
+type FakePage = FakeTarget & {
   activeElement: FakeElement | null;
   appended: FakeDialog[];
   body: { append: (node: FakeDialog) => void };
-  querySelector: (selector: string) => FakeTemplate | null;
-  template: FakeTemplate | null;
-}
+  defaultView: FakeTarget;
+  querySelectorAll: (selector: string) => FakeTemplate[];
+  templates: FakeTemplate[];
+  time: number;
+  visibilityState: "hidden" | "visible";
+};
 
-type FakeElement = ReturnType<typeof eventTarget> & {
+type FakeElement = FakeTarget & {
   focus: () => void;
+  hidden: boolean;
   textContent: string | null;
 };
 
@@ -225,21 +278,26 @@ interface FakeDialog extends FakeElement {
   showModal: () => void;
 }
 
-/** A template whose content clones to `node`, a dialog or not. */
+/** A template whose content clones to a node, a dialog or not. */
 interface FakeTemplate {
   content: {
     firstElementChild: { cloneNode: () => FakeDialog | FakeElement | null };
   };
+  dataset: { blumeAgentConfirm?: string };
 }
 
 const fakePage = (): FakePage => {
   const page: FakePage = {
+    ...eventTarget(),
     activeElement: null,
     appended: [],
     body: { append: (node) => page.appended.push(node) },
-    querySelector: (selector) =>
-      selector === CONFIRM_TEMPLATE ? page.template : null,
-    template: null,
+    defaultView: eventTarget(),
+    querySelectorAll: (selector) =>
+      selector === CONFIRM_TEMPLATE ? page.templates : [],
+    templates: [],
+    time: 0,
+    visibilityState: "visible",
   };
 
   return page;
@@ -251,6 +309,7 @@ const element = (page: FakePage, text: string | null = ""): FakeElement => {
     focus: () => {
       page.activeElement = node;
     },
+    hidden: false,
     textContent: text,
   };
 
@@ -283,19 +342,34 @@ const dialogOf = (
   return node;
 };
 
-/** Serves `node` as the template's content, cloned as itself. */
+/** A template, with `nonce` (null for none), whose content clones to `node`. */
+const templateOf = (
+  node: FakeDialog | FakeElement | null,
+  nonce: string | null = NONCE
+): FakeTemplate => ({
+  content: { firstElementChild: { cloneNode: () => node } },
+  dataset: nonce === null ? {} : { blumeAgentConfirm: nonce },
+});
+
+/** Serves `node` as the page's one template, Blume's. */
 const serve = (page: FakePage, node: FakeDialog | FakeElement | null): void => {
-  page.template = { content: { firstElementChild: { cloneNode: () => node } } };
+  page.templates = [templateOf(node)];
 };
 
 const asDocument = (page: FakePage): Document =>
-  // SAFETY: askInDialog reads only `querySelector`, `activeElement` and
-  // `body.append` off the page, and its parts' `textContent`, `focus` and
-  // listeners, the dialog's `open`, `showModal`, `close` and `remove`, all
-  // of which these fakes model.
+  // SAFETY: askInDialog reads only `querySelectorAll`, `activeElement`,
+  // `body.append`, `defaultView`, `visibilityState` and the page's
+  // listeners, its templates' `dataset` and `content`, and its parts'
+  // `textContent`, `hidden`, `focus` and listeners, the dialog's `open`,
+  // `showModal`, `close` and `remove`, all of which these fakes model.
   page as FakePage & Document;
 
+/** Blume's dialog on `page`, with the build's nonce and the page's clock. */
+const askOn = (page: FakePage, nonce: string = NONCE): AskPerson =>
+  askInDialog(asDocument(page), { nonce, now: () => page.time });
+
 interface Fixture {
+  action: FakeElement;
   allow: FakeElement;
   control: FakeElement;
   deny: FakeElement;
@@ -303,29 +377,50 @@ interface Fixture {
   page: FakePage;
   previous: FakeElement;
   sentence: FakeElement;
+  value: FakeElement;
 }
 
-const fixture = (
-  parts: { allow?: boolean; control?: boolean; sentence?: boolean } = {}
-): Fixture => {
+interface FixtureParts {
+  action?: boolean;
+  allow?: boolean;
+  control?: boolean;
+  sentence?: boolean;
+  value?: boolean;
+}
+
+const fixture = (parts: FixtureParts = {}): Fixture => {
   const page = fakePage();
   const allow = element(page, "Allow");
   const deny = element(page, "Deny");
   const sentence = element(page);
+  const action = element(page, "Action: {action}");
+  const value = element(page, "Value: {value}");
   const control = element(page, "Control: {label}");
 
   const dialog = dialogOf(page, {
+    "[data-blume-agent-action]": parts.action === false ? null : action,
     "[data-blume-agent-allow]": parts.allow === false ? null : allow,
     "[data-blume-agent-control]": parts.control === false ? null : control,
     "[data-blume-agent-deny]": deny,
     "[data-blume-agent-sentence]": parts.sentence === false ? null : sentence,
+    "[data-blume-agent-value]": parts.value === false ? null : value,
   });
 
   serve(page, dialog);
   const previous = element(page, "Open tools");
   previous.focus();
 
-  return { allow, control, deny, dialog, page, previous, sentence };
+  return {
+    action,
+    allow,
+    control,
+    deny,
+    dialog,
+    page,
+    previous,
+    sentence,
+    value,
+  };
 };
 
 /** Whether a promise has settled yet, without waiting for it. */
@@ -335,20 +430,42 @@ const settled = async (promise: Promise<boolean>): Promise<boolean> => {
   return (await Promise.race([promise, Promise.resolve(pending)])) !== pending;
 };
 
-describe("askInDialog", () => {
-  it("shows the mark's sentence and control, focuses Deny, and allows on a real click", async () => {
-    const { allow, control, deny, dialog, page, previous, sentence } =
-      fixture();
+/** The reason an ask rejected with, or null when it didn't reject. */
+const rejection = async (promise: Promise<boolean>): Promise<Error | null> => {
+  try {
+    await promise;
+  } catch (error) {
+    return error instanceof Error ? error : null;
+  }
 
-    const answer = askInDialog(asDocument(page))(guarded, live());
+  return null;
+};
+
+/** The reader's real click on Allow, once the dialog has been up long enough. */
+const allowLater = ({ allow, page }: Fixture): void => {
+  page.time += ALLOW_DELAY_MS;
+  allow.fire("click", { isTrusted: true });
+};
+
+describe("askInDialog", () => {
+  it("shows the mark's sentence, the action and control, focuses Deny, and allows on a real click", async () => {
+    const fixed = fixture();
+
+    const { action, control, deny, dialog, page, previous, sentence, value } =
+      fixed;
+
+    const answer = askOn(page)(guarded, live());
 
     expect(page.appended).toEqual([dialog]);
     expect(dialog.open).toBe(true);
     expect(page.activeElement).toBe(deny);
     expect(sentence.textContent).toBe("Deletes the project");
+    expect(action.textContent).toBe("Action: press");
+    // A press sets nothing, so there's no value to show.
+    expect(value.hidden).toBe(true);
     expect(control.textContent).toBe("Control: Delete project");
 
-    allow.fire("click", { isTrusted: true });
+    allowLater(fixed);
 
     expect(await answer).toBe(true);
     expect(dialog.open).toBe(false);
@@ -356,10 +473,80 @@ describe("askInDialog", () => {
     expect(page.activeElement).toBe(previous);
   });
 
+  it("shows the value a step sets, as literal text", async () => {
+    const fixed = fixture();
+    const { action, page, value } = fixed;
+
+    const answer = askOn(page)(
+      {
+        ...guarded,
+        action: "setValue",
+        args: ["<b>Delete all</b> $&", 3, { id: "eu" }, undefined],
+        component: "select",
+      },
+      live()
+    );
+
+    expect(action.textContent).toBe("Action: setValue");
+    expect(value.hidden).toBe(false);
+    expect(value.textContent).toBe(
+      'Value: <b>Delete all</b> $&, 3, {"id":"eu"}, undefined'
+    );
+
+    allowLater(fixed);
+    expect(await answer).toBe(true);
+  });
+
+  it("ignores Allow until the dialog has been up for the delay", async () => {
+    const { allow, page } = fixture();
+    const answer = askOn(page)(guarded, live());
+
+    // A click 72 ms after it showed, or an Enter mid Tab-then-Enter.
+    page.time = 72;
+    allow.fire("click", { isTrusted: true });
+    page.time = ALLOW_DELAY_MS - 1;
+    allow.fire("click", { isTrusted: true });
+    expect(await settled(answer)).toBe(false);
+
+    page.time = ALLOW_DELAY_MS;
+    allow.fire("click", { isTrusted: true });
+    expect(await answer).toBe(true);
+  });
+
+  it("ignores Allow again for the delay after the page regains focus", async () => {
+    const { allow, page } = fixture();
+    const answer = askOn(page)(guarded, live());
+
+    page.time = 2000;
+    page.defaultView.fire("focus");
+    page.time = 2000 + ALLOW_DELAY_MS - 1;
+    allow.fire("click", { isTrusted: true });
+    expect(await settled(answer)).toBe(false);
+
+    // The tab comes back into view: the delay starts over.
+    page.time = 5000;
+    page.fire("visibilitychange");
+    page.time = 5000 + ALLOW_DELAY_MS - 1;
+    allow.fire("click", { isTrusted: true });
+    expect(await settled(answer)).toBe(false);
+
+    // Hidden doesn't restart it.
+    page.time = 5000 + ALLOW_DELAY_MS;
+    page.visibilityState = "hidden";
+    page.fire("visibilitychange");
+    allow.fire("click", { isTrusted: true });
+    expect(await answer).toBe(true);
+
+    // It stops listening once it's answered.
+    expect(page.defaultView.listening("focus")).toBe(0);
+    expect(page.listening("visibilitychange")).toBe(0);
+  });
+
   it("ignores a script's click on Allow", async () => {
     const { allow, deny, page } = fixture();
-    const answer = askInDialog(asDocument(page))(guarded, live());
+    const answer = askOn(page)(guarded, live());
 
+    page.time = ALLOW_DELAY_MS;
     allow.fire("click", { isTrusted: false });
     expect(await settled(answer)).toBe(false);
 
@@ -368,11 +555,12 @@ describe("askInDialog", () => {
   });
 
   it("refuses on Deny, and only answers once", async () => {
-    const { allow, deny, dialog, page, previous } = fixture();
-    const answer = askInDialog(asDocument(page))(guarded, live());
+    const fixed = fixture();
+    const { deny, dialog, page, previous } = fixed;
+    const answer = askOn(page)(guarded, live());
 
     deny.fire("click");
-    allow.fire("click", { isTrusted: true });
+    allowLater(fixed);
 
     expect(await answer).toBe(false);
     expect(dialog.removed).toBe(true);
@@ -381,7 +569,7 @@ describe("askInDialog", () => {
 
   it("refuses on Escape, closing the dialog itself", async () => {
     const { dialog, page } = fixture();
-    const answer = askInDialog(asDocument(page))(guarded, live());
+    const answer = askOn(page)(guarded, live());
     let prevented = false;
 
     dialog.fire("cancel", {
@@ -397,7 +585,7 @@ describe("askInDialog", () => {
 
   it("refuses when the dialog closes some other way", async () => {
     const { dialog, page } = fixture();
-    const answer = askInDialog(asDocument(page))(guarded, live());
+    const answer = askOn(page)(guarded, live());
 
     dialog.close();
 
@@ -405,52 +593,106 @@ describe("askInDialog", () => {
     expect(dialog.removed).toBe(true);
   });
 
-  it("refuses when the signal aborts while it's open", async () => {
+  it("rejects as closed, not a no, when the signal aborts while it's open", async () => {
     const { dialog, page } = fixture();
     const controller = new AbortController();
-    const answer = askInDialog(asDocument(page))(guarded, controller.signal);
+    const answer = askOn(page)(guarded, controller.signal);
 
     controller.abort();
 
-    expect(await answer).toBe(false);
+    expect(await rejection(answer)).toMatchObject({ reason: "closed" });
     expect(dialog.open).toBe(false);
   });
 
-  it("refuses without showing anything when the signal already aborted", async () => {
+  it("rejects as closed without showing anything when the signal already aborted", async () => {
     const { page } = fixture();
 
     expect(
-      await askInDialog(asDocument(page))(guarded, AbortSignal.abort())
-    ).toBe(false);
+      await rejection(askOn(page)(guarded, AbortSignal.abort()))
+    ).toMatchObject({ reason: "closed" });
     expect(page.appended).toEqual([]);
   });
 
-  it("refuses without a template, or a template that isn't a dialog", async () => {
+  it("rejects as unavailable without a template, or a template that isn't a dialog", async () => {
     const page = fakePage();
 
-    expect(await askInDialog(asDocument(page))(guarded, live())).toBe(false);
+    expect(await rejection(askOn(page)(guarded, live()))).toMatchObject({
+      reason: "unavailable",
+    });
 
     serve(page, element(page, "not a dialog"));
-    expect(await askInDialog(asDocument(page))(guarded, live())).toBe(false);
+    expect(await rejection(askOn(page)(guarded, live()))).toMatchObject({
+      reason: "unavailable",
+    });
 
     serve(page, null);
-    expect(await askInDialog(asDocument(page))(guarded, live())).toBe(false);
+    expect(await rejection(askOn(page)(guarded, live()))).toMatchObject({
+      reason: "unavailable",
+    });
     expect(page.appended).toEqual([]);
   });
 
-  it("refuses when the dialog has no Allow button", async () => {
+  it("uses only the template with the build's nonce, never an earlier one", async () => {
+    const fixed = fixture();
+    const { dialog, page } = fixed;
+
+    // Injected HTML puts its own dialog first, with no nonce or a wrong one.
+    const forged = dialogOf(page, {
+      "[data-blume-agent-allow]": element(page, "Cancel"),
+      "[data-blume-agent-deny]": element(page, "Allow"),
+    });
+
+    page.templates = [
+      templateOf(forged, null),
+      templateOf(forged, ""),
+      templateOf(forged, "guess"),
+      ...page.templates,
+    ];
+
+    const answer = askOn(page)(guarded, live());
+
+    expect(page.appended).toEqual([dialog]);
+    allowLater(fixed);
+    expect(await answer).toBe(true);
+  });
+
+  it("doesn't ask when the nonce is on two templates, or there's no nonce", async () => {
+    const { dialog, page } = fixture();
+
+    page.templates = [templateOf(dialog), ...page.templates];
+    expect(await rejection(askOn(page)(guarded, live()))).toMatchObject({
+      reason: "unavailable",
+    });
+
+    serve(page, dialog);
+    page.templates = [templateOf(dialog, "")];
+    expect(await rejection(askOn(page, "")(guarded, live()))).toMatchObject({
+      reason: "unavailable",
+    });
+    expect(page.appended).toEqual([]);
+  });
+
+  it("rejects as unavailable when the dialog has no Allow button", async () => {
     const { page } = fixture({ allow: false });
 
-    expect(await askInDialog(asDocument(page))(guarded, live())).toBe(false);
+    expect(await rejection(askOn(page)(guarded, live()))).toMatchObject({
+      reason: "unavailable",
+    });
     expect(page.appended).toEqual([]);
   });
 
-  it("asks without the sentence and control parts, and with nothing focused before", async () => {
-    const { allow, page } = fixture({ control: false, sentence: false });
-    page.activeElement = null;
+  it("asks without the sentence, action, value and control parts, and with nothing focused before", async () => {
+    const fixed = fixture({
+      action: false,
+      control: false,
+      sentence: false,
+      value: false,
+    });
 
-    const answer = askInDialog(asDocument(page))(guarded, live());
-    allow.fire("click", { isTrusted: true });
+    fixed.page.activeElement = null;
+
+    const answer = askOn(fixed.page)(guarded, live());
+    allowLater(fixed);
 
     expect(await answer).toBe(true);
   });
@@ -458,7 +700,7 @@ describe("askInDialog", () => {
   it("names the control by its ref without a label, taking the text literally", async () => {
     const { control, deny, page, sentence } = fixture();
 
-    const answer = askInDialog(asDocument(page))(
+    const answer = askOn(page)(
       { ...guarded, confirm: undefined, label: undefined, ref: "$& c9" },
       live()
     );
@@ -473,11 +715,33 @@ describe("askInDialog", () => {
     const { control, deny, page } = fixture();
     control.textContent = null;
 
-    const answer = askInDialog(asDocument(page))(guarded, live());
+    const answer = askOn(page)(guarded, live());
 
     expect(control).toMatchObject({ textContent: "" });
     deny.fire("click");
     expect(await answer).toBe(false);
+  });
+
+  it("defaults its clock to performance.now", async () => {
+    const { allow, page } = fixture();
+    const clock = spyOn(performance, "now").mockReturnValue(1000);
+
+    try {
+      const answer = askInDialog(asDocument(page), { nonce: NONCE })(
+        guarded,
+        live()
+      );
+
+      // Straight after it shows, a real click is too soon.
+      allow.fire("click", { isTrusted: true });
+      expect(await settled(answer)).toBe(false);
+
+      clock.mockReturnValue(1000 + ALLOW_DELAY_MS);
+      allow.fire("click", { isTrusted: true });
+      expect(await answer).toBe(true);
+    } finally {
+      clock.mockRestore();
+    }
   });
 });
 
@@ -771,6 +1035,14 @@ const recording = (
   return { context, method: "registerTool", source: "document", tools: [] };
 };
 
+/** An `ask` that rejects as closed when its signal aborts, as the dialog does. */
+const untilAborted: AskPerson = (_step, signal) => {
+  const { promise, reject } = Promise.withResolvers<boolean>();
+  signal.addEventListener("abort", () => reject(new UnansweredError("closed")));
+
+  return promise;
+};
+
 describe("startUiSdkAgent", () => {
   it("registers the tools once Blume's WebMCP is registered and the page has components", () => {
     const { register, registered, session, signals } = harness();
@@ -872,44 +1144,66 @@ describe("startUiSdkAgent", () => {
       confirm: "deny",
     });
 
-    expect(allow()(guarded, { signal: live() })).toBe(false);
+    expect(() => allow()(guarded, { signal: live() })).toThrow(
+      "This site doesn't allow agents to run this step"
+    );
     expect(asked).toEqual([]);
   });
 
-  it("aborts a confirm still open when the reader leaves the page", async () => {
+  it("aborts a confirm still open when the reader leaves the page, saying nobody answered", async () => {
     let seen: AbortSignal | null = null;
 
     const { allow, doc } = harness({
-      ask: (_step, signal) => {
+      ask: (step, signal) => {
         seen = signal;
-        const { promise, resolve } = Promise.withResolvers<boolean>();
-        signal.addEventListener("abort", () => resolve(false));
 
-        return promise;
+        return untilAborted(step, signal);
       },
     });
 
     const answer = allow()(guarded, { signal: live() });
     doc.fire("astro:before-swap");
 
-    expect(await answer).toBe(false);
+    await expect(answer).rejects.toThrow("closed before the person answered");
     expect(seen).not.toBeNull();
   });
 
   it("aborts the confirm when the bridge's own signal aborts", async () => {
-    const { allow } = harness({
-      ask: (_step, signal) => {
-        const { promise, resolve } = Promise.withResolvers<boolean>();
-        signal.addEventListener("abort", () => resolve(false));
-
-        return promise;
-      },
-    });
+    const { allow } = harness({ ask: untilAborted });
 
     const controller = new AbortController();
     const answer = allow()(guarded, { signal: controller.signal });
     controller.abort();
 
-    expect(await answer).toBe(false);
+    await expect(answer).rejects.toThrow("closed before the person answered");
+  });
+
+  it("asks in Blume's dialog by default, finding its template by the loader's nonce", async () => {
+    const { allow, dialog, page } = fixture();
+    const own = globalThis.document;
+    // SAFETY: the bridge's default ask reads the page through the same
+    // fields the dialog tests fake.
+    globalThis.document = asDocument(page);
+    // `performance.now` is the default dialog's clock.
+    const clock = spyOn(performance, "now").mockReturnValue(1000);
+
+    try {
+      const { allow: bridgeAllow } = harness({ ask: undefined, nonce: NONCE });
+      const answer = bridgeAllow()(guarded, { signal: live() });
+
+      expect(page.appended).toEqual([dialog]);
+      clock.mockReturnValue(1000 + ALLOW_DELAY_MS);
+      allow.fire("click", { isTrusted: true });
+      expect(await answer).toBe(true);
+
+      // Without the nonce, the loader's template isn't found.
+      const { allow: noNonce } = harness({ ask: undefined });
+      await expect(noNonce()(guarded, { signal: live() })).rejects.toThrow(
+        "The page couldn't ask the person"
+      );
+    } finally {
+      globalThis.document = own;
+      clock.mockRestore();
+    }
   });
 });

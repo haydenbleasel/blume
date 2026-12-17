@@ -26,12 +26,14 @@ export const bg: UIStringsOverride = {
     scrollToTop: "Нагоре",
   },
   agent: {
+    action: "Действие: {action}",
     allow: "Разреши",
     control: "Контрола: {label}",
     deny: "Откажи",
     intro:
       "Агент, който използва тази страница, иска да направи нещо, което изисква вашето одобрение:",
     title: "Да се разреши ли това действие на агента?",
+    value: "Стойност: {value}",
   },
   assistant: {
     ai: "ИИ",

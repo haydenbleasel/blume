@@ -105,8 +105,11 @@ export interface UiSdkAgentModule {
 export type UiSdkConfirmMode = "deny" | "dialog";
 
 /**
- * Asks the person about a step. Resolves true only on their explicit yes,
- * and false when they say no, dismiss it, or `signal` aborts first.
+ * Asks the person about a step. Resolves with their answer: true only on
+ * their explicit yes, false when they say no or dismiss it. Rejects when
+ * nobody answered: with {@link UnansweredError} when the question couldn't be
+ * shown or closed before the person answered, or any error when asking
+ * failed.
  */
 export type AskPerson = (
   step: UiSdkAgentStep,
@@ -114,11 +117,70 @@ export type AskPerson = (
 ) => Promise<boolean>;
 
 /**
+ * Why a confirm step got no answer from the person: the page couldn't ask
+ * (`"unavailable"`), or the question closed first, because the reader left
+ * the page or the step was cancelled (`"closed"`).
+ */
+export class UnansweredError extends Error {
+  readonly reason: "closed" | "unavailable";
+
+  constructor(reason: "closed" | "unavailable") {
+    super(`The confirm question was ${reason}.`);
+    this.name = "UnansweredError";
+    this.reason = reason;
+  }
+}
+
+/**
+ * Why a confirm step didn't run when nobody said no, as the agent reads it.
+ * UI SDK words every `false` from `allow` as `The person said no to "…"`, so
+ * these throw instead, and UI SDK passes the message on as the step's error.
+ */
+const notRun = (
+  step: UiSdkAgentStep,
+  why: "closed" | "deny" | "unavailable"
+): Error => {
+  const what = `"${step.confirm ?? ""}"`;
+  const skipped = `so ${step.action} on ${step.ref} didn't run`;
+
+  const messages = {
+    closed: `The question about ${what} closed before the person answered (they left the page, or the step was cancelled), ${skipped}. Nobody said no: tell them what you couldn't do.`,
+    deny: `This site doesn't allow agents to run this step (${what}), ${skipped}. Nobody was asked: tell the person, who can do it themselves.`,
+    unavailable: `The page couldn't ask the person about ${what}, ${skipped}. Nobody said no: tell them what you couldn't do, and they can do it themselves.`,
+  };
+
+  return new Error(messages[why]);
+};
+
+/**
+ * The person's answer, true only for an explicit yes. When nobody answered,
+ * it throws the reason, worded for the agent.
+ */
+const askOrExplain = async (
+  ask: AskPerson,
+  step: UiSdkAgentStep,
+  signal: AbortSignal
+): Promise<boolean> => {
+  try {
+    return (await ask(step, signal)) === true;
+  } catch (error) {
+    throw notRun(
+      step,
+      error instanceof UnansweredError ? error.reason : "unavailable"
+    );
+  }
+};
+
+/**
  * Blume's `allow`, the default policy for agents on a page. A step without
  * `step.confirm` runs: reading, and changes no author marked. A step with it
  * runs only when the person says yes in the dialog, and never under
  * `"deny"`, or any mode Blume doesn't know. It always reads `step.confirm`
  * before it says yes, so it can't answer for the person.
+ *
+ * Only the person's own no returns false, which UI SDK reports as their
+ * refusal. When nobody was asked (`"deny"`, no dialog, asking failed) or
+ * nobody answered (the reader left), it throws a message that says so.
  */
 export const createUiSdkAllow =
   (mode: UiSdkConfirmMode, ask: AskPerson): UiSdkAllow =>
@@ -128,12 +190,10 @@ export const createUiSdkAllow =
     }
 
     if (mode !== "dialog") {
-      return false;
+      throw notRun(step, "deny");
     }
 
-    return ask(step, signal)
-      .then((answer) => answer === true)
-      .catch(() => false);
+    return askOrExplain(ask, step, signal);
   };
 
 // ---------------------------------------------------------------------------
@@ -142,9 +202,20 @@ export const createUiSdkAllow =
 
 /**
  * The dialog's markup, which `WebMcp.astro` renders in the reader's language
- * on every page of a site whose agents ask the reader.
+ * on every page of a site whose agents ask the reader. Its
+ * `data-blume-agent-confirm` holds the build's nonce, which only the layout
+ * and the generated loader know, so a template anywhere else on the page,
+ * as injected HTML could add, never stands in for Blume's.
  */
 export const CONFIRM_TEMPLATE = "template[data-blume-agent-confirm]";
+
+/**
+ * How long Allow ignores clicks and key presses after the dialog shows, and
+ * again after the page regains focus, as browser permission prompts do. A
+ * reader mid-click, or mid Tab-then-Enter, when it opens doesn't allow a
+ * step they never read.
+ */
+export const ALLOW_DELAY_MS = 500;
 
 const isDialog = (node: Node | null | undefined): node is HTMLDialogElement =>
   node !== null && node !== undefined && "showModal" in node;
@@ -153,58 +224,138 @@ const isFocusable = (element: Element | null): element is HTMLElement =>
   element !== null && "focus" in element;
 
 /**
- * Asks in a native modal `<dialog>` cloned from the page's template: the
- * mark's sentence and the control it's on, with Deny focused first, so a
- * stray Enter refuses. Allow counts only for the reader's own click or key
- * press (`isTrusted`), never a script's. Deny, Escape, closing it, or
- * `signal` aborting (the step timing out, the reader leaving the page) all
- * refuse. Focus goes back where it was. Without the template, it refuses.
+ * Blume's template: the one whose nonce matches. With none, or more than
+ * one (a copy of the page's own, nonce and all), it's null, and the
+ * dialog doesn't ask.
+ */
+const ownTemplate = (
+  doc: Document,
+  nonce: string
+): HTMLTemplateElement | null => {
+  const own = nonce
+    ? [...doc.querySelectorAll<HTMLTemplateElement>(CONFIRM_TEMPLATE)].filter(
+        (template) => template.dataset.blumeAgentConfirm === nonce
+      )
+    : [];
+
+  return own.length === 1 ? (own[0] ?? null) : null;
+};
+
+/** A step's arguments as the dialog shows them: text as it is, the rest as JSON. */
+const describeArgs = (args: readonly unknown[]): string =>
+  args
+    .map((arg) =>
+      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- a step's args are whatever the agent sent: text shows as it is, anything else as JSON
+      typeof arg === "string" ? arg : (JSON.stringify(arg) ?? String(arg))
+    )
+    .join(", ");
+
+/** Puts `value` in for `{name}` in a part's text, literally. */
+const fill = (part: Element | null, name: string, value: string): void => {
+  if (part) {
+    part.textContent = (part.textContent ?? "").replace(
+      `{${name}}`,
+      () => value
+    );
+  }
+};
+
+/** What {@link askInDialog} needs besides the page. */
+export interface AskInDialogOptions {
+  /** The build's nonce on Blume's template (see {@link CONFIRM_TEMPLATE}). */
+  nonce: string;
+  /** Injectable for tests; defaults to `performance.now`. */
+  now?: () => number;
+}
+
+/**
+ * Asks in a native modal `<dialog>` cloned from Blume's template: the
+ * mark's sentence, what the step does (its action, and the value it sets,
+ * if any) and the control it's on, with Deny focused first, so a stray
+ * Enter refuses. Allow counts only for the reader's own click or key press
+ * (`isTrusted`), never a script's, and not in the {@link ALLOW_DELAY_MS}
+ * after it shows or the page regains focus. Deny, Escape and closing it
+ * are the person's no. Without Blume's template it rejects as
+ * `"unavailable"`, and when `signal` aborts first (the step timing out, the
+ * reader leaving the page) as `"closed"`. Focus goes back where it was.
  */
 export const askInDialog =
-  (doc: Document): AskPerson =>
+  (
+    doc: Document,
+    { nonce, now = () => performance.now() }: AskInDialogOptions
+  ): AskPerson =>
   (step, signal) => {
-    const dialog = doc
-      .querySelector<HTMLTemplateElement>(CONFIRM_TEMPLATE)
-      ?.content.firstElementChild?.cloneNode(true);
+    const dialog = ownTemplate(
+      doc,
+      nonce
+    )?.content.firstElementChild?.cloneNode(true);
 
-    if (!isDialog(dialog) || signal.aborted) {
-      return Promise.resolve(false);
+    if (signal.aborted) {
+      return Promise.reject(new UnansweredError("closed"));
+    }
+
+    if (!isDialog(dialog)) {
+      return Promise.reject(new UnansweredError("unavailable"));
     }
 
     const allow = dialog.querySelector("[data-blume-agent-allow]");
     const deny = dialog.querySelector<HTMLElement>("[data-blume-agent-deny]");
     const sentence = dialog.querySelector("[data-blume-agent-sentence]");
-    const control = dialog.querySelector("[data-blume-agent-control]");
+    const value = dialog.querySelector<HTMLElement>("[data-blume-agent-value]");
 
     if (!(allow && deny)) {
-      return Promise.resolve(false);
+      return Promise.reject(new UnansweredError("unavailable"));
     }
 
     if (sentence) {
       sentence.textContent = step.confirm ?? "";
     }
 
-    if (control) {
-      const label = step.label ?? step.ref;
-      control.textContent = (control.textContent ?? "").replace(
-        "{label}",
-        () => label
-      );
+    fill(
+      dialog.querySelector("[data-blume-agent-action]"),
+      "action",
+      step.action
+    );
+    fill(value, "value", describeArgs(step.args));
+
+    // A step that sets nothing (a press) has no value to show.
+    if (value && step.args.length === 0) {
+      value.hidden = true;
     }
 
+    fill(
+      dialog.querySelector("[data-blume-agent-control]"),
+      "label",
+      step.label ?? step.ref
+    );
+
     const previous = doc.activeElement;
+    const win = doc.defaultView;
 
     // oxlint-disable-next-line promise/avoid-new -- adapt the dialog's events to one answer
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       let settled = false;
+      let armedAt = Number.POSITIVE_INFINITY;
 
-      const finish = (answer: boolean): void => {
+      const arm = (): void => {
+        armedAt = now() + ALLOW_DELAY_MS;
+      };
+
+      const rearm = (): void => {
+        if (doc.visibilityState !== "hidden") {
+          arm();
+        }
+      };
+
+      const settle = (done: () => void): void => {
         if (settled) {
           return;
         }
 
         settled = true;
-        signal.removeEventListener("abort", refuse);
+        signal.removeEventListener("abort", closed);
+        win?.removeEventListener("focus", rearm);
+        doc.removeEventListener("visibilitychange", rearm);
 
         if (dialog.open) {
           dialog.close();
@@ -216,14 +367,20 @@ export const askInDialog =
           previous.focus();
         }
 
-        resolve(answer);
+        done();
       };
 
-      const refuse = (): void => finish(false);
+      const refuse = (): void => settle(() => resolve(false));
+
+      const closed = (): void =>
+        settle(() => reject(new UnansweredError("closed")));
 
       allow.addEventListener("click", (event) => {
-        if (event.isTrusted) {
-          finish(true);
+        // A click or key press too soon after the dialog showed, or the
+        // page came back, was meant for something else: ignore it, and
+        // keep asking.
+        if (event.isTrusted && now() >= armedAt) {
+          settle(() => resolve(true));
         }
       });
       deny.addEventListener("click", refuse);
@@ -233,10 +390,13 @@ export const askInDialog =
         refuse();
       });
       dialog.addEventListener("close", refuse);
-      signal.addEventListener("abort", refuse, { once: true });
+      signal.addEventListener("abort", closed, { once: true });
+      win?.addEventListener("focus", rearm);
+      doc.addEventListener("visibilitychange", rearm);
 
       doc.body.append(dialog);
       dialog.showModal();
+      arm();
       deny.focus();
     });
   };
@@ -368,6 +528,11 @@ export interface UiSdkAgentOptions {
   /** Injectable for tests; defaults to {@link askInDialog} on the page. */
   ask?: AskPerson;
   confirm: UiSdkConfirmMode;
+  /**
+   * The build's nonce on Blume's confirm template, which the generated
+   * loader writes in (see {@link CONFIRM_TEMPLATE}).
+   */
+  nonce?: string;
   /** Injectable for tests; defaults to the page's `document`. */
   document?: AgentPageEvents & Pick<Document, "querySelector">;
   /** Injectable for tests; defaults to {@link onWebMcpRegistration}. */
@@ -399,7 +564,10 @@ export const startUiSdkAgent = (
   options: UiSdkAgentOptions
 ): UiSdkAgentSession => {
   const doc = options.document ?? document;
-  const ask = options.ask ?? askInDialog(document);
+
+  const ask =
+    options.ask ?? askInDialog(document, { nonce: options.nonce ?? "" });
+
   // Aborts when the reader leaves the page, so a confirm still open refuses.
   let page = new AbortController();
 

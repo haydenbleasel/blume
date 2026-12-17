@@ -26,12 +26,14 @@ export const pt: UIStringsOverride = {
     scrollToTop: "Voltar ao topo",
   },
   agent: {
+    action: "Ação: {action}",
     allow: "Permitir",
     control: "Controlo: {label}",
     deny: "Recusar",
     intro:
       "Um agente que está a usar esta página quer fazer algo que precisa da sua aprovação:",
     title: "Permitir esta ação do agente?",
+    value: "Valor: {value}",
   },
   assistant: {
     ai: "IA",

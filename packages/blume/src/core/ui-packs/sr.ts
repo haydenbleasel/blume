@@ -25,12 +25,14 @@ export const sr: UIStringsOverride = {
     scrollToTop: "Назад на врх",
   },
   agent: {
+    action: "Радња: {action}",
     allow: "Дозволи",
     control: "Контрола: {label}",
     deny: "Одбиј",
     intro:
       "Агент који користи ову страницу жели да уради нешто за шта је потребно ваше одобрење:",
     title: "Дозволити ову радњу агента?",
+    value: "Вредност: {value}",
   },
   assistant: {
     ai: "AI",

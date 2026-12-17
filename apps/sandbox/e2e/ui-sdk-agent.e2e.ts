@@ -1,6 +1,6 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test as base } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 /**
  * The UI SDK agent bridge on the sandbox's `/docs/ui-sdk` page, driven the way
@@ -25,7 +25,7 @@ const test = base.extend({
 
 /** A tool call's input: `act`'s steps, or nothing (`snapshot`). */
 type ToolInput =
-  | { steps: { action: string; ref: string }[] }
+  | { steps: { action: string; args?: string[]; ref: string }[] }
   | Record<string, never>;
 
 /** A tool's result as Blume returns it: JSON in text. */
@@ -186,6 +186,21 @@ const open = async (page: Page, path = "/docs/ui-sdk") => {
     .toEqual(expect.arrayContaining(["act", "query", "snapshot"]));
 };
 
+/**
+ * Answers Allow the way a reader who read the dialog does: Allow ignores
+ * clicks and key presses for a moment after it shows, so `press` (a click,
+ * or Enter on the focused Allow) repeats until the dialog takes it.
+ */
+const allowOnceArmed = async (
+  dialog: Locator,
+  press: () => Promise<void>
+): Promise<void> => {
+  await expect(async () => {
+    await press();
+    await expect(dialog).toHaveCount(0, { timeout: 250 });
+  }).toPass();
+};
+
 /** Opens the confirm dialog, runs axe over it, and denies. */
 const checkDialog = async (page: Page, theme: string): Promise<void> => {
   await start(page, theme, "act", pressDelete);
@@ -271,12 +286,17 @@ test.describe("UI SDK agent bridge", () => {
 
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText("Deletes the sample project");
+    await expect(dialog).toContainText("Action: press");
+    // A press sets no value, so that line stays hidden.
+    await expect(dialog.locator("[data-blume-agent-value]")).toBeHidden();
     await expect(dialog).toContainText("Control: Delete project");
     // Deny has focus first, so a stray Enter refuses.
     await expect(dialog.getByRole("button", { name: "Deny" })).toBeFocused();
     expect(await presses(page)).toBe(0);
 
-    await dialog.getByRole("button", { name: "Allow" }).click();
+    await allowOnceArmed(dialog, () =>
+      dialog.getByRole("button", { name: "Allow" }).click()
+    );
 
     const result = await answer(page, "delete");
     expect(result.ok).toBe(true);
@@ -293,10 +313,91 @@ test.describe("UI SDK agent bridge", () => {
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Allow" })).toBeFocused();
-    await page.keyboard.press("Enter");
+    await allowOnceArmed(page.getByRole("dialog"), () =>
+      page.keyboard.press("Enter")
+    );
 
     expect(await ran(page, "delete")).toBe(true);
     expect(await presses(page)).toBe(1);
+  });
+
+  test("ignores Allow pressed the moment the dialog opens", async ({
+    page,
+  }) => {
+    await open(page);
+    await countPresses(page);
+    await start(page, "delete", "act", pressDelete);
+
+    const dialog = page.getByRole("dialog");
+    // A real click, and a real Enter, as soon as it's up.
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Allow" }).click();
+    await page.keyboard.press("Enter");
+
+    await expect(dialog).toBeVisible();
+    expect(await presses(page)).toBe(0);
+
+    await allowOnceArmed(dialog, () =>
+      dialog.getByRole("button", { name: "Allow" }).click()
+    );
+    expect(await ran(page, "delete")).toBe(true);
+    expect(await presses(page)).toBe(1);
+  });
+
+  test("uses Blume's own template, not one added to the page before it", async ({
+    page,
+  }) => {
+    await open(page);
+    await countPresses(page);
+    // HTML injected into the page puts a look-alike dialog first, with the
+    // buttons swapped.
+    await page.evaluate(() => {
+      const forged = document.createElement("template");
+      forged.dataset.blumeAgentConfirm = "";
+      forged.innerHTML = `<dialog data-blume-agent-dialog data-forged>
+        <button data-blume-agent-allow type="button">Deny</button>
+        <button data-blume-agent-deny type="button">Allow</button>
+      </dialog>`;
+      document.body.prepend(forged);
+    });
+
+    await start(page, "delete", "act", pressDelete);
+
+    const dialog = page.getByRole("dialog", {
+      name: "Allow this agent action?",
+    });
+
+    await expect(dialog).toBeVisible();
+    await expect(page.locator("dialog[data-forged]")).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: "Deny" })).toBeFocused();
+
+    await dialog.getByRole("button", { name: "Deny" }).click();
+    expect(await ran(page, "delete")).toBe(false);
+    expect(await presses(page)).toBe(0);
+  });
+
+  test("shows the value a step would set", async ({ page }) => {
+    await open(page);
+    // Mark the tab list, so choosing a tab needs the reader.
+    await page.evaluate(() => {
+      const tabs = document.querySelector<HTMLElement>("ui-tabs");
+
+      if (tabs) {
+        tabs.dataset.agentConfirm = "Switches the settings tab";
+      }
+    });
+
+    await start(page, "tab", "act", {
+      steps: [{ action: "setValue", args: ["password"], ref: "Settings" }],
+    });
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Switches the settings tab");
+    await expect(dialog).toContainText("Action: setValue");
+    await expect(dialog).toContainText("Value: password");
+
+    await dialog.getByRole("button", { name: "Deny" }).click();
+    expect(await ran(page, "tab")).toBe(false);
   });
 
   test("refuses on Deny", async ({ page }) => {
@@ -390,7 +491,13 @@ test.describe("UI SDK agent bridge", () => {
     await page.goBack();
     await expect(page).toHaveURL(/\/docs\/privacy$/u);
 
-    expect(await ran(page, "delete")).toBe(false);
+    const left = await answer(page, "delete");
+    expect(left.ok).toBe(false);
+    // Nobody said no: the reader left before answering.
+    expect(JSON.stringify(left.error)).toContain(
+      "closed before the person answered"
+    );
+    expect(JSON.stringify(left.error)).not.toContain("The person said no");
     await expect.poll(() => toolNames(page)).not.toContain("act");
     expect(await toolNames(page)).toContain("navigate_page");
 

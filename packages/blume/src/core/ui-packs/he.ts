@@ -25,11 +25,13 @@ export const he: UIStringsOverride = {
     scrollToTop: "חזרה למעלה",
   },
   agent: {
+    action: "פעולה: {action}",
     allow: "אישור",
     control: "רכיב: {label}",
     deny: "דחייה",
     intro: "סוכן שמשתמש בדף הזה רוצה לעשות משהו שדורש את האישור שלך:",
     title: "לאשר את הפעולה הזו של הסוכן?",
+    value: "ערך: {value}",
   },
   assistant: {
     ai: "AI",
