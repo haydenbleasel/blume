@@ -76,6 +76,7 @@ describe("generateRuntime with UI SDK installed", () => {
     const written = await readdir(uiSdkDir);
     expect(written.toSorted()).toEqual([
       "dialog.astro",
+      "styles.astro",
       "styles.css",
       "tabs.astro",
     ]);
@@ -86,7 +87,7 @@ describe("generateRuntime with UI SDK installed", () => {
     const config = await generated(root, "astro.config.mjs");
     expect(config).toContain("uiSdkVitePlugin");
     expect(config).toContain(
-      `uiSdkVitePlugin({ componentsDir: ${JSON.stringify(uiSdkDir)}, root: ${JSON.stringify(root)}, runtimeDir: ${JSON.stringify(join(root, ".blume"))} })`
+      `uiSdkVitePlugin({ componentsDir: ${JSON.stringify(uiSdkDir)}, examplesDir: ${JSON.stringify(join(root, "examples"))}, root: ${JSON.stringify(root)}, runtimeDir: ${JSON.stringify(join(root, ".blume"))}, styles: true })`
     );
     expect(config).toContain('"@ui-sdk/web/dialog","@ui-sdk/web/tabs"');
 
@@ -113,6 +114,34 @@ describe("generateRuntime with UI SDK installed", () => {
     ).toBe(true);
   });
 
+  it("styles @ui-sdk/react alone: the stylesheet and its loader, the layer, the bridge, and the frames", async () => {
+    const root = await project({}, { react: true, web: false });
+    const result = await generateRuntime(await scanProject(root));
+
+    const written = await readdir(join(root, ".blume/src/generated/ui-sdk"));
+    expect(written.toSorted()).toEqual(["styles.astro", "styles.css"]);
+
+    const config = await generated(root, "astro.config.mjs");
+    expect(config).toContain("uiSdkVitePlugin");
+    expect(config).toContain('"@ui-sdk/react/dialog","@ui-sdk/react/select"');
+
+    const app = await generated(root, "src/generated/app.css");
+    expect(app.indexOf("@layer ui-sdk;")).toBeLessThan(
+      app.indexOf('@import "tailwindcss";')
+    );
+    expect(app).toContain("--ui-primary: var(--blume-accent);");
+    expect(app).not.toContain("web.css");
+
+    const frame = await generated(root, "src/generated/examples.css");
+    expect(frame).toContain(
+      '@import "tailwindcss";\n@import "@ui-sdk/core/web.css" layer(components);\n'
+    );
+    expect(frame).toContain(":where(a):not(:where([data-slot] *))");
+    expect(result.warnings.some((warning) => warning.includes("BLUME_"))).toBe(
+      false
+    );
+  });
+
   it("follows the styles and theme overrides", async () => {
     const root = await project({
       "blume.config.ts": `export default { uiSdk: { styles: false, theme: false } };\n`,
@@ -124,10 +153,13 @@ describe("generateRuntime with UI SDK installed", () => {
       existsSync(join(root, ".blume/src/generated/ui-sdk/styles.css"))
     ).toBe(false);
     expect(
-      await generated(root, "src/generated/ui-sdk/tabs.astro")
-    ).not.toContain("styles.css");
+      existsSync(join(root, ".blume/src/generated/ui-sdk/styles.astro"))
+    ).toBe(false);
     expect(await generated(root, "src/generated/app.css")).not.toContain(
       "--ui-primary"
+    );
+    expect(await generated(root, "src/generated/examples.css")).not.toContain(
+      "@ui-sdk/core"
     );
   });
 

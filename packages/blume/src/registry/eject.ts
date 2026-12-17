@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 
-import { join, relative } from "pathe";
+import { isAbsolute, join, relative } from "pathe";
 
 import { OPENAPI_PATH } from "../ai/api/paths.ts";
 import { buildApiSpec } from "../ai/api/spec.ts";
@@ -675,7 +675,16 @@ export const eject = async (
   // `src/generated/ui-sdk`, and the config's plugin keeps loading each page's
   // entries.
   const uiSdk = planUiSdk(resolveUiSdk(config.uiSdk, root), {
+    components: Object.fromEntries(
+      overrideAnalysis.mdx.map(({ key, source }) => [
+        key,
+        isAbsolute(source.path)
+          ? `./${toPosix(relative(root, source.path))}`
+          : source.path,
+      ])
+    ),
     componentsDir: `./src/${UI_SDK_COMPONENTS_DIR}`,
+    examplesDir: `./${toPosix(relative(root, examples.dir))}`,
     runtimeDir: "./src/generated",
   });
 
@@ -1081,9 +1090,10 @@ export const eject = async (
   await rm(context.outDir, { force: true, recursive: true });
 
   return {
-    // The UI SDK loaders and stylesheet import both packages by name, so
-    // they're declared even when only `@ui-sdk/web` is, as under a strict
-    // linker the peer it pulled in wouldn't resolve.
+    // The UI SDK loaders import `@ui-sdk/web` and the stylesheet imports
+    // `@ui-sdk/core` by name, so core is declared even when only a component
+    // package is, as under a strict linker the peer it pulled in wouldn't
+    // resolve.
     dependencies: [
       ...ejectDependencies({
         config,
