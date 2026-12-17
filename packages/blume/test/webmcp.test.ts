@@ -3,10 +3,15 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import type {
   ModelContext,
+  ModelContextTool,
+  RegisterToolOptions,
+  WebMcpRegistration,
   WebMcpTool,
 } from "../src/components/islands/webmcp.ts";
 import {
   buildWebMcpTools,
+  joinWebMcpTools,
+  onWebMcpRegistration,
   registerWebMcpTools,
   resolveModelContext,
   webMcpRegistration,
@@ -594,11 +599,15 @@ describe("resolveModelContext", () => {
 
 describe("registerWebMcpTools", () => {
   const tools = toolsWith({ llms: false, search: false, skills: false });
+  // Registered before any registration, so it waits for the first one.
+  const heard: WebMcpRegistration[] = [];
 
   it("records nothing before a registration", () => {
+    onWebMcpRegistration((registered) => heard.push(registered));
     expect(registerWebMcpTools(tools, null)).toBe(false);
     expect(registerWebMcpTools(tools)).toBe(false);
     expect(webMcpRegistration()).toBeNull();
+    expect(heard).toEqual([]);
   });
 
   it("provides every tool at once through provideContext", () => {
@@ -623,6 +632,10 @@ describe("registerWebMcpTools", () => {
       source: "document",
       tools,
     });
+    // The waiting listener heard the first registration, once.
+    expect(heard).toStrictEqual([
+      { context, method: "provideContext", source: "document", tools },
+    ]);
   });
 
   it("registers tool by tool through registerTool", () => {
@@ -644,5 +657,125 @@ describe("registerWebMcpTools", () => {
       source: "navigator",
       tools,
     });
+  });
+});
+
+describe("onWebMcpRegistration", () => {
+  it("calls at once when Blume has already registered", () => {
+    const heard: (WebMcpRegistration | null)[] = [];
+    onWebMcpRegistration((registered) => heard.push(registered));
+    expect(heard).toEqual([webMcpRegistration()]);
+    expect(heard[0]).not.toBeNull();
+  });
+});
+
+describe("joinWebMcpTools", () => {
+  const blume = toolsWith({ llms: false, search: false, skills: false });
+
+  const joining: ModelContextTool[] = [
+    {
+      annotations: { readOnlyHint: true },
+      description: "Lists the page's components.",
+      execute: () => Promise.resolve({ content: [] }),
+      inputSchema: { properties: {}, type: "object" },
+      name: "snapshot",
+    },
+    {
+      annotations: { readOnlyHint: false },
+      description: "Runs steps.",
+      execute: () => Promise.resolve({ content: [] }),
+      inputSchema: { properties: {}, type: "object" },
+      name: "act",
+    },
+  ];
+
+  it("provides Blume's tools with the new ones, and Blume's alone to leave", () => {
+    const provided: (readonly ModelContextTool[])[] = [];
+
+    const context: ModelContext = {
+      provideContext: ({ tools }) => provided.push(tools),
+    };
+
+    const leave = joinWebMcpTools(
+      { context, method: "provideContext", source: "navigator", tools: blume },
+      joining
+    );
+
+    expect(provided).toEqual([[...blume, ...joining]]);
+    leave();
+    expect(provided).toEqual([[...blume, ...joining], blume]);
+  });
+
+  it("registers each with a signal, and aborts it and unregisters by name to leave", () => {
+    const registered: [string, RegisterToolOptions | undefined][] = [];
+    const unregistered: string[] = [];
+
+    const context: ModelContext = {
+      registerTool: (entry, options) => registered.push([entry.name, options]),
+      unregisterTool: (name) => unregistered.push(name),
+    };
+
+    const leave = joinWebMcpTools(
+      { context, method: "registerTool", source: "document", tools: blume },
+      joining
+    );
+
+    expect(registered.map(([name]) => name)).toEqual(["snapshot", "act"]);
+    const signals = registered.map(([, options]) => options?.signal);
+    expect(signals.every((signal) => signal?.aborted === false)).toBe(true);
+
+    leave();
+    expect(signals.every((signal) => signal?.aborted === true)).toBe(true);
+    expect(unregistered).toEqual(["snapshot", "act"]);
+  });
+
+  it("keeps registering when the context refuses a tool", async () => {
+    const registered: string[] = [];
+
+    const context: ModelContext = {
+      registerTool: (entry) => {
+        if (entry.name === "snapshot") {
+          // A build that throws for a name another script already took.
+          throw new Error("duplicate");
+        }
+
+        registered.push(entry.name);
+
+        // And one that rejects instead; it must not go unhandled.
+        return Promise.reject(new Error("refused"));
+      },
+      unregisterTool: () => {
+        throw new Error("unknown tool");
+      },
+    };
+
+    const leave = joinWebMcpTools(
+      { context, method: "registerTool", source: "document", tools: blume },
+      joining
+    );
+
+    expect(registered).toEqual(["act"]);
+    expect(leave).not.toThrow();
+    // Let the rejection settle; an unhandled one fails the run.
+    await sleep(0);
+  });
+
+  it("leaves a context without unregisterTool to the signal", () => {
+    const signals: AbortSignal[] = [];
+
+    const context: ModelContext = {
+      registerTool: (_tool, options) => {
+        if (options) {
+          signals.push(options.signal);
+        }
+      },
+    };
+
+    joinWebMcpTools(
+      { context, method: "registerTool", source: "document", tools: blume },
+      joining
+    )();
+
+    expect(signals.map((signal) => signal.aborted)).toEqual([true, true]);
   });
 });
