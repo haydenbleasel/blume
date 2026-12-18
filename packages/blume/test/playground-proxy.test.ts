@@ -400,6 +400,42 @@ describe("createPlaygroundProxyHandler", () => {
     ).toBe('{"name":"Rex"}');
   });
 
+  it.each([
+    ["https://other.example", 302],
+    ["http://api.example", 307],
+    ["https://api.example:8443", 308],
+  ] as const)(
+    "keeps credentials and bodies on the original origin when redirected to %s",
+    async (origin, status) => {
+      const upstream = chainFetch([
+        redirect(`${origin}/pets`, status),
+        new Response("unexpected"),
+      ]);
+
+      const handler = createPlaygroundProxyHandler(
+        [...ORIGINS, origin],
+        upstream.impl
+      );
+
+      const response = await handler(
+        proxyRequest("https://api.example/pets", {
+          body: "private request",
+          headers: {
+            authorization: "Bearer example",
+            "x-api-key": "example",
+            "x-blume-proxy-headers": "authorization, x-api-key",
+          },
+          method: "POST",
+        })
+      );
+
+      expect(response.status).toBe(403);
+      expect(upstream.calls).toHaveLength(1);
+      const blocked = await errorJson(response);
+      expect(blocked.error).toContain(origin);
+    }
+  );
+
   it("refuses a redirect that leaves the documented origins", async () => {
     // The dangerous case an automatic `redirect: "follow"` would allow: an
     // allowlisted first hop bouncing the docs server onto an internal address.

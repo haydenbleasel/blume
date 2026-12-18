@@ -180,15 +180,10 @@ const forbidden = (origin: string): Response =>
   );
 
 /**
- * Follow the upstream chain by hand, re-checking every hop. Redirects are
- * deliberately NOT delegated to fetch: `redirect: "follow"` would chase a
- * `Location` to any host, so an allowlisted first hop could bounce the docs
- * server onto an internal address it must never reach. The rewrite rules match
- * fetch's own — 303 (and 301/302, as every browser does) degrade to a bodyless
- * GET, 307/308 replay the method and body.
+ * Follow only same-origin redirects. The allowlist lets a reader choose the
+ * initial API, but its credentials and body belong to that API alone.
  */
 const followUpstream = async (args: {
-  allowed: ReadonlySet<string>;
   body: Uint8Array<ArrayBuffer> | undefined;
   fetchImpl: typeof fetch;
   headers: Headers;
@@ -236,8 +231,13 @@ const followUpstream = async (args: {
     throw new Error(`Upstream redirected to a non-http(s) URL: ${location}`);
   }
 
-  if (!args.allowed.has(next.origin)) {
-    return forbidden(next.origin);
+  if (next.origin !== args.url.origin) {
+    return Response.json(
+      {
+        error: `The docs proxy refuses cross-origin redirects to ${next.origin}.`,
+      },
+      { status: 403 }
+    );
   }
 
   // 307/308 replay the request as-is; the rest degrade to a bodyless GET.
@@ -264,7 +264,7 @@ const followUpstream = async (args: {
  * themselves declare (derived at build time). Without it the endpoint would be
  * an open proxy — any visitor could aim the docs deployment at cloud metadata
  * or a service on its private network. Non-absolute and non-http(s) targets are
- * a 400; anything outside the allowlist, including on a redirect hop, is a 403.
+ * a 400. An unlisted target or a cross-origin redirect returns a 403.
  * Loopback and private addresses need no separate rule: they are reachable only
  * when a spec documents them, which is exactly the local-API case that must
  * keep working.
@@ -328,7 +328,6 @@ export const createPlaygroundProxyHandler = (
 
     try {
       upstream = await followUpstream({
-        allowed,
         body,
         fetchImpl,
         headers: forwardedHeaders(request.headers),
