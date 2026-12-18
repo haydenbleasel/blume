@@ -97,6 +97,7 @@ const specifiers = (): Set<string> =>
   );
 
 describe("export declarations", () => {
+  // Building the full TypeScript program can exceed Bun's 5s default on CI.
   it("types every module reachable through an export from dist/types", () => {
     const declarations = emitted();
 
@@ -128,5 +129,5 @@ describe("export declarations", () => {
     expect(all).toContain("blume/core/content.ts");
     expect(all).toContain("blume/components/islands/assistant.tsx");
     expect(untyped).toEqual([]);
-  });
+  }, 30_000);
 });
