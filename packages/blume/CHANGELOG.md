@@ -1,5 +1,30 @@
 # blume
 
+## 2.3.1
+
+### Patch Changes
+
+- 210778e: Include Blume’s MIT license in standalone skill downloads and write a separate `LICENSE.blume` alongside components copied by `blume add` and at the root of projects created by `blume eject`.
+- eff94fd: Respect the reader’s analytics choice for custom events, including preloaded providers and `blume:track` listeners. Discard searches made before consent and keep provider request bodies out of assistant error logs. Add a privacy policy to useblume.dev.
+- 49ed151: Credit Twemoji in generated site notices and the Jekyll logo on useblume.dev. Clarify which features use browser JavaScript and limit `blume build --analyze` claims to the Astro bundles it measures.
+- 23ea840: Decode gzip, deflate, and Brotli responses when downloading Notion media. Saved images and videos now contain the original media bytes, and download limits apply to the decoded stream.
+- 7f22e1d: Include license notices for JSZip, pako, EJS and the other libraries embedded in the EPUB browser bundle when a site ships EPUB export.
+- 8c5fe0c: Include Lucide and Feather notices in the HTML of Blume pages and publish third-party notices for browser assets at `third-party-notices.txt` on each build.
+- 6029c8d: Keep API playground credentials and request bodies on their original API server by blocking cross-origin redirects in the built-in proxy.
+- b13b35b: Restrict Notion media downloads to public HTTP(S) destinations, check every redirect, and limit downloads to 512 MiB per file and 2 GiB per source refresh.
+- 105dbac: Run release tests with read-only access and pass only the required Cloudflare credentials to the docs deployment workflow.
+- b7ea523: Update the MCP SDK to bound batch size and validation work. Apply the configured rate limit to hosted MCP requests in generated and ejected sites while keeping browser preflights available.
+- 6dab576: Correct the Mintlify comparison on Blume’s site. The calculator now uses Starter for teams of 6 to 10 editors without assistant answers or narration.
+- 8e84932: Remove bundled chat and editor logos from the npm package and generated sites. Open in chat keeps its provider names and external-link arrows. Connect to MCP uses terminal and code icons for commands and editor links.
+- e454f7b: Apply the Notion media download timeout during DNS resolution, including redirects. A late DNS answer can no longer hold up the download queue.
+- 70f32c2: Use official GitHub and X marks in the footer and official provider logos in the page actions and MCP menus.
+- 303f2ec: Use the patched tar 8 release in the workspace’s Vercel build tools and adapt the native package installer to the new archive API.
+- cd12ade: Use patched CSS selector and route parsers in the Blume workspace's site builds and deployment tooling.
+- 41f2507: Update the Vercel adapter and the docs site's Cloudflare toolchain to pick up security fixes in their file tracing and local development dependencies.
+- 34b9bf2: Check analytics consent as the reader types. Accepting cookies while the search index or results load no longer shares an earlier query or its result clicks.
+- 87ec56c: Share the docs site’s request limits across Cloudflare Workers at each location and support Turnstile verification for assistant questions when a widget is configured.
+- 4118cb6: Require patched versions of Astro, the Node adapter, DOMPurify, fast-xml-parser, Undici, and Zod. Refresh compatible transitive dependencies, including proxy-addr and shell-quote.
+
 ## 2.3.0
 
 ### Minor Changes
