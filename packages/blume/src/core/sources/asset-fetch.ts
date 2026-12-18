@@ -5,6 +5,7 @@ import { get as httpsGet } from "node:https";
 import type { RequestOptions } from "node:https";
 import { BlockList, isIP } from "node:net";
 import { Readable } from "node:stream";
+import { DecompressionStream } from "node:stream/web";
 
 // Content authors may link to public media, but do not get the build
 // machine's access to local, private, or special-purpose networks.
@@ -50,6 +51,14 @@ export const publicAssetAddress = (address: string): boolean =>
 
 const MAX_REDIRECTS = 5;
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
+
+const DECODERS = new Map<string, "brotli" | "deflate" | "gzip">([
+  ["br", "brotli"],
+  ["deflate", "deflate"],
+  ["gzip", "gzip"],
+  ["x-gzip", "gzip"],
+]);
+
 const hostname = (url: URL) => url.hostname.replaceAll(/^\[|\]$/gu, "");
 const resolveHost = (host: string) => lookup(host, { order: "ipv4first" });
 
@@ -108,9 +117,27 @@ export const requestAsset = async (
     return new Response(null, { headers, status });
   }
 
-  const body: unknown = Readable.toWeb(res, {
+  // Unlike fetch, node:http returns the encoded bytes. Decode before the
+  // file and source limits are applied, without buffering the entire asset.
+  const encoding = res.headers["content-encoding"]?.trim().toLowerCase();
+  const format = encoding && DECODERS.get(encoding);
+
+  if (encoding && encoding !== "identity" && !format) {
+    res.destroy();
+    throw new Error(`Unsupported media content encoding: ${encoding}`);
+  }
+
+  const raw = Readable.toWeb(res, {
     strategy: { highWaterMark: 1 },
   });
+
+  if (format) {
+    headers.delete("content-length");
+  }
+
+  const body: unknown = format
+    ? raw.pipeThrough(new DecompressionStream(format), { signal })
+    : raw;
 
   // SAFETY: IncomingMessage yields byte chunks. Node and DOM disagree on
   // the generic BYOB reader signature of the same Web stream.

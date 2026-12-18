@@ -1,13 +1,22 @@
-import { describe, expect, it } from "bun:test";
+import { afterAll, describe, expect, it } from "bun:test";
 import { EventEmitter } from "node:events";
+import { readdir, readFile } from "node:fs/promises";
 import type { ClientRequest } from "node:http";
 import { Readable } from "node:stream";
+import { brotliCompressSync, deflateSync, gzipSync } from "node:zlib";
+
+import { join } from "pathe";
 
 import {
   fetchAsset,
   publicAssetAddress,
   requestAsset,
 } from "../src/core/sources/asset-fetch.ts";
+import { materializeAssets } from "../src/core/sources/assets.ts";
+import { hashText } from "../src/core/sources/cache.ts";
+import { cleanupTempDirs, tempDir } from "./cms-fixtures.ts";
+
+afterAll(cleanupTempDirs);
 
 const { signal } = new AbortController();
 const address = "93.184.216.34";
@@ -75,11 +84,15 @@ describe("media destinations", () => {
 });
 
 // Return an in-memory HTTP response. No test needs an external connection.
-const responding = (statusCode: number, headers: Record<string, string>) => {
+const responding = (
+  statusCode: number,
+  headers: Record<string, string>,
+  chunks: Uint8Array[] = [Buffer.from("abc")]
+) => {
   // oxlint-disable-next-line unicorn/prefer-event-target -- emulate Node ClientRequest events
   const request = new EventEmitter();
 
-  const response = Object.assign(Readable.from([Buffer.from("abc")]), {
+  const response = Object.assign(Readable.from(chunks), {
     headers,
     statusCode,
   });
@@ -91,6 +104,66 @@ const responding = (statusCode: number, headers: Record<string, string>) => {
 };
 
 describe("media transport", () => {
+  const svg = `<svg><title>${"title".repeat(100)}</title></svg>`;
+  const svgUrl = new URL(`https://${address}/diagram.svg`);
+
+  const compressed = (encoding: string, bytes: Buffer) =>
+    requestAsset(svgUrl, signal, () =>
+      responding(
+        200,
+        {
+          "content-encoding": encoding,
+          "content-length": String(bytes.length),
+          "content-type": "image/svg+xml",
+        },
+        [bytes.subarray(0, 2), bytes.subarray(2)]
+      )
+    );
+
+  it("writes decoded SVGs and applies download limits to the expanded bytes", async () => {
+    const assetsDir = await tempDir("encoded-media");
+    const markdown = `![diagram](${svgUrl.href})`;
+    const bytes = gzipSync(svg);
+
+    const assets = {
+      assetsBaseUrl: "/assets",
+      assetsDir,
+      fetchImpl: Object.assign(() => compressed("GZip", bytes), {
+        preconnect: fetch.preconnect,
+      }),
+    };
+
+    const limited = await materializeAssets(markdown, {
+      ...assets,
+      maxBytes: bytes.length,
+    });
+
+    expect(limited.diagnostics[0]?.message).toContain("size limit");
+    expect(await readdir(assetsDir)).toEqual([]);
+
+    const saved = await materializeAssets(markdown, assets);
+    expect(saved.diagnostics).toEqual([]);
+    const file = `${hashText(svgUrl.href)}.svg`;
+    expect(saved.markdown).toBe(`![diagram](/assets/${file})`);
+    expect(await readFile(join(assetsDir, file), "utf-8")).toBe(svg);
+  });
+
+  it("drops wire lengths and decodes other common HTTP content encodings", async () => {
+    const deflated = await compressed("deflate", deflateSync(svg));
+    expect(deflated.headers.has("content-length")).toBe(false);
+    expect(await deflated.text()).toBe(svg);
+    const brotli = await compressed("br", brotliCompressSync(svg));
+    expect(await brotli.text()).toBe(svg);
+  });
+
+  it("refuses unsupported encodings and surfaces corrupt gzip data", async () => {
+    await expect(compressed("unknown", Buffer.from("xyz"))).rejects.toThrow(
+      "Unsupported media content encoding"
+    );
+    const bad = await compressed("gzip", Buffer.from("broken"));
+    await expect(bad.text()).rejects.toThrow();
+  });
+
   it("connects to the checked IP and keeps the original host and signed path", async () => {
     const url = new URL("https://cdn.example:8443/file.png?sig=abc");
 
