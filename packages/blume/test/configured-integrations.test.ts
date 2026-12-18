@@ -3,6 +3,7 @@ import { once } from "node:events";
 import {
   mkdir,
   mkdtemp,
+  readdir,
   readFile,
   rename,
   rm,
@@ -724,15 +725,19 @@ export default {
 
   expect(notices).toContain("Cole Bemis");
   expect(notices).toContain("## astro - ");
+  expect(notices).not.toContain("JSZip");
   // A sidebar link, the Markdown mirror, and the page's own JSON-LD URL.
   expect(html).toContain('href="/docs/guides"');
   expect(html).toContain('href="/docs/guides/setup.md"');
   expect(html).toContain('"url":"https://docs.example.com/docs/guides/setup"');
 }, 240_000);
 
-it("keeps icon notices in static HTML and the client report alongside it", async () => {
+it("keeps icon notices in HTML and credits the EPUB bundle with Pagefind", async () => {
   const root = await writeProject({
-    "blume.config.ts": `export default { ${offlineFontsSource} };`,
+    "blume.config.ts": `
+import { pagefind } from "blume/search";
+export default { export: { epub: true }, search: pagefind(), ${offlineFontsSource} };
+`,
     "docs/index.md": "# Home\n",
     "public/third-party-notices.txt": "Custom site notices\n",
   });
@@ -764,6 +769,28 @@ it("keeps icon notices in static HTML and the client report alongside it", async
   expect(report).toContain("Lucide Icons and Contributors");
   expect(report).toContain("Cole Bemis");
   expect(report).toContain("Custom site notices");
+
+  const assets = join(dist, "_astro");
+  const files = await readdir(assets);
+
+  const scripts = await Promise.all(
+    files
+      .filter((file) => file.endsWith(".js"))
+      .map((file) => readFile(join(assets, file), "utf-8"))
+  );
+
+  const epub = scripts.find((script) => script.includes("pako deflate"));
+  expect(epub).toContain("JSZip");
+  expect(epub).toContain("3.10.1");
+  expect(epub).toContain("3.1.10");
+  // Orama would supply Apache terms even if we missed EJS.
+  expect(report).not.toContain("## @orama/orama");
+  expect(report).toContain("JSZip 3.10.1");
+  expect(report).toContain("Stuart Knightley");
+  expect(report).toContain("Vitaly Puzrin");
+  expect(report).toContain("EJS 3.1.10");
+  expect(report).toContain("Matthew Eernisse");
+  expect(report.split("END OF TERMS AND CONDITIONS")).toHaveLength(2);
   expect(
     await readFile(join(root, "public/third-party-notices.txt"), "utf-8")
   ).toBe("Custom site notices\n");

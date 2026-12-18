@@ -104,9 +104,20 @@ export const writeNotices = async (options: {
   add("Font license", ofl);
   parts.push(client.trim());
 
+  // Vite sees the prebuilt browser bundle as a single module. Use its
+  // entry even in isolated builds, where there is no project to inspect.
+  const epub = client.includes("## epub-gen-memory - ");
+
+  if (epub) {
+    add(
+      "EPUB browser bundle",
+      await readFile(join(assets, "epub-gen-memory.txt"), "utf-8")
+    );
+  }
+
   // Some packages (e.g. Orama) supply an Apache notice but only link to the terms.
   if (
-    client.includes("Apache-2.0") &&
+    (epub || client.includes("Apache-2.0")) &&
     !client.includes("END OF TERMS AND CONDITIONS")
   ) {
     add("Apache License, Version 2.0", apache);
