@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 
 import { dirname, join } from "pathe";
 
+import { packageRoot } from "../src/core/package-root.ts";
+
 /**
  * `blume eject` exercised end-to-end as a subprocess: the success box must
  * print run commands matching the invoking package manager (detected from
@@ -74,6 +76,33 @@ const runEject = (
 ): Promise<{ exitCode: number; output: string }> =>
   runCli(cwd, userAgent, ["eject", ...args]);
 
+it("keeps the MIT notice with copied components and ejected source", async () => {
+  const root = await fixture({
+    "docs/index.md": "# Home\n",
+    LICENSE: "Project license\n",
+  });
+
+  const license = await readFile(join(packageRoot(), "LICENSE"), "utf-8");
+  const notice = join(root, "components/blume/LICENSE.blume");
+  const added = await runCli(root, undefined, ["add", "header"]);
+  expect(added.exitCode, added.output).toBe(0);
+  expect(await readFile(notice, "utf-8")).toBe(license);
+
+  const annotated = `${license}\nAdditional credits\n`;
+  await writeFile(notice, annotated);
+  const next = await runCli(root, undefined, ["add", "card", "--force"]);
+  expect(next.exitCode, next.output).toBe(0);
+  expect(existsSync(join(root, "components/blume/Card.astro"))).toBe(true);
+  expect(await readFile(notice, "utf-8")).toBe(annotated);
+
+  const ejected = await runEject(root, undefined, "--yes");
+  expect(ejected.exitCode, ejected.output).toBe(0);
+  expect(await readFile(join(root, "LICENSE.blume"), "utf-8")).toBe(license);
+  expect(await readFile(join(root, "LICENSE"), "utf-8")).toBe(
+    "Project license\n"
+  );
+});
+
 describe("blume eject", () => {
   it("refuses to eject an ejected app again unless forced", async () => {
     const root = await fixture({
@@ -85,6 +114,9 @@ describe("blume eject", () => {
     const config = join(root, "astro.config.mjs");
     const edited = `${await readFile(config, "utf-8")}// my edit\n`;
     await writeFile(config, edited);
+    const notice = join(root, "LICENSE.blume");
+    const credits = `${await readFile(notice, "utf-8")}\nAdditional credits\n`;
+    await writeFile(notice, credits);
 
     // A second eject would rewrite the app and drop the edit.
     const again = await runEject(root, undefined, "--yes");
@@ -97,6 +129,7 @@ describe("blume eject", () => {
     const forced = await runEject(root, undefined, "--yes", "--force");
     expect(forced.exitCode).toBe(0);
     expect(await readFile(config, "utf-8")).not.toContain("// my edit");
+    expect(await readFile(notice, "utf-8")).toBe(credits);
   });
 
   it("reports a Blume 1 config as diagnostics, not a stack trace", async () => {

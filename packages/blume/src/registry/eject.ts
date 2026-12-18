@@ -744,6 +744,11 @@ export const eject = async (
       path: join(root, "astro.config.mjs"),
     },
     {
+      content: await readFile(join(packageRoot(), "LICENSE"), "utf-8"),
+      path: join(root, "LICENSE.blume"),
+      skipIfExists: true,
+    },
+    {
       content: runtimeTsconfigTemplate(),
       path: join(root, "tsconfig.json"),
       // Never clobber a hand-tuned tsconfig; only write ours if none exists.

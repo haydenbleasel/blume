@@ -10,6 +10,7 @@ import { join } from "pathe";
 
 import { buildSkillsIndex, collectSkills } from "../src/ai/skills.ts";
 import { buildTarGz } from "../src/ai/tar.ts";
+import { packageRoot } from "../src/core/package-root.ts";
 import type { ResolvedConfig } from "../src/core/schema.ts";
 
 const root = mkdtempSync(join(tmpdir(), "blume-skills-"));
@@ -219,6 +220,29 @@ describe("buildTarGz", () => {
 });
 
 describe("collectSkills", () => {
+  it("ships the repository license with each standalone Blume skill", async () => {
+    const repo = join(packageRoot(), "../..");
+    const license = readFileSync(join(repo, "LICENSE"), "utf-8").trim();
+    const { skills, warnings } = await collectSkills(join(repo, "skills"));
+    expect(warnings).toEqual([]);
+    expect(skills.map(({ path }) => path)).toEqual([
+      "blume/SKILL.md",
+      "blume-migrate.tar.gz",
+      "blume-update-docs.tar.gz",
+      "blume-write-skill/SKILL.md",
+    ]);
+
+    for (const skill of skills) {
+      const notice =
+        skill.type === "skill-md"
+          ? decoder.decode(skill.content)
+          : readTarGz(skill.content).find((file) => file.path === "LICENSE")
+              ?.content;
+
+      expect(notice).toContain(license);
+    }
+  });
+
   it("publishes single-file skills verbatim and bundles resource skills", async () => {
     const dir = join(root, "skills");
     await mkdir(join(dir, "simple"), { recursive: true });

@@ -50,7 +50,7 @@ blume <command> [options]
 - `blume sync --force` — re-fetch remote sources, dropping the cached snapshot first.
 - `blume sync --preview` — include drafts and unpublished CMS content.
 - `blume sync --strict` — fail on diagnostics.
-- `blume add <item> --force` — overwrite files that already exist.
+- `blume add <item> --force` — overwrite the existing component.
 - `blume check --preview` — include drafts and unpublished CMS content when checking.
 - `blume check --strict` — fail on content diagnostics as well as type errors.
 - `blume check --isolated` — type-check in a throwaway `.blume-verify/` runtime so a running `blume dev` server is left untouched. See [Verifying while the dev server runs](#verifying-while-the-dev-server-runs).
@@ -58,6 +58,10 @@ blume <command> [options]
 - `blume eject --force` — eject again over an already-ejected app, overwriting its `astro.config.mjs` and `src/`.
 
 The commands with a page of their own list every flag there: [`blume doctor`](/docs/cli/doctor), [`blume validate`](/docs/cli/validate), [`blume audit`](/docs/cli/audit), [`blume eval`](/docs/cli/evals), [`blume translate`](/docs/cli/translate), and [`blume version`](/docs/cli/version). `blume validate`, `blume doctor`, `blume audit`, `blume eval`, and `blume translate` take `--json` to print machine-readable results on stdout for CI and editor integrations (see [Validate](/docs/cli/validate#json-output) for the diagnostics shape); `build`, `check`, and `dev` report to the terminal only. Every command rejects a flag it doesn't take, suggesting the closest match and listing the flags it accepts, so a typo like `--isolatd` fails instead of being ignored.
+
+## Licenses for copied source
+
+`blume add` places Blume's MIT notice in `components/blume/LICENSE.blume` alongside the copied components. `blume eject` places it in `LICENSE.blume` at the project root. Keep the notice with the Blume source when you redistribute it. Both commands preserve your project's own license and any existing `LICENSE.blume`, even with `--force`.
 
 ## Verifying while the dev server runs
 

@@ -1,9 +1,10 @@
-import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { constants, existsSync } from "node:fs";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 
 import { defineCommand } from "citty";
 import { dirname, join } from "pathe";
 
+import { packageRoot } from "../../core/package-root.ts";
 import { findItem, packageSrc, registry } from "../../registry/registry.ts";
 import { rewriteImports } from "../../registry/rewrite-imports.ts";
 import { commandMeta } from "../command-meta.ts";
@@ -46,22 +47,35 @@ export const addCommand = defineCommand({
       target: join(root, file.target),
     }));
 
+    // Registry components share one notice. --force only applies to the
+    // requested component, never to an existing license or extra credits.
+    const pending = plan.filter((entry) => !entry.skip);
+    const notice = join(root, "components/blume/LICENSE.blume");
+
+    if (pending.length > 0 && !existsSync(notice)) {
+      await mkdir(dirname(notice), { recursive: true });
+      await copyFile(
+        join(packageRoot(), "LICENSE"),
+        notice,
+        constants.COPYFILE_EXCL
+      );
+      logger.success("Added components/blume/LICENSE.blume");
+    }
+
     await Promise.all(
-      plan
-        .filter((entry) => !entry.skip)
-        .map(async (entry) => {
-          const source = join(packageSrc, entry.file.source);
-          const raw = await readFile(source, "utf-8");
+      pending.map(async (entry) => {
+        const source = join(packageSrc, entry.file.source);
+        const raw = await readFile(source, "utf-8");
 
-          // Built-in components carry relative imports into the package; rewrite
-          // them to `blume/*` so the installed copy resolves them.
-          const content = entry.file.rewrite
-            ? rewriteImports(raw, source, packageSrc)
-            : raw;
+        // Built-in components carry relative imports into the package; rewrite
+        // them to `blume/*` so the installed copy resolves them.
+        const content = entry.file.rewrite
+          ? rewriteImports(raw, source, packageSrc)
+          : raw;
 
-          await mkdir(dirname(entry.target), { recursive: true });
-          await writeFile(entry.target, content, "utf-8");
-        })
+        await mkdir(dirname(entry.target), { recursive: true });
+        await writeFile(entry.target, content, "utf-8");
+      })
     );
 
     for (const entry of plan) {

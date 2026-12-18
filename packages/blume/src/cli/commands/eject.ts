@@ -53,7 +53,7 @@ export const ejectCommand = defineCommand({
 
     if (!args.yes) {
       logger.warn(
-        "Eject is one-way: it writes astro.config.mjs, src/, and (if absent) tsconfig.json, rewrites your package.json scripts, adds the packages the Astro app imports to its dependencies, and removes .blume. An existing tsconfig.json is left untouched."
+        "Eject is one-way. It writes astro.config.mjs and src/, rewrites your package.json scripts, adds the packages the Astro app imports to its dependencies, and removes .blume. It creates tsconfig.json and LICENSE.blume only if they are missing."
       );
       logger.info("Re-run with --yes to proceed.");
 
