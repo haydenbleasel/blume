@@ -35,8 +35,15 @@ Um build estático inclui:
 - um [`sitemap.xml`](/docs/discoverability/sitemap-and-robots#sitemap) quando a URL do site é conhecida
 - um [`robots.txt`](/docs/discoverability/sitemap-and-robots#robots), que aponta para o sitemap quando a URL do site é conhecida
 - `llms.txt` e `llms-full.txt` para ferramentas de IA
+- `third-party-notices.txt` para as dependências de navegador, os ícones, os estilos e as fontes incluídos no bundle
 - páginas de redirecionamento
 - [imagens Open Graph](/docs/discoverability/open-graph) pré-renderizadas quando `seo.og.enabled` está ativado
+
+### Avisos de terceiros [#third-party-notices]
+
+O Blume inclui os avisos de licença do Lucide e do Feather no código-fonte HTML, ao lado dos ícones embutidos. Cada página gerada também tem um link para o `third-party-notices.txt` sob a base da implantação. Mantenha esse arquivo junto com o site ao publicar ou copiar a saída do build.
+
+Para os recursos que você fornece, como uma fonte personalizada ou um script copiado para `public/`, coloque quaisquer avisos adicionais em `public/third-party-notices.txt`. O Blume os inclui no arquivo gerado e deixa o seu arquivo de origem inalterado.
 
 ### Defina a URL do seu site [#set-your-site-url]
 

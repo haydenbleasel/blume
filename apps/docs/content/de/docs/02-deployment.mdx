@@ -35,8 +35,15 @@ Ein statischer Build enthält:
 - eine [`sitemap.xml`](/docs/discoverability/sitemap-and-robots#sitemap), wenn die Site-URL bekannt ist
 - eine [`robots.txt`](/docs/discoverability/sitemap-and-robots#robots), die auf die Sitemap verweist, wenn die Site-URL bekannt ist
 - `llms.txt` und `llms-full.txt` für KI-Tools
+- `third-party-notices.txt` für gebündelte Browser-Abhängigkeiten, Icons, Styles und Schriftarten
 - Weiterleitungsseiten
 - vorgerenderte [Open-Graph-Bilder](/docs/discoverability/open-graph), wenn `seo.og.enabled` aktiviert ist
+
+### Hinweise zu Drittanbietern [#third-party-notices]
+
+Blume fügt die Lizenzhinweise von Lucide und Feather neben den eingebetteten Icons in den HTML-Quelltext ein. Jede gebaute Seite verlinkt außerdem auf `third-party-notices.txt` unter der Deployment-Basis. Behalte diese Datei bei der Site, wenn du die Build-Ausgabe veröffentlichst oder kopierst.
+
+Für Assets, die du selbst bereitstellst, etwa eine eigene Schriftart oder ein nach `public/` kopiertes Skript, lege zusätzliche Hinweise in `public/third-party-notices.txt` ab. Blume übernimmt sie in die gebaute Datei und lässt deine Quelldatei unverändert.
 
 ### Deine Site-URL festlegen [#set-your-site-url]
 

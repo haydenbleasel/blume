@@ -50,7 +50,7 @@ blume <command> [options]
 - `blume sync --force` — キャッシュされたスナップショットを先に破棄してから、リモートソースを再取得します。
 - `blume sync --preview` — 下書きや未公開の CMS コンテンツも含めます。
 - `blume sync --strict` — 診断があった場合に失敗させます。
-- `blume add <item> --force` — 既存のファイルを上書きします。
+- `blume add <item> --force` — 既存のコンポーネントを上書きします。
 - `blume check --preview` — チェックの際に、下書きや未公開の CMS コンテンツも含めます。
 - `blume check --strict` — 型エラーに加えて、コンテンツの診断でも失敗させます。
 - `blume check --isolated` — 使い捨ての `.blume-verify/` ランタイムで型チェックを行うため、実行中の `blume dev` サーバーには影響しません。詳しくは[開発サーバーの実行中に検証する](#verifying-while-the-dev-server-runs)をご覧ください。
@@ -58,6 +58,10 @@ blume <command> [options]
 - `blume eject --force` — すでにイジェクト済みのアプリに対して再度イジェクトし、その `astro.config.mjs` と `src/` を上書きします。
 
 専用ページがあるコマンドのフラグは、それぞれのページにすべて記載しています：[`blume doctor`](/docs/cli/doctor)、[`blume validate`](/docs/cli/validate)、[`blume audit`](/docs/cli/audit)、[`blume eval`](/docs/cli/evals)、[`blume translate`](/docs/cli/translate)、[`blume version`](/docs/cli/version)。`blume validate`、`blume doctor`、`blume audit`、`blume eval`、`blume translate` は `--json` を指定すると、CI やエディタとの連携向けに機械可読な結果を stdout に出力します（診断結果の形式については [Validate](/docs/cli/validate#json-output) をご覧ください）。`build`、`check`、`dev` はターミナルにのみ出力します。どのコマンドも、対応していないフラグを受け取るとエラーになり、最も近い候補と使えるフラグの一覧を表示します。そのため、`--isolatd` のようなタイプミスも見過ごされずにエラーになります。
+
+## コピーしたソースのライセンス [#licenses-for-copied-source]
+
+`blume add` は、コピーしたコンポーネントと一緒に、Blume の MIT ライセンス表示を `components/blume/LICENSE.blume` に配置します。`blume eject` は、このライセンス表示をプロジェクトのルートに `LICENSE.blume` として配置します。Blume のソースを再配布する場合は、ライセンス表示をソースと一緒に残してください。どちらのコマンドも、`--force` を指定した場合でも、プロジェクト独自のライセンスや既存の `LICENSE.blume` を保持します。
 
 ## 開発サーバーの実行中に検証する [#verifying-while-the-dev-server-runs]
 

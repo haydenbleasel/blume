@@ -32,6 +32,8 @@ Por padrão, a propriedade `Status` controla a publicação. Uma página cujo St
 
 **As URLs de imagens e vídeos do Notion são assinadas e expiram**, então o adaptador baixa esses arquivos durante o build para os assets do site e reescreve as referências. Assim, um asset do CMS nunca deixa de funcionar em um build estático. Só são salvos os arquivos que o servidor informa serem imagem ou vídeo (ou, quando a resposta não informa, aqueles cuja URL tem uma extensão de imagem ou vídeo). Qualquer outro arquivo mantém a URL original e gera um aviso de build, então a origem do seu site nunca serve nada além de mídia. As chamadas à API passam por um pequeno pool de requisições (3 por vez, de acordo com o limite de taxa por integração do Notion), para que bancos de dados com centenas de páginas sejam importados sem receber respostas `429`. Defina `concurrency` na fonte para ajustar esse limite.
 
+O Blume só baixa mídia por HTTP ou HTTPS a partir de endereços públicos. Ele segue até cinco redirecionamentos e verifica cada destino. Os downloads são limitados a 512 MiB por arquivo e 2 GiB por atualização da fonte. Arquivos em cache não contam para o limite. Quando o Blume recusa um download, ele mantém a URL original e registra um aviso.
+
 [Transforme um banco de dados do Notion em um site de documentação](/guides/notion-documentation-website) mostra o processo de ponta a ponta, com uma propriedade Status que decide o que vai ao ar. [Combine Markdown e Notion em um único site de documentação](/guides/markdown-notion-documentation) dá aos editores do Notion uma seção própria ao lado do Markdown no Git.
 
 ## Escrevendo MDX no Notion [#writing-mdx-in-notion]

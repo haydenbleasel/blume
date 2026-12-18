@@ -51,7 +51,7 @@ blume <command> [options]
 - `blume sync --force` — पहले कैश किया गया स्नैपशॉट हटाकर रिमोट सोर्स दोबारा फ़ेच करें।
 - `blume sync --preview` — ड्राफ़्ट और अप्रकाशित CMS कंटेंट शामिल करें।
 - `blume sync --strict` — डायग्नोस्टिक्स पर विफल करें।
-- `blume add <item> --force` — पहले से मौजूद फ़ाइलों को ओवरराइट करें।
+- `blume add <item> --force` — पहले से मौजूद कंपोनेंट को ओवरराइट करें।
 - `blume check --preview` — जाँच करते समय ड्राफ़्ट और अप्रकाशित CMS कंटेंट शामिल करें।
 - `blume check --strict` — टाइप त्रुटियों के साथ-साथ कंटेंट डायग्नोस्टिक्स पर भी विफल करें।
 - `blume check --isolated` — एक अस्थायी `.blume-verify/` रनटाइम में टाइप-चेक करें, ताकि चल रहा `blume dev` सर्वर अप्रभावित रहे। [dev सर्वर चलते समय सत्यापन](#verifying-while-the-dev-server-runs) देखें।
@@ -59,6 +59,10 @@ blume <command> [options]
 - `blume eject --force` — पहले से इजेक्ट किए गए ऐप पर दोबारा इजेक्ट करें और उसकी `astro.config.mjs` तथा `src/` को ओवरराइट करें।
 
 जिन कमांड का अपना अलग पेज है, उनके सभी फ़्लैग उसी पेज पर सूचीबद्ध हैं: [`blume doctor`](/docs/cli/doctor), [`blume validate`](/docs/cli/validate), [`blume audit`](/docs/cli/audit), [`blume eval`](/docs/cli/evals), [`blume translate`](/docs/cli/translate), और [`blume version`](/docs/cli/version)। `blume validate`, `blume doctor`, `blume audit`, `blume eval` और `blume translate` CI और एडिटर इंटीग्रेशन के लिए stdout पर मशीन-पठनीय परिणाम प्रिंट करने हेतु `--json` स्वीकार करते हैं (डायग्नोस्टिक्स की संरचना के लिए [Validate](/docs/cli/validate#json-output) देखें); `build`, `check` और `dev` केवल टर्मिनल पर रिपोर्ट करते हैं। हर कमांड ऐसे फ़्लैग को अस्वीकार कर देता है जिसे वह स्वीकार नहीं करता, सबसे निकटतम मिलान का सुझाव देता है और अपने स्वीकार्य फ़्लैग सूचीबद्ध करता है, ताकि `--isolatd` जैसी टाइपिंग की गलती अनदेखी होने के बजाय विफल हो जाए।
+
+## कॉपी किए गए सोर्स के लाइसेंस [#licenses-for-copied-source]
+
+`blume add` कॉपी किए गए कंपोनेंट्स के साथ `components/blume/LICENSE.blume` में Blume की MIT सूचना रखता है। `blume eject` इसे प्रोजेक्ट रूट पर `LICENSE.blume` में रखता है। जब आप Blume सोर्स को पुनर्वितरित करें, तो यह सूचना उसके साथ बनाए रखें। दोनों कमांड, `--force` के साथ भी, आपके प्रोजेक्ट के अपने लाइसेंस और पहले से मौजूद किसी भी `LICENSE.blume` को सुरक्षित रखते हैं।
 
 ## dev सर्वर चलते समय सत्यापन [#verifying-while-the-dev-server-runs]
 

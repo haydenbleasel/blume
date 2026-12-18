@@ -1,10 +1,10 @@
 ---
 title: Limite de requisições
 description: >-
-  Limite com que frequência um mesmo leitor pode chamar o assistente, o proxy do playground da API e a busca no servidor. Vem ativado por padrão, com a contagem mantida em memória, no Upstash, no Cloudflare ou no Unkey.
+  Limite com que frequência um mesmo leitor pode chamar o assistente, o MCP hospedado, o proxy do playground da API e a busca no servidor. Vem ativado por padrão, com a contagem mantida em memória, no Upstash, no Cloudflare ou no Unkey.
 ---
 
-Cada chamada às rotas de servidor que um leitor pode acessar tem um custo para você: o [assistente](/docs/configuration/assistant) gasta tokens do modelo, o proxy do [playground da API](/docs/references/openapi#cors-and-the-proxy) repassa requisições para a sua API e a [busca do Mixedbread](/docs/configuration/search#mixedbread) faz uma consulta paga. O Blume limita com que frequência um mesmo leitor, identificado pelo endereço IP, pode chamar cada uma dessas rotas. Quem passa do limite recebe `429 Too Many Requests` com um cabeçalho `Retry-After`, e o assistente avisa para tentar de novo em alguns minutos.
+Cada chamada às rotas de servidor que um leitor pode acessar tem um custo para você: o [assistente](/docs/configuration/assistant) gasta tokens do modelo, o MCP hospedado atende requisições de agentes, o proxy do [playground da API](/docs/references/openapi#cors-and-the-proxy) repassa requisições para a sua API e a [busca do Mixedbread](/docs/configuration/search#mixedbread) faz uma consulta paga. O Blume limita com que frequência um mesmo leitor, identificado pelo endereço IP, pode chamar cada uma dessas rotas. Quem passa do limite recebe `429 Too Many Requests` com um cabeçalho `Retry-After`, e o assistente avisa para tentar de novo em alguns minutos.
 
 O limite de requisições vem ativado por padrão, com 30 requisições por leitor por rota a cada 10 minutos. É bem mais do que uma pessoa envia ao assistente ou ao playground, e pouco o bastante para barrar um script. A busca conta de outro jeito. A janela de busca envia uma consulta toda vez que o leitor faz uma pausa enquanto digita, então uma única busca pode gerar várias requisições, e um leitor que busca sem parar por alguns minutos pode chegar ao limite. Se o seu site usa a busca do Mixedbread, aumente `requests`, que vale para todas as rotas. O limite de requisições só faz diferença em um build com servidor, já que um site estático não tem rotas de servidor para limitar.
 
@@ -17,7 +17,7 @@ export default defineConfig({
 });
 ```
 
-Cada rota tem sua própria contagem, então uma sessão intensa no playground não gasta as perguntas que o leitor ainda pode fazer ao assistente.
+Cada rota tem sua própria contagem, então uma sessão intensa no playground não gasta as perguntas que o leitor ainda pode fazer ao assistente. O MCP hospedado conta cada POST uma única vez. Preflights do navegador e sessões stdio locais não entram na contagem.
 
 ## Onde a contagem fica [#where-the-count-lives]
 

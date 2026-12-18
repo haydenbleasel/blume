@@ -35,8 +35,15 @@ Cloudflare Workers पर, जो एक स्टैटिक बिल्ड �
 - जब साइट URL ज्ञात हो तो एक [`sitemap.xml`](/docs/discoverability/sitemap-and-robots#sitemap)
 - एक [`robots.txt`](/docs/discoverability/sitemap-and-robots#robots), जो साइट URL ज्ञात होने पर साइटमैप की ओर इंगित करता है
 - AI टूल्स के लिए `llms.txt` और `llms-full.txt`
+- बंडल की गई ब्राउज़र डिपेंडेंसी, आइकन, स्टाइल, और फ़ॉन्ट के लिए `third-party-notices.txt`
 - रीडायरेक्ट पेज
 - जब `seo.og.enabled` चालू हो तो प्रीरेंडर की गई [Open Graph छवियाँ](/docs/discoverability/open-graph)
+
+### तृतीय-पक्ष सूचनाएँ [#third-party-notices]
+
+Blume इनलाइन किए गए आइकनों के साथ HTML स्रोत में Lucide और Feather लाइसेंस सूचनाएँ शामिल करता है। हर बिल्ड किया गया पेज डिप्लॉयमेंट बेस के अंतर्गत `third-party-notices.txt` से भी लिंक करता है। बिल्ड आउटपुट को प्रकाशित या कॉपी करते समय इस फ़ाइल को साइट के साथ रखें।
+
+आपके द्वारा प्रदान किए गए एसेट्स, जैसे कोई कस्टम फ़ॉन्ट या `public/` में कॉपी की गई कोई स्क्रिप्ट, के लिए कोई भी अतिरिक्त सूचनाएँ `public/third-party-notices.txt` में रखें। Blume उन्हें बिल्ड की गई फ़ाइल में शामिल करता है और आपकी स्रोत फ़ाइल को अपरिवर्तित छोड़ देता है।
 
 ### अपना साइट URL सेट करें [#set-your-site-url]
 

@@ -1,10 +1,10 @@
 ---
 title: Rate Limiting
 description: >-
-  Begrenze, wie oft ein einzelner Leser den Assistenten, den Proxy des API-Playgrounds und die serverseitige Suche aufrufen kann. Das ist standardmäßig aktiv, und die Zählung liegt im Speicher, bei Upstash, bei Cloudflare oder bei Unkey.
+  Begrenze, wie oft ein einzelner Leser den Assistenten, den gehosteten MCP-Server, den Proxy des API-Playgrounds und die serverseitige Suche aufrufen kann. Das ist standardmäßig aktiv, und die Zählung liegt im Speicher, bei Upstash, bei Cloudflare oder bei Unkey.
 ---
 
-Die Server-Routen, die ein Leser aufrufen kann, kosten dich bei jedem Aufruf etwas: Der [Assistent](/docs/configuration/assistant) verbraucht Modell-Tokens, der Proxy des [API-Playgrounds](/docs/references/openapi#cors-and-the-proxy) leitet Anfragen an deine API weiter, und die [Mixedbread-Suche](/docs/configuration/search#mixedbread) führt eine kostenpflichtige Abfrage aus. Blume begrenzt, wie oft ein einzelner Leser jede dieser Routen aufrufen kann. Erkannt wird er an seiner IP-Adresse. Überschreitet ein Leser das Limit, erhält er `429 Too Many Requests` mit einem `Retry-After`-Header, und der Assistent bittet ihn, es in ein paar Minuten erneut zu versuchen.
+Die Server-Routen, die ein Leser aufrufen kann, kosten dich bei jedem Aufruf etwas: Der [Assistent](/docs/configuration/assistant) verbraucht Modell-Tokens, der gehostete MCP-Server bearbeitet Anfragen von Agenten, der Proxy des [API-Playgrounds](/docs/references/openapi#cors-and-the-proxy) leitet Anfragen an deine API weiter, und die [Mixedbread-Suche](/docs/configuration/search#mixedbread) führt eine kostenpflichtige Abfrage aus. Blume begrenzt, wie oft ein einzelner Leser jede dieser Routen aufrufen kann. Erkannt wird er an seiner IP-Adresse. Überschreitet ein Leser das Limit, erhält er `429 Too Many Requests` mit einem `Retry-After`-Header, und der Assistent bittet ihn, es in ein paar Minuten erneut zu versuchen.
 
 Rate Limiting ist standardmäßig aktiv, mit 30 Anfragen pro Leser und Route alle 10 Minuten. Das liegt weit über dem, was ein Mensch an den Assistenten oder den Playground sendet, und ist niedrig genug, um ein Skript zu stoppen. Bei der Suche sieht das anders aus. Der Suchdialog sendet jedes Mal eine Abfrage, wenn der Leser beim Tippen kurz innehält. Eine einzelne Suche kann also mehrere Anfragen auslösen, und ein Leser, der ein paar Minuten lang durchgehend sucht, kann das Limit erreichen. Wenn deine Seite die Mixedbread-Suche nutzt, erhöhe `requests`. Der Wert gilt für alle Routen. Rate Limiting spielt nur bei einem Server-Build eine Rolle, denn eine statische Seite hat keine Server-Routen, die begrenzt werden müssten.
 
@@ -17,7 +17,7 @@ export default defineConfig({
 });
 ```
 
-Jede Route zählt für sich. Eine intensive Playground-Sitzung verbraucht also nicht die Fragen, die der Leser dem Assistenten stellen kann.
+Jede Route zählt für sich. Eine intensive Playground-Sitzung verbraucht also nicht die Fragen, die der Leser dem Assistenten stellen kann. Der gehostete MCP-Server zählt jeden POST einmal. Preflight-Anfragen von Browsern und lokale stdio-Sitzungen zählen nicht.
 
 ## Wo die Zählung liegt [#where-the-count-lives]
 

@@ -35,8 +35,15 @@ CloudFront の背後に Amazon S3 を置き、オリジンアクセスコント�
 - サイト URL が判明している場合の [`sitemap.xml`](/docs/discoverability/sitemap-and-robots#sitemap)
 - [`robots.txt`](/docs/discoverability/sitemap-and-robots#robots)（サイト URL が判明している場合はサイトマップを指します）
 - AI ツール向けの `llms.txt` と `llms-full.txt`
+- バンドルされたブラウザ用の依存関係、アイコン、スタイル、フォントに関する `third-party-notices.txt`
 - リダイレクトページ
 - `seo.og.enabled` が有効な場合、事前レンダリングされた [Open Graph 画像](/docs/discoverability/open-graph)
+
+### サードパーティ通知 [#third-party-notices]
+
+Blume は、インライン化されたアイコンとともに、Lucide と Feather のライセンス通知を HTML ソースに含めます。ビルドされた各ページには、デプロイのベース配下にある `third-party-notices.txt` へのリンクも含まれます。ビルド出力を公開またはコピーする際は、このファイルをサイトと一緒に保持してください。
+
+カスタムフォントや `public/` にコピーしたスクリプトなど、自分で用意したアセットについては、追加の通知を `public/third-party-notices.txt` に記載してください。Blume はそれらをビルドされたファイルに含め、元のソースファイルは変更しません。
 
 ### サイト URL を設定する [#set-your-site-url]
 

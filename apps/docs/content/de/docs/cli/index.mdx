@@ -51,7 +51,7 @@ blume <command> [options]
 - `blume sync --force` – ruft Remote-Quellen neu ab und verwirft vorher den zwischengespeicherten Snapshot.
 - `blume sync --preview` – bezieht Entwürfe und unveröffentlichte CMS-Inhalte mit ein.
 - `blume sync --strict` – schlägt bei Diagnosen fehl.
-- `blume add <item> --force` – überschreibt bereits vorhandene Dateien.
+- `blume add <item> --force` – überschreibt die bereits vorhandene Komponente.
 - `blume check --preview` – bezieht beim Prüfen Entwürfe und unveröffentlichte CMS-Inhalte mit ein.
 - `blume check --strict` – schlägt nicht nur bei Typfehlern, sondern auch bei Content-Diagnosen fehl.
 - `blume check --isolated` – führt die Typprüfung in einer temporären `.blume-verify/`-Runtime aus, sodass ein laufender `blume dev`-Server unberührt bleibt. Siehe [Überprüfen, während der Dev-Server läuft](#verifying-while-the-dev-server-runs).
@@ -59,6 +59,10 @@ blume <command> [options]
 - `blume eject --force` – ejectet erneut über eine bereits ejectete App und überschreibt dabei deren `astro.config.mjs` und `src/`.
 
 Die Befehle mit eigener Seite listen dort alle ihre Flags auf: [`blume doctor`](/docs/cli/doctor), [`blume validate`](/docs/cli/validate), [`blume audit`](/docs/cli/audit), [`blume eval`](/docs/cli/evals), [`blume translate`](/docs/cli/translate) und [`blume version`](/docs/cli/version). `blume validate`, `blume doctor`, `blume audit`, `blume eval` und `blume translate` akzeptieren `--json`, um maschinenlesbare Ergebnisse für CI- und Editor-Integrationen auf stdout auszugeben (die Struktur der Diagnosen findest du unter [Validate](/docs/cli/validate#json-output)); `build`, `check` und `dev` geben ihre Ergebnisse nur im Terminal aus. Jeder Befehl lehnt Flags ab, die er nicht kennt, schlägt den ähnlichsten Treffer vor und listet die Flags auf, die er akzeptiert. Ein Tippfehler wie `--isolatd` führt also zu einem Fehler, statt ignoriert zu werden.
+
+## Lizenzen für kopierten Quellcode [#licenses-for-copied-source]
+
+`blume add` legt den MIT-Lizenzhinweis von Blume neben den kopierten Komponenten in `components/blume/LICENSE.blume` ab. `blume eject` legt ihn im Root des Projekts in `LICENSE.blume` ab. Gib den Hinweis zusammen mit dem Blume-Quellcode weiter, wenn du diesen weiterverbreitest. Beide Befehle lassen die eigene Lizenz deines Projekts und eine bereits vorhandene `LICENSE.blume` unverändert, auch mit `--force`.
 
 ## Überprüfen, während der Dev-Server läuft [#verifying-while-the-dev-server-runs]
 

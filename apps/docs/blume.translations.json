@@ -7,10 +7,10 @@
       "pt": "89817a73167e3cca"
     },
     "content/docs/02-deployment.mdx": {
-      "de": "dded8186c8e18aae",
-      "hi": "dded8186c8e18aae",
-      "ja": "dded8186c8e18aae",
-      "pt": "dded8186c8e18aae"
+      "de": "d594bd33d7e4bbad",
+      "hi": "d594bd33d7e4bbad",
+      "ja": "d594bd33d7e4bbad",
+      "pt": "d594bd33d7e4bbad"
     },
     "content/docs/03-upgrading.mdx": {
       "de": "8bbb2fc94418b08b",
@@ -85,10 +85,10 @@
       "pt": "ae249841ae0d1a2a"
     },
     "content/docs/cli/index.mdx": {
-      "de": "146154371027b7ff",
-      "hi": "146154371027b7ff",
-      "ja": "146154371027b7ff",
-      "pt": "146154371027b7ff"
+      "de": "88542c770c999d5f",
+      "hi": "88542c770c999d5f",
+      "ja": "88542c770c999d5f",
+      "pt": "88542c770c999d5f"
     },
     "content/docs/cli/meta.ts": {
       "de": "a62f46ebfeb96bb5",
@@ -145,10 +145,10 @@
       "pt": "f33e2b6fb4e90124"
     },
     "content/docs/configuration/index.mdx": {
-      "de": "871f72b5acff6784",
-      "hi": "871f72b5acff6784",
-      "ja": "871f72b5acff6784",
-      "pt": "871f72b5acff6784"
+      "de": "b9c639c32bb526c4",
+      "hi": "b9c639c32bb526c4",
+      "ja": "b9c639c32bb526c4",
+      "pt": "b9c639c32bb526c4"
     },
     "content/docs/configuration/meta.ts": {
       "de": "b3ac4345e70be8bd",
@@ -163,10 +163,10 @@
       "pt": "a0b8cbcfe546682d"
     },
     "content/docs/configuration/rate-limiting.mdx": {
-      "de": "b23d91e39733f60e",
-      "hi": "b23d91e39733f60e",
-      "ja": "b23d91e39733f60e",
-      "pt": "b23d91e39733f60e"
+      "de": "8f20dfc8531b077a",
+      "hi": "8f20dfc8531b077a",
+      "ja": "8f20dfc8531b077a",
+      "pt": "8f20dfc8531b077a"
     },
     "content/docs/configuration/search.mdx": {
       "de": "7b66a4df6d060e46",
@@ -265,10 +265,10 @@
       "pt": "2a3845167c74bc8d"
     },
     "content/docs/content/sources/notion.mdx": {
-      "de": "cbed6987d7ec8cb4",
-      "hi": "cbed6987d7ec8cb4",
-      "ja": "cbed6987d7ec8cb4",
-      "pt": "cbed6987d7ec8cb4"
+      "de": "b86a74d80c98a0ea",
+      "hi": "b86a74d80c98a0ea",
+      "ja": "b86a74d80c98a0ea",
+      "pt": "b86a74d80c98a0ea"
     },
     "content/docs/content/sources/obsidian.mdx": {
       "de": "77da0a402ac95c26",
@@ -421,10 +421,10 @@
       "pt": "49136e4927ebfe8e"
     },
     "content/docs/references/openapi.mdx": {
-      "de": "49a4122a2fae86f6",
-      "hi": "49a4122a2fae86f6",
-      "ja": "49a4122a2fae86f6",
-      "pt": "49a4122a2fae86f6"
+      "de": "a5221884ea2b1cc0",
+      "hi": "a5221884ea2b1cc0",
+      "ja": "a5221884ea2b1cc0",
+      "pt": "a5221884ea2b1cc0"
     },
     "content/docs/references/scalar.mdx": {
       "de": "db386eb65cb546c9",

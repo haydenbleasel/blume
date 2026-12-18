@@ -51,7 +51,7 @@ blume <command> [options]
 - `blume sync --force` — busca de novo as fontes remotas, descartando antes o snapshot em cache.
 - `blume sync --preview` — inclui rascunhos e conteúdo de CMS não publicado.
 - `blume sync --strict` — falha em diagnósticos.
-- `blume add <item> --force` — sobrescreve arquivos que já existem.
+- `blume add <item> --force` — sobrescreve o componente que já existe.
 - `blume check --preview` — inclui rascunhos e conteúdo de CMS não publicado na verificação.
 - `blume check --strict` — falha em diagnósticos de conteúdo, além de erros de tipo.
 - `blume check --isolated` — verifica os tipos em um runtime descartável `.blume-verify/`, para que um servidor `blume dev` em execução fique intacto. Veja [Verificando enquanto o servidor de desenvolvimento roda](#verifying-while-the-dev-server-runs).
@@ -59,6 +59,10 @@ blume <command> [options]
 - `blume eject --force` — faz o eject de novo sobre um app que já passou por eject, sobrescrevendo o `astro.config.mjs` e o `src/` dele.
 
 Os comandos que têm página própria listam todas as flags lá: [`blume doctor`](/docs/cli/doctor), [`blume validate`](/docs/cli/validate), [`blume audit`](/docs/cli/audit), [`blume eval`](/docs/cli/evals), [`blume translate`](/docs/cli/translate) e [`blume version`](/docs/cli/version). `blume validate`, `blume doctor`, `blume audit`, `blume eval` e `blume translate` aceitam `--json` para imprimir resultados legíveis por máquina no stdout, para CI e integrações com editores (veja [Validate](/docs/cli/validate#json-output) para o formato dos diagnósticos); `build`, `check` e `dev` reportam só no terminal. Todo comando rejeita uma flag que não aceita, sugerindo a opção mais parecida e listando as flags aceitas, então um erro de digitação como `--isolatd` falha em vez de ser ignorado.
+
+## Licenças do código-fonte copiado [#licenses-for-copied-source]
+
+O `blume add` coloca o aviso de licença MIT do Blume em `components/blume/LICENSE.blume`, junto com os componentes copiados. O `blume eject` coloca esse aviso em `LICENSE.blume`, na raiz do projeto. Mantenha o aviso junto com o código-fonte do Blume quando for redistribuí-lo. Os dois comandos preservam a licença do seu próprio projeto e qualquer `LICENSE.blume` que já exista, mesmo com `--force`.
 
 ## Verificando enquanto o servidor de desenvolvimento roda [#verifying-while-the-dev-server-runs]
 
