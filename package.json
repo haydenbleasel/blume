@@ -41,6 +41,9 @@
     "zod": "^4.6.6"
   },
   "overrides": {
+    "css-what@>=6 <8": "^8.1.0",
+    "path-to-regexp@6.1.0": "^6.3.0",
+    "postcss-selector-parser@6.0.10": "^6.1.6",
     "sharp": "^0.35.6"
   },
   "engines": {
