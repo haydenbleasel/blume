@@ -112,6 +112,7 @@ describe(generatedFilePaths, () => {
 
     // No site either, so no sitemap, catalogs, or feeds.
     expect(generatedFilePaths(scanned)).toStrictEqual([
+      "/third-party-notices.txt",
       "/robots.txt",
       "/agent-readability.json",
     ]);

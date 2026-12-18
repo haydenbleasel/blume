@@ -18,6 +18,7 @@ import {
   showBlumeErrorOverlay,
 } from "../src/astro/integration.ts";
 import { DEPLOY_BASE_DEFINE } from "../src/core/base-path.ts";
+import { packageRoot } from "../src/core/package-root.ts";
 import { scanProject } from "../src/core/project-graph.ts";
 import { compileRedirects } from "../src/core/redirect-patterns.ts";
 import type { Diagnostic } from "../src/core/types.ts";
@@ -142,10 +143,11 @@ const buildDone = async (
   const integration = blumeIntegration({ pages: [], ...options });
 
   if (configured) {
-    // SAFETY: the done hook only reads `config.root`/`config.srcDir` and
-    // calls `injectTypes`, all provided by the fixture.
+    // SAFETY: provide the config fields used by type injection and notices.
     integration.hooks["astro:config:done"]?.({
       config: {
+        fonts: [{ name: "Inter" }, { name: "IBM Plex Mono" }],
+        publicDir: pathToFileURL(`${root}/public/`),
         root: pathToFileURL(`${root}/`),
         srcDir: pathToFileURL(`${root}/src/`),
       },
@@ -169,6 +171,57 @@ const buildDone = async (
 const HOME = "---\ntitle: Home\n---\n# Home\n";
 
 describe("blumeIntegration astro:build:done", () => {
+  it("collects only browser licenses and adds assets missed by the bundler", async () => {
+    const setup = blumeIntegration({ pages: [] }).hooks["astro:build:setup"];
+
+    type Setup = Parameters<NonNullable<typeof setup>>[0];
+
+    const updates: Setup["vite"][] = [];
+    const updateConfig: Setup["updateConfig"] = (value) => updates.push(value);
+
+    // SAFETY: the hook only calls updateConfig.
+    await setup?.({ updateConfig } as never);
+    expect(updates).toEqual([
+      {
+        define: {
+          "import.meta.env.BLUME_NOTICES_FILE": '"third-party-notices.txt"',
+        },
+        environments: {
+          client: {
+            build: { license: { fileName: "third-party-notices.txt" } },
+          },
+        },
+      },
+    ]);
+
+    const { root, dist } = await projectFixture({
+      "public/third-party-notices.txt": "Licensed project artwork\n",
+    });
+
+    const file = join(dist, "third-party-notices.txt");
+    await writeFile(file, "## @orama/orama (Apache-2.0)\n");
+    await buildDone({}, root, dist);
+
+    const report = await readFile(file, "utf-8");
+
+    const icons = await readFile(
+      join(packageRoot(), "THIRD-PARTY-NOTICES.md"),
+      "utf-8"
+    );
+
+    expect(report).toContain(icons.trim());
+    expect(report).toContain("Tailwind Labs");
+    expect(report).toContain("Simple Icons");
+    expect(report).toContain("Inter Project Authors");
+    expect(report).toContain('Reserved Font Name "Plex"');
+    expect(report).not.toContain("JetBrains Mono");
+    expect(report).toContain("SIL OPEN FONT LICENSE");
+    expect(report).toContain("## @orama/orama (Apache-2.0)");
+    expect(report).toContain("END OF TERMS AND CONDITIONS");
+    expect(report).toContain("Licensed project artwork");
+    expect(report).not.toContain("## Pagefind");
+  });
+
   it("writes the deploy artifacts for the project blume build published", async () => {
     const { dist, root } = await projectFixture({ "docs/index.md": HOME });
     publishBuildProject(await scanProject(root, { mode: "build" }));

@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { Server } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
@@ -27,6 +28,7 @@ import { publishBuildArtifacts } from "../deploy/artifacts.ts";
 import type { ArtifactLogger } from "../deploy/artifacts.ts";
 import { markdownVariantUrl, prefersMarkdown } from "./markdown-negotiation.ts";
 import { runtimeModuleDeclarations } from "./module-types.ts";
+import { NOTICES_FILE, writeNotices } from "./notices.ts";
 
 /** The `{ type: "error" }` payload Vite's browser overlay renders. */
 interface OverlayErrorPayload {
@@ -531,19 +533,49 @@ export const blumeIntegration = (
   // The Astro root, kept for the build-artifacts scan: `astro:build:done`
   // receives no config.
   let astroRoot: URL | null = null;
-  // What the dev server's trailing-slash handling needs from the config
-  // (see `core/static-host.ts`): the base the URLs carry, and `public/`.
-  let staticHost: Pick<AstroConfig, "base" | "publicDir"> | null = null;
+
+  // The dev server uses the final base and public directory for trailing
+  // slashes. The build also needs the configured fonts for the notices.
+  let staticHost: Pick<AstroConfig, "base" | "publicDir" | "fonts"> | null =
+    null;
+
   // The base the site's own code is built with (see `deployBase` in
   // components/islands/base-path.ts), as the latest config hook saw it.
   let deployBase = "/";
 
   return {
     hooks: {
+      "astro:build:setup": ({ updateConfig }) => {
+        // Only collect modules shipped to the browser. The server and
+        // prerender environments also bundle build tools and private code.
+        updateConfig({
+          define: {
+            "import.meta.env.BLUME_NOTICES_FILE": JSON.stringify(NOTICES_FILE),
+          },
+          environments: {
+            client: {
+              build: { license: { fileName: NOTICES_FILE } },
+            },
+          },
+        });
+      },
       "astro:build:done": async ({ dir, logger }) => {
         const project =
           registry().buildProject ??
           (await scanForArtifacts(astroRoot, options, logger));
+
+        // Isolated builds also have a client bundle, even without a project
+        // to publish the extra deployment artifacts for.
+        const dist = fileURLToPath(dir);
+
+        if (staticHost && existsSync(join(dist, NOTICES_FILE))) {
+          await writeNotices({
+            dist,
+            fonts: (staticHost.fonts ?? []).map((font) => font.name),
+            pagefind: project?.config.search.provider.mode === "pagefind",
+            publicDir: fileURLToPath(staticHost.publicDir),
+          });
+        }
 
         if (!project) {
           return;
@@ -555,7 +587,7 @@ export const blumeIntegration = (
         // writer places at the root served above it) — which is what the
         // platform serves (the Vercel adapter copies it into its Build Output
         // static tree in a later hook).
-        await publishBuildArtifacts(project, fileURLToPath(dir), logger);
+        await publishBuildArtifacts(project, dist, logger);
       },
       "astro:config:done": ({ config, injectTypes }) => {
         astroRoot = config.root;

@@ -19,6 +19,7 @@ import {
   buildSignaturesDirectory,
   SIGNATURES_DIRECTORY_PATH,
 } from "../ai/web-bot-auth.ts";
+import { NOTICES_FILE } from "../astro/notices.ts";
 import type { BlumeProject } from "../core/project-graph.ts";
 import type { ResolvedConfig } from "../core/schema.ts";
 import { staticFileResolver } from "../core/static-files.ts";
@@ -79,7 +80,7 @@ export const wellKnownFiles = (
  */
 export const generatedFilePaths = (project: BlumeProject): string[] => {
   const { config } = project;
-  const paths: string[] = [];
+  const paths = [`/${NOTICES_FILE}`];
 
   if (config.agents.llmsTxt.enabled) {
     paths.push("/llms.txt", "/llms-full.txt");

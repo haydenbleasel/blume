@@ -715,10 +715,58 @@ export default {
   );
 
   expect(html).not.toContain("api.example.com");
+  expect(html).toContain('href="/docs/third-party-notices.txt"');
+
+  const notices = await readFile(
+    join(root, ".blume-verify/dist/client/third-party-notices.txt"),
+    "utf-8"
+  );
+
+  expect(notices).toContain("Cole Bemis");
+  expect(notices).toContain("## astro - ");
   // A sidebar link, the Markdown mirror, and the page's own JSON-LD URL.
   expect(html).toContain('href="/docs/guides"');
   expect(html).toContain('href="/docs/guides/setup.md"');
   expect(html).toContain('"url":"https://docs.example.com/docs/guides/setup"');
+}, 240_000);
+
+it("keeps icon notices in static HTML and the client report alongside it", async () => {
+  const root = await writeProject({
+    "blume.config.ts": `export default { ${offlineFontsSource} };`,
+    "docs/index.md": "# Home\n",
+    "public/third-party-notices.txt": "Custom site notices\n",
+  });
+
+  const built = await runIsolatedBuild(root);
+  expect(built.exitCode, built.output).toBe(0);
+
+  const dist = join(root, ".blume-verify/dist");
+
+  const [html, report, source] = await Promise.all([
+    readFile(join(dist, "index.html"), "utf-8"),
+    readFile(join(dist, "third-party-notices.txt"), "utf-8"),
+    readFile(join(PACKAGE_ROOT, "THIRD-PARTY-NOTICES.md"), "utf-8"),
+  ]);
+
+  const inline = html.match(/<!-- Lucide icons.*?-->/su)?.[0];
+  expect(inline).toContain("Lucide Icons and Contributors");
+  expect(inline).toContain("Cole Bemis");
+
+  for (const block of source.split("```text\n").slice(1)) {
+    expect(inline).toContain(block.split("```")[0]?.trim());
+  }
+
+  expect(inline).not.toContain("airplay, alert-circle");
+  expect(html).toContain('href="/third-party-notices.txt"');
+  expect(html).not.toContain("Custom site notices");
+  expect(report).toContain("## astro - ");
+  expect(report).toContain(source.trim());
+  expect(report).toContain("Lucide Icons and Contributors");
+  expect(report).toContain("Cole Bemis");
+  expect(report).toContain("Custom site notices");
+  expect(
+    await readFile(join(root, "public/third-party-notices.txt"), "utf-8")
+  ).toBe("Custom site notices\n");
 }, 240_000);
 
 it("renders agents.mcp.clients in the built Connect to MCP menu", async () => {

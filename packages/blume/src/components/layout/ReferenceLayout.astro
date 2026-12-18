@@ -31,6 +31,7 @@ import Header from "./Header.astro";
 import { pageDirection, pageLocale } from "./page-locale.ts";
 import { searchLocaleFor } from "./search-locale.ts";
 import SiteMetatags from "./SiteMetatags.astro";
+import ThirdPartyNotices from "./ThirdPartyNotices.astro";
 
 // A minimal shell for the Scalar API/AsyncAPI reference: Blume's banner + navbar
 // on top, then a full-height region the reference mounts into. Unlike RootLayout
@@ -146,6 +147,7 @@ createIconSprite(Astro.locals);
     />
     {consent && <ConsentHead consent={consent} />}
     <Analytics analytics={analytics} />
+    <ThirdPartyNotices />
   </head>
   <body class="bg-background font-sans text-foreground antialiased">
     <a

@@ -34,8 +34,15 @@ A static build includes:
 - a [`sitemap.xml`](/docs/discoverability/sitemap-and-robots#sitemap) when the site URL is known
 - a [`robots.txt`](/docs/discoverability/sitemap-and-robots#robots), which points to the sitemap when the site URL is known
 - `llms.txt` and `llms-full.txt` for AI tools
+- `third-party-notices.txt` for bundled browser dependencies, icons, styles, and fonts
 - redirect pages
 - prerendered [Open Graph images](/docs/discoverability/open-graph) when `seo.og.enabled` is on
+
+### Third-party notices
+
+Blume includes the Lucide and Feather license notices in the HTML source alongside the inlined icons. Each built page also links to `third-party-notices.txt` under the deployment base. Keep this file with the site when publishing or copying the build output.
+
+For assets you supply, such as a custom font or a script copied into `public/`, put any additional notices in `public/third-party-notices.txt`. Blume includes them in the built file and leaves your source file unchanged.
 
 ### Set your site URL
 
