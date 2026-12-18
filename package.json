@@ -28,7 +28,7 @@
     "@changesets/cli": "^3.0.3",
     "@modelcontextprotocol/sdk": "^1.32.0",
     "@orama/orama": "^3.1.18",
-    "astro": "^7.3.6",
+    "astro": "^7.4.7",
     "html-escaper": "^3.0.3",
     "husky": "^9.1.7",
     "oxfmt": "^0.80.0",
@@ -38,7 +38,7 @@
     "typescript": "^6.0.3",
     "ufo": "^1.6.4",
     "ultracite": "^8.3.2",
-    "zod": "^4.6.2"
+    "zod": "^4.6.6"
   },
   "overrides": {
     "sharp": "^0.35.6"

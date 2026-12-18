@@ -461,7 +461,9 @@ const withRenderSource = (
 };
 
 /** Sätteri processor for plain `.md`, with Blume's curated feature set. */
-export const blumeMarkdownProcessor = (options: BlumeMarkdownOptions = {}) =>
+export const blumeMarkdownProcessor = (
+  options: BlumeMarkdownOptions = {}
+): SatteriProcessor =>
   withRenderSource(
     satteri({
       features: { ...MARKDOWN_BODY_FEATURES },
@@ -501,7 +503,9 @@ export type BlumeMdxOptions = BlumeMarkdownOptions;
  * The plugins are modeled with minimal structural types; bridge them to
  * Satteri's full `MdastPlugin` type at this single boundary.
  */
-export const blumeMdxProcessor = (options: BlumeMdxOptions = {}) =>
+export const blumeMdxProcessor = (
+  options: BlumeMdxOptions = {}
+): SatteriProcessor =>
   withRenderSource(
     satteri({
       features: { ...MDX_BODY_FEATURES },
