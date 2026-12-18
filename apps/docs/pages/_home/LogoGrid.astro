@@ -1,20 +1,8 @@
 ---
-// Customer logos — one row of faded wordmarks drifting past as a marquee,
-// shown right under the product preview, so the strip never wraps however
-// many customers it holds. Each links to that customer's Blume-built site.
-// The list lives in _customers/customers.ts beside the /customers logo wall's.
-// The wordmarks are single-color SVG files in `public/logos/`, drawn as CSS
-// masks over `currentColor` rather than inlined: inlined (and doubled for the
-// loop) they were a third of the homepage's HTML, which pulled its
-// text-to-markup ratio under what agent-readiness scanners expect. The mask
-// keeps them theme-aware — the muted foreground at half strength, so the strip
-// reads quietly, brightening on hover — and each mark's `width`/`height` (its
-// viewBox) sets the aspect ratio so the row lays out before the files load.
-// The link carries the accessible name; the mark stays decorative. The row
-// renders twice so the loop is seamless; the copy is
-// hidden from assistive tech and the tab order. Hover or focus pauses it, and
-// reduced motion swaps it for a static, centered wrap of the first row.
+// The second row closes the loop and stays out of the tab order. Reduced
+// motion uses inline links so text balancing can distribute logos across rows.
 import { NEW_TAB_ATTRS } from "blume/core/new-tab.ts";
+import CustomerLogo from "../_customers/CustomerLogo.astro";
 import { logoMarquee } from "../_customers/customers.ts";
 ---
 
@@ -34,24 +22,23 @@ import { logoMarquee } from "../_customers/customers.ts";
         <div
           aria-hidden={copy ? "true" : undefined}
           class:list={[
-            "logo-marquee flex shrink-0 items-center gap-x-16 pr-16 sm:gap-x-20 sm:pr-20",
+            "logo-marquee items-center gap-x-16 motion-safe:flex motion-safe:shrink-0 motion-safe:pr-16 sm:gap-x-20 sm:motion-safe:pr-20",
             copy
               ? "motion-reduce:hidden"
-              : "motion-reduce:w-full motion-reduce:shrink motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:gap-y-10 motion-reduce:pr-0",
+              : "motion-reduce:w-full motion-reduce:text-center motion-reduce:text-balance",
           ]}
         >
           {logoMarquee.map((customer) => (
             <a
               aria-label={customer.name}
-              class="flex shrink-0 items-center justify-center text-muted-foreground/50 hover:text-foreground"
+              class="inline-flex shrink-0 items-center justify-center motion-reduce:px-[min(2.5vw,2.5rem)] motion-reduce:py-4 motion-reduce:align-middle"
               href={customer.href}
               tabindex={copy ? -1 : undefined}
               {...NEW_TAB_ATTRS}
             >
-              <span
-                aria-hidden="true"
-                class="logo-mark block h-6 bg-current sm:h-7"
-                style={`aspect-ratio: ${customer.logo.width} / ${customer.logo.height}; --logo: url(${customer.logo.src})`}
+              <CustomerLogo
+                class="h-6 text-xl sm:h-7 sm:text-2xl"
+                customer={customer}
               />
             </a>
           ))}
@@ -70,10 +57,6 @@ import { logoMarquee } from "../_customers/customers.ts";
 
   .logo-marquee {
     animation: logo-marquee 50s linear infinite;
-  }
-
-  .logo-mark {
-    mask: var(--logo) center / contain no-repeat;
   }
 
   [data-logos]:hover .logo-marquee,

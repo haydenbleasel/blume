@@ -8,10 +8,10 @@
 // camps come from each tool's `kind` in _compare/tools.ts, so a new entry
 // lands here too. Claims here are about the camp, so keep them true of every
 // tool in it (see the per-tool pages in tools.ts for the specifics).
+import BrandImage from "../_home/BrandImage.astro";
 import data from "blume:data";
 import SectionHeading from "../_home/SectionHeading.astro";
 import Tray from "../_home/Tray.astro";
-import { withUniqueIds } from "../_home/migrate-sources.ts";
 import type { CompareTool } from "./tools.ts";
 import { tools } from "./tools.ts";
 
@@ -93,8 +93,13 @@ const questions = ["You maintain", "It runs on", "It costs", "Agent features"];
                       "inline-flex h-6 shrink-0 text-foreground [&>svg]:h-full [&>svg]:w-auto",
                       model.raised ? "" : "aspect-square",
                     ]}
-                    set:html={withUniqueIds(mark)}
-                  />
+                  >
+                    {typeof mark === "string" ? (
+                      <Fragment set:html={mark} />
+                    ) : (
+                      <BrandImage logo={mark} />
+                    )}
+                  </span>
                 ))}
               </div>
               <div class="lg:pt-4 lg:pb-8">

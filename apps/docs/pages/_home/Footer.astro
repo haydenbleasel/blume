@@ -2,6 +2,7 @@
 // Larger landing footer: link columns generated from the docs navigation, so
 // they stay in sync with the sidebar, over a subfooter row with the logo,
 // copyright, and GitHub and X links.
+import { SOCIAL_ICONS } from "blume/components/layout/footer-socials.ts";
 import { NEW_TAB_ATTRS } from "blume/core/new-tab.ts";
 import data from "blume:data";
 
@@ -9,6 +10,10 @@ const { config } = data;
 const title = config.title;
 const logoSvg = config.logo?.svg;
 const repoUrl = config.repoUrl;
+const socials = [
+  { ...SOCIAL_ICONS.github, href: repoUrl },
+  { ...SOCIAL_ICONS.x, href: "https://x.com/haydenbleasel" },
+];
 const year = new Date().getFullYear();
 // Round icon buttons, like the header's and the docs pages' footer.
 const iconButton =
@@ -126,11 +131,11 @@ for (const node of roots) {
            and a 48px touch target on coarse pointers. -->
       <div class="-my-[9px] flex items-center gap-1 sm:-me-[9px] sm:justify-self-end">
         {
-          repoUrl && (
+          socials.map((social) => social.href && (
             <a
-              aria-label="GitHub"
+              aria-label={social.label}
               class={iconButton}
-              href={repoUrl}
+              href={social.href}
               {...NEW_TAB_ATTRS}
             >
               <span
@@ -139,38 +144,15 @@ for (const node of roots) {
               />
               <svg
                 aria-hidden="true"
-                class="size-4"
+                class="size-4 text-black dark:text-white"
                 fill="currentColor"
-                height="16"
-                viewBox="0 0 24 24"
-                width="16"
+                viewBox={social.viewBox}
               >
-                <path d="M12 .5C5.37.5 0 5.78 0 12.29c0 5.2 3.44 9.6 8.2 11.16.6.1.82-.25.82-.56v-2c-3.34.71-4.04-1.58-4.04-1.58-.55-1.36-1.33-1.73-1.33-1.73-1.09-.73.08-.72.08-.72 1.2.08 1.84 1.21 1.84 1.21 1.07 1.8 2.8 1.28 3.49.98.1-.76.42-1.28.76-1.58-2.67-.3-5.47-1.3-5.47-5.79 0-1.28.47-2.32 1.24-3.14-.13-.3-.54-1.52.12-3.17 0 0 1.01-.32 3.3 1.2a11.6 11.6 0 0 1 6.01 0c2.29-1.52 3.3-1.2 3.3-1.2.66 1.65.25 2.87.12 3.17.77.82 1.23 1.86 1.23 3.14 0 4.5-2.8 5.48-5.48 5.77.43.36.81 1.08.81 2.18v3.23c0 .31.21.67.82.56A12.3 12.3 0 0 0 24 12.29C24 5.78 18.63.5 12 .5z" />
+                <path d={social.path} />
               </svg>
             </a>
-          )
+          ))
         }
-        <a
-          aria-label="X"
-          class={iconButton}
-          href="https://x.com/haydenbleasel"
-          {...NEW_TAB_ATTRS}
-        >
-          <span
-            aria-hidden="true"
-            class="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden"
-          />
-          <svg
-            aria-hidden="true"
-            class="size-4"
-            fill="currentColor"
-            height="16"
-            viewBox="0 0 24 24"
-            width="16"
-          >
-            <path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z" />
-          </svg>
-        </a>
       </div>
     </div>
   </div>

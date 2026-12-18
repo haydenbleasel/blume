@@ -9,7 +9,7 @@
 import Split from "../_home/Split.astro";
 import Tray from "../_home/Tray.astro";
 import { glyph, icons, sampleBrand } from "../_home/shared.ts";
-import { agentMarks } from "./marks.ts";
+import ProviderLogo from "blume/components/ProviderLogo.astro";
 
 const items = [
   {
@@ -33,36 +33,31 @@ const items = [
 const url = "https://docs.acme.dev/mcp";
 
 // The menu's rows, as Blume renders them, with what each one copies or opens.
-// A row's icon is either a brand `mark` (a full <svg>) or a Lucide `glyph`.
 const rows = [
   { command: url, glyph: glyph("link"), id: "url", label: "Copy server URL" },
   {
     command: `claude mcp add --transport http acme ${url}`,
-    mark: agentMarks.claude,
     id: "claude",
     label: "Copy Claude Code command",
   },
   {
     command: `codex mcp add acme --url ${url}`,
-    mark: agentMarks.codex,
     id: "codex",
     label: "Copy Codex command",
   },
   {
     command: "Opens Cursor to install acme",
     external: true,
-    mark: agentMarks.cursor,
     id: "cursor",
     label: "Add to Cursor",
   },
   {
     command: "Opens VS Code to install acme",
     external: true,
-    glyph: glyph("code"),
     id: "vscode",
     label: "Add to VS Code",
   },
-];
+] as const;
 
 const bar = "h-2 rounded-full bg-foreground/10";
 const window =
@@ -158,8 +153,8 @@ const window =
                     style={`--reveal-delay: ${200 + index * 80}ms`}
                   >
                     <span class="inline-flex size-3.5 shrink-0 [&>svg]:size-full">
-                      {row.mark ? (
-                        <Fragment set:html={row.mark} />
+                      {row.id !== "url" ? (
+                        <ProviderLogo class="size-full" name={row.id} />
                       ) : (
                         <svg
                           fill="none"
@@ -173,7 +168,7 @@ const window =
                       )}
                     </span>
                     <span class="flex-1 truncate">{row.label}</span>
-                    {row.external && (
+                    {"external" in row && (
                       <svg
                         class="size-3 shrink-0"
                         fill="none"
@@ -204,7 +199,7 @@ const window =
               data-command-for={row.id}
             >
               <span class="shrink-0 select-none text-teal-400">
-                {row.external ? "↗" : "❯"}
+                {"external" in row ? "↗" : "❯"}
               </span>
               <span class="truncate">{row.command}</span>
             </p>

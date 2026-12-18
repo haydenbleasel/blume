@@ -2,8 +2,10 @@
 // "Every component you need." — a two-tone heading over a three-column index of
 // the built-in component library: a monochrome icon beside a title and a
 // one-line blurb, each row hung from a hairline. Each item links
-// to its section on the components reference page. Each `icon` is a Lucide name
-// resolved to inline SVG at build time via `glyph` (see _home/shared.ts).
+// to its section on the components reference page. GitHub uses its brand mark alongside
+// the Lucide icons resolved by glyph.
+import BrandImage from "./BrandImage.astro";
+import { hostLogos } from "./host-logos.ts";
 import { glyph } from "./shared.ts";
 import SectionHeading from "./SectionHeading.astro";
 import TextLink from "./TextLink.astro";
@@ -119,7 +121,7 @@ const components = [
   {
     description: "A repo card with star and fork counts, fetched at build time",
     href: `${componentsHref}#github-info`,
-    icon: glyph("github"),
+    logo: hostLogos.github,
     title: "GitHub info",
   },
   {
@@ -162,17 +164,21 @@ const components = [
           style={`--reveal-delay: ${(index % 3) * 80}ms`}
         >
           <a class="group flex items-start gap-3 py-5" href={component.href}>
-            <svg
-              aria-hidden="true"
-              class="h-lh size-4 shrink-0 text-muted-foreground group-hover:text-accent"
-              fill="none"
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              viewBox="0 0 24 24"
-              set:html={component.icon}
-            />
+            {component.logo ? (
+              <BrandImage class="h-lh w-4 shrink-0" logo={component.logo} />
+            ) : (
+              <svg
+                aria-hidden="true"
+                class="h-lh size-4 shrink-0 text-muted-foreground group-hover:text-accent"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                set:html={component.icon}
+              />
+            )}
             <div class="text-base sm:text-sm">
               <p class="font-medium text-foreground group-hover:text-accent">
                 {component.title}

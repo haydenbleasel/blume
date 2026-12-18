@@ -6,9 +6,9 @@
 // the source above an arrow and its rewrite, so neither side truncates). The
 // rows rise in as the card arrives and highlight under the pointer like the
 // homepage bento's.
+import BrandImage from "../_home/BrandImage.astro";
 import Split from "../_home/Split.astro";
 import Tray from "../_home/Tray.astro";
-import { withUniqueIds } from "../_home/migrate-sources.ts";
 import { glyph } from "../_home/shared.ts";
 import type { CompareTool } from "./tools.ts";
 
@@ -40,11 +40,7 @@ const arrow = glyph("arrow-right");
         class="flex items-center gap-2 border-border border-b px-4 py-3 text-xs sm:grid sm:grid-cols-[minmax(0,1fr)_1rem_minmax(0,1fr)] sm:gap-3"
       >
         <p class="flex items-center gap-2 font-medium text-foreground">
-          <span
-            aria-hidden="true"
-            class="inline-flex size-3.5 shrink-0"
-            set:html={withUniqueIds(tool.source.logo)}
-          />
+          <BrandImage class="size-3.5 shrink-0" logo={tool.source.logo} />
           {tool.source.name}
         </p>
         <svg

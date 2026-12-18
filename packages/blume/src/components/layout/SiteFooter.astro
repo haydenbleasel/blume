@@ -126,9 +126,10 @@ const hasLinks = links.length > 0 || consentSettings !== null;
                   {social.path ? (
                     <svg
                       aria-hidden="true"
+                      class:list={[social.viewBox && "text-black dark:text-white"]}
                       fill="currentColor"
                       height="18"
-                      viewBox="0 0 24 24"
+                      viewBox={social.viewBox ?? "0 0 24 24"}
                       width="18"
                     >
                       <path d={social.path} />

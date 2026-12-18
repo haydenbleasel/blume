@@ -5,11 +5,12 @@
 // across the top, then the two answers side by side, each tagged). The
 // footnote names every page the prices were checked against, dates them,
 // and links a prefilled GitHub issue for corrections (ReportLink).
+import BrandImage from "../_home/BrandImage.astro";
 import { NEW_TAB_ATTRS } from "blume/core/new-tab.ts";
 import data from "blume:data";
 import SectionHeading from "../_home/SectionHeading.astro";
 import Tray from "../_home/Tray.astro";
-import { logos, withUniqueIds } from "../_home/migrate-sources.ts";
+import { logos } from "../_home/migrate-sources.ts";
 import { inlineCode } from "../_home/shared.ts";
 import { checked, costs, sources } from "./prices.ts";
 import ReportLink from "./ReportLink.astro";
@@ -50,11 +51,7 @@ const blumeLogo = config.logo?.svg;
             </th>
             <th class="p-4 font-medium text-base" scope="col">
               <span class="flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  class="inline-flex size-4 shrink-0"
-                  set:html={withUniqueIds(logos.mintlify)}
-                />
+                <BrandImage class="size-4 shrink-0" logo={logos.mintlify} />
                 Mintlify
               </span>
             </th>

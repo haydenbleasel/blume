@@ -8,9 +8,9 @@
 // here too. One column on phones, two from `sm`, three from `lg`; the
 // frameworks end on a dashed card for any source without a page, which runs
 // `blume migrate` with no source named.
+import BrandImage from "../_home/BrandImage.astro";
 import TextLink from "../_home/TextLink.astro";
 import Tray from "../_home/Tray.astro";
-import { withUniqueIds } from "../_home/migrate-sources.ts";
 import { glyph, inlineCode } from "../_home/shared.ts";
 import { tools } from "./tools.ts";
 
@@ -82,10 +82,7 @@ const tile =
               <li>
                 <a class:list={[card, raised]} href={`/compare/${tool.id}`}>
                   <span aria-hidden="true" class={tile}>
-                    <span
-                      class="inline-flex size-6"
-                      set:html={withUniqueIds(tool.source.logo)}
-                    />
+                    <BrandImage class="size-6" logo={tool.source.logo} />
                   </span>
                   <span class="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span class="font-medium text-foreground">

@@ -1,16 +1,30 @@
 ---
-// Every team on Blume, story or not: a muted tray of tiles, each the
-// customer's wordmark over its docs' hostname, linking out to the site. The
-// list is the homepage marquee's (customers.ts) less Better Result, so the two
-// never drift.
+// Each tile links to a team's docs. The note below links directly to the
+// Blume configurations in public repositories.
 import { NEW_TAB_ATTRS } from "blume/core/new-tab.ts";
+import BrandImage from "../_home/BrandImage.astro";
+import { hostLogos } from "../_home/host-logos.ts";
 import SectionHeading from "../_home/SectionHeading.astro";
 import Tray from "../_home/Tray.astro";
 import CustomerLogo from "./CustomerLogo.astro";
 import { logoWall } from "./customers.ts";
 
 const tile =
-  "group flex h-full min-h-32 flex-col items-center justify-center gap-4 rounded-[20px] bg-background p-6 shadow-[0_1px_2px_rgb(28_40_64/0.06)] ring-1 ring-foreground/5 hover:shadow-[0_12px_32px_-12px_rgb(28_40_64/0.25)] motion-safe:transition-shadow dark:shadow-none dark:hover:ring-foreground/15";
+  "@container flex h-full min-h-32 flex-col items-center justify-center gap-4 rounded-[20px] bg-background px-2 py-6 sm:px-4 shadow-[0_1px_2px_rgb(28_40_64/0.06)] ring-1 ring-foreground/5 hover:shadow-[0_12px_32px_-12px_rgb(28_40_64/0.25)] motion-safe:transition-shadow dark:shadow-none dark:hover:ring-foreground/15";
+const repositories = [
+  {
+    name: "microsoft/microsoft-ui-reactor",
+    href: "https://github.com/microsoft/microsoft-ui-reactor/blob/main/docs/_website/blume.config.ts",
+  },
+  {
+    name: "clickhouse/loom",
+    href: "https://github.com/ClickHouse/loom/blob/main/docs/blume.config.ts",
+  },
+  {
+    name: "electrolux-oss/infrakitchen",
+    href: "https://github.com/electrolux-oss/infrakitchen/blob/main/blume.config.ts",
+  },
+];
 ---
 
 <section class="flex flex-col gap-10 lg:gap-12">
@@ -19,24 +33,45 @@ const tile =
     title="More teams building on Blume."
   />
 
-  <Tray innerClass="p-2">
-    <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" role="list">
-      {
-        logoWall.map((customer) => (
-          <li>
-            <a class={tile} href={customer.href} {...NEW_TAB_ATTRS}>
-              <CustomerLogo
-                class="h-6 max-w-full text-foreground/80 group-hover:text-foreground sm:h-7"
-                customer={customer}
-              />
-              <span class="text-muted-foreground text-xs">
-                <span class="sr-only">{customer.name}, </span>
-                {new URL(customer.href).hostname.replace(/^www\./u, "")}
-              </span>
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-  </Tray>
+  <div class="flex flex-col gap-6">
+    <Tray innerClass="p-2">
+      <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" role="list">
+        {
+          logoWall.map((customer) => (
+            <li>
+              <a class={tile} href={customer.href} {...NEW_TAB_ATTRS}>
+                <CustomerLogo
+                  class="h-[min(18cqi,1.75rem)] text-[min(12cqi,1.375rem)]"
+                  customer={customer}
+                />
+                <span class="text-muted-foreground text-xs">
+                  <span class="sr-only">{customer.name}, </span>
+                  {new URL(customer.href).hostname.replace(/^www\./u, "")}
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </Tray>
+    <p class="max-w-[82ch] text-pretty font-medium text-base/7 text-muted-foreground sm:text-sm/6">
+      Also used by{" "}
+      {repositories.map(({ name, href }, index) => (
+        <>
+          {index === repositories.length - 1 && "and "}
+          <a
+            class="inline-flex max-w-full items-baseline gap-1.5 text-foreground underline decoration-foreground/20 underline-offset-2 hover:decoration-foreground/60"
+            href={href}
+            {...NEW_TAB_ATTRS}
+          >
+            <BrandImage class="size-4 shrink-0 self-center" logo={hostLogos.github} />
+            {name}
+          </a>{index === repositories.length - 1 ? ". " : ", "}
+        </>
+      ))}
+      <span class="max-md:block">
+        Based on publicly available repositories. No affiliation or endorsement is implied.
+      </span>
+    </p>
+  </div>
 </section>

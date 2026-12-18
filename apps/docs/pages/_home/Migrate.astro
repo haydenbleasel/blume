@@ -7,6 +7,7 @@
 // initial source's panels (Fumadocs unless `initial` says otherwise) stay
 // visible. The copy buttons reuse the page-level delegated
 // `data-blume-copy-install` handler.
+import BrandImage from "./BrandImage.astro";
 import Icon from "blume/components/Icon.astro";
 import { guideById } from "../_guides/guides.ts";
 import CommandText from "./CommandText.astro";
@@ -14,7 +15,6 @@ import {
   migrateCommand,
   sourceById,
   sources,
-  withUniqueIds,
 } from "./migrate-sources.ts";
 import TextLink from "./TextLink.astro";
 import Tray from "./Tray.astro";
@@ -74,8 +74,9 @@ const migrateScript = `(()=>{if(window.__blumeMigrate){return;}window.__blumeMig
                 aria-hidden="true"
                 class="inline-flex size-[0.85em] shrink-0 items-center justify-center"
                 data-trigger-logo
-                set:html={withUniqueIds(active.logo)}
-              />
+              >
+                <BrandImage logo={active.logo} />
+              </span>
               <span
                 class="underline decoration-2 decoration-transparent underline-offset-[6px] transition-colors group-hover:decoration-muted-foreground"
                 data-trigger-label
@@ -119,8 +120,9 @@ const migrateScript = `(()=>{if(window.__blumeMigrate){return;}window.__blumeMig
                       aria-hidden="true"
                       class="flex size-5 shrink-0 items-center justify-center"
                       data-option-logo
-                      set:html={withUniqueIds(source.logo)}
-                    />
+                    >
+                      <BrandImage logo={source.logo} />
+                    </span>
                     <span class="font-medium">{source.name}</span>
                     <svg
                       aria-hidden="true"

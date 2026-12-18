@@ -29,7 +29,8 @@ const LATTICE = `<svg xmlns="http://www.w3.org/2000/svg" width="${PANEL_WIDTH}" 
 const svgSource = (svg: string): string =>
   `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 
-// A single-color SVG from public/, its `currentColor` painted white.
+// Resolve inherited text color for the card's dark background. Preserve
+// any colors specified by the artwork itself.
 const whiteSvg = async (publicDir: string, src: string): Promise<string> => {
   const svg = await readFile(path.join(publicDir, src), "utf-8");
 
@@ -47,18 +48,41 @@ const headlineText = (value: string, color: string): Node[] =>
 // carries about the same weight.
 const WORDMARK_AREA = 30 * 30 * 5;
 
-// A wordmark from public/logos/, drawn white.
+// Use the same artwork and live labels as the story panel.
 const wordmark = async (
   story: CustomerStory,
   publicDir: string
 ): Promise<Node> => {
   const { logo } = story.customer;
-  const height = Math.sqrt((WORDMARK_AREA * logo.height) / logo.width);
+  const art = logo.panel ?? logo;
+  const label = logo.panel ? undefined : logo.text;
 
-  return image({
+  const height = label
+    ? 32
+    : Math.sqrt((WORDMARK_AREA * art.height) / art.width);
+
+  const mark = image({
     height: Math.round(height),
-    src: await whiteSvg(publicDir, logo.src),
-    width: Math.round((height * logo.width) / logo.height),
+    src: await whiteSvg(publicDir, logo.panel?.src ?? logo.dark ?? logo.src),
+    width: Math.round((height * art.width) / art.height),
+  });
+
+  if (!label) {
+    return mark;
+  }
+
+  return container({
+    children: [
+      mark,
+      text(label, {
+        color: "#fff",
+        fontSize: 30,
+        fontWeight: 600,
+        letterSpacing: "-0.04em",
+        marginLeft: 8,
+      }),
+    ],
+    style: { alignItems: "center", display: "flex" },
   });
 };
 

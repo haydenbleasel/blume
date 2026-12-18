@@ -100,7 +100,12 @@ describe(footerSocialLinks, () => {
         ])
       )
     ).toEqual([
-      { href: "https://x.com/acme", label: "X", path: SOCIAL_ICONS.x.path },
+      {
+        href: "https://x.com/acme",
+        label: "X",
+        path: SOCIAL_ICONS.x.path,
+        viewBox: "0 0 1200 1227",
+      },
       {
         href: "https://linkedin.com/company/acme",
         icon: "linkedin",
@@ -110,6 +115,7 @@ describe(footerSocialLinks, () => {
         href: "https://github.com/acme",
         label: "GitHub",
         path: SOCIAL_ICONS.github.path,
+        viewBox: "0 0 98 96",
       },
     ]);
   });
@@ -117,8 +123,13 @@ describe(footerSocialLinks, () => {
   it("leads with the site's repository, unless a GitHub link is set", () => {
     const repo = { href: "https://github.com/acme/docs", label: "Repository" };
     expect(footerSocialLinks({ x: "https://x.com/acme" }, repo)).toEqual([
-      { ...repo, path: SOCIAL_ICONS.github.path },
-      { href: "https://x.com/acme", label: "X", path: SOCIAL_ICONS.x.path },
+      { ...repo, path: SOCIAL_ICONS.github.path, viewBox: "0 0 98 96" },
+      {
+        href: "https://x.com/acme",
+        label: "X",
+        path: SOCIAL_ICONS.x.path,
+        viewBox: "0 0 1200 1227",
+      },
     ]);
     expect(
       footerSocialLinks({ github: "https://github.com/acme" }, repo)
@@ -127,6 +138,7 @@ describe(footerSocialLinks, () => {
         href: "https://github.com/acme",
         label: "GitHub",
         path: SOCIAL_ICONS.github.path,
+        viewBox: "0 0 98 96",
       },
     ]);
     expect(footerSocialLinks({}, null)).toEqual([]);

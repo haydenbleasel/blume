@@ -9,108 +9,164 @@
 export interface Customer {
   /** The customer's Blume-built docs site. */
   href: string;
-  /**
-   * A single-color wordmark in `public/logos/`, drawn as a CSS mask so it
-   * takes any color; the width and height are its viewBox, which sets the
-   * aspect ratio before the file loads.
-   */
-  logo: { height: number; src: string; width: number };
+  /** Use the supplied artwork for each theme. Some sites pair a mark with live text. */
+  logo: {
+    dark?: string;
+    height: number;
+    panel?: { height: number; src: string; width: number };
+    src: string;
+    text?: string;
+    width: number;
+  };
   name: string;
 }
 
 export const customers = {
   betterResult: {
     href: "https://better-result.dev/",
-    logo: { height: 152, src: "/logos/better-result.svg", width: 925 },
+    logo: {
+      height: 512,
+      src: "/logos/better-result.svg",
+      text: "better-result",
+      width: 512,
+    },
     name: "Better Result",
+  },
+  blade: {
+    href: "https://bladejava.dev/docs",
+    logo: { height: 32, src: "/logos/blade.svg", width: 108.57 },
+    name: "Blade",
   },
   chatjs: {
     href: "https://www.chatjs.dev/docs",
-    logo: { height: 152, src: "/logos/chatjs.svg", width: 631 },
+    logo: { height: 30, src: "/logos/chatjs.svg", text: "ChatJS", width: 30 },
     name: "ChatJS",
   },
-  clickhouse: {
-    href: "https://loom.clickhouse.com/docs",
-    logo: { height: 20.25, src: "/logos/clickhouse.svg", width: 124.11 },
-    name: "ClickHouse",
-  },
-  electrolux: {
-    href: "https://opensource.electrolux.one/infrakitchen/introduction/",
-    logo: { height: 50, src: "/logos/electrolux.svg", width: 218 },
-    name: "Electrolux",
-  },
-  // Microsoft UI Reactor's docs are built with Blume from the repo's
-  // docs/_website; the live site isn't on Blume yet, so this links the repo.
-  microsoft: {
-    href: "https://github.com/microsoft/microsoft-ui-reactor",
-    logo: { height: 72, src: "/logos/microsoft.svg", width: 337.6 },
-    name: "Microsoft",
+  kortix: {
+    href: "https://kortix.com/docs/guide",
+    logo: {
+      dark: "/logos/kortix-dark.svg",
+      height: 142,
+      src: "/logos/kortix.svg",
+      width: 708,
+    },
+    name: "Kortix",
   },
   neon: {
     href: "https://ui.neon.com/installation",
-    logo: { height: 45, src: "/logos/neon.svg", width: 157 },
-    name: "Neon",
+    logo: {
+      dark: "/logos/neon-dark.svg",
+      height: 31.6,
+      src: "/logos/neon.svg",
+      width: 139.1,
+    },
+    name: "Neon UI",
   },
   ordinal: {
     href: "https://docs.tryordinal.com/",
-    logo: { height: 31, src: "/logos/ordinal.svg", width: 113 },
+    logo: {
+      dark: "/logos/ordinal-dark.svg",
+      height: 228,
+      src: "/logos/ordinal.svg",
+      width: 992,
+    },
     name: "Ordinal",
   },
   orpc: {
     href: "https://orpc.dev/",
-    logo: { height: 152, src: "/logos/orpc.svg", width: 527 },
+    logo: { height: 256, src: "/logos/orpc.svg", text: "oRPC", width: 256 },
     name: "oRPC",
   },
   quiverai: {
     href: "https://docs.quiver.ai",
-    logo: { height: 16, src: "/logos/quiverai.svg", width: 100 },
+    logo: { height: 57, src: "/logos/quiverai.svg", width: 356 },
     name: "QuiverAI",
   },
   specific: {
     href: "https://docs.specific.dev/",
-    logo: { height: 168, src: "/logos/specific.svg", width: 838 },
+    logo: {
+      height: 175,
+      panel: { height: 168, src: "/logos/specific.svg", width: 838 },
+      src: "/logos/specific-icon.svg",
+      text: "Specific",
+      width: 175,
+    },
     name: "Specific",
   },
   stagewise: {
     href: "https://docs.stagewise.io/",
-    logo: { height: 152, src: "/logos/stagewise.svg", width: 893 },
+    logo: {
+      dark: "/logos/stagewise-dark.svg",
+      height: 120,
+      src: "/logos/stagewise.svg",
+      width: 591,
+    },
     name: "Stagewise",
   },
-  // Composed from the official telemetry.dev mark plus its Geist SemiBold
-  // wordmark, converted to outlines so it renders identically everywhere.
+  t3Code: {
+    href: "https://t3.codes/docs",
+    logo: {
+      height: 56.96,
+      src: "/logos/t3-code.svg",
+      text: "Code",
+      width: 94.3941,
+    },
+    name: "T3 Code",
+  },
   telemetry: {
     href: "https://telemetry.dev/docs",
-    logo: { height: 115, src: "/logos/telemetry.svg", width: 753 },
+    logo: {
+      height: 115,
+      src: "/logos/telemetry.svg",
+      text: "telemetry.dev",
+      width: 114.6,
+    },
     name: "Telemetry",
   },
   ultracite: {
     href: "https://www.ultracite.ai/",
-    logo: { height: 152, src: "/logos/ultracite.svg", width: 703 },
+    logo: {
+      height: 152,
+      src: "/logos/ultracite.svg",
+      text: "Ultracite",
+      width: 152,
+    },
     name: "Ultracite",
   },
 } satisfies Record<string, Customer>;
 
 /** The homepage logo marquee, in display order. */
 export const logoMarquee: Customer[] = [
-  customers.microsoft,
+  customers.t3Code,
   customers.neon,
-  customers.clickhouse,
+  customers.blade,
   customers.orpc,
   customers.quiverai,
   customers.specific,
   customers.ordinal,
   customers.stagewise,
   customers.ultracite,
-  customers.electrolux,
+  customers.kortix,
   customers.betterResult,
   customers.chatjs,
   customers.telemetry,
 ];
 
-/** The /customers logo wall: the marquee's order, without Better Result. */
-export const logoWall: Customer[] = logoMarquee.filter(
-  (customer) => customer !== customers.betterResult
-);
+/** The /customers logo wall, in display order. */
+export const logoWall: Customer[] = [
+  customers.t3Code,
+  customers.neon,
+  customers.blade,
+  customers.orpc,
+  customers.quiverai,
+  customers.specific,
+  customers.ordinal,
+  customers.stagewise,
+  customers.ultracite,
+  customers.kortix,
+  customers.chatjs,
+  customers.telemetry,
+];
 
 export interface CustomerStory {
   /**

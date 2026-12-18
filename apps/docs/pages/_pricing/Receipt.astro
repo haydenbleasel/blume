@@ -5,11 +5,12 @@
 // cards. The drop shadow sits on a wrapper, since the edge's mask would
 // clip one on the receipt itself; in dark mode, where the shadow is dropped,
 // an inset hairline keeps the edge.
+import BrandImage from "../_home/BrandImage.astro";
 import type { ReceiptLine as Line, Receipt } from "./prices.ts";
 import ReceiptLine from "./ReceiptLine.astro";
 
 interface Props {
-  logo: string;
+  logo: string | { src: string };
   name: string;
   raised?: boolean;
   receipt: Receipt;
@@ -37,8 +38,13 @@ const { logo, name, raised = false, receipt, side } = Astro.props;
         <span
           aria-hidden="true"
           class="inline-flex h-4 shrink-0 text-foreground [&>svg]:h-full [&>svg]:w-auto"
-          set:html={logo}
-        />
+        >
+          {typeof logo === "string" ? (
+            <Fragment set:html={logo} />
+          ) : (
+            <BrandImage class="size-4" logo={logo} />
+          )}
+        </span>
         {name}
       </p>
       <p class="text-muted-foreground">Per month</p>

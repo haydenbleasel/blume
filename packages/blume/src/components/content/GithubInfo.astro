@@ -8,7 +8,7 @@ import { apiUrl, PUBLIC_HOST_URL } from "../../core/github.ts";
 import { NEW_TAB_ATTRS } from "../../core/new-tab.ts";
 import { resolveIcon } from "../../theme/icons.ts";
 import data from "blume:data";
-import { GITHUB_MARK } from "../github-mark.ts";
+import { GITHUB_MARK, GITHUB_VIEWBOX } from "../github-mark.ts";
 import { contentStrings } from "./content-strings.ts";
 import { fetchRepositoryInfo } from "./github-info.ts";
 
@@ -80,11 +80,11 @@ const { content: strings } = contentStrings(data, Astro.currentLocale);
       <span class="flex items-center gap-2 font-medium text-foreground text-sm">
         <svg
           aria-hidden="true"
-          class="shrink-0 text-muted-foreground"
+          class="shrink-0 text-black dark:text-white"
           fill="currentColor"
           height="16"
           set:html={GITHUB_MARK}
-          viewBox="0 0 16 16"
+          viewBox={GITHUB_VIEWBOX}
           width="16"
           xmlns="http://www.w3.org/2000/svg"
         />

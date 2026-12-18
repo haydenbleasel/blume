@@ -5,13 +5,14 @@
 // a tray, Blume's column beside the other tool's. Below `sm` each row stacks:
 // its label across the top, then the two answers side by side, each tagged. The
 // command box uses the page-level delegated `data-blume-copy-install` handler.
+import BrandImage from "../_home/BrandImage.astro";
 import Icon from "blume/components/Icon.astro";
 import { NEW_TAB_ATTRS } from "blume/core/new-tab.ts";
 import data from "blume:data";
 import CommandText from "../_home/CommandText.astro";
 import TextLink from "../_home/TextLink.astro";
 import Tray from "../_home/Tray.astro";
-import { migrateCommand, withUniqueIds } from "../_home/migrate-sources.ts";
+import { migrateCommand } from "../_home/migrate-sources.ts";
 import { glyph, inlineCode } from "../_home/shared.ts";
 import type { CompareTool } from "./tools.ts";
 
@@ -118,11 +119,7 @@ const reportHref = config.repoUrl
             </th>
             <th class="p-4 font-medium text-base" scope="col">
               <span class="flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  class="inline-flex size-4 shrink-0"
-                  set:html={withUniqueIds(tool.source.logo)}
-                />
+                <BrandImage class="size-4 shrink-0" logo={tool.source.logo} />
                 {tool.source.name}
               </span>
             </th>

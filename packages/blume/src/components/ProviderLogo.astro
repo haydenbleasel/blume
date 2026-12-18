@@ -1,0 +1,49 @@
+---
+// Share the providers' artwork across the docs menus and their examples.
+// External images isolate SVG IDs and keep the paths out of every page.
+import type { OpenInChatProvider } from "../core/open-in-chat.ts";
+import claude from "./brands/claude.svg?url&no-inline";
+import cursor from "./brands/cursor.svg?url&no-inline";
+import blossom from "./brands/openai.svg?url&no-inline";
+import blossomDark from "./brands/openai-dark.svg?url&no-inline";
+import scira from "./brands/scira.svg?raw";
+import t3 from "./brands/t3-chat.png?url&no-inline";
+import v0 from "./brands/v0.svg?url&no-inline";
+import v0Dark from "./brands/v0-dark.svg?url&no-inline";
+import vscode from "./brands/vscode.svg?url&no-inline";
+
+interface Props {
+  class?: string;
+  name: OpenInChatProvider | "codex" | "vscode";
+}
+
+const { class: className = "size-4 shrink-0", name } = Astro.props;
+const openai = { src: blossom, dark: blossomDark };
+const images = {
+  chatgpt: openai,
+  claude: { src: claude },
+  codex: openai,
+  cursor: { src: cursor },
+  t3: { src: t3 },
+  v0: { src: v0, dark: v0Dark },
+  vscode: { src: vscode },
+};
+const image = name === "scira" ? null : images[name];
+const dark = image && "dark" in image ? image.dark : undefined;
+// The Blossom file includes clear space on every side.
+const size = image === openai ? "size-[175%] max-w-none shrink-0" : "size-full";
+---
+
+<span
+  aria-hidden="true"
+  class:list={["inline-flex items-center justify-center text-black dark:text-white [&>svg]:size-full", className]}
+>
+  {image ? (
+    <>
+      <img alt="" class:list={["object-contain", size, dark && "dark:hidden"]} src={image.src} />
+      {dark && <img alt="" class:list={["hidden object-contain dark:block", size]} src={dark} />}
+    </>
+  ) : (
+    <Fragment set:html={scira} />
+  )}
+</span>

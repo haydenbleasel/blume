@@ -1,0 +1,28 @@
+---
+// A decorative mark beside a name or inside a labeled link. Image files
+// keep SVG styles and gradient IDs isolated, even in the migration picker.
+interface Props {
+  class?: string;
+  logo: { src: string; dark?: string; lightBackground?: boolean };
+}
+
+const { class: className = "size-full", logo } = Astro.props;
+---
+
+<img
+  alt=""
+  class:list={[
+    "object-contain",
+    className,
+    logo.dark && "dark:hidden",
+    logo.lightBackground && "dark:rounded-sm dark:bg-white dark:p-[0.1em]",
+  ]}
+  src={logo.src}
+/>
+{logo.dark && (
+  <img
+    alt=""
+    class:list={["hidden object-contain dark:block", className]}
+    src={logo.dark}
+  />
+)}

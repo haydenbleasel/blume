@@ -10,6 +10,7 @@
 // has its own static route file under customers/ rather than one `[story]`
 // route, so every page gets a generated OG card and a sitemap entry, like the
 // compare pages.
+import BrandImage from "../_home/BrandImage.astro";
 import { NEW_TAB_ATTRS } from "blume/core/new-tab.ts";
 import PageLayout from "blume/components/layout/PageLayout.astro";
 import data from "blume:data";
@@ -19,7 +20,7 @@ import InstallCta from "../_home/InstallCta.astro";
 import Motion from "../_home/Motion.astro";
 import SectionHeading from "../_home/SectionHeading.astro";
 import TextLink from "../_home/TextLink.astro";
-import { sourceById, withUniqueIds } from "../_home/migrate-sources.ts";
+import { sourceById } from "../_home/migrate-sources.ts";
 import { glyph, installCopyScript } from "../_home/shared.ts";
 import CustomerLogo from "./CustomerLogo.astro";
 import Headline from "./Headline.astro";
@@ -92,7 +93,7 @@ const next = stories.length > 1 ? stories[(index + 1) % stories.length] : null;
           Customer stories
         </a>
         <CustomerLogo
-          class="h-8 text-foreground"
+          class="h-8 text-2xl"
           customer={story.customer}
           label
         />
@@ -178,11 +179,7 @@ const next = stories.length > 1 ? stories[(index + 1) % stories.length] : null;
                 <div class="flex flex-col gap-1">
                   <dt class="text-muted-foreground text-sm">Moved from</dt>
                   <dd class="flex items-center gap-2 text-foreground">
-                    <span
-                      aria-hidden="true"
-                      class="inline-flex size-4 shrink-0"
-                      set:html={withUniqueIds(migratedFrom.logo)}
-                    />
+                    <BrandImage class="size-4 shrink-0" logo={migratedFrom.logo} />
                     {migratedFrom.name}
                   </dd>
                 </div>

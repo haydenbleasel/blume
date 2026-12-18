@@ -1,30 +1,61 @@
 ---
-// A customer's wordmark, drawn as a CSS mask over `currentColor` (see
-// customers.ts) so it takes the color of whatever it sits on: white on a story
-// panel, the foreground on the logo wall. Size it by height; its aspect ratio
-// comes from the logo's viewBox. Decorative unless `label` is set, for the
-// places where no link or heading already names the customer.
-import type { Customer } from "./customers.ts";
+// The sites that publish an inline currentColor mark expect it to inherit
+// black or white. Keep those SVGs inline and use image files for the rest.
+import blade from "../../public/logos/blade.svg?raw";
+import chatjs from "../../public/logos/chatjs.svg?raw";
+import orpc from "../../public/logos/orpc.svg?raw";
+import quiverai from "../../public/logos/quiverai.svg?raw";
+import t3 from "../../public/logos/t3-code.svg?raw";
+import telemetry from "../../public/logos/telemetry.svg?raw";
+import ultracite from "../../public/logos/ultracite.svg?raw";
+import BrandImage from "../_home/BrandImage.astro";
+import { customers, type Customer } from "./customers.ts";
 
 interface Props {
   class?: string;
   customer: Customer;
   label?: boolean;
+  onColor?: boolean;
 }
 
-const { class: className, customer, label = false } = Astro.props;
+const marks = new Map<Customer, string>([
+  [customers.blade, blade],
+  [customers.chatjs, chatjs],
+  [customers.orpc, orpc],
+  [customers.quiverai, quiverai],
+  [customers.t3Code, t3],
+  [customers.telemetry, telemetry],
+  [customers.ultracite, ultracite],
+]);
+const { class: className, customer, label = false, onColor = false } = Astro.props;
+const { logo } = customer;
+const inline = marks.get(customer);
+const panel = onColor ? logo.panel : undefined;
 ---
 
 <span
   aria-hidden={label ? undefined : "true"}
   aria-label={label ? customer.name : undefined}
-  class:list={["customer-logo block bg-current", className]}
+  class:list={[
+    "customer-logo inline-flex max-w-full items-center justify-center gap-[0.3em] whitespace-nowrap font-semibold leading-none tracking-tight",
+    onColor ? "text-white" : "text-black dark:text-white",
+    className,
+  ]}
   role={label ? "img" : undefined}
-  style={`aspect-ratio: ${customer.logo.width} / ${customer.logo.height}; --logo: url(${customer.logo.src})`}
-></span>
-
-<style>
-  .customer-logo {
-    mask: var(--logo) center / contain no-repeat;
+>
+  {
+    inline ? (
+      <span
+        class="block h-full max-w-full [&>svg]:size-full"
+        set:html={inline}
+        style={`aspect-ratio: ${logo.width} / ${logo.height}`}
+      />
+    ) : (
+      <BrandImage
+        class="h-full w-auto"
+        logo={onColor ? { src: panel?.src ?? logo.dark ?? logo.src } : logo}
+      />
+    )
   }
-</style>
+  {logo.text && !panel && <span>{logo.text}</span>}
+</span>

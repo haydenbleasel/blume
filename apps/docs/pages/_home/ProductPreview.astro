@@ -8,7 +8,7 @@
 // Markdown fence would.
 import CodeBlock from "blume/components/content/CodeBlock.astro";
 import Callout from "blume/components/content/Callout.astro";
-import { GITHUB_MARK } from "blume/components/github-mark.ts";
+import { GITHUB_MARK, GITHUB_VIEWBOX } from "blume/components/github-mark.ts";
 import CopyGlyph from "./CopyGlyph.astro";
 import { icons, sampleBrand } from "./shared.ts";
 
@@ -168,13 +168,13 @@ const webhookCode = `app.post("/webhooks/acme", (req, res) => {
           </span>
           <span
             aria-hidden="true"
-            class="hidden size-8 items-center justify-center rounded-full text-muted-foreground sm:inline-flex"
+            class="hidden size-8 items-center justify-center rounded-full text-black dark:text-white sm:inline-flex"
           >
             <svg
               fill="currentColor"
               height="17"
               set:html={GITHUB_MARK}
-              viewBox="0 0 16 16"
+              viewBox={GITHUB_VIEWBOX}
               width="17"
               xmlns="http://www.w3.org/2000/svg"
             ></svg>

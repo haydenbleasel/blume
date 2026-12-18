@@ -9,13 +9,14 @@
 // source it moves, into Blume). A line beneath says what they share: your own
 // agent CLI, no keys held by Blume. The art is decorative, like the homepage
 // bento's, and a few rows follow the pointer.
+import BrandImage from "../_home/BrandImage.astro";
 import data from "blume:data";
 import BentoCard from "../_home/BentoCard.astro";
-import { logos, withUniqueIds } from "../_home/migrate-sources.ts";
+import { logos } from "../_home/migrate-sources.ts";
 import SectionHeading from "../_home/SectionHeading.astro";
 import TextLink from "../_home/TextLink.astro";
 import { glyph, icons } from "../_home/shared.ts";
-import { agentMarks } from "./marks.ts";
+import ProviderLogo from "blume/components/ProviderLogo.astro";
 
 const { config } = data;
 const blumeLogo = config.logo?.svg ?? "";
@@ -252,7 +253,7 @@ const hoverRow = "rounded-lg hover:bg-accent/10";
       >
         <div class:list={[window, "w-64 max-w-[calc(100%-2rem)] overflow-hidden"]}>
           <p class={windowTitle}>
-            <span class="inline-flex size-3.5 shrink-0 [&>svg]:size-full" set:html={agentMarks.codex} />
+            <ProviderLogo class="size-3.5 shrink-0" name="codex" />
             blume audit --codex
           </p>
           <ul class="group/rows flex flex-col gap-0.5 p-1.5 text-xs" role="list">
@@ -303,7 +304,7 @@ const hoverRow = "rounded-lg hover:bg-accent/10";
                   class:list={[window, "reveal-pop flex size-10 items-center justify-center p-2.5 hover:-translate-y-0.5 motion-safe:transition-transform"]}
                   style={`--reveal-delay: ${index * 90}ms`}
                 >
-                  <span class="inline-flex size-full text-foreground" set:html={withUniqueIds(mark)} />
+                  <BrandImage logo={mark} />
                 </li>
               ))
             }
