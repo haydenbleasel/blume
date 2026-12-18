@@ -12,7 +12,7 @@ import SectionHeading from "../_home/SectionHeading.astro";
 import Tray from "../_home/Tray.astro";
 import { logos } from "../_home/migrate-sources.ts";
 import { inlineCode } from "../_home/shared.ts";
-import { checked, costs, sources } from "./prices.ts";
+import { checked, costs, mintlifyChecked, sources } from "./prices.ts";
 import ReportLink from "./ReportLink.astro";
 
 const { config } = data;
@@ -84,7 +84,7 @@ const blumeLogo = config.logo?.svg;
       </table>
     </Tray>
     <p class="text-pretty text-muted-foreground text-xs">
-      Prices are from each vendor's own pages as of {checked}:{" "}
+      We checked Mintlify's prices on {mintlifyChecked} and the other vendors' prices on {checked}.{" "}
       {
         sources.map((source, index) => (
           <Fragment>

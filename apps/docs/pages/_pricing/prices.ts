@@ -2,12 +2,13 @@ import { hostLogos } from "../_home/host-logos.ts";
 // Prices for the /pricing page: what running Blume costs on your own host and
 // model provider, beside Mintlify, the hosted platform the compare pages set
 // Blume against. Every third-party number comes from that vendor's own page as
-// of `checked` (listed in `sources`), so re-verify before editing. The
+// of the dates below (listed in `sources`), so re-verify before editing. The
 // calculator's math lives here too, and ships to the browser as source
 // (`estimateSource`), so the rendered page and the sliders agree.
 
 /** When the third-party prices were last verified. */
 export const checked = "September 26, 2026";
+export const mintlifyChecked = "December 17, 2026";
 
 export const prices = {
   /** Tokens one assistant answer spends: the grounding excerpts, one search, one page read, and the reply. */
@@ -22,6 +23,7 @@ export const prices = {
     creditsIncluded: 10_000,
     creditsPerAnswer: 25,
     creditsPerNarration: 50,
+    freeEditors: 5,
     overagePerCredit: 0.01,
     packs: [
       { credits: 15_000, price: 145 },
@@ -30,7 +32,9 @@ export const prices = {
     ],
     proAnnual: 450,
     proMonthly: 540,
-    starterEditors: 5,
+    starterAnnual: 150,
+    starterEditors: 10,
+    starterMonthly: 180,
   },
   /** The assistant's model, at its Vercel AI Gateway list price in dollars per million tokens. */
   model: { id: "openai/gpt-6-luna", input: 0.1, output: 0.5 },
@@ -99,9 +103,8 @@ const receipt = (bill: Bill): Receipt => ({
 });
 
 /**
- * Mintlify's bill. Starter covers five editors and no AI features; anything
- * more is Pro, billed annually. Credits beyond Pro's monthly allowance take the
- * cheapest cover: overage alone, or one add-on with overage on the rest.
+ * Choose the lowest eligible plan at annual rates. Reader-facing assistant
+ * answers and narration both require Pro, regardless of editor count.
  */
 const mintlifyBill = (input: PricingInput, p: Prices): Bill => {
   const m = p.mintlify;
@@ -116,13 +119,18 @@ const mintlifyBill = (input: PricingInput, p: Prices): Bill => {
     input.answers * m.creditsPerAnswer + input.narrated * m.creditsPerNarration;
 
   if (input.editors <= m.starterEditors && credits === 0) {
-    const starter = {
-      amount: "$0",
-      label: "Starter plan",
-      note: `Up to ${m.starterEditors} editors, no AI features`,
+    const free = input.editors <= m.freeEditors;
+    const total = free ? 0 : m.starterAnnual;
+
+    const plan = {
+      amount: money(total),
+      label: free ? "Free plan" : "Starter plan",
+      note: free
+        ? `Up to ${m.freeEditors} editors`
+        : `Up to ${m.starterEditors} editors, billed annually (${money(m.starterMonthly)} month to month)`,
     };
 
-    return { lines: [starter, hosting], total: 0 };
+    return { lines: [plan, hosting], total };
   }
 
   const extra = Math.max(0, credits - m.creditsIncluded);
@@ -391,6 +399,9 @@ export const sources = [
   },
 ];
 
+const { mintlify } = prices;
+export const mintlifyPlans = `Free for up to ${mintlify.freeEditors} editors. With annual billing, Starter costs ${money(mintlify.starterAnnual)} a month for up to ${mintlify.starterEditors} editors and Pro costs ${money(mintlify.proAnnual)} a month for unlimited editors.`;
+
 /**
  * Feature by feature: what each costs on Blume, then on Mintlify. Strings may
  * mark code spans with backticks (rendered by `inlineCode`).
@@ -399,12 +410,12 @@ export const costs: { blume: string; label: string; them: string }[] = [
   {
     blume: "One plan with everything, free under the MIT license",
     label: "Plans",
-    them: "Starter: free for 5 editors, no AI features. Pro: $450 a month billed annually, or $540 month to month. Enterprise: on request",
+    them: `${mintlifyPlans} Monthly billing costs ${money(mintlify.starterMonthly)} for Starter or ${money(mintlify.proMonthly)} for Pro. Enterprise pricing is available on request.`,
   },
   {
     blume: "Unlimited: anyone with access to your repo",
     label: "Editors",
-    them: "5 on Starter; unlimited on Pro",
+    them: `${mintlify.freeEditors} on Free, ${mintlify.starterEditors} on Starter, unlimited on Pro and Enterprise`,
   },
   {
     blume:
@@ -434,7 +445,7 @@ export const costs: { blume: string; label: string; them: string }[] = [
     blume:
       "$0 with browser voices; generated voices cost about $0.18 for a 1,000-word page on `openai/tts-1-hd`, and a rebuild pays only for changed sentences",
     label: "Narration",
-    them: "50 credits ($0.50 at overage) each time it generates a page's audio",
+    them: "Pro and Enterprise charge 50 credits ($0.50 at overage) each time Mintlify generates a page's audio",
   },
   {
     blume:

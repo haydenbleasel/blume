@@ -5,6 +5,7 @@
 // code spans with backticks (rendered by `inlineCode`).
 import type { MigrateSource } from "../_home/migrate-sources.ts";
 import { sourceById } from "../_home/migrate-sources.ts";
+import { mintlifyChecked, mintlifyPlans } from "../_pricing/prices.ts";
 
 export interface CompareTool {
   /** When the claims about the other tool were last verified. */
@@ -69,7 +70,7 @@ const mintlify: CompareTool = {
     ],
     tagline: "Your MDX stays MDX, and an agent does the move.",
   },
-  checked: "September 23, 2026",
+  checked: `September 23, 2026 (pricing checked ${mintlifyChecked})`,
   faq: [
     {
       answer:
@@ -115,7 +116,7 @@ const mintlify: CompareTool = {
     {
       blume: "Free and open source, with no seat limits",
       label: "Price",
-      them: "Free Starter for 5 editors without AI features; Pro from $450 a month",
+      them: mintlifyPlans,
     },
     {
       blume: "Any host: Vercel, Netlify, Cloudflare, Node, or static files",
