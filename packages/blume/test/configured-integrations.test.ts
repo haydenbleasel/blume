@@ -687,12 +687,17 @@ export default {
   );
 }, 240_000);
 
+// Static image imports used to emit the entire set even with both menus off.
+const providerArtwork =
+  /^(?:claude|cursor|openai|scira|t3-chat|v0|vscode)(?:-dark)?(?:\.[^.]+)?\.(?:png|svg)$/u;
+
 it("keeps deployment.base in a build whose environment sets BASE_URL", async () => {
   const root = await writeProject({
     "blume.config.ts": `
 import { node } from "blume/deploy";
 
 export default {
+  ai: { openInChat: false },
   deployment: node({ base: "/docs", site: "https://docs.example.com" }),
   ${offlineFontsSource},
 };
@@ -716,6 +721,9 @@ export default {
   );
 
   expect(html).not.toContain("api.example.com");
+  expect(html).not.toContain("data-open-in=");
+  const files = await readdir(join(root, ".blume-verify/dist/client/_astro"));
+  expect(files.filter((file) => providerArtwork.test(file))).toEqual([]);
   expect(html).toContain('href="/docs/third-party-notices.txt"');
 
   const notices = await readFile(
@@ -772,6 +780,8 @@ export default { export: { epub: true }, search: pagefind(), ${offlineFontsSourc
 
   const assets = join(dist, "_astro");
   const files = await readdir(assets);
+  expect(html).toContain('data-open-in="scira"');
+  expect(files.filter((file) => providerArtwork.test(file))).toEqual([]);
 
   const scripts = await Promise.all(
     files

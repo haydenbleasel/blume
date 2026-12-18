@@ -1,6 +1,6 @@
 # Logo sources
 
-The site uses artwork from the projects’ own sites, repositories, and brand kits. Site assets live in `public/logos/`. The shared menus use `packages/blume/src/components/brands/`. GitHub and X use the original SVG paths and view boxes in `github-mark.ts` and `layout/footer-socials.ts`.
+The site uses artwork from the projects’ own sites, repositories, and brand kits. Site assets live in `public/logos/`. GitHub and X use the original SVG paths and view boxes in `github-mark.ts` and `layout/footer-socials.ts`.
 
 Where a project provides a symbol, the project name beside it is text. The site uses the provided light and dark versions where available. Inline SVGs that use `currentColor` inherit black or white. Contentful’s inline SVG includes an added XML namespace so it works as an image file.
 
@@ -58,10 +58,8 @@ Where a project provides a symbol, the project name beside it is text. The site 
 
 ## Agent and editor menus
 
-- [Claude](https://claude.com/icon.svg)
-- [Cursor](https://cursor.com/brand)
-- [OpenAI Blossom for ChatGPT and Codex](https://openai.com/brand/)
-- [Scira](https://scira.ai/)
-- [T3 Chat](https://t3.chat/apple-touch-icon.png)
-- [v0](https://vercel.com/vc-ap-b3331f/_next/static/immutable/media/v-zero-light.00akwxgv7tmaw.svg) · [dark background](https://vercel.com/vc-ap-b3331f/_next/static/immutable/media/v-zero-dark.2g_p0xognt1l9.svg)
-- [Visual Studio Code](https://code.visualstudio.com/brand)
+The chat and MCP menus and their examples use product names and [Lucide](https://lucide.dev/) action icons. Blume ships no provider artwork for these menus.
+
+## Guide covers
+
+Some WebP covers in `public/guides/` include an OpenAI icon in their original C2PA metadata. These images belong to the docs site and are outside the published npm package.

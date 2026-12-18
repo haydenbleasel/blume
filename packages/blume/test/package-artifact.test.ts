@@ -29,7 +29,7 @@ const run = async (
 };
 
 describe("package artifact", () => {
-  it("ships agent guidance alongside the bundled skills", async () => {
+  it("ships agent guidance and bundled skills without provider artwork", async () => {
     // SAFETY: package.json is the package manifest with an optional files list.
     const manifest = JSON.parse(
       await readFile(join(PACKAGE_ROOT, "package.json"), "utf-8")
@@ -65,6 +65,7 @@ describe("package artifact", () => {
     const packed = await run(["pm", "pack", "--dry-run", "--ignore-scripts"]);
     expect(packed.exitCode).toBe(0);
     expect(packed.output).toMatch(/^packed \S+ AGENTS\.md$/mu);
+    expect(packed.output).not.toContain("src/components/brands/");
 
     for (const skill of skills) {
       expect(packed.output).toMatch(

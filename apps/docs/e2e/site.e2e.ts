@@ -449,6 +449,33 @@ test.describe("dropdowns", () => {
     await expect(switcher).not.toHaveAttribute("open");
   });
 
+  test("Open in chat keeps the provider links with only an external-link icon", async ({
+    page,
+  }) => {
+    await page.goto("/docs/quickstart");
+    const links = page.locator("[data-blume-toc] a[data-open-in]");
+
+    const labels = [
+      "Open in v0",
+      "Open in ChatGPT",
+      "Open in Claude",
+      "Open in T3 Chat",
+      "Open in Scira",
+      "Open in Cursor",
+    ];
+
+    await expect(links).toHaveText(labels);
+    await expect(links.locator("img")).toHaveCount(0);
+    // Scira used to inline its SVG directly, bypassing the asset directory.
+    await expect(links.locator("svg")).toHaveCount(labels.length);
+    await expect(
+      links.locator('use[href="#blume-i-external-link"]')
+    ).toHaveCount(labels.length);
+    await expect(links.and(page.locator('[href^="https://"]'))).toHaveCount(
+      labels.length
+    );
+  });
+
   test("Connect to MCP lists every built-in client by default", async ({
     page,
   }) => {
@@ -477,6 +504,9 @@ test.describe("dropdowns", () => {
       "data-mcp-cursor",
       "data-mcp-vscode",
     ]);
+    await expect(menu.locator("img")).toHaveCount(0);
+    await expect(menu.locator('use[href="#blume-i-terminal"]')).toHaveCount(2);
+    await expect(menu.locator('use[href="#blume-i-code-xml"]')).toHaveCount(2);
     await expect(menu.locator("[data-mcp-cursor]")).toHaveAttribute(
       "href",
       /^cursor:\/\/anysphere\.cursor-deeplink\/mcp\/install\?/u
