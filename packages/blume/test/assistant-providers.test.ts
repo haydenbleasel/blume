@@ -151,7 +151,10 @@ describe("the generated assistant route for a direct provider", () => {
       expect(await response.text()).toBe("");
       expect(requests.map((request) => request.url)).toEqual([url]);
       expect(requests[0]?.headers.get(header)).toBe(value);
-      expect(errorSpy.mock.calls[0]?.[0]).toBe("Assistant provider error:");
+      expect(errorSpy.mock.calls[0]).toEqual([
+        "Assistant provider error:",
+        400,
+      ]);
     });
 
     it(`answers 503 naming the unset key for ${provider.kind}`, async () => {

@@ -124,9 +124,10 @@ for (const node of roots) {
         }
         {title}
       </a>
-      <p class="text-center text-muted-foreground text-xs">
-        © {year} {title}. MIT licensed.
-      </p>
+      <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-muted-foreground text-xs">
+        <span>© {year} {title}. MIT licensed.</span>
+        <a class="transition-colors hover:text-foreground" href="/privacy">Privacy</a>
+      </div>
       <!-- Social links, icon-only; each carries its name for assistive tech
            and a 48px touch target on coarse pointers. -->
       <div class="-my-[9px] flex items-center gap-1 sm:-me-[9px] sm:justify-self-end">

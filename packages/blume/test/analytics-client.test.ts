@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, mock } from "bun:test";
 
 import type { TrackProps } from "../src/components/layout/analytics-client.ts";
+import { createSearchTracker } from "../src/components/layout/search/analytics.ts";
 
 // `track()` imports the official Vercel helper at module load, so the mock must
 // be registered before the dynamic import below.
@@ -19,6 +20,7 @@ interface WindowStub {
   _satellite?: { track?: Fn };
   amplitude?: { track?: Fn };
   analytics?: { track?: Fn };
+  blumeConsent?: { analytics: boolean | null };
   blumeLayer?: { push: Fn };
   clarity?: Fn;
   dataLayer?: { push: Fn };
@@ -57,6 +59,60 @@ afterEach(() => {
 });
 
 describe("track", () => {
+  it("gates preloaded providers and event bridges on the current consent", () => {
+    const consent: NonNullable<WindowStub["blumeConsent"]> = {
+      analytics: null,
+    };
+
+    const capture = mock(noop);
+    const gtag = mock(noop);
+    const push = mock(noop);
+    const dispatchEvent = mock(() => true);
+    setWindow({
+      blumeConsent: consent,
+      dataLayer: { push },
+      dispatchEvent,
+      gtag,
+      posthog: { capture },
+    });
+
+    const search = createSearchTracker(track);
+    const location = Object.getOwnPropertyDescriptor(globalThis, "location");
+    Object.assign(globalThis, { location: { pathname: "/docs" } });
+
+    try {
+      track("ask", {}, { question: "private" });
+      search.settled("pending", 1);
+      consent.analytics = true;
+      search.selected("pending", 1, "/docs");
+      search.closed();
+      search.settled("allowed", 1);
+      search.closed();
+      search.settled("withdrawn", 1);
+      consent.analytics = false;
+      search.closed();
+      search.settled("test@example.invalid", 1);
+      search.selected("test@example.invalid", 1, "/docs");
+      track("feedback_comment", { comment: "private" });
+
+      for (const handler of [capture, gtag, push, dispatchEvent, vercelTrack]) {
+        expect(handler).toHaveBeenCalledTimes(1);
+      }
+
+      expect(gtag).toHaveBeenCalledWith("event", "search", {
+        path: "/docs",
+        query: "allowed",
+        results: 1,
+      });
+    } finally {
+      if (location) {
+        Object.defineProperty(globalThis, "location", location);
+      } else {
+        Reflect.deleteProperty(globalThis, "location");
+      }
+    }
+  });
+
   it("no-ops when window is undefined (import/SSR safe)", () => {
     expect(() =>
       track("feedback", { helpful: "yes", path: "/x" })

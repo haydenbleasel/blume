@@ -1535,10 +1535,12 @@ ${limit.check}  const text = await readCappedText(request, ${ASK_BODY_LIMIT_BYTE
   // `onError`.
   const { keyCheck } = backend.template;
 
-  // Provider errors surface mid-stream, after the 200 is committed; this is
-  // the only place they can be observed server-side.
+  // Provider errors can contain the full request body and provider response.
+  // Only log the HTTP status when the stream fails after the 200 is committed.
   const onError = `      onError({ error }) {
-        console.error("Assistant provider error:", error);
+        const status = error && typeof error === "object" && "statusCode" in error
+          ? error.statusCode : undefined;
+        console.error("Assistant provider error:", typeof status === "number" ? status : "unknown status");
       },`;
 
   // The `streamText` argument list, built once so the grounded and plain

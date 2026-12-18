@@ -70,7 +70,10 @@ export default defineConfig({
     assistant: {
       ...(siteKey && { captcha: turnstile({ siteKey }) }),
       enabled: true,
-      provider: openai({ model: "gpt-6-luna" }),
+      provider: openai({
+        model: "gpt-6-luna",
+        providerOptions: { openai: { store: false } },
+      }),
     },
   },
   content: {
@@ -99,6 +102,16 @@ export default defineConfig({
     copyright: `© ${new Date().getFullYear()} Blume. MIT licensed.`,
     links: [
       { href: "https://www.npmjs.com/package/blume", label: "npm" },
+      {
+        href: "/privacy",
+        label: {
+          de: "Datenschutz",
+          en: "Privacy",
+          hi: "गोपनीयता",
+          ja: "プライバシー",
+          pt: "Privacidade",
+        },
+      },
       {
         href: "https://github.com/sponsors/haydenbleasel",
         label: {
@@ -142,10 +155,38 @@ export default defineConfig({
       },
     ],
     ui: {
+      de: {
+        assistant: {
+          empty:
+            "Deine Nachrichten und angehängter Code werden an OpenAI gesendet. Lass vertrauliche Daten weg.",
+        },
+      },
       en: {
+        assistant: {
+          empty:
+            "Your messages and attached code go to OpenAI. Leave out secrets and personal information.",
+        },
         changelog: {
           description:
             "Every Blume release, newest first: new features, fixes, and breaking changes, straight from the release notes on GitHub.",
+        },
+      },
+      hi: {
+        assistant: {
+          empty:
+            "आपके संदेश और संलग्न कोड OpenAI को भेजे जाते हैं। गोपनीय या निजी जानकारी साझा न करें।",
+        },
+      },
+      ja: {
+        assistant: {
+          empty:
+            "メッセージと添付したコードは OpenAI に送信されます。機密情報や個人情報は入力しないでください。",
+        },
+      },
+      pt: {
+        assistant: {
+          empty:
+            "Suas mensagens e o código anexado são enviados à OpenAI. Não inclua segredos nem dados pessoais.",
         },
       },
     },
@@ -282,6 +323,7 @@ export default defineConfig({
     { from: "/ja/changelog/:slug*", to: "/changelog/:slug*" },
     { from: "/pt/changelog/:slug*", to: "/changelog/:slug*" },
   ],
+  search: { analytics: { queries: false } },
   seo: {
     og: {
       titles: {

@@ -20,6 +20,15 @@ import type { BlumeConsent } from "../components/layout/consent/types.ts";
 /** The window, with the state the init script puts on it. */
 type ConsentWindow = Window & { blumeConsent?: BlumeConsent };
 
+/** Without a consent adapter analytics is unchanged. Otherwise require opt-in. */
+export const analyticsAllowed = (): boolean => {
+  // SAFETY: the inline init script creates this optional state before any tags.
+  const consent = (globalThis.window as ConsentWindow | undefined)
+    ?.blumeConsent;
+
+  return consent === undefined || consent.analytics === true;
+};
+
 /** Analytics tags held until the reader allows analytics. */
 export const HELD_SCRIPTS =
   'script[type="text/plain"][data-blume-consent="analytics"]';

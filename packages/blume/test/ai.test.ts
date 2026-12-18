@@ -2959,7 +2959,9 @@ describe("askEndpointTemplate", () => {
     );
     // Mid-stream provider errors are only observable via onError.
     expect(out).toContain("onError({ error })");
-    expect(out).toContain('console.error("Assistant provider error:", error);');
+    expect(out).toContain(
+      'console.error("Assistant provider error:", typeof status'
+    );
   });
 
   it("guards the adapter's key env var for the non-gateway adapters", () => {

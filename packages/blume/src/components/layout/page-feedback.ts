@@ -1,4 +1,3 @@
-import { track } from "./analytics-client.ts";
 /**
  * The "Was this page helpful?" rating (`PageFeedback.astro`). A rating is
  * sent as a `feedback` analytics event, the buttons give way to a thank-you,
@@ -14,22 +13,11 @@ import { track } from "./analytics-client.ts";
  * rebuilds the widget from server-rendered markup, so the handlers always
  * bind to the freshly swapped-in elements.
  */
-import type { BlumeConsent } from "./consent/types.ts";
+import { analyticsAllowed } from "../../consent/client.ts";
+import { track } from "./analytics-client.ts";
 
 /** The longest comment the box takes. */
 export const COMMENT_MAX_LENGTH = 1000;
-
-/**
- * Whether an answer would reach analytics: the site has no consent layer, or
- * the reader has allowed analytics.
- */
-const answersReachAnalytics = (): boolean => {
-  // SAFETY: the consent init script (`consent/init.ts`) is the only writer of
-  // `window.blumeConsent`; without a consent layer it's absent.
-  const { blumeConsent } = window as Window & { blumeConsent?: BlumeConsent };
-
-  return blumeConsent === undefined || blumeConsent.analytics === true;
-};
 
 /**
  * Show the page's rating only while its answers would reach analytics. Runs
@@ -42,7 +30,7 @@ export const syncFeedbackVisibility = (): void => {
   );
 
   if (root) {
-    root.hidden = !answersReachAnalytics();
+    root.hidden = !analyticsAllowed();
   }
 };
 

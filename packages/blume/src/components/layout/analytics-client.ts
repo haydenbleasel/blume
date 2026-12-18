@@ -3,8 +3,8 @@
  * `blume.config.ts`. Mirrors the adapters `Analytics.astro` wires
  * (`src/analytics/*`): each one with a custom-event API is called through the
  * global its snippet defines (Cloudflare, Clearbit, Clics, and Notra have none
- * to forward to), and the `blume:track` CustomEvent fires unconditionally so a
- * project can bridge the event to anything else — a `script()` adapter, say.
+ * to forward to). The `blume:track` CustomEvent lets a project bridge events
+ * to another integration under the same consent rules.
  * Every call no-ops cleanly when a provider isn't present — for example
  * during `blume dev`, where `Analytics.astro` injects nothing — and a provider
  * that throws (a consent shim that stubs `gtag` with a raise, a broken
@@ -12,6 +12,8 @@
  * surfaces in the feature that reported the event.
  */
 import { track as vercelTrack } from "@vercel/analytics";
+
+import { analyticsAllowed } from "../../consent/client.ts";
 
 /** Flat, serializable event properties. */
 export type TrackProps = Record<string, boolean | number | string>;
@@ -121,7 +123,9 @@ export const track = (
   // instead of a bare-identifier ReferenceError.
   const browserWindow = globalThis.window;
 
-  if (browserWindow === undefined) {
+  // A tag may already be present, including after a reader revokes consent.
+  // Drop the event here, before any SDK, queue or custom bridge sees it.
+  if (browserWindow === undefined || !analyticsAllowed()) {
     return;
   }
 

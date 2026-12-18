@@ -1,0 +1,108 @@
+---
+import PageLayout from "blume/components/layout/PageLayout.astro";
+import data from "blume:data";
+import Footer from "./_home/Footer.astro";
+
+const { config } = data;
+const page = {
+  description: "How useblume.dev handles visits, searches, assistant messages and requests from coding agents.",
+  route: "/privacy",
+  title: "Privacy policy",
+};
+---
+
+<PageLayout
+  analytics={config.analytics}
+  banner={config.banner}
+  favicon={config.favicon}
+  fontCssVars={data.fontCssVars}
+  logo={config.logo}
+  navigation={data.navigation}
+  ogEnabled={config.og.enabled}
+  page={page}
+  searchEnabled={config.search.enabled}
+  site={{ description: config.description, title: config.title }}
+  siteUrl={config.site}
+  structuredDataEnabled={config.structuredData}
+  themeMode={config.theme.mode}
+  x={config.x}
+>
+  <article class="mx-auto max-w-3xl px-6 py-16 sm:py-24">
+    <header class="mb-10">
+      <h1 class="font-semibold text-4xl tracking-tight sm:text-5xl">{page.title}</h1>
+      <p class="mt-3 text-muted-foreground text-sm">
+        Effective <time datetime="2026-12-17">December 17, 2026</time>
+      </p>
+    </header>
+    <div class="prose max-w-none">
+      <p>
+        Hayden Bleasel operates useblume.dev. This policy covers this website,
+        its documentation assistant and its MCP server. Other sites built with
+        Blume choose their own hosting, analytics and AI services.
+      </p>
+
+      <h2>Visiting and searching</h2>
+      <p>
+        Cloudflare serves this site and helps protect it from abuse. It processes
+        your IP address, requested URL, time of access and browser information.
+        We use request and error logs to troubleshoot problems and IP-based
+        counters to limit requests. When enabled, Cloudflare Turnstile checks
+        browser signals before the assistant accepts a question.
+      </p>
+      <p>
+        The docs search runs in your browser using an index downloaded from
+        this site. If you choose to ask the assistant about a search, the text
+        becomes part of your question. This site has no Blume analytics adapters
+        configured. We do not track you across websites or change this behavior
+        in response to Do Not Track signals.
+      </p>
+      <p>
+        Your browser can remember preferences such as your theme and search
+        filters in local storage. You can remove them by clearing site data in
+        your browser.
+      </p>
+
+      <h2>Asking the assistant</h2>
+      <p>
+        When you send a question, this site receives your message, any code
+        you attach, recent messages in the conversation and the current page
+        path. We send the conversation and relevant documentation to OpenAI
+        to generate an answer. Leave out passwords, API keys, private code and
+        personal information.
+      </p>
+      <p>
+        The conversation stays in this tab until you clear it or reload the
+        page. The site does not keep a chat database. We ask OpenAI not to
+        store responses for later retrieval. OpenAI may still keep prompts and
+        responses in abuse monitoring logs, normally for up to 30 days, with
+        exceptions for legal and security reasons. Clearing the chat does not
+        erase provider logs. See <a href="https://developers.openai.com/api/docs/guides/your-data/">OpenAI’s data controls</a>.
+      </p>
+
+      <h2>Using agents and external services</h2>
+      <p>
+        When you connect an agent to this site's MCP server, the agent sends
+        requests here, including search terms or page paths, so the server can
+        return matching documentation. Your agent provider may process that
+        information under its own policy. If you choose “Open in chat,” your
+        chosen service receives a prompt containing the page URL.
+      </p>
+
+      <h2>Logs, requests and updates</h2>
+      <p>
+        Hosting log retention depends on the Cloudflare service and account
+        settings. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a>
+        and <a href="https://developers.cloudflare.com/workers/observability/logs/workers-logs/">Workers Logs documentation</a>.
+      </p>
+      <p>
+        For privacy questions or to request access, correction or deletion,
+        use the contact information on
+        <a href="https://github.com/haydenbleasel">Hayden Bleasel’s GitHub profile</a>.
+        Include the approximate date and feature you used. Keep personal
+        details out of public issues. We’ll post material changes here and
+        update the effective date.
+      </p>
+    </div>
+  </article>
+  <Footer slot="footer" />
+</PageLayout>

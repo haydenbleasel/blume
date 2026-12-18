@@ -14,6 +14,7 @@
  * (`queryChars`) instead of its text, and the text rides only the
  * `blume:track` DOM event, the way the assistant reports questions.
  */
+import { analyticsAllowed } from "../../../consent/client.ts";
 import type { TrackProps } from "../analytics-client.ts";
 
 /** The longest query sent: past this it's rarely a search term. */
@@ -75,6 +76,7 @@ export const createSearchTracker = (
   let pending: PendingSearch | undefined;
   let handle: number | undefined;
   let last: string | undefined;
+  let eligible = true;
 
   // Providers get the query's text, or only its length, in which case the
   // text goes to the `blume:track` DOM event alone.
@@ -110,6 +112,10 @@ export const createSearchTracker = (
       last = undefined;
     },
     selected: (query, position, url) => {
+      if (!eligible) {
+        return;
+      }
+
       flush();
       report(
         "search_select",
@@ -120,6 +126,18 @@ export const createSearchTracker = (
     settled: (query, results) => {
       if (handle !== undefined) {
         timer.cancel(handle);
+      }
+
+      // Don't queue a search made before consent. It could otherwise be
+      // sent if the reader accepts before the timer or a result click.
+      eligible = analyticsAllowed();
+
+      if (!eligible) {
+        handle = undefined;
+        pending = undefined;
+        last = undefined;
+
+        return;
       }
 
       pending = { query: query.slice(0, MAX_QUERY_CHARS), results };
