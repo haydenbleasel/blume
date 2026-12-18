@@ -1,9 +1,11 @@
 ---
+import { forwardAttributes } from "../forward-attributes.ts";
 import CardGroup from "./CardGroup.astro";
 
 const { cols = 2 } = Astro.props;
+const forwarded = forwardAttributes(Astro.props);
 ---
 
-<CardGroup cols={cols}>
+<CardGroup cols={cols} {...forwarded}>
   <slot />
 </CardGroup>

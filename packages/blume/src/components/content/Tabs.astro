@@ -1,6 +1,7 @@
 ---
 import data from "blume:data";
 
+import { forwardAttributes } from "../forward-attributes.ts";
 import { contentStrings } from "./content-strings.ts";
 
 interface Props {
@@ -51,6 +52,7 @@ const hashEnabled = String(hash) !== "false";
 const useDropdown = dropdown && !inline;
 // The labels the client script builds the strip with, in the page's locale.
 const { content: strings } = contentStrings(data, Astro.currentLocale);
+const forwarded = forwardAttributes(Astro.props);
 ---
 
 <blume-tabs
@@ -69,6 +71,7 @@ const { content: strings } = contentStrings(data, Astro.currentLocale);
   data-param={param}
   data-sync={sync ? "true" : "false"}
   data-sync-key={syncKey}
+  {...forwarded}
 >
   {/*
     Header row: the scrolling tab strip (or the dropdown) grows, and an

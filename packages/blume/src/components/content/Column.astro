@@ -1,6 +1,9 @@
 ---
+import { forwardAttributes } from "../forward-attributes.ts";
+
+const forwarded = forwardAttributes(Astro.props);
 ---
 
-<div>
+<div {...forwarded}>
   <slot />
 </div>

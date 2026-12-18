@@ -1,11 +1,14 @@
 ---
+import { forwardAttributes } from "../forward-attributes.ts";
+
 const { for: audience = "humans" } = Astro.props;
 const visibleOnWeb = audience !== "agents";
+const forwarded = forwardAttributes(Astro.props);
 ---
 
 {
   visibleOnWeb && (
-    <div data-blume-visibility={audience}>
+    <div data-blume-visibility={audience} {...forwarded}>
       <slot />
     </div>
   )

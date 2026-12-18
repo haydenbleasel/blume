@@ -460,32 +460,121 @@ export const buildWebMcpTools = (options: WebMcpToolOptions): WebMcpTool[] => {
   return tools;
 };
 
+/** Where the page exposes its model context. */
+export type ModelContextSource = "document" | "navigator";
+
+/** How tools go onto a context: all at once, or one at a time. */
+export type ModelContextMethod = "provideContext" | "registerTool";
+
+/** A page's model context, with the shape Blume registers its tools through. */
+export interface ResolvedModelContext {
+  context: ModelContext;
+  /** `provideContext` when the context has it, else `registerTool`. */
+  method: ModelContextMethod;
+  source: ModelContextSource;
+}
+
+/** A global that may carry a model context. */
+export interface ModelContextHolder {
+  modelContext?: ModelContext | null;
+}
+
+/** The globals a model context can hang off. */
+export interface ModelContextHost {
+  document?: ModelContextHolder;
+  navigator?: ModelContextHolder;
+}
+
+/** The page's own globals; outside a browser, `document` is undefined. */
+const pageHost = (): ModelContextHost => ({
+  // SAFETY: lib.dom doesn't declare WebMCP yet. `modelContext` is only read,
+  // and each method is checked to be callable before it's used.
+  document: globalThis.document as (Document & ModelContextHolder) | undefined,
+  // SAFETY: as for `document`; only `modelContext` is read.
+  navigator: globalThis.navigator as Navigator & ModelContextHolder,
+});
+
 /**
- * Register the tools on whichever model context the page exposes. Returns
- * whether a registration surface was found — false in every browser that
- * doesn't implement WebMCP, which is the common, silent case.
+ * The page's model context and the shape Blume registers through, or null
+ * when there's nothing to register on, as in every browser without WebMCP.
+ * The spec is in flux: Chrome's early preview hangs the context off
+ * `navigator`, while the editor's draft, which UI SDK's `registerTools`
+ * follows, hangs it off `document`. `navigator` wins when both exist, and a
+ * context there with neither method gets no registration rather than a
+ * fallback to `document`, exactly as Blume has always resolved it.
  */
-export const registerWebMcpTools = (
-  tools: WebMcpTool[],
-  context?: ModelContext | null
-): boolean => {
+export const resolveModelContext = (
+  host: ModelContextHost = pageHost()
+): ResolvedModelContext | null => {
+  const fromNavigator = host.navigator?.modelContext;
+  const context = fromNavigator ?? host.document?.modelContext;
+
   if (!context) {
-    return false;
+    return null;
   }
 
-  if (isCallable(context.provideContext)) {
-    context.provideContext({ tools });
+  const source = context === fromNavigator ? "navigator" : "document";
 
-    return true;
+  if (isCallable(context.provideContext)) {
+    return { context, method: "provideContext", source };
   }
 
   if (isCallable(context.registerTool)) {
-    for (const tool of tools) {
-      context.registerTool(tool);
-    }
-
-    return true;
+    return { context, method: "registerTool", source };
   }
 
-  return false;
+  return null;
+};
+
+/** What Blume registered on the page, and through which shape. */
+export interface WebMcpRegistration extends ResolvedModelContext {
+  tools: readonly WebMcpTool[];
+}
+
+/**
+ * Blume's registration on this page, recorded so other tools can join it
+ * without clobbering it. UI SDK's `registerTools`, for one, adds `snapshot`,
+ * `act` and `query` one at a time through `document.modelContext.registerTool`.
+ * `provideContext` replaces every tool on its context, so where Blume used it
+ * on that same context, other tools have to be registered after Blume's.
+ * Where Blume used `provideContext` on a context without `registerTool`, other
+ * tools can join only by providing Blume's `tools` along with their own.
+ *
+ * Blume keeps `provideContext` first rather than registering tool by tool
+ * when a context has both: that would change what it does in Chrome's preview.
+ * Recording the shape is the smallest change that lets a later registration
+ * choose.
+ */
+let registration: WebMcpRegistration | null = null;
+
+/** Blume's registration on this page, or null before (or without) one. */
+export const webMcpRegistration = (): WebMcpRegistration | null => registration;
+
+/**
+ * Register the tools on the resolved model context (see
+ * {@link resolveModelContext}), and record which shape they went through.
+ * Returns whether they were registered: false without a context, in every
+ * browser that doesn't implement WebMCP, which is the common, silent case.
+ */
+export const registerWebMcpTools = (
+  tools: WebMcpTool[],
+  resolved?: ResolvedModelContext | null
+): boolean => {
+  if (!resolved) {
+    return false;
+  }
+
+  const { context, method } = resolved;
+
+  if (method === "provideContext") {
+    context.provideContext?.({ tools });
+  } else {
+    for (const tool of tools) {
+      context.registerTool?.(tool);
+    }
+  }
+
+  registration = { ...resolved, tools };
+
+  return true;
 };

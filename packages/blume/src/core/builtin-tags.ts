@@ -56,7 +56,9 @@ export const BUILTIN_MDX_TAGS = new Set<string>([
  * meant it to carry (VitePress writes `<Badge type="tip" text="beta" />`, and
  * Blume's Badge shows only its children), which the unknown-prop diagnostic
  * reports. Each list is the component's own `Props` (or what it reads from
- * `Astro.props`); a test checks them against the `.astro` files.
+ * `Astro.props`); a test checks them against the `.astro` files. Each also
+ * passes `data-agent-*` and `aria-*` attributes to its outer element, so
+ * those are never unknown (see `components/forward-attributes.ts`).
  */
 export const BUILTIN_CHILD_PROPS: ReadonlyMap<string, readonly string[]> =
   new Map([
