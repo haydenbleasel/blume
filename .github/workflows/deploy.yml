@@ -71,6 +71,8 @@ jobs:
         env:
           # Changelog is built from GitHub releases; the token avoids rate limits.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Optional public widget key. Set TURNSTILE_SECRET_KEY on the Worker first.
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
         run: bunx turbo run build --filter=docs
 
       - name: Deploy docs to Cloudflare Workers

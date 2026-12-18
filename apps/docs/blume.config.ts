@@ -1,8 +1,14 @@
 import type { AstroIntegration } from "astro";
 import { defineConfig } from "blume";
 import { openai } from "blume/ai";
+import { turnstile } from "blume/captcha";
 import { cloudflare } from "blume/deploy";
+import { cloudflare as cloudflareRateLimit } from "blume/ratelimit";
 import { filesystem, githubReleases } from "blume/sources";
+
+// Only the public widget key belongs in the build. The Worker reads
+// TURNSTILE_SECRET_KEY when it verifies each question.
+const siteKey = process.env.TURNSTILE_SITE_KEY?.trim();
 
 // Each customer story's cobranded OG card (pages/_customers/story-card.ts),
 // rendered at build from its entry in customers.ts. pages/ only routes .astro
@@ -62,6 +68,7 @@ export default defineConfig({
   },
   ai: {
     assistant: {
+      ...(siteKey && { captcha: turnstile({ siteKey }) }),
       enabled: true,
       provider: openai({ model: "gpt-6-luna" }),
     },
@@ -176,6 +183,8 @@ export default defineConfig({
       { label: "Pricing", path: "/pricing" },
     ],
   },
+  // Share the per-reader, per-route counters across isolates at each location.
+  rateLimit: cloudflareRateLimit({ requests: 10, window: 60 }),
   redirects: [
     { from: "/docs/reference/frontmatter", to: "/docs/content/frontmatter" },
     {

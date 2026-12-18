@@ -32,7 +32,9 @@ cd apps/docs
 bun run dev
 ```
 
-CI (`.github/workflows/ci.yml`) runs `check`, `typecheck`, `test`, and a docs build on every pull request.
+The docs site uses Cloudflare's rate limiting binding to share request counts within each location. To enable bot checks for the assistant, set the `TURNSTILE_SECRET_KEY` secret on the `blume-docs` Worker, then set the matching public `TURNSTILE_SITE_KEY` GitHub Actions variable and rebuild the site. Local builds need neither key. Monitor provider usage separately because per-location limits do not cap total spend.
+
+CI runs `check`, `typecheck`, `test`, and a docs build on every pull request.
 
 ## Architecture
 
