@@ -18,11 +18,11 @@
     "blume": "workspace:*"
   },
   "devDependencies": {
-    "@astrojs/cloudflare": "^14.3.3",
+    "@astrojs/cloudflare": "^14.4.11",
     "@axe-core/playwright": "^4.13.0",
     "@playwright/test": "^1.63.0",
     "sharp": "^0.35.6",
     "takumi-js": "2.17.1",
-    "wrangler": "^4.131.1"
+    "wrangler": "^4.175.0"
   }
 }
