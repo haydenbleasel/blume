@@ -51,6 +51,8 @@ export interface SearchTrackerOptions {
 export interface SearchTracker {
   /** The dialog closed; record the query it was showing. */
   closed: () => void;
+  /** The reader changed the query, before the index or results are ready. */
+  entered: () => void;
   /** The reader picked result `position` (1-based) for `query`. */
   selected: (query: string, position: number, url: string) => void;
   /** Results for `query` are on screen. */
@@ -76,7 +78,7 @@ export const createSearchTracker = (
   let pending: PendingSearch | undefined;
   let handle: number | undefined;
   let last: string | undefined;
-  let eligible = true;
+  let eligible = analyticsAllowed();
 
   // Providers get the query's text, or only its length, in which case the
   // text goes to the `blume:track` DOM event alone.
@@ -88,11 +90,15 @@ export const createSearchTracker = (
     }
   };
 
-  const flush = (): void => {
+  const cancelTimer = (): void => {
     if (handle !== undefined) {
       timer.cancel(handle);
       handle = undefined;
     }
+  };
+
+  const flush = (): void => {
+    cancelTimer();
 
     if (pending && pending.query !== last) {
       report(
@@ -111,6 +117,11 @@ export const createSearchTracker = (
       flush();
       last = undefined;
     },
+    entered: () => {
+      cancelTimer();
+      pending = undefined;
+      eligible = analyticsAllowed();
+    },
     selected: (query, position, url) => {
       if (!eligible) {
         return;
@@ -124,16 +135,12 @@ export const createSearchTracker = (
       );
     },
     settled: (query, results) => {
-      if (handle !== undefined) {
-        timer.cancel(handle);
-      }
-
-      // Don't queue a search made before consent. It could otherwise be
-      // sent if the reader accepts before the timer or a result click.
-      eligible = analyticsAllowed();
+      cancelTimer();
+      // Loading the index, changing filters or reopening the dialog can
+      // render the same input again. Only new input can grant eligibility.
+      eligible &&= analyticsAllowed();
 
       if (!eligible) {
-        handle = undefined;
         pending = undefined;
         last = undefined;
 

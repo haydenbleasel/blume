@@ -82,15 +82,28 @@ describe("track", () => {
 
     try {
       track("ask", {}, { question: "private" });
+      search.entered();
       search.settled("pending", 1);
       consent.analytics = true;
       search.selected("pending", 1, "/docs");
       search.closed();
+      consent.analytics = false;
+      search.entered();
+      // The index loads after opt-in. Neither the initial results nor a
+      // later filter change or click can authorize this query retroactively.
+      consent.analytics = true;
+      search.settled("before opt-in", 2);
+      search.settled("before opt-in", 1);
+      search.selected("before opt-in", 1, "/docs");
+      search.closed();
+      search.entered();
       search.settled("allowed", 1);
       search.closed();
+      search.entered();
       search.settled("withdrawn", 1);
       consent.analytics = false;
       search.closed();
+      search.entered();
       search.settled("test@example.invalid", 1);
       search.selected("test@example.invalid", 1, "/docs");
       track("feedback_comment", { comment: "private" });

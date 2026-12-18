@@ -510,7 +510,10 @@ const kbd = "rounded border border-border bg-muted px-1 py-0.5 font-mono";
 
         document.addEventListener("keydown", this.#onDocumentKeydown);
 
-        this.input.addEventListener("input", () => this.render());
+        this.input.addEventListener("input", () => {
+          this.tracker.entered();
+          this.render();
+        });
         this.dialog.addEventListener("keydown", (event) =>
           this.onKeydown(event)
         );
