@@ -1,5 +1,5 @@
-import { afterAll, describe, expect, it } from "bun:test";
-import { EventEmitter } from "node:events";
+import { afterAll, describe, expect, it, mock } from "bun:test";
+import { EventEmitter, getEventListeners } from "node:events";
 import { readdir, readFile } from "node:fs/promises";
 import type { ClientRequest } from "node:http";
 import { Readable } from "node:stream";
@@ -80,6 +80,51 @@ describe("media destinations", () => {
     await expect(
       fetchAsset(`http://${address}`, AbortSignal.abort())
     ).rejects.toThrow();
+  });
+
+  it("skips DNS when the download is already canceled", async () => {
+    const resolve = mock(() => Promise.resolve({ address, family: 4 }));
+    const url = new URL("https://cdn.example/pic.png");
+    const reason = new Error("canceled");
+    await expect(
+      requestAsset(url, AbortSignal.abort(reason), undefined, resolve)
+    ).rejects.toBe(reason);
+    expect(resolve).not.toHaveBeenCalled();
+  });
+
+  it("stops waiting for DNS at the deadline and ignores a late answer", async () => {
+    const lookup = Promise.withResolvers<{ address: string; family: number }>();
+
+    const connect = mock(() => {
+      throw new Error("Unexpected connection");
+    });
+
+    const deadline = AbortSignal.timeout(10);
+
+    const response = requestAsset(
+      new URL("https://cdn.example/pic.png"),
+      deadline,
+      connect,
+      () => lookup.promise
+    );
+
+    await expect(response).rejects.toMatchObject({ name: "TimeoutError" });
+    expect(getEventListeners(deadline, "abort")).toHaveLength(0);
+    lookup.resolve({ address, family: 4 });
+    await lookup.promise;
+    expect(connect).not.toHaveBeenCalled();
+  });
+
+  it("removes the deadline listener on DNS failure", async () => {
+    const url = new URL("https://cdn.example/pic.png");
+    const reason = new Error("lookup failed");
+    const controller = new AbortController();
+    await expect(
+      requestAsset(url, controller.signal, undefined, () =>
+        Promise.reject(reason)
+      )
+    ).rejects.toBe(reason);
+    expect(getEventListeners(controller.signal, "abort")).toHaveLength(0);
   });
 });
 
@@ -171,6 +216,7 @@ describe("media transport", () => {
       url,
       signal,
       (options) => {
+        expect(getEventListeners(signal, "abort")).toHaveLength(0);
         expect(options).toMatchObject({
           agent: false,
           headers: { host: url.host },

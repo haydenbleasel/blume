@@ -62,6 +62,31 @@ const DECODERS = new Map<string, "brotli" | "deflate" | "gzip">([
 const hostname = (url: URL) => url.hostname.replaceAll(/^\[|\]$/gu, "");
 const resolveHost = (host: string) => lookup(host, { order: "ipv4first" });
 
+// dns.lookup cannot cancel the OS resolver. Stop waiting at the download
+// deadline and keep the connection outside the race so a late answer is inert.
+const resolveBeforeDeadline = async (
+  host: string,
+  signal: AbortSignal,
+  resolveAddress: typeof resolveHost
+) => {
+  signal.throwIfAborted();
+  let rejectAbort: (reason: Error) => void;
+
+  // oxlint-disable-next-line promise/avoid-new -- adapt the abort event
+  const aborted = new Promise<never>((_resolve, reject) => {
+    rejectAbort = reject;
+  });
+
+  const onAbort = () => rejectAbort(signal.reason);
+  signal.addEventListener("abort", onAbort, { once: true });
+
+  try {
+    return await Promise.race([resolveAddress(host), aborted]);
+  } finally {
+    signal.removeEventListener("abort", onAbort);
+  }
+};
+
 /** Connect to the checked address without resolving it again. Keep the
  * original host for virtual hosting, TLS certificate checks and signed URLs. */
 export const requestAsset = async (
@@ -73,7 +98,7 @@ export const requestAsset = async (
   resolveAddress = resolveHost
 ): Promise<Response> => {
   const host = hostname(url);
-  const { address } = await resolveAddress(host);
+  const { address } = await resolveBeforeDeadline(host, signal, resolveAddress);
 
   if (!publicAssetAddress(address)) {
     throw new Error("Media downloads require a public address.");
