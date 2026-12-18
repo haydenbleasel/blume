@@ -310,7 +310,7 @@ const mcpFiles = (
 
   return [
     {
-      content: mcpEndpointTemplate(),
+      content: mcpEndpointTemplate(project.config.rateLimit),
       path: join(srcDir, "pages", mcpPageFile(route)),
     },
     {

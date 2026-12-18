@@ -93,6 +93,20 @@ describe("MCP tools/call errors", () => {
 });
 
 describe("MCP request body cap", () => {
+  it("rejects more than 100 messages even within the byte budget", async () => {
+    const messages = Array.from({ length: 101 }, (_, id) => ({
+      id,
+      jsonrpc: "2.0",
+      method: "ping",
+    }));
+
+    const response = await post(JSON.stringify(messages));
+    expect(response.status).toBe(400);
+    const body: RpcError = await response.json();
+    expect(body.error?.code).toBe(-32_600);
+    expect(body.error?.message).toContain("100");
+  });
+
   it("refuses a body over 64 KB with 413 and CORS headers", async () => {
     const response = await post(" ".repeat(70_000));
     expect(response.status).toBe(413);

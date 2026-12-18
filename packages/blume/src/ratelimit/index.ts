@@ -1,6 +1,6 @@
 /**
  * Rate limiters for `blume.config.ts`. The server routes a reader can call —
- * the assistant, the API playground proxy, and server-side search — limit
+ * the assistant, hosted MCP, the API playground proxy, and server-side search — limit
  * each reader (by IP address) to a number of requests per window, answering
  * `429 Too Many Requests` past it:
  *

@@ -20,7 +20,7 @@ export type RateLimitAdapter = z.output<typeof rateLimitAdapterSchema>;
 
 /**
  * `blume.config.rateLimit`: how the server routes a reader can call (the
- * assistant, the API playground proxy, server-side search) limit requests
+ * assistant, hosted MCP, the API playground proxy, server-side search) limit requests
  * per reader. On by default with `memory()`; `false` turns it off (`null`
  * once resolved).
  */

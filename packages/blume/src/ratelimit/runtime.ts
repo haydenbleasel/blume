@@ -1,7 +1,7 @@
 /**
  * The rate limit the generated server routes check before any work: the
- * assistant (`/api/ask`), the API playground proxy (`/_api-proxy`), and
- * server-side search. Each route builds one limiter at module scope from the
+ * assistant (`/api/ask`), the API playground proxy (`/_api-proxy`),
+ * hosted MCP, and server-side search. Each route builds a limiter from the
  * configured adapter (`rateLimit` in `blume.config.ts`) and asks it about
  * every request, keyed by the reader's IP address and the route, so each
  * route has its own budget.
@@ -350,6 +350,10 @@ export const rateLimited = async (
     `Too many requests: try again in ${result.retryAfter} seconds.`,
     {
       headers: {
+        ...(scope === "mcp" && {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Expose-Headers": "Retry-After",
+        }),
         "content-type": "text/plain; charset=utf-8",
         "retry-after": String(result.retryAfter),
       },

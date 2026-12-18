@@ -1572,7 +1572,8 @@ const publishAgentData = async (
 const writeMcpFiles = async (
   plan: McpPlan,
   write: (path: string, content: string) => Promise<boolean>,
-  data: McpData | null
+  data: McpData | null,
+  rateLimit: ResolvedConfig["rateLimit"]
 ): Promise<void> => {
   if (!(plan.enabled && data)) {
     return;
@@ -1589,7 +1590,7 @@ const writeMcpFiles = async (
   await Promise.all([
     write(
       join(plan.srcDir, "pages", mcpPageFile(plan.route)),
-      mcpEndpointTemplate()
+      mcpEndpointTemplate(rateLimit)
     ),
     write(
       join(plan.dir, "discovery.ts"),
@@ -2464,7 +2465,7 @@ export const generateRuntime = async (
       )
     ),
     writeAskFiles(project, srcDir, write, modules),
-    writeMcpFiles(mcp, write, agentData),
+    writeMcpFiles(mcp, write, agentData, config.rateLimit),
     writeApiFiles(project, api, write, agentData, mcp),
     playgroundProxy.enabled
       ? write(

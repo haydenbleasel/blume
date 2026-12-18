@@ -14,7 +14,7 @@ import { eject } from "../src/registry/eject.ts";
 import { mixedbread } from "../src/search/adapters/index.ts";
 
 // `rateLimit` covers every server route a reader can call: the assistant, the
-// playground's built-in proxy, and Mixedbread search. `blume dev` and
+// playground's built-in proxy, hosted MCP, and Mixedbread search. `blume dev` and
 // `blume build` generate those routes into `.blume/`, and `blume eject` writes
 // the same ones into the app, so both must check the configured limit.
 
@@ -41,6 +41,7 @@ const project = async (): Promise<string> => {
   const files = {
     // The descriptors are plain data, so the config inlines their JSON.
     "blume.config.ts": `export default {
+  agents: { mcp: { enabled: true } },
   deployment: ${JSON.stringify(node())},
   rateLimit: ${JSON.stringify(memory({ requests: 2 }))},
   reference: [{ kind: "openapi", options: { playground: { proxy: true }, spec: "./openapi.json" }, requiredSecrets: [], runtimeDeps: [] }],
@@ -108,6 +109,10 @@ const loadRoute = async (source: string, method: string): Promise<Route> => {
     file,
     source
       .replace(
+        'import data from "blume:mcp-data";',
+        'const data = { documents: [], name: "Docs", version: "1" };'
+      )
+      .replace(
         'import { getSecret } from "astro:env/server";',
         'const getSecret = (_name: string) => "test-key";'
       )
@@ -155,6 +160,41 @@ const statuses = async (
 };
 
 describe("rate limiting in the generated server routes", () => {
+  it("limits MCP POSTs independently of preflights in generated and ejected apps", async () => {
+    const { ejected, generated } = await routes("src/pages/mcp.ts");
+    expect(generated).toBe(ejected);
+    const mcp = await loadRoute(generated, "ALL");
+
+    const call = (method: string) =>
+      mcp({
+        clientAddress: "203.0.113.7",
+        request: new Request("https://docs.example/mcp", {
+          body:
+            method === "POST"
+              ? JSON.stringify({ id: 1, jsonrpc: "2.0", method: "ping" })
+              : null,
+          headers: {
+            accept: "application/json, text/event-stream",
+            "content-type": "application/json",
+          },
+          method,
+        }),
+      });
+
+    const first = await call("POST");
+    const preflight = await call("OPTIONS");
+    const second = await call("POST");
+    const limited = await call("POST");
+    expect([
+      first.status,
+      preflight.status,
+      second.status,
+      limited.status,
+    ]).toEqual([200, 204, 200, 429]);
+    expect(limited.headers.get("access-control-allow-origin")).toBe("*");
+    expect(limited.headers.has("retry-after")).toBe(true);
+  }, 30_000);
+
   it("limits the playground proxy in dev and build as eject does", async () => {
     const { ejected, generated } = await routes(PROXY_ROUTE);
     expect(generated).toContain(

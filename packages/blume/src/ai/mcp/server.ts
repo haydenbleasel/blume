@@ -312,9 +312,8 @@ export const createMcpFetchHandler = (
       });
     }
 
-    // The transport would read the body with `request.json()`, buffering
-    // whatever a client sends; read it under the cap first and hand the
-    // transport a copy.
+    // Keep Blume's smaller body cap and its JSON-RPC error response. The
+    // transport separately bounds batch length and validation work.
     let forwarded = request;
 
     if (request.method === "POST") {
