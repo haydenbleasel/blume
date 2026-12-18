@@ -20,12 +20,12 @@ Blume geht einen dritten Weg: **Das Framework ist die Vorlage.** Du richtest es 
 | **Quelle** | Open Source (MIT) | Geschlossener Kern | Open Source |
 | **Hosting** | Überall — statisch oder als Serverfunktion | Ihre verwaltete Infrastruktur | Überall; du baust und veröffentlichst |
 | **Du pflegst** | Dein Markdown | Dein Markdown + Plattformkonfiguration | Dein Markdown + die App darum herum |
-| **Rendering** | Astro; das Kern-Theme liefert null Client-JS aus | Ihre Runtime | React-/Next.js-Runtime |
+| **Rendering** | Statisches HTML von Astro mit JavaScript für Suche und Theme-Wechsel | Ihre Runtime | React-/Next.js-Runtime |
 | **KI-Funktionen** | `llms.txt`, rohes Markdown, ein Assistent auf der Seite, MCP — eingebaut, ohne gehosteten Dienst | Eingebaut (gehostet) | Bring dein eigenes mit |
 
 Ein paar Konsequenzen, die es hervorzuheben lohnt:
 
-- **Dir gehört das Ergebnis.** `blume build` erzeugt eine schlichte Website, die du auf Vercel, Netlify, Cloudflare, S3 oder deinem eigenen Rechner hostest. Nichts funkt nach Hause.
+- **Dir gehört das Ergebnis.** `blume build` erzeugt eine schlichte Website, die du auf Vercel, Netlify, Cloudflare, S3 oder deinem eigenen Rechner hostest. Optionale Funktionen wie Analytics und der Assistent stellen eine Verbindung zu den von dir konfigurierten Anbietern her.
 - **Keine Bindung, zwei Auswege.** Deine Inhalte sind portables Markdown, und `blume eject` verwandelt das Projekt in eine eigenständige Astro-App, die weiterhin das `blume`-Paket nutzt, wenn du volle Kontrolle willst.
 - **Standardmäßig schnell.** Das Kern-Theme kommt ohne React aus und rendert statisches HTML, sodass Seiten ohne Feintuning bei den Core Web Vitals gut abschneiden. Serverfunktionen (der Assistent, MCP) schaltest du nur dann dazu, wenn du sie brauchst.
 - **Typsichere Konfiguration.** `blume.config.ts` und jede `meta.ts` sind echtes TypeScript, validiert durch ein Schema — kein lose typisiertes YAML.

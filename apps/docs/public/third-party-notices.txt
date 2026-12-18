@@ -1,0 +1,3 @@
+Jekyll logo by the Jekyll project, used unchanged.
+Source: https://github.com/jekyll/brand/blob/master/jekyll-notext-light-transparent.png
+License: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/

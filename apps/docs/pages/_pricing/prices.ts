@@ -514,7 +514,7 @@ export const faq: { answer: string; question: string }[] = [
   },
   {
     answer:
-      "No. `blume build` outputs a site you deploy to your own host: Cloudflare, Vercel, Netlify, GitHub Pages, any static host, or a Node server. Nothing phones home.",
+      "No. You deploy the output of `blume build` to Cloudflare, Vercel, Netlify, GitHub Pages, any static host, or a Node server. Optional features such as analytics and the assistant connect to the providers you configure.",
     question: "Is there a hosted version of Blume?",
   },
   {

@@ -126,16 +126,12 @@ const astroAssets = async (
 const totalSize = (assets: { size: number }[]): number =>
   assets.reduce((sum, asset) => sum + asset.size, 0);
 
-/**
- * Print the client JavaScript Astro shipped, largest first, plus the total. A
- * dependency-free bundle report — the interactive weight of a docs site is its
- * `_astro/*.js`, so this surfaces regressions without a visualizer.
- */
+/** Report Astro's bundles. Inline scripts and public files are outside _astro/. */
 const reportBundleSizes = async (distDir: string): Promise<void> => {
   const sized = await astroAssets(distDir, "js");
 
   if (sized.length === 0) {
-    logger.info("No client JavaScript emitted — the site ships zero JS.");
+    logger.info("No JavaScript bundles found in _astro/.");
 
     return;
   }
@@ -146,7 +142,7 @@ const reportBundleSizes = async (distDir: string): Promise<void> => {
 
   logger.box(
     [
-      `Client JavaScript — ${sized.length} file(s), ${formatBytes(totalSize(sized))} total`,
+      `Client JavaScript in _astro/ — ${sized.length} file(s), ${formatBytes(totalSize(sized))} total`,
       "",
       ...rows,
       sized.length > 15 ? `  … and ${sized.length - 15} more` : null,

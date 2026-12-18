@@ -70,6 +70,8 @@ Toda cor da paleta aceita qualquer cor CSS — hex, `oklch(…)`, `rgb(…)` e a
 
 Emojis no título de uma página ou no título do site são renderizados como glifos do [Twemoji](https://github.com/jdecked/twemoji), buscados em uma CDN enquanto o card é renderizado — então um build cujos títulos contenham emojis precisa de acesso à rede. Cada glifo é buscado uma vez por build, não importa quantas páginas o usem.
 
+O Blume redimensiona as imagens do Twemoji criadas pelo Twitter e por outros colaboradores do Twemoji e as renderiza nos cards em PNG. O build inclui os créditos e o link da [licença CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) em `third-party-notices.txt`. Se você compartilhar um card com emojis separadamente, inclua os créditos do Twemoji, a fonte, o link da licença e as alterações que fez.
+
 ## Exiba, oculte ou sobrescreva camadas do card [#show-hide-or-override-card-layers]
 
 Além da manchete, o card carrega três camadas opcionais: a **marca** no canto superior esquerdo (seu logo, ou um bloco em accent com a inicial do título do site), o **subtítulo** abaixo da manchete (a `description` da página, ou a `description` do seu site para páginas sem uma) e um **rodapé** com o slug do seu repositório (a partir de `github`) e a URL do site — o host do site de deploy mais [`deployment.base`](/docs/deployment#subpath-deploys), então um site de projeto no GitHub Pages fica `user.github.io/repo`. Sobrescreva qualquer uma delas com uma string sua, ou oculte uma com `false`:

@@ -20,12 +20,12 @@ O Blume segue um terceiro caminho: **o framework é o template.** Você aponta e
 | **Código-fonte** | Open-source (MIT) | Núcleo fechado | Open-source |
 | **Hospedagem** | Em qualquer lugar — estático ou uma função de servidor | A infraestrutura gerenciada deles | Em qualquer lugar; você faz o build e publica |
 | **Você mantém** | O seu Markdown | O seu Markdown + configuração da plataforma | O seu Markdown + o app em volta dele |
-| **Renderização** | Astro; o tema principal não envia nenhum JS de cliente | O runtime deles | Runtime React/Next.js |
+| **Renderização** | HTML estático do Astro com JavaScript para busca e troca de tema | O runtime deles | Runtime React/Next.js |
 | **Recursos de IA** | `llms.txt`, Markdown bruto, um assistente na página, MCP — integrados, sem serviço hospedado | Integrados (hospedados) | Traga os seus |
 
 Vale destacar algumas consequências:
 
-- **O resultado é seu.** O `blume build` gera um site simples que você hospeda na Vercel, Netlify, Cloudflare, S3 ou na sua própria máquina. Nada manda dados para casa.
+- **O resultado é seu.** O `blume build` gera um site simples que você hospeda na Vercel, Netlify, Cloudflare, S3 ou na sua própria máquina. Recursos opcionais como análise de uso e o assistente se conectam aos provedores que você configurar.
 - **Sem dependência de fornecedor, com duas saídas.** O seu conteúdo é Markdown portátil, e o `blume eject` transforma o projeto em um app Astro autônomo que continua usando o pacote `blume` quando você quiser controle total.
 - **Rápido por padrão.** O tema principal não usa React e renderiza HTML estático, então as páginas vão bem nos Core Web Vitals sem ajuste nenhum. Você adota os recursos de servidor (o assistente, MCP) só quando precisa deles.
 - **Configuração com segurança de tipos.** O `blume.config.ts` e cada `meta.ts` são TypeScript real validado por um schema — e não YAML de tipagem frouxa.

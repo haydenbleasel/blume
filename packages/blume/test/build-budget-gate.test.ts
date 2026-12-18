@@ -116,10 +116,15 @@ describe("runClientAssetChecks", () => {
     expect(exitCode).toBe(0);
   }, 30_000);
 
-  it("notes a zero-JS site with --analyze and no assets", async () => {
+  it("limits --analyze to Astro bundles even when a page has inline JS", async () => {
     const dist = await distFixture(false);
+    await writeFile(
+      join(dist, "index.html"),
+      "<script>window.ready = true</script>"
+    );
     const { exitCode, output } = await runGate(dist, `{ "analyze": true }`);
-    expect(output).toContain("No client JavaScript emitted");
+    expect(output).toContain("No JavaScript bundles found in _astro/");
+    expect(output).not.toContain("zero JS");
     expect(exitCode).toBe(0);
   }, 30_000);
 

@@ -70,6 +70,8 @@ seo:
 
 ページタイトルやサイトタイトルに含まれる絵文字は [Twemoji](https://github.com/jdecked/twemoji) のグリフとしてレンダリングされ、カードのレンダリング中に CDN から取得されます。そのため、タイトルに絵文字を含むビルドにはネットワークアクセスが必要です。各グリフは、いくつのページで使われていてもビルドごとに 1 回だけ取得されます。
 
+Blume は Twitter とその他の Twemoji 貢献者が作成した画像を拡大縮小し、PNG カードに描画します。ビルド時に生成される `third-party-notices.txt` には、クレジットと [CC BY 4.0 ライセンス](https://creativecommons.org/licenses/by/4.0/) へのリンクが含まれます。絵文字を含むカードを単独で共有する場合は、Twemoji のクレジット、出典、ライセンスへのリンク、加えた変更を明記してください。
+
 ## カードのレイヤーを表示・非表示・上書きする [#show-hide-or-override-card-layers]
 
 見出しに加えて、カードには 3 つのオプションレイヤーがあります。左上の**ブランドマーク**（ロゴ、またはサイトタイトルの頭文字を配したアクセントタイル）、見出しの下の**サブタイトル**（ページの `description`、それがないページではサイトの `description`）、そしてリポジトリスラッグ（`github` から取得）とサイトの URL を含む**フッター**です。サイトの URL はデプロイ先サイトのホストに [`deployment.base`](/docs/deployment#subpath-deploys) を加えたもので、GitHub Pages のプロジェクトサイトであれば `user.github.io/repo` と表示されます。いずれも任意の文字列で上書きでき、`false` を指定すると非表示になります:

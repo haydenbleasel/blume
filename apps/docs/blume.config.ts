@@ -113,6 +113,16 @@ export default defineConfig({
         },
       },
       {
+        href: "/third-party-notices.txt",
+        label: {
+          de: "Bildnachweise",
+          en: "Credits",
+          hi: "श्रेय",
+          ja: "クレジット",
+          pt: "Créditos",
+        },
+      },
+      {
         href: "https://github.com/sponsors/haydenbleasel",
         label: {
           de: "Sponsern",

@@ -45,7 +45,7 @@ Where a project provides a symbol, the project name beside it is text. The site 
 - [Fern](https://buildwithfern.com/icon4.png?icon4.0fhp4e6gawwmn.png)
 - [Fumadocs](https://raw.githubusercontent.com/fuma-nama/fumadocs/main/apps/docs/app/icon.png)
 - [GitBook](https://www.gitbook.com/brand-assets)
-- [Jekyll](https://raw.githubusercontent.com/jekyll/brand/master/jekyll-notext-light-transparent.png)
+- [Jekyll](https://raw.githubusercontent.com/jekyll/brand/master/jekyll-notext-light-transparent.png) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [site credit](public/third-party-notices.txt)
 - [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/assets/favicon.png)
 - [mdBook](https://rust-lang.github.io/mdBook/favicon-de23e50b.svg)
 - [Mintlify](https://www.mintlify.com/brand/mintlify-logo-square.png)

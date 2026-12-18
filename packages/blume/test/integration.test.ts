@@ -210,6 +210,9 @@ describe("blumeIntegration astro:build:done", () => {
     );
 
     expect(report).toContain(icons.trim());
+    expect(report).toContain("https://github.com/jdecked/twemoji");
+    expect(report).toContain("Twitter and other Twemoji contributors");
+    expect(report).toContain("https://creativecommons.org/licenses/by/4.0/");
     expect(report).toContain("Tailwind Labs");
     expect(report).toContain("Simple Icons");
     expect(report).toContain("Inter Project Authors");

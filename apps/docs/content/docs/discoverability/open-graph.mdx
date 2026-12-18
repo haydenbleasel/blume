@@ -69,6 +69,8 @@ Every palette color accepts any CSS color — hex, `oklch(…)`, `rgb(…)`, and
 
 Emoji in a page title or site title render as [Twemoji](https://github.com/jdecked/twemoji) glyphs, fetched from a CDN while the card renders — so a build whose titles contain emoji needs network access. Each glyph is fetched once per build, however many pages use it.
 
+Blume scales the Twemoji graphics by Twitter and other Twemoji contributors and renders them into PNG cards. The build includes the credit and [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/) link in `third-party-notices.txt`. If you share a card with emoji separately, include the Twemoji credit, source, license link, and any changes you made.
+
 ## Show, hide, or override card layers
 
 Beyond the headline, the card carries three optional layers: the **brand mark** in the top-left (your logo, or an accent tile with the site title's initial), the **subtitle** under the headline (the page `description`, or your site `description` for pages without one), and a **footer** with your repo slug (from `github`) and the site's URL — the deployment site's host plus [`deployment.base`](/docs/deployment#subpath-deploys), so a GitHub Pages project site reads `user.github.io/repo`. Override any of them with a string of your own, or hide one with `false`:

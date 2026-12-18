@@ -70,6 +70,8 @@ Jede Palettenfarbe akzeptiert beliebige CSS-Farben — Hex, `oklch(…)`, `rgb(�
 
 Emojis in einem Seitentitel oder Site-Titel werden als [Twemoji](https://github.com/jdecked/twemoji)-Glyphen gerendert und während des Card-Renderings von einem CDN geladen — ein Build, dessen Titel Emojis enthalten, braucht also Netzwerkzugriff. Jede Glyphe wird pro Build nur einmal geladen, egal wie viele Seiten sie verwenden.
 
+Blume skaliert die Twemoji-Grafiken von Twitter und anderen Twemoji-Mitwirkenden und rendert sie in PNG-Karten. Der Build enthält die Namensnennung und den Link zur [Lizenz CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) in `third-party-notices.txt`. Wenn du eine Karte mit Emojis separat teilst, gib die Urheber, die Quelle, den Lizenzlink und deine Änderungen an.
+
 ## Card-Ebenen anzeigen, ausblenden oder überschreiben [#show-hide-or-override-card-layers]
 
 Neben der Überschrift trägt die Card drei optionale Ebenen: das **Markenzeichen** oben links (dein Logo oder eine Accent-Kachel mit dem Anfangsbuchstaben des Site-Titels), den **Untertitel** unter der Überschrift (die `description` der Seite oder deine Site-`description` für Seiten ohne eigene) und eine **Fußzeile** mit deinem Repo-Slug (aus `github`) und der URL der Site — dem Host der Deployment-Site plus [`deployment.base`](/docs/deployment#subpath-deploys), sodass bei einer GitHub-Pages-Projektsite `user.github.io/repo` steht. Überschreibe eine davon mit einem eigenen String oder blende sie mit `false` aus:

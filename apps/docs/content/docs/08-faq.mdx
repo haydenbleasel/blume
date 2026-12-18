@@ -19,12 +19,12 @@ Blume takes a third path: **the framework is the template.** You point it at a f
 | **Source** | Open-source (MIT) | Closed core | Open-source |
 | **Hosting** | Anywhere — static or a server function | Their managed infrastructure | Anywhere; you build and deploy |
 | **You maintain** | Your Markdown | Your Markdown + platform config | Your Markdown + the app around it |
-| **Rendering** | Astro; core theme ships zero client JS | Their runtime | React/Next.js runtime |
+| **Rendering** | Static HTML from Astro with JavaScript for search and theme switching | Their runtime | React/Next.js runtime |
 | **AI features** | `llms.txt`, raw Markdown, an in-page assistant, MCP — built in, no hosted service | Built in (hosted) | Bring your own |
 
 A few consequences worth calling out:
 
-- **You own the output.** `blume build` produces a plain site you host on Vercel, Netlify, Cloudflare, S3, or your own box. Nothing phones home.
+- **You own the output.** `blume build` produces a plain site you host on Vercel, Netlify, Cloudflare, S3, or your own box. Optional features such as analytics and the assistant connect to the providers you configure.
 - **No lock-in, two ways out.** Your content is portable Markdown, and `blume eject` turns the project into a standalone Astro app that still uses the `blume` package when you want full control.
 - **Fast by default.** The core theme is React-free and renders static HTML, so pages score well on Core Web Vitals without tuning. You opt into server features (the assistant, MCP) only when you need them.
 - **Type-safe configuration.** `blume.config.ts` and every `meta.ts` are real TypeScript validated by a schema — not loosely-typed YAML.

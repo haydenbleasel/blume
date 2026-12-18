@@ -53,3 +53,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Twemoji
+
+[Twemoji](https://github.com/jdecked/twemoji) graphics by Twitter and other Twemoji contributors are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). When a title contains emoji, Blume scales the graphics and renders them into PNG Open Graph cards.
