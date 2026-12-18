@@ -13,6 +13,8 @@ The repository is a Bun workspace monorepo: `packages/blume` is the published pa
 bun install
 ```
 
+The root manifest pins patched parser versions for workspace builds. It also overrides `tar` only for `@mapbox/node-pre-gyp@2.0.3`, a dependency of Vercel's file tracer. The matching Bun patch adapts that package's archive creation and extraction to `tar` 8. Remove the override and patch together when the dependency supports the new API. These workspace settings don't apply to downstream npm installs.
+
 ## Workflow
 
 ```bash

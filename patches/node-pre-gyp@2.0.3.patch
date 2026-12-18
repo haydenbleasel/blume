@@ -1,0 +1,86 @@
+diff --git a/lib/install.js b/lib/install.js
+--- a/lib/install.js
++++ b/lib/install.js
+@@ -67,10 +67,6 @@
+-      dataStream.pipe(extract(targetDir, countExtractions))
+-        .on('error', (e) => {
+-          callback(e);
+-        })
+-        .on('close', () => {
+-          log.info('install', `extracted file count: ${extractions}`);
+-          callback();
+-        });
++      extract(dataStream, targetDir, countExtractions).then(() => {
++        log.info('install', `extracted file count: ${extractions}`);
++        callback();
++      }, callback);
+     });
+   } catch (e) {
+@@ -139,20 +135,7 @@
+-      return new Promise((resolve, reject) => {
+-        let extractions = 0;
+-        const countExtractions = (entry) => {
+-          extractions += 1;
+-          log.info('install', `unpacking ${entry.path}`);
+-        };
+-
+-        dataStream.pipe(extract(targetDir, countExtractions))
+-          .on('error', (e) => {
+-            reject(e);
+-          });
+-        dataStream.on('end', () => {
+-          resolve(`extracted file count: ${extractions}`);
+-        });
+-        dataStream.on('error', (e) => {
+-          reject(e);
+-        });
+-      });
++      let extractions = 0;
++      return extract(dataStream, targetDir, (entry) => {
++        extractions += 1;
++        log.info('install', `unpacking ${entry.path}`);
++      }).then(() => `extracted file count: ${extractions}`);
+     })
+     .then((text) => {
+@@ -171,4 +154,5 @@
+-function extract(to, onentry) {
++function extract(input, to, onentry) {
+   return tar.extract({
++    input,
+     cwd: to,
+     strip: 1,
+@@ -200,4 +184,3 @@
+-  fs.createReadStream(from).pipe(extract(targetDir, countExtractions))
+-    .on('close', afterExtract)
+-    .on('error', afterExtract);
++  extract(fs.createReadStream(from), targetDir, countExtractions)
++    .then(() => afterExtract(), afterExtract);
+ }
+diff --git a/lib/package.js b/lib/package.js
+--- a/lib/package.js
++++ b/lib/package.js
+@@ -55,5 +55,5 @@
+         return path.join(base, path.relative(from, file));
+       });
+-      tar.create({
++      return tar.create({
+         portable: false,
+         gzip: true,
+@@ -61,12 +61,9 @@
+         file: tarball,
+         cwd: path.dirname(from)
+-      }, files, (err2) => {
+-        if (err2)  console.error('[' + package_json.name + '] ' + err2.message);
+-        else log.info('package', 'Binary staged at "' + tarball + '"');
+-        return callback(err2);
+-      });
+-    }).catch((err) => {
+-      return callback(err);
+-    });
++      }, files);
++    }).then(() => {
++      log.info('package', 'Binary staged at "' + tarball + '"');
++      callback();
++    }, callback);
+   });
+ }

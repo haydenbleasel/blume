@@ -41,6 +41,9 @@
     "zod": "^4.6.6"
   },
   "overrides": {
+    "@mapbox/node-pre-gyp@2.0.3": {
+      "tar": "8.1.9"
+    },
     "css-what@>=6 <8": "^8.1.0",
     "path-to-regexp@6.1.0": "^6.3.0",
     "postcss-selector-parser@6.0.10": "^6.1.6",
@@ -51,6 +54,7 @@
   },
   "packageManager": "bun@1.4.4",
   "patchedDependencies": {
+    "@mapbox/node-pre-gyp@2.0.3": "patches/node-pre-gyp@2.0.3.patch",
     "oxfmt@0.80.0": "patches/oxfmt@0.80.0.patch"
   }
 }
