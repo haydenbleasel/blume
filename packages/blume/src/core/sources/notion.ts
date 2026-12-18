@@ -8,7 +8,7 @@ import { BlumeError } from "../diagnostics.ts";
 import matter from "../frontmatter.ts";
 import { nodeRequire } from "../node-require.ts";
 import type { Diagnostic } from "../types.ts";
-import { materializeAssets } from "./assets.ts";
+import { assetBudget, materializeAssets } from "./assets.ts";
 import {
   hashText,
   loadWithCache,
@@ -744,7 +744,8 @@ export const notionSource = (
 
   const toEntry = async (
     client: NotionClientLike,
-    page: NotionPage
+    page: NotionPage,
+    budget: ReturnType<typeof assetBudget>
   ): Promise<{ entry: SourceEntry; diagnostics: Diagnostic[] }> => {
     const { data, slug } = frontmatter(page);
     const mdx = await renderBlocks(client, await childrenOf(client, page.id));
@@ -752,6 +753,7 @@ export const notionSource = (
     const assets = await materializeAssets(mdx, {
       assetsBaseUrl,
       assetsDir,
+      budget,
       fetchImpl: options.fetchImpl,
       inFlight,
       limit: downloads,
@@ -824,8 +826,10 @@ export const notionSource = (
           queryDataSource(client, dataSourceId, cursor)
         );
 
+        const budget = assetBudget();
+
         const built = await Promise.all(
-          pages.map((page) => toEntry(client, page))
+          pages.map((page) => toEntry(client, page, budget))
         );
 
         for (const item of built) {

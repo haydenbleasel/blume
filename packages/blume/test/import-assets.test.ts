@@ -152,3 +152,104 @@ describe("materializeAssets: image syntax the lowerers write", () => {
     expect(markdown).toBe(body);
   });
 });
+
+const redirect = (location: string) =>
+  new Response("redirect", {
+    headers: { location },
+    status: 302,
+  });
+
+describe("materializeAssets: download limits", () => {
+  const body = "![pic](https://cdn.example.com/pic.png)";
+
+  it("checks each hop before following a redirect", async () => {
+    const urls: string[] = [];
+
+    const assets = await ctx(
+      asFetch((input, init) => {
+        expect(init?.redirect).toBe("manual");
+        urls.push(String(input));
+
+        return Promise.resolve(
+          redirect(urls.length === 1 ? "/image.png" : "http://[::1]/file.png")
+        );
+      })
+    );
+
+    const result = await materializeAssets(body, assets);
+    expect(result.markdown).toBe(body);
+    expect(result.diagnostics[0]?.message).toContain("public address");
+    expect(urls).toStrictEqual([
+      "https://cdn.example.com/pic.png",
+      "https://cdn.example.com/image.png",
+    ]);
+  });
+
+  it("stops after five redirects", async () => {
+    let requests = 0;
+
+    const assets = await ctx(
+      asFetch(() => {
+        requests += 1;
+
+        return Promise.resolve(redirect("/pic.png"));
+      })
+    );
+
+    const result = await materializeAssets(body, assets);
+    expect(result.diagnostics[0]?.message).toContain("Too many redirects");
+    expect(requests).toBe(6);
+  });
+
+  it("cancels an oversized response before writing any bytes", async () => {
+    const response = new Response(new ReadableStream(), {
+      headers: { "content-length": "5" },
+    });
+
+    const assets = await ctx(asFetch(() => Promise.resolve(response)));
+    const result = await materializeAssets(body, { ...assets, maxBytes: 4 });
+    expect(result.diagnostics[0]?.message).toContain("size limit");
+    expect(result.markdown).toBe(body);
+    expect(response.bodyUsed).toBe(true);
+    expect(await readdir(assets.assetsDir).catch(() => [])).toStrictEqual([]);
+  });
+
+  it("cleans up a file that exceeds the limit while streaming", async () => {
+    const assets = await ctx(serving("image/png").fetchImpl);
+    const result = await materializeAssets(body, { ...assets, maxBytes: 3 });
+    expect(result.diagnostics[0]?.message).toContain("size limit");
+    expect(result.markdown).toBe(body);
+    expect(await readdir(assets.assetsDir)).toStrictEqual([]);
+  });
+
+  it("shares the source budget across pages and still reuses cached files", async () => {
+    const { fetched, fetchImpl } = serving("image/png");
+
+    const assets = {
+      ...(await ctx(fetchImpl)),
+      budget: { remaining: 5 },
+      maxBytes: 4,
+    };
+
+    const first = await materializeAssets(body, assets);
+    expect(first.diagnostics).toStrictEqual([]);
+    expect(assets.budget.remaining).toBe(1);
+
+    const second = await materializeAssets(
+      body.replace("pic.png", "two.png"),
+      assets
+    );
+
+    expect(second.diagnostics[0]?.message).toContain("size limit");
+
+    const third = await materializeAssets(
+      body.replace("pic.png", "three.png"),
+      assets
+    );
+
+    expect(third.diagnostics[0]?.message).toContain("budget exhausted");
+    expect(await materializeAssets(body, assets)).toStrictEqual(first);
+    expect(fetched).toHaveLength(2);
+    expect(await readdir(assets.assetsDir)).toHaveLength(1);
+  });
+});

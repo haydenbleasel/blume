@@ -31,6 +31,8 @@ The `Status` property is a publish gate by default. A page whose Status (a statu
 
 **Notion image and video URLs are signed and expire**, so the adapter downloads them at build time into the site's assets and rewrites the references — a CMS asset never rots a static build. Only a file the server reports as an image or video is saved (or, when the response doesn't say, one whose URL names an image or video extension); anything else keeps its original URL with a build warning, so nothing but media is ever served from your site's origin. API calls are paced through a small request pool (3 at a time, matching Notion's per-integration rate limit) so databases with hundreds of pages import without tripping `429` responses; set `concurrency` on the source to tune it.
 
+Blume downloads media only over HTTP or HTTPS from public addresses. It follows up to five redirects, checking each destination. Downloads are limited to 512 MiB per file and 2 GiB per source refresh. Cached files do not count toward the limit. When Blume refuses a download, it keeps the original URL and logs a warning.
+
 [Turn a Notion database into a docs site](/guides/notion-documentation-website) walks through it end to end, with a Status property that decides what goes live. [Combine Markdown and Notion in one documentation site](/guides/markdown-notion-documentation) gives Notion editors a section of their own beside the Markdown in Git.
 
 ## Writing MDX in Notion

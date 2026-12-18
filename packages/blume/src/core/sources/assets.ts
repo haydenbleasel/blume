@@ -11,6 +11,7 @@ import {
 import { extname, join } from "pathe";
 
 import type { Diagnostic } from "../types.ts";
+import { fetchAsset } from "./asset-fetch.ts";
 import { hashText } from "./cache.ts";
 
 // A Markdown image as the lowerers write it (`image()` in `lower.ts`): the
@@ -83,12 +84,19 @@ const PART_SUFFIX = ".part";
 // connection; its job is to fail a stalled download rather than hang the build.
 const DEFAULT_TIMEOUT_MS = 120_000;
 
+/** Leave room for video, but bound both one file and an entire source refresh. */
+const MAX_ASSET_BYTES = 512 * 1024 * 1024;
+export const assetBudget = () => ({ remaining: 2 * 1024 * 1024 * 1024 });
+
 /** Where to write downloaded assets and how to reference them publicly. */
 export interface AssetContext {
   assetsDir: string;
   assetsBaseUrl: string;
-  /** Injected for tests; defaults to the global `fetch`. */
+  /** Injected for tests. Production downloads use the public-address transport. */
   fetchImpl?: typeof fetch;
+  /** Shared across pages in a source refresh. Cached files cost no bytes. */
+  budget?: ReturnType<typeof assetBudget>;
+  maxBytes?: number;
   /**
    * Gate for concurrent downloads. A source shares one gate across every page
    * it materializes, so a database of video-heavy pages doesn't open every
@@ -190,7 +198,8 @@ export const materializeAssets = async (
   markdown: string,
   ctx: AssetContext
 ): Promise<{ markdown: string; diagnostics: Diagnostic[] }> => {
-  const doFetch = ctx.fetchImpl ?? globalThis.fetch;
+  const budget = ctx.budget ?? assetBudget();
+  const maxBytes = ctx.maxBytes ?? MAX_ASSET_BYTES;
   const limit = ctx.limit ?? ((task) => task());
   const inFlight = ctx.inFlight ?? new Map<string, Promise<string>>();
   const timeoutMs = ctx.timeoutMs ?? DEFAULT_TIMEOUT_MS;
@@ -235,24 +244,49 @@ export const materializeAssets = async (
       return completed;
     }
 
-    const res = await doFetch(url, { signal: AbortSignal.timeout(timeoutMs) });
-
-    if (!res.ok) {
-      throw new Error(`${res.status}`);
+    if (budget.remaining <= 0) {
+      throw new Error("Media download budget exhausted.");
     }
 
-    // Writing a watch page or an API response out as `.mp4` gives a player
-    // that can't play and a green build, and one saved as `.html` would be
-    // served as a page on the docs origin: only images and videos are kept.
-    const ext = extFor(mediaType(res), urlExt);
+    const res = await fetchAsset(
+      url,
+      AbortSignal.timeout(timeoutMs),
+      ctx.fetchImpl
+    );
 
-    if (!res.body) {
-      throw new Error("empty response body");
+    const tooLarge = new Error(
+      "Media download exceeds the file or source size limit."
+    );
+
+    let ext: string;
+
+    try {
+      if (!res.ok) {
+        throw new Error(`${res.status}`);
+      }
+
+      if (!res.body) {
+        throw new Error("empty response body");
+      }
+
+      // Files are served from the docs origin. Only keep images and videos.
+      ext = extFor(mediaType(res), urlExt);
+
+      if (
+        Number(res.headers.get("content-length")) >
+        Math.min(maxBytes, budget.remaining)
+      ) {
+        throw tooLarge;
+      }
+
+      await mkdir(ctx.assetsDir, { recursive: true });
+    } catch (error) {
+      await res.body?.cancel();
+      throw error;
     }
 
     const file = `${stem}${ext}`;
     const target = join(ctx.assetsDir, file);
-    await mkdir(ctx.assetsDir, { recursive: true });
     // Stream the body to disk rather than buffering it: a video is hundreds of
     // megabytes where an image was a hundred kilobytes. Write to a temporary
     // name unique to this attempt and rename on completion, so a download that
@@ -261,14 +295,33 @@ export const materializeAssets = async (
     // through `inFlight` (below), so no two attempts ever publish one file.
     const part = `${target}.${randomUUID()}${PART_SUFFIX}`;
 
+    // A missing or inaccurate Content-Length must not bypass the limit.
+    // Charge bytes as they arrive, including failed downloads, so concurrent
+    // pages cannot each spend the full source budget.
+    let remaining = maxBytes;
+
+    const bounded = res.body.pipeThrough(
+      new TransformStream<Uint8Array, Uint8Array>({
+        transform(chunk, controller) {
+          remaining -= chunk.byteLength;
+          budget.remaining -= chunk.byteLength;
+
+          if (remaining < 0 || budget.remaining < 0) {
+            throw tooLarge;
+          }
+
+          controller.enqueue(chunk);
+        },
+      })
+    );
+
     try {
-      await writeFile(part, res.body);
+      await writeFile(part, bounded);
+      await rename(part, target);
     } catch (error) {
       await rm(part, { force: true });
       throw error;
     }
-
-    await rename(part, target);
 
     return file;
   };
