@@ -1,6 +1,6 @@
 # Third-party notices
 
-Blume includes icons from [Lucide](https://lucide.dev). A few are copied into its source as SVG markup (`src/theme/chrome-icons.ts`, `src/theme/entry.ts`, and `src/components/layout/PageActions.astro`), and the rest are inlined into built sites from the `@iconify-json/lucide` package. Lucide's license follows, including the MIT license for the icons Lucide derives from Feather.
+Blume includes icons from [Lucide](https://lucide.dev). A few are copied into its source as SVG markup (`src/theme/chrome-icons.ts` and `src/theme/entry.ts`), and the rest are inlined into built sites from the `@iconify-json/lucide` package. Lucide's license follows, including the MIT license for the icons Lucide derives from Feather.
 
 ## Lucide
 
