@@ -119,6 +119,8 @@ describe("extractElementUses", () => {
       '<Callout title="Heads up" client:load set:html={x} />\n',
       '<Card title="t" {...props} extra="y" />\n',
       '<YouTube id="dQw4w9WgXcQ" foo="x" />\n',
+      // Agent marks and ARIA pass through to the element, with or without children.
+      '<Card title="t" href="/a" data-agent-confirm="Opens a form" data-agent-hidden aria-label="A" />\n',
       // MDX can't parse the page, which fails with its own error.
       '<Badge text="x" />\n\n<button onClick={() => 1}>Unclosed\n',
     ];

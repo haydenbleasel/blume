@@ -1,5 +1,6 @@
 ---
 import { newTabAttrs } from "../../core/new-tab.ts";
+import { forwardAttributes } from "../forward-attributes.ts";
 import { contentHref } from "./base-href.ts";
 import { unwrapParagraph } from "./inline-markdown.ts";
 import { tooltipId as tooltipIdFor } from "./tooltip-id.ts";
@@ -12,6 +13,7 @@ interface Props {
 }
 
 const { cta, headline, href, tip } = Astro.props;
+const forwarded = forwardAttributes(Astro.props);
 
 const labelHtml = Astro.slots.has("default")
   ? unwrapParagraph(await Astro.slots.render("default"))
@@ -29,6 +31,7 @@ const tooltipId = tooltipIdFor(Astro.locals, [
 <span
   class="not-prose relative inline-flex cursor-help items-baseline"
   data-blume-tooltip
+  {...forwarded}
 >
   <span
     aria-describedby={tooltipId}

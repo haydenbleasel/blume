@@ -300,6 +300,9 @@
     "@openrouter/ai-sdk-provider": "^3.0.0",
     "@oramacloud/client": "^2.1.0",
     "@sanity/client": "^6.21.0 || ^7.0.0 || ^8.0.0",
+    "@ui-sdk/core": ">=0.1.0-beta.24 <0.2.0",
+    "@ui-sdk/react": ">=0.1.0-beta.24 <0.2.0",
+    "@ui-sdk/web": ">=0.1.0-beta.24 <0.2.0",
     "algoliasearch": "^5.55.0",
     "flexsearch": "^0.8.0",
     "typesense": "^3.0.0"
@@ -348,6 +351,15 @@
       "optional": true
     },
     "@sanity/client": {
+      "optional": true
+    },
+    "@ui-sdk/core": {
+      "optional": true
+    },
+    "@ui-sdk/react": {
+      "optional": true
+    },
+    "@ui-sdk/web": {
       "optional": true
     },
     "algoliasearch": {

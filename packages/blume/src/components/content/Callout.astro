@@ -5,6 +5,7 @@ import {
   type AdmonitionType,
   admonitionType,
 } from "../colors.ts";
+import { forwardAttributes } from "../forward-attributes.ts";
 import Icon from "../Icon.astro";
 import { renderInlineTitle } from "./inline-markdown.ts";
 
@@ -21,6 +22,7 @@ const kind = admonitionType(type);
 // The title's inline Markdown (a `:::note[Use **this**]` label passes its
 // formatting through as Markdown), or undefined for a title shown as written.
 const titleHtml = title ? await renderInlineTitle(title) : undefined;
+const forwarded = forwardAttributes(Astro.props);
 
 const variantClass: Record<AdmonitionType, string> = {
   danger: "border-red-500/25 bg-red-500/10",
@@ -43,6 +45,7 @@ const variantClass: Record<AdmonitionType, string> = {
   ]}
   data-blume-callout={kind}
   style={color ? `border:1px solid ${color};color:${color}` : undefined}
+  {...forwarded}
 >
   <span class:list={["mt-0.5 shrink-0", color ? "" : ADMONITION_ICON_CLASS[kind]]}>
     <Icon color={color} icon={icon ?? ADMONITION_ICON[kind]} size={16} />

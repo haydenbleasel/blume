@@ -25,19 +25,20 @@ const { search, webmcp } = data.config;
   import { navigate } from "astro:transitions/client";
 
   import { deployBase } from "../islands/base-path.ts";
-  import type { ModelContext } from "../islands/webmcp.ts";
-  import { buildWebMcpTools, registerWebMcpTools } from "../islands/webmcp.ts";
+  import {
+    buildWebMcpTools,
+    registerWebMcpTools,
+    resolveModelContext,
+  } from "../islands/webmcp.ts";
 
   const marker = document.querySelector<HTMLElement>("blume-webmcp");
   if (marker) {
-    // The spec is in flux: Chrome's early preview hangs the context off
-    // `navigator`, the editor's draft off `document`. Register on whichever
-    // exists; both absent (every ordinary browser) is a silent no-op.
-    const context =
-      (navigator as Navigator & { modelContext?: ModelContext })
-        .modelContext ??
-      (document as Document & { modelContext?: ModelContext }).modelContext;
-    if (context) {
+    // The spec is in flux, so `resolveModelContext` picks the surface
+    // (`navigator` or `document`) and the method; none (every ordinary
+    // browser) is a silent no-op. Registering records the shape it used, so
+    // tools registered later can join Blume's without clobbering them.
+    const resolved = resolveModelContext();
+    if (resolved) {
       registerWebMcpTools(
         buildWebMcpTools({
           base: deployBase(),
@@ -50,7 +51,7 @@ const { search, webmcp } = data.config;
           search: marker.dataset.search === "true",
           skills: marker.dataset.skills === "true",
         }),
-        context
+        resolved
       );
     }
   }

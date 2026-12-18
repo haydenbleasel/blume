@@ -1,0 +1,134 @@
+import { describe, expect, it } from "bun:test";
+
+import { unnamedUiSdkControlDiagnostics } from "../src/astro/ui-sdk-names.ts";
+
+/** The unnamed controls on one page, as `[tag, line]` pairs. */
+const unnamed = (source: string): [string, number | undefined][] =>
+  unnamedUiSdkControlDiagnostics([
+    { file: "/docs/a.mdx", route: "/a", source },
+  ]).map((diagnostic) => [
+    diagnostic.message.slice(1, diagnostic.message.indexOf(">")),
+    diagnostic.line,
+  ]);
+
+describe("unnamedUiSdkControlDiagnostics", () => {
+  it("passes a page with no UI SDK tags without parsing it", () => {
+    expect(unnamed("# Plain\n\n<div><button></button></div>\n")).toEqual([]);
+  });
+
+  it("names items and tabs only by their visible text", () => {
+    expect(
+      unnamed(
+        [
+          '<ui-tabs-list aria-label="Settings">',
+          '  <ui-tabs-tab value="a"><button>Account</button></ui-tabs-tab>',
+          '  <ui-tabs-tab value="b"><button aria-label="Ignored"></button></ui-tabs-tab>',
+          "</ui-tabs-list>",
+          '<ui-menu-item value="x"><img alt="Rename" /></ui-menu-item>',
+          '<ui-menu-item value="y">{label}</ui-menu-item>',
+        ].join("\n")
+      )
+    ).toEqual([["ui-tabs-tab", 3]]);
+  });
+
+  it("names buttons by text, or by aria-label when they show only an icon", () => {
+    expect(
+      unnamed(
+        [
+          "<ui-dialog-trigger><button>Open</button></ui-dialog-trigger>",
+          '<ui-dialog-close><button aria-label="Close"><svg aria-hidden="true"></svg></button></ui-dialog-close>',
+          '<ui-menu-trigger><button><svg aria-hidden="true"><text>x</text></svg></button></ui-menu-trigger>',
+          '<ui-toggle aria-labelledby="bold-label"><button></button></ui-toggle>',
+          '<ui-popover-trigger><button aria-label="  "></button></ui-popover-trigger>',
+        ].join("\n")
+      )
+    ).toEqual([
+      ["ui-menu-trigger", 3],
+      ["ui-popover-trigger", 5],
+    ]);
+  });
+
+  it("names a tab list only by aria-label", () => {
+    expect(
+      unnamed(
+        '<ui-tabs-list>\n  <ui-tabs-tab value="a"><button>A</button></ui-tabs-tab>\n</ui-tabs-list>\n<ui-tabs-list aria-labelledby="h"></ui-tabs-list>\n'
+      )
+    ).toEqual([["ui-tabs-list", 1]]);
+  });
+
+  it("names dialog content by its title part, or aria-label", () => {
+    expect(
+      unnamed(
+        [
+          "<ui-dialog-content hidden>",
+          "  <ui-dialog-title>Project</ui-dialog-title>",
+          "</ui-dialog-content>",
+          '<ui-drawer-content aria-label="Filters"></ui-drawer-content>',
+          "<ui-alert-dialog-content></ui-alert-dialog-content>",
+        ].join("\n")
+      )
+    ).toEqual([["ui-alert-dialog-content", 5]]);
+  });
+
+  it("names form controls by a field label, a label, a label part, or ARIA", () => {
+    expect(
+      unnamed(
+        [
+          "<ui-field>",
+          "  <ui-field-label>Email</ui-field-label>",
+          "  <ui-input><input /></ui-input>",
+          "</ui-field>",
+          "<label>Notify <ui-switch><button></button></ui-switch></label>",
+          '<ui-checkbox><button id="terms"></button></ui-checkbox><label for="terms">Terms</label>',
+          "<ui-select><ui-select-label>Fruit</ui-select-label></ui-select>",
+          '<ui-slider><ui-slider-thumb aria-label="Volume"></ui-slider-thumb></ui-slider>',
+          "<ui-file-input><ui-file-input-trigger><button>Browse</button></ui-file-input-trigger></ui-file-input>",
+          "<ui-field><ui-textarea><textarea></textarea></ui-textarea></ui-field>",
+          "<ui-combobox><input /></ui-combobox>",
+          "<ui-file-input><ui-file-input-trigger><button></button></ui-file-input-trigger></ui-file-input>",
+          '<ui-radio-group id="unlabelled"></ui-radio-group>',
+        ].join("\n")
+      )
+    ).toEqual([
+      ["ui-textarea", 10],
+      ["ui-combobox", 11],
+      ["ui-file-input", 12],
+      ["ui-radio-group", 13],
+    ]);
+  });
+
+  it("skips controls kept from screen readers and agents, and code", () => {
+    expect(
+      unnamed(
+        [
+          '<div aria-hidden="true"><ui-dialog-trigger><button></button></ui-dialog-trigger></div>',
+          "<section data-agent-hidden><ui-toggle><button></button></ui-toggle></section>",
+          "```html",
+          "<ui-toggle><button></button></ui-toggle>",
+          "```",
+        ].join("\n")
+      )
+    ).toEqual([]);
+  });
+
+  it("reads a self-closing part as an empty one, on its own line", () => {
+    const diagnostics = unnamedUiSdkControlDiagnostics([
+      {
+        file: "/docs/a.mdx",
+        route: "/a",
+        source: "<ui-tabs-list />\n\n<ui-alert-dialog-content/>\n",
+      },
+    ]);
+
+    expect(diagnostics.map((diagnostic) => diagnostic.line)).toEqual([1, 3]);
+    expect(diagnostics[0]).toEqual({
+      code: "BLUME_UI_SDK_UNNAMED_CONTROL",
+      file: "/docs/a.mdx",
+      line: 1,
+      message:
+        "<ui-tabs-list> in /a has no accessible name, so screen readers and browser agents can't tell what it is.",
+      severity: "warning",
+      suggestion: "Give it an `aria-label`.",
+    });
+  });
+});
