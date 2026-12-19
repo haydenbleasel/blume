@@ -1,5 +1,13 @@
 # blume
 
+## 2.3.2
+
+### Patch Changes
+
+- 07084a8: Add `ai.assistant.disclosure` for a localized message and optional privacy link above the assistant input. The notice stays visible throughout the conversation and describes the textarea for screen readers.
+- 07084a8: Set `licenseInventory: true` to publish Vite's browser dependency inventory as `third-party-licenses.json` alongside the generated notices. Builds now report conflicting Vite license settings.
+- 07084a8: Preserve browser copyright headers and credit the code bundled inside DOMPurify, React DOM and Orama. Include Funnel Sans and Funnel Display notices, supply missing MIT terms for react-remove-scroll-bar and warn when licenses or font credits need review.
+
 ## 2.3.1
 
 ### Patch Changes
