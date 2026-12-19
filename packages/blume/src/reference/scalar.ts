@@ -100,7 +100,10 @@ export type ScalarOptions = ScalarNamedOptions & {
  * (through the source schema, so the two can never drift); every key beyond
  * the named ones is Scalar configuration and passes through untouched.
  */
-export const scalarOptionsSchema = z
+export const scalarOptionsSchema: z.ZodType<
+  ResolvedScalarOptions,
+  ScalarOptions
+> = z
   .object({
     /** Overlays for the `spec` shorthand. */
     overlays: z.array(z.string()).optional(),

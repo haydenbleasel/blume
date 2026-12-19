@@ -18,7 +18,10 @@ export type MixedbreadAdapter = SearchAdapter<
   MixedbreadOptions
 >;
 
-export const mixedbreadOptionsSchema = z
+export const mixedbreadOptionsSchema: z.ZodType<
+  MixedbreadOptions,
+  MixedbreadOptions
+> = z
   .object({
     storeId: z.string(),
   })

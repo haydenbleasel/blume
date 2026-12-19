@@ -34,25 +34,36 @@ const { exports } = exportsSchema.parse(
 
 const DECLARATION_SOURCE = /(?<!\.d)\.tsx?$/u;
 
+const buildProgram = (() => {
+  let program: ts.Program | undefined;
+
+  return (): ts.Program => {
+    if (!program) {
+      const configPath = join(root, "tsconfig.build.json");
+      const { config } = ts.readConfigFile(configPath, ts.sys.readFile);
+
+      const { fileNames, options } = ts.parseJsonConfigFileContent(
+        config,
+        ts.sys,
+        root
+      );
+
+      program = ts.createProgram(fileNames, options);
+    }
+
+    return program;
+  };
+})();
+
 /**
  * The `.d.ts` files `tsconfig.build.json` writes to `dist/types/`: one per
  * source file in its program, the configured roots and everything they import.
  */
 const emitted = (): Set<string> => {
-  const configPath = join(root, "tsconfig.build.json");
-  const { config } = ts.readConfigFile(configPath, ts.sys.readFile);
-
-  const { fileNames, options } = ts.parseJsonConfigFileContent(
-    config,
-    ts.sys,
-    root
-  );
-
   const src = join(root, "src");
 
   return new Set(
-    ts
-      .createProgram(fileNames, options)
+    buildProgram()
       .getSourceFiles()
       .map((file) => normalize(file.fileName))
       .filter((file) => file.startsWith(`${src}/`))
@@ -130,4 +141,93 @@ describe("export declarations", () => {
     expect(all).toContain("blume/components/islands/assistant.tsx");
     expect(untyped).toEqual([]);
   }, 30_000);
+
+  // Catchall object schemas emitted into a `ZodTransform`'s input type can
+  // produce declaration literals with an index signature beside optional
+  // properties, which only fail when a consumer compiles them without
+  // `skipLibCheck` (TS2411). Emit to memory and check those declarations
+  // under the strictest consumer options that surfaced the regression.
+  it("emits declarations that type-check with skipLibCheck disabled", () => {
+    const files = new Map<string, string>();
+    const emit = buildProgram().emit(
+      undefined,
+      (fileName, text) => files.set(normalize(fileName), text),
+      undefined,
+      true
+    );
+
+    expect(emit.emitSkipped).toBe(false);
+    expect(emit.diagnostics).toEqual([]);
+
+    const consumerOptions: ts.CompilerOptions = {
+      allowImportingTsExtensions: true,
+      exactOptionalPropertyTypes: true,
+      lib: ["lib.es2023.d.ts"],
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+      noEmit: true,
+      skipLibCheck: false,
+      strict: true,
+      target: ts.ScriptTarget.ES2022,
+      types: [],
+    };
+    const baseHost = ts.createCompilerHost(consumerOptions);
+    const host: ts.CompilerHost = {
+      ...baseHost,
+      fileExists: (file) =>
+        files.has(normalize(file)) || ts.sys.fileExists(file),
+      readFile: (file) => files.get(normalize(file)) ?? ts.sys.readFile(file),
+      getSourceFile: (
+        file,
+        languageVersion,
+        onError,
+        shouldCreateNewSourceFile
+      ) => {
+        const text = files.get(normalize(file));
+
+        return text === undefined
+          ? baseHost.getSourceFile(
+              file,
+              languageVersion,
+              onError,
+              shouldCreateNewSourceFile
+            )
+          : ts.createSourceFile(file, text, languageVersion, true);
+      },
+    };
+    const consumerPath = join(root, "src/__export-types-consumer.ts");
+    files.set(
+      normalize(consumerPath),
+      [
+        'import type { BlumeConfigInput, PageMeta } from "blume/schema";',
+        'import type { DeploymentInput } from "blume/deploy";',
+        'import type { ScalarOptions } from "blume/reference";',
+        'import type { AlgoliaOptions, MixedbreadOptions, OramaCloudOptions, TypesenseOptions } from "blume/search";',
+        "export type ConsumerTypes = [BlumeConfigInput, PageMeta, DeploymentInput, ScalarOptions, AlgoliaOptions, MixedbreadOptions, OramaCloudOptions, TypesenseOptions];",
+      ].join("\n")
+    );
+    const consumer = ts.createProgram([consumerPath], consumerOptions, host);
+    const diagnostics = ts
+      .getPreEmitDiagnostics(consumer)
+      .filter(
+        (diagnostic) =>
+          diagnostic.file !== undefined &&
+          files.has(normalize(diagnostic.file.fileName)) &&
+          normalize(diagnostic.file.fileName) !== normalize(consumerPath)
+      );
+
+    expect(
+      diagnostics.map((diagnostic) => {
+        const file = diagnostic.file
+          ? relative(root, diagnostic.file.fileName)
+          : "";
+        const message = ts.flattenDiagnosticMessageText(
+          diagnostic.messageText,
+          "\n"
+        );
+
+        return `${file}: ${message}`;
+      })
+    ).toEqual([]);
+  }, 120_000);
 });

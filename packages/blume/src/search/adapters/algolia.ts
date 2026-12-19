@@ -25,7 +25,7 @@ export type AlgoliaOptions = AlgoliaNamedOptions & {
 
 export type AlgoliaAdapter = SearchAdapter<"algolia", "hosted", AlgoliaOptions>;
 
-export const algoliaOptionsSchema = z
+export const algoliaOptionsSchema: z.ZodType<AlgoliaOptions, AlgoliaOptions> = z
   .object({
     apiKey: z.string(),
     appId: z.string(),

@@ -1,3 +1,5 @@
+import type { ZodType } from "zod";
+
 import { adapterDescriptorSchema } from "../../core/adapter.ts";
 import type { DeployAdapter, DeployOptions } from "./types.ts";
 import { deployOptionsSchema, serverRuntimeDeps } from "./types.ts";
@@ -14,7 +16,8 @@ export type NetlifyOptions = DeployOptions;
 
 export type NetlifyAdapter = DeployAdapter<"netlify">;
 
-export const netlifyOptionsSchema = deployOptionsSchema;
+export const netlifyOptionsSchema: ZodType<NetlifyOptions, NetlifyOptions> =
+  deployOptionsSchema;
 
 export const netlifyAdapterSchema = adapterDescriptorSchema(
   "netlify",

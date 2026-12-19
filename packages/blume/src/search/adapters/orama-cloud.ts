@@ -30,7 +30,10 @@ export type OramaCloudAdapter = SearchAdapter<
   OramaCloudOptions
 >;
 
-export const oramaCloudOptionsSchema = z
+export const oramaCloudOptionsSchema: z.ZodType<
+  OramaCloudOptions,
+  OramaCloudOptions
+> = z
   .object({
     apiKey: z.string(),
     endpoint: z.string(),

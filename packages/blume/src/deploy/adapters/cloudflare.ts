@@ -1,3 +1,5 @@
+import type { ZodType } from "zod";
+
 import { adapterDescriptorSchema } from "../../core/adapter.ts";
 import type { DeployAdapter, DeployOptions } from "./types.ts";
 import { deployOptionsSchema, serverRuntimeDeps } from "./types.ts";
@@ -15,7 +17,10 @@ export type CloudflareOptions = DeployOptions;
 
 export type CloudflareAdapter = DeployAdapter<"cloudflare">;
 
-export const cloudflareOptionsSchema = deployOptionsSchema;
+export const cloudflareOptionsSchema: ZodType<
+  CloudflareOptions,
+  CloudflareOptions
+> = deployOptionsSchema;
 
 export const cloudflareAdapterSchema = adapterDescriptorSchema(
   "cloudflare",

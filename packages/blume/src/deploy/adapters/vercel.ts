@@ -1,3 +1,5 @@
+import type { ZodType } from "zod";
+
 import { adapterDescriptorSchema } from "../../core/adapter.ts";
 import type { DeployAdapter, DeployOptions } from "./types.ts";
 import { deployOptionsSchema, serverRuntimeDeps } from "./types.ts";
@@ -14,7 +16,8 @@ export type VercelOptions = DeployOptions;
 
 export type VercelAdapter = DeployAdapter<"vercel">;
 
-export const vercelOptionsSchema = deployOptionsSchema;
+export const vercelOptionsSchema: ZodType<VercelOptions, VercelOptions> =
+  deployOptionsSchema;
 
 export const vercelAdapterSchema = adapterDescriptorSchema(
   "vercel",
