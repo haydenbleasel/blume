@@ -43,7 +43,29 @@ CloudFront の背後に Amazon S3 を置き、オリジンアクセスコント�
 
 Blume は、インライン化されたアイコンとともに、Lucide と Feather のライセンス通知を HTML ソースに含めます。ビルドされた各ページには、デプロイのベース配下にある `third-party-notices.txt` へのリンクも含まれます。ビルド出力を公開またはコピーする際は、このファイルをサイトと一緒に保持してください。
 
-カスタムフォントや `public/` にコピーしたスクリプトなど、自分で用意したアセットについては、追加の通知を `public/third-party-notices.txt` に記載してください。Blume はそれらをビルドされたファイルに含め、元のソースファイルは変更しません。
+このファイルは、静的ビルドでは `dist/` に、サーバービルドでは公開されるクライアント出力（通常は `dist/client/`）にあります。Blume は、Vite が収集したブラウザ用パッケージのライセンスに、バンドルされたモジュールの著作権ヘッダーと、既知の埋め込みコード、アイコン、スタイル、フォントの通知を組み合わせます。これには、DOMPurify にバンドルされたヘルパー、バンドルされている場合の EPUB の依存関係、そして Funnel Sans、Funnel Display、Geist Mono など、Blume が認識する設定済みのフォントファミリーが含まれます。
+
+ビルドの警告で、欠けている、または不完全なライセンス条項や、不明なフォントファミリーがないか確認してください。例えば、`react-remove-scroll-bar` の一部のリリースは MIT を宣言しているものの、ライセンスファイルを含んでいません。Blume は [アップストリームの MIT 通知](https://github.com/theKashey/react-remove-scroll-bar/blob/40feef13e0eb9df430e0e425c5664de93dc2750b/LICENSE) を補い、このフォールバックを確認が必要なものとしてフラグを立てます。
+
+#### 独自の通知を追加する [#add-your-own-notices]
+
+追加のクレジットやライセンス文は `public/third-party-notices.txt` に記載してください。Blume はビルドのたびにそのファイルを **Additional site notices** の下に追記し、元のソースファイルは変更しません。ビルドスクリプトは不要です。
+
+生成された結果を、配布するバージョンやアセットと照らし合わせて確認してください。カスタムフォント（その入手元と予約フォント名を含む）、アートワーク、`public/` にコピーしたファイル、外部スクリプト、他のパッケージ内にバンドルされたコードを確認してください。欠けている条項を追加し、改変箇所の明示やソースの提供など、個別の要件があれば満たしてください。サーバーコードを配布する場合は、その依存関係を別途監査してください。警告なしでビルドが完了しても、すべての義務が満たされていることの証明にはなりません。
+
+#### ブラウザのインベントリをエクスポートする [#export-the-browser-inventory]
+
+`blume.config.ts` のトップレベルで `licenseInventory` を設定すると、通知と並べて生の [Vite のライセンスインベントリ](https://vite.dev/config/build-options.html#build-license) も含められます。
+
+```ts blume.config.ts
+export default defineConfig({
+  licenseInventory: true,
+});
+```
+
+これにより、クライアント出力に `third-party-licenses.json` が公開されます。デフォルトではオフです。この配列には各ブラウザ用パッケージの `name` と `version`、そして利用可能な場合は `identifier` と `text` が含まれます。補足的なクレジット、ライセンスのフォールバック、プロジェクトの通知は、テキストファイルにのみ記載されます。JSON を有効にした場合も、テキストファイルは引き続き配信してください。
+
+Blume は Vite のクライアント側の `build.license` 設定を管理します。ビルドエラーを避けるため、インテグレーションやイジェクトした Astro の設定から、グローバルおよびクライアント向けの上書きを削除してください。イジェクトしたアプリでは、既存の `blumeIntegration(...)` のオプションに `licenseInventory: true` を渡してください。
 
 ### サイト URL を設定する [#set-your-site-url]
 

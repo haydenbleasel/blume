@@ -43,7 +43,29 @@ Ein statischer Build enthält:
 
 Blume fügt die Lizenzhinweise von Lucide und Feather neben den eingebetteten Icons in den HTML-Quelltext ein. Jede gebaute Seite verlinkt außerdem auf `third-party-notices.txt` unter der Deployment-Basis. Behalte diese Datei bei der Site, wenn du die Build-Ausgabe veröffentlichst oder kopierst.
 
-Für Assets, die du selbst bereitstellst, etwa eine eigene Schriftart oder ein nach `public/` kopiertes Skript, lege zusätzliche Hinweise in `public/third-party-notices.txt` ab. Blume übernimmt sie in die gebaute Datei und lässt deine Quelldatei unverändert.
+Du findest die Datei bei einem statischen Build in `dist/` und bei einem Server-Build in der öffentlichen Client-Ausgabe (meist `dist/client/`). Blume kombiniert die Lizenzen der Browser-Pakete von Vite mit den Copyright-Headern gebündelter Module und Hinweisen für bekannten eingebetteten Code, Icons, Styles und Schriftarten. Dazu gehören die in DOMPurify gebündelten Hilfsfunktionen, EPUB-Abhängigkeiten, sofern sie gebündelt werden, und die konfigurierten Schriftfamilien, die Blume erkennt, darunter Funnel Sans, Funnel Display und Geist Mono.
+
+Achte in den Build-Warnungen auf fehlende oder unvollständige Lizenzbedingungen und unbekannte Schriftfamilien. Einige Releases von `react-remove-scroll-bar` geben beispielsweise MIT an, liefern aber keine Lizenzdatei mit. Blume ergänzt den [MIT-Hinweis des Upstream-Projekts](https://github.com/theKashey/react-remove-scroll-bar/blob/40feef13e0eb9df430e0e425c5664de93dc2750b/LICENSE) und markiert diesen Fallback zur Überprüfung.
+
+#### Eigene Hinweise hinzufügen [#add-your-own-notices]
+
+Lege zusätzliche Credits und Lizenztexte in `public/third-party-notices.txt` ab. Blume hängt diese Datei bei jedem Build unter **Additional site notices** an und lässt deine Quelldatei unverändert. Ein Build-Skript ist dafür nicht nötig.
+
+Gleiche das Ergebnis mit den Versionen und Assets ab, die du verbreitest. Prüfe eigene Schriftarten (einschließlich ihrer Herkunft und reservierten Namen), Grafiken, nach `public/` kopierte Dateien, externe Skripte und Code, der in anderen Paketen gebündelt ist. Ergänze fehlende Lizenzbedingungen und erfülle gesonderte Anforderungen, etwa die Kennzeichnung von Änderungen oder die Bereitstellung des Quellcodes. Wenn du Servercode verbreitest, prüfe dessen Abhängigkeiten separat. Ein Build ohne Warnungen ist kein Beleg dafür, dass alle Pflichten erfüllt sind.
+
+#### Das Browser-Inventar exportieren [#export-the-browser-inventory]
+
+Setze `licenseInventory` auf der obersten Ebene von `blume.config.ts`, um das rohe [Lizenzinventar von Vite](https://vite.dev/config/build-options.html#build-license) neben den Hinweisen mitzuliefern.
+
+```ts blume.config.ts
+export default defineConfig({
+  licenseInventory: true,
+});
+```
+
+Dadurch wird `third-party-licenses.json` in der Client-Ausgabe veröffentlicht. Standardmäßig ist die Option deaktiviert. Das Array enthält für jedes Browser-Paket `name` und `version` sowie, falls vorhanden, `identifier` und `text`. Ergänzende Credits, Lizenz-Fallbacks und Projekthinweise führt Blume nur in der Textdatei. Liefere diese Datei also weiterhin aus, auch wenn du JSON aktivierst.
+
+Blume verwaltet die Client-Einstellung `build.license` von Vite. Entferne globale und clientseitige Überschreibungen aus Integrationen oder deiner per Eject herausgelösten Astro-Konfiguration, um einen Build-Fehler zu vermeiden. Übergib in einer per Eject herausgelösten App `licenseInventory: true` in den bestehenden Optionen von `blumeIntegration(...)`.
 
 ### Deine Site-URL festlegen [#set-your-site-url]
 

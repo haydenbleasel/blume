@@ -16,6 +16,54 @@ ai: {
 
 Sem mais nada configurado, as respostas são transmitidas pelo [Vercel AI Gateway](#adapters) a partir de `openai/gpt-5.5`. Escolha outro modelo ou provedor com um [adaptador](#adapters).
 
+## Aviso de privacidade [#privacy-disclosure]
+
+Defina `ai.assistant.disclosure` para informar aos leitores quem processa as perguntas deles e o que evitar compartilhar. O painel mostra o aviso logo acima do campo de entrada, antes da primeira pergunta e durante toda a conversa. Leitores de tela recebem o mesmo texto através de `aria-describedby`.
+
+```ts blume.config.ts lineNumbers
+ai: {
+  assistant: {
+    enabled: true,
+    disclosure: {
+      text: "Our AI provider processes your messages and attached code. Keep credentials and personal information out of chat.",
+      link: { label: "Privacy policy", href: "/privacy" },
+    },
+  },
+}
+```
+
+Use texto simples. O link é opcional. O `href` dele pode ser uma URL HTTP(S) ou um caminho começando com `/`. O Blume acrescenta a base do seu deploy no início de um caminho local. O link não carrega nenhum id de conversa nem transcrição. Omita `disclosure` para deixar o campo de entrada inalterado.
+
+Para traduzir a mensagem e o rótulo do link, adicione substituições ao dicionário `i18n.ui` já existente do locale. Cada string que faltar recorre ao texto configurado.
+
+```ts blume.config.ts
+ui: {
+  fr: {
+    assistant: {
+      disclosureText: "Notre prestataire traite vos messages et le code joint.",
+      disclosureLinkLabel: "Politique de confidentialité",
+    },
+  },
+}
+```
+
+O painel interno usa as cores de primeiro plano do seu tema. Use o seletor `[data-blume-assistant-disclosure]` para estilos personalizados. Um substituto construído com `useAssistant` precisa renderizar o próprio aviso. Leia as configurações de `useBlume().config.assistant?.disclosure`. Se você ejetar, o componente gerado e o snapshot de dados levam as configurações para o app Astro.
+
+### Armazenamento no provedor [#provider-storage]
+
+O aviso só exibe informações. Ele não coleta consentimento nem muda o que o assistente envia. Leve em conta o histórico da conversa, o código anexado, a documentação recuperada e quaisquer gateways ou endpoints personalizados que você usar. Verifique separadamente os logs da sua hospedagem e o seu [analytics](#analytics). Para erros no fluxo do provedor, a rota gerada pelo Blume registra apenas o status HTTP ou `unknown status`.
+
+Defina as opções de armazenamento no seu [adaptador de provedor](#options-every-adapter-takes). Por exemplo, com o [adaptador direto da OpenAI](#openai), peça que a Responses API não armazene a resposta para recuperação posterior.
+
+```ts blume.config.ts
+provider: openai({
+  model: "gpt-5.5",
+  providerOptions: { openai: { store: false } },
+}),
+```
+
+Essa configuração sozinha não garante retenção zero. Consulte os [controles de dados da OpenAI](https://developers.openai.com/api/docs/guides/your-data) para monitoramento de abuso e outras exceções. Outros provedores e gateways têm os próprios controles. Com um `endpoint` externo, configure o armazenamento naquele backend.
+
 ## Perguntas sugeridas [#suggested-questions]
 
 Preencha o estado vazio com alguns prompts iniciais. Cada um aparece como uma sugestão clicável — clique em uma para enviá-la — com um [ícone Lucide](/docs/content/components#icon) opcional ao lado do rótulo:

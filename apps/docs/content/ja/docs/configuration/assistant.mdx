@@ -16,6 +16,54 @@ ai: {
 
 ほかに何も設定しなければ、回答は `openai/gpt-5.5` から [Vercel AI Gateway](#adapters) を経由してストリーミングされます。別のモデルやプロバイダーを使用するには、[アダプター](#adapters)で選択してください。
 
+## プライバシーに関する告知 [#privacy-disclosure]
+
+`ai.assistant.disclosure` を設定すると、読者の質問を誰が処理するのか、何を共有すべきでないのかを読者に伝えられます。パネルは最初の質問の前から会話中ずっと、入力欄のすぐ上にこの告知を表示します。スクリーンリーダーには `aria-describedby` を通じて同じテキストが伝えられます。
+
+```ts blume.config.ts lineNumbers
+ai: {
+  assistant: {
+    enabled: true,
+    disclosure: {
+      text: "Our AI provider processes your messages and attached code. Keep credentials and personal information out of chat.",
+      link: { label: "Privacy policy", href: "/privacy" },
+    },
+  },
+}
+```
+
+プレーンテキストを使用してください。リンクは任意です。その `href` には HTTP(S) の URL、または `/` で始まるパスを指定できます。ローカルパスの場合は、Blume がデプロイのベースパスを先頭に付与します。リンクには会話の ID や会話の内容は付与されません。`disclosure` を省略すると、入力欄はそのままです。
+
+メッセージとリンクのラベルを翻訳するには、そのロケールの既存の `i18n.ui` 辞書に上書きを追加します。指定されていない文字列は、設定した文言にフォールバックします。
+
+```ts blume.config.ts
+ui: {
+  fr: {
+    assistant: {
+      disclosureText: "Notre prestataire traite vos messages et le code joint.",
+      disclosureLinkLabel: "Politique de confidentialité",
+    },
+  },
+}
+```
+
+組み込みのパネルはテーマの前景色を使用します。独自のスタイルを適用するには `[data-blume-assistant-disclosure]` を対象にしてください。`useAssistant` で構築した代替 UI では、告知を独自に表示する必要があります。設定は `useBlume().config.assistant?.disclosure` から読み取ってください。イジェクトした場合は、生成されたコンポーネントとデータスナップショットによって設定が Astro アプリに引き継がれます。
+
+### プロバイダーによる保存 [#provider-storage]
+
+告知は情報を表示するだけです。同意を取得したり、アシスタントが送信する内容を変更したりすることはありません。会話履歴、添付されたコード、取得したドキュメント、そして使用しているゲートウェイやカスタムエンドポイントも考慮に入れてください。ホスティングのログと[アナリティクス](#analytics)は別途確認してください。Blume が生成するルートは、プロバイダーのストリームエラーについて HTTP ステータスまたは `unknown status` のみをログに記録します。
+
+保存に関するオプションは[プロバイダーアダプター](#options-every-adapter-takes)で設定します。たとえば [OpenAI を直接呼び出すアダプター](#openai)では、後から取得するためのレスポンスの保存をスキップするよう Responses API に要求できます。
+
+```ts blume.config.ts
+provider: openai({
+  model: "gpt-5.5",
+  providerOptions: { openai: { store: false } },
+}),
+```
+
+この設定だけで、データが一切保持されないことが保証されるわけではありません。不正利用の監視やその他の例外については、[OpenAI のデータ管理](https://developers.openai.com/api/docs/guides/your-data)を確認してください。ほかのプロバイダーやゲートウェイにはそれぞれ独自の管理機能があります。外部 `endpoint` を使用する場合は、そのバックエンド側で保存を設定してください。
+
 ## 推奨質問 [#suggested-questions]
 
 空の状態にいくつかの開始プロンプトを設定できます。それぞれはクリック可能な候補として表示され、クリックするとその質問が送信されます。ラベルの横にはオプションで [Lucide アイコン](/docs/content/components#icon) を表示できます。

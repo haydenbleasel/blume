@@ -16,6 +16,54 @@ ai: {
 
 Ohne weitere Angaben werden Antworten über das [Vercel AI Gateway](#adapters) von `openai/gpt-5.5` gestreamt. Ein anderes Modell oder einen anderen Provider wählst du mit einem [Adapter](#adapters).
 
+## Datenschutzhinweis [#privacy-disclosure]
+
+Setze `ai.assistant.disclosure`, um Lesern mitzuteilen, wer ihre Fragen verarbeitet und was sie besser nicht teilen sollten. Das Panel zeigt den Hinweis direkt über dem Eingabefeld an, vor der ersten Frage und während der gesamten Konversation. Screenreader erhalten denselben Text über `aria-describedby`.
+
+```ts blume.config.ts lineNumbers
+ai: {
+  assistant: {
+    enabled: true,
+    disclosure: {
+      text: "Our AI provider processes your messages and attached code. Keep credentials and personal information out of chat.",
+      link: { label: "Privacy policy", href: "/privacy" },
+    },
+  },
+}
+```
+
+Verwende reinen Text. Der Link ist optional. Sein `href` kann eine HTTP(S)-URL oder ein Pfad sein, der mit `/` beginnt. Blume stellt einem lokalen Pfad die Base deines Deployments voran. Der Link überträgt weder die ID der Konversation noch ihren Verlauf. Lässt du `disclosure` weg, bleibt das Eingabefeld unverändert.
+
+Um den Hinweis und das Link-Label zu übersetzen, ergänze Überschreibungen im bestehenden `i18n.ui`-Wörterbuch der jeweiligen Sprache. Jeder fehlende String fällt auf den konfigurierten Text zurück.
+
+```ts blume.config.ts
+ui: {
+  fr: {
+    assistant: {
+      disclosureText: "Notre prestataire traite vos messages et le code joint.",
+      disclosureLinkLabel: "Politique de confidentialité",
+    },
+  },
+}
+```
+
+Das eingebaute Panel verwendet die Vordergrundfarben deines Themes. Für eigene Styles sprichst du `[data-blume-assistant-disclosure]` an. Ein Ersatz, der auf `useAssistant` aufbaut, muss seinen eigenen Hinweis darstellen. Lies die Einstellungen aus `useBlume().config.assistant?.disclosure`. Wenn du ein Eject durchführst, übernehmen die generierte Komponente und der Daten-Snapshot die Einstellungen in die Astro-App.
+
+### Speicherung beim Provider [#provider-storage]
+
+Der Hinweis zeigt nur Informationen an. Er holt keine Zustimmung ein und ändert nicht, was der Assistent sendet. Berücksichtige den Konversationsverlauf, angehängten Code, abgerufene Dokumentation und alle Gateways oder eigenen Endpunkte, die du nutzt. Prüfe deine Hosting-Logs und [Analytics](#analytics) separat. Blumes generierte Route protokolliert bei Stream-Fehlern des Providers nur den HTTP-Status oder `unknown status`.
+
+Speicheroptionen setzt du an deinem [Provider-Adapter](#options-every-adapter-takes). Mit dem [direkten OpenAI-Adapter](#openai) kannst du etwa anfordern, dass die Responses API die Antwort nicht für einen späteren Abruf speichert.
+
+```ts blume.config.ts
+provider: openai({
+  model: "gpt-5.5",
+  providerOptions: { openai: { store: false } },
+}),
+```
+
+Diese Einstellung allein garantiert nicht, dass nichts aufbewahrt wird. Sieh dir [OpenAIs Datenkontrollen](https://developers.openai.com/api/docs/guides/your-data) zu Missbrauchsüberwachung und anderen Ausnahmen an. Andere Provider und Gateways haben eigene Steuerungen. Mit einem externen `endpoint` konfigurierst du die Speicherung in diesem Backend.
+
 ## Vorgeschlagene Fragen [#suggested-questions]
 
 Fülle den leeren Zustand mit ein paar Einstiegs-Prompts. Jeder wird als klickbarer Vorschlag dargestellt — klicke einen an, um ihn abzusenden — mit einem optionalen [Lucide-Icon](/docs/content/components#icon) neben dem Label:
