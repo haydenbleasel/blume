@@ -45,17 +45,18 @@ export type NodeOptions = DeployOptions & {
 
 export type NodeAdapter = DeployAdapter<"node", NodeOptions>;
 
-export const nodeOptionsSchema = deployOptionsSchema.extend({
-  allowedDomains: z
-    .array(
-      z.strictObject({
-        hostname: z.string().min(1).optional(),
-        port: z.string().min(1).optional(),
-        protocol: z.string().min(1).optional(),
-      })
-    )
-    .optional(),
-});
+export const nodeOptionsSchema: z.ZodType<NodeOptions, NodeOptions> =
+  deployOptionsSchema.extend({
+    allowedDomains: z
+      .array(
+        z.strictObject({
+          hostname: z.string().min(1).optional(),
+          port: z.string().min(1).optional(),
+          protocol: z.string().min(1).optional(),
+        })
+      )
+      .optional(),
+  });
 
 export const nodeAdapterSchema = adapterDescriptorSchema(
   "node",

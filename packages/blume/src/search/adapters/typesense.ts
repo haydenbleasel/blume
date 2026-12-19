@@ -42,7 +42,10 @@ export type TypesenseAdapter = SearchAdapter<
   TypesenseOptions
 >;
 
-export const typesenseOptionsSchema = z
+export const typesenseOptionsSchema: z.ZodType<
+  TypesenseOptions,
+  TypesenseOptions
+> = z
   .object({
     apiKey: z.string(),
     collection: z.string(),
