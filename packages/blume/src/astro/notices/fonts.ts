@@ -14,6 +14,14 @@ export const fontNotices = new Map<string, string>([
     "Copyright 2014-2020 The Fira Code Project Authors (https://github.com/tonsky/FiraCode)",
   ],
   [
+    "Funnel Display",
+    "Copyright 2024 The Funnel Project Authors (https://github.com/Dicotype/Funnel)",
+  ],
+  [
+    "Funnel Sans",
+    "Copyright 2024 The Funnel Project Authors (https://github.com/Dicotype/Funnel)",
+  ],
+  [
     "Geist",
     "Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)",
   ],

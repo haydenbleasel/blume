@@ -138,10 +138,9 @@ const buildDone = async (
   options: Partial<Parameters<typeof blumeIntegration>[0]>,
   root: string,
   dist: string,
-  configured = true
+  configured = true,
+  integration = blumeIntegration({ pages: [], ...options })
 ): Promise<HookLog> => {
-  const integration = blumeIntegration({ pages: [], ...options });
-
   if (configured) {
     // SAFETY: provide the config fields used by type injection and notices.
     integration.hooks["astro:config:done"]?.({
@@ -172,7 +171,8 @@ const HOME = "---\ntitle: Home\n---\n# Home\n";
 
 describe("blumeIntegration astro:build:done", () => {
   it("collects only browser licenses and adds assets missed by the bundler", async () => {
-    const setup = blumeIntegration({ pages: [] }).hooks["astro:build:setup"];
+    const integration = blumeIntegration({ pages: [] });
+    const setup = integration.hooks["astro:build:setup"];
 
     type Setup = Parameters<NonNullable<typeof setup>>[0];
 
@@ -181,26 +181,50 @@ describe("blumeIntegration astro:build:done", () => {
 
     // SAFETY: the hook only calls updateConfig.
     await setup?.({ updateConfig } as never);
-    expect(updates).toEqual([
-      {
-        define: {
-          "import.meta.env.BLUME_NOTICES_FILE": '"third-party-notices.txt"',
-        },
-        environments: {
-          client: {
-            build: { license: { fileName: "third-party-notices.txt" } },
-          },
-        },
+    expect(updates[0]?.define).toEqual({
+      "import.meta.env.BLUME_NOTICES_FILE": '"third-party-notices.txt"',
+    });
+
+    // SAFETY: exercise the two Vite hooks the build setup just registered.
+    const plugin = updates[0]?.plugins?.[0] as {
+      name: string;
+      renderChunk: (code: string, chunk: { moduleIds: string[] }) => null;
+      applyToEnvironment: (environment: { name: string }) => boolean;
+      generateBundle: {
+        handler: (
+          options: Record<string, never>,
+          bundle: Record<string, { type: string; source?: string }>
+        ) => Promise<void>;
+      };
+    };
+
+    expect(plugin.applyToEnvironment({ name: "client" })).toBe(true);
+    expect(plugin.applyToEnvironment({ name: "ssr" })).toBe(false);
+    await expect(plugin.generateBundle.handler({}, {})).rejects.toThrow(
+      "build.license"
+    );
+
+    const bundle = {
+      "third-party-licenses.json": {
+        source: JSON.stringify([
+          { name: "@orama/orama", version: "3", identifier: "Apache-2.0" },
+        ]),
+        type: "asset",
       },
-    ]);
+      "index.js": { type: "chunk", moduleIds: [] },
+    };
+
+    plugin.renderChunk("", { moduleIds: [] });
+    await plugin.generateBundle.handler({}, bundle);
+    expect(bundle).not.toHaveProperty("third-party-licenses.json");
 
     const { root, dist } = await projectFixture({
       "public/third-party-notices.txt": "Licensed project artwork\n",
     });
 
     const file = join(dist, "third-party-notices.txt");
-    await writeFile(file, "## @orama/orama (Apache-2.0)\n");
-    await buildDone({}, root, dist);
+    const log = await buildDone({}, root, dist, true, integration);
+    expect(log.warn[0]).toContain("@orama/orama@3");
 
     const report = await readFile(file, "utf-8");
 
@@ -219,7 +243,9 @@ describe("blumeIntegration astro:build:done", () => {
     expect(report).toContain('Reserved Font Name "Plex"');
     expect(report).not.toContain("JetBrains Mono");
     expect(report).toContain("SIL OPEN FONT LICENSE");
-    expect(report).toContain("## @orama/orama (Apache-2.0)");
+    expect(report).toContain("## @orama/orama - 3 (Apache-2.0)");
+    expect(report).toContain("Ophir LOJKINE");
+    expect(report).toContain("David Mark Clements");
     expect(report).toContain("END OF TERMS AND CONDITIONS");
     expect(report).toContain("Licensed project artwork");
     expect(report).not.toContain("## Pagefind");

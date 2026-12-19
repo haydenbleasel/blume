@@ -601,6 +601,7 @@ const blumeIntegrationOptions = (options: {
   redirects: CompiledRedirect[];
 }): BlumeIntegrationOptions => {
   const shared: BlumeIntegrationOptions = {
+    licenseInventory: options.config.licenseInventory,
     pages: options.pages,
     poweredBy: options.config.poweredBy,
   };
@@ -1629,6 +1630,7 @@ const { strings } = Astro.props;
 
 <Assistant
   captcha={data.config.assistant?.captcha ?? undefined}
+  disclosure={data.config.assistant?.disclosure}
   endpoint={data.config.assistant?.endpoint ?? undefined}
   strings={strings ?? data.ui.assistant}
   suggestions={data.config.assistant?.suggestions ?? []}

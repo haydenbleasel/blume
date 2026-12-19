@@ -42,7 +42,29 @@ A static build includes:
 
 Blume includes the Lucide and Feather license notices in the HTML source alongside the inlined icons. Each built page also links to `third-party-notices.txt` under the deployment base. Keep this file with the site when publishing or copying the build output.
 
-For assets you supply, such as a custom font or a script copied into `public/`, put any additional notices in `public/third-party-notices.txt`. Blume includes them in the built file and leaves your source file unchanged.
+Look for the file in `dist/` on a static build or in the public client output (usually `dist/client/`) on a server build. Blume combines Vite's browser package licenses with copyright headers from bundled modules and notices for known embedded code, icons, styles, and fonts. These include the helpers bundled into DOMPurify, EPUB dependencies when bundled, and the configured font families Blume recognizes, including Funnel Sans, Funnel Display, and Geist Mono.
+
+Check build warnings for missing or incomplete terms and unknown font families. For example, some releases of `react-remove-scroll-bar` declare MIT but omit the license file. Blume supplies the [upstream MIT notice](https://github.com/theKashey/react-remove-scroll-bar/blob/40feef13e0eb9df430e0e425c5664de93dc2750b/LICENSE) and flags the fallback for review.
+
+#### Add your own notices
+
+Put any extra credits and license text in `public/third-party-notices.txt`. Blume appends that file under **Additional site notices** on each build and leaves your source file unchanged. No build script is needed.
+
+Review the result against the versions and assets you distribute. Check custom fonts (including their source and reserved names), artwork, files copied into `public/`, external scripts, and code bundled inside other packages. Add missing terms and fulfill any separate requirements such as marking modifications or providing source. If you distribute server code, audit its dependencies separately. A build without warnings can't establish that every obligation is covered.
+
+#### Export the browser inventory
+
+Set `licenseInventory` at the top level of `blume.config.ts` to include the raw [Vite license inventory](https://vite.dev/config/build-options.html#build-license) alongside the notices.
+
+```ts blume.config.ts
+export default defineConfig({
+  licenseInventory: true,
+});
+```
+
+This publishes `third-party-licenses.json` in the client output. It's off by default. The array contains each browser package's `name` and `version`, plus `identifier` and `text` when available. Blume keeps supplemental credits, license fallbacks, and project notices in the text file only. Keep serving that file even if you enable JSON.
+
+Blume manages Vite's client `build.license` setting. Remove global and client overrides from integrations or your ejected Astro config to avoid a build error. In an ejected app, pass `licenseInventory: true` in the existing `blumeIntegration(...)` options.
 
 ### Set your site URL
 

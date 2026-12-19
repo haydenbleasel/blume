@@ -14,6 +14,7 @@ import {
   AUTH_METHODS,
   PLAYGROUND_MODES,
 } from "../components/content/api-page.ts";
+import { isRootRelative } from "../components/islands/base-path.ts";
 import { consentConfigSchema } from "../consent/schema.ts";
 import { resolvedDeploymentSchema } from "../deploy/adapters/registry.ts";
 import type { CodeTheme } from "../markdown/themes.ts";
@@ -1016,29 +1017,18 @@ const mcpConfigSchema = z.strictObject({
   route: z.string().default("/mcp").transform(normalizeRoute),
 });
 
-const assistantEndpointSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .refine(
-    (value) => {
-      if (value.startsWith("/") && !value.startsWith("//")) {
-        return true;
+const assistantUrl = (field: string) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .refine(
+      (value) =>
+        isRootRelative(value) || httpUrlSchema.safeParse(value).success,
+      {
+        message: `ai.assistant.${field} must be an HTTP(S) URL or a root-relative path.`,
       }
-
-      try {
-        const url = new URL(value);
-
-        return url.protocol === "http:" || url.protocol === "https:";
-      } catch {
-        return false;
-      }
-    },
-    {
-      message:
-        "ai.assistant.endpoint must be an HTTP(S) URL or a root-relative path.",
-    }
-  );
+    );
 
 /** The object form of `agents.llmsTxt`; a bare boolean normalizes onto it. */
 const llmsTxtObjectSchema = z.strictObject({
@@ -1118,11 +1108,22 @@ const aiConfigFields = {
             ])
           )
           .optional(),
+        disclosure: z
+          .strictObject({
+            link: z
+              .strictObject({
+                href: assistantUrl("disclosure.link.href"),
+                label: z.string().trim().min(1),
+              })
+              .optional(),
+            text: z.string().trim().min(1),
+          })
+          .optional(),
         enabled: z.boolean().default(false),
         // Optional external endpoint for projects that keep their docs static
         // and host the assistant in an existing backend. Absolute URLs and root-relative
         // paths are both valid; the built-in request/stream contract is unchanged.
-        endpoint: assistantEndpointSchema.optional(),
+        endpoint: assistantUrl("endpoint").optional(),
         // Extra system-prompt text (identity, language, tone) appended to the
         // built-in instructions, so the grounding contract — answer from the
         // retrieved excerpts, cite pages as Markdown links — stays intact.
@@ -2355,6 +2356,7 @@ export const blumeConfigSchema = z
       image: imageConfigSchema.prefault({}),
       integrations: z.array(z.custom<AstroIntegration>()).default([]),
       lastModified: lastModifiedConfigSchema.default(false),
+      licenseInventory: z.boolean().default(false),
       logo: logoConfigSchema.optional(),
       markdown: markdownConfigSchema.prefault({}),
       narration: narrationConfigSchema.prefault(false),

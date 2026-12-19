@@ -146,6 +146,7 @@ export interface BlumeDataConfig {
   assistant: {
     /** The bot check's public settings, or `null` without one. */
     captcha: CaptchaSettings | null;
+    disclosure?: NonNullable<ResolvedConfig["ai"]["assistant"]>["disclosure"];
     endpoint: string | null;
     suggestions: NonNullable<ResolvedConfig["ai"]["assistant"]>["suggestions"];
     /** The Contact support link (`ai.assistant.support`), or `null`. */

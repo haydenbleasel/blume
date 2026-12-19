@@ -44,6 +44,7 @@ const isLazyInitial = <T>(initial: T | (() => T)): initial is () => T =>
   typeof initial === "function";
 
 mock.module("react", () => ({
+  useId: () => "description",
   useCallback: <T>(fn: T) => fn,
   useEffect: (effect: Effect, deps?: unknown[]) => {
     effects.push({ effect, once: deps?.length === 0 });

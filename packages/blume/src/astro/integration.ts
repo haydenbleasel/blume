@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { Server } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
@@ -29,6 +28,12 @@ import type { ArtifactLogger } from "../deploy/artifacts.ts";
 import { markdownVariantUrl, prefersMarkdown } from "./markdown-negotiation.ts";
 import { runtimeModuleDeclarations } from "./module-types.ts";
 import { NOTICES_FILE, writeNotices } from "./notices.ts";
+import {
+  browserLicenseConfig,
+  browserReport,
+  INVENTORY_FILE,
+} from "./notices/browser.ts";
+import type { BrowserReport } from "./notices/browser.ts";
 
 /** The `{ type: "error" }` payload Vite's browser overlay renders. */
 interface OverlayErrorPayload {
@@ -357,6 +362,8 @@ export const showBlumeErrorOverlay = (diagnostics: Diagnostic[]): void => {
 export type BlumePageRoute = CustomPageRoute;
 
 export interface BlumeIntegrationOptions {
+  /** Keep Vite's browser-only JSON inventory alongside the notices. */
+  licenseInventory?: boolean;
   pages: BlumePageRoute[];
   /**
    * Whether responses name Blume in `X-Powered-By` (see
@@ -542,21 +549,52 @@ export const blumeIntegration = (
   // The base the site's own code is built with (see `deployBase` in
   // components/islands/base-path.ts), as the latest config hook saw it.
   let deployBase = "/";
+  let browser: BrowserReport | undefined;
 
   return {
     hooks: {
       "astro:build:setup": ({ updateConfig }) => {
-        // Only collect modules shipped to the browser. The server and
-        // prerender environments also bundle build tools and private code.
+        browser = undefined;
+        const moduleIds: string[] = [];
         updateConfig({
           define: {
             "import.meta.env.BLUME_NOTICES_FILE": JSON.stringify(NOTICES_FILE),
           },
-          environments: {
-            client: {
-              build: { license: { fileName: NOTICES_FILE } },
+          plugins: [
+            {
+              name: "blume:browser-licenses",
+              config: { order: "post", handler: browserLicenseConfig },
+              applyToEnvironment: (environment) =>
+                environment.name === "client",
+              // Astro can inline a small script and drop its chunk before
+              // generateBundle finishes. Record its dependencies first.
+              renderChunk(_, chunk) {
+                moduleIds.push(...chunk.moduleIds);
+
+                return null;
+              },
+              // Read Vite's own report after vite:license runs. Keep it in
+              // memory unless the owner explicitly opted into publishing it.
+              generateBundle: {
+                order: "post",
+                async handler(_, bundle) {
+                  const asset = bundle[INVENTORY_FILE];
+
+                  if (asset?.type !== "asset") {
+                    throw new Error(
+                      "Missing Vite browser license inventory. Check for a plugin overriding client build.license."
+                    );
+                  }
+
+                  browser = await browserReport(asset.source, moduleIds);
+
+                  if (!options.licenseInventory) {
+                    Reflect.deleteProperty(bundle, INVENTORY_FILE);
+                  }
+                },
+              },
             },
-          },
+          ],
         });
       },
       "astro:build:done": async ({ dir, logger }) => {
@@ -568,12 +606,14 @@ export const blumeIntegration = (
         // to publish the extra deployment artifacts for.
         const dist = fileURLToPath(dir);
 
-        if (staticHost && existsSync(join(dist, NOTICES_FILE))) {
+        if (staticHost && browser) {
           await writeNotices({
+            browser,
             dist,
             fonts: (staticHost.fonts ?? []).map((font) => font.name),
             pagefind: project?.config.search.provider.mode === "pagefind",
             publicDir: fileURLToPath(staticHost.publicDir),
+            warn: (message) => logger.warn(message),
           });
         }
 

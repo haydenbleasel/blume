@@ -1,13 +1,19 @@
 import DOMPurify from "dompurify";
 import { Marked } from "marked";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 
 import type { CaptchaSettings } from "../../captcha/schema.ts";
+import type { AssistantDisclosure } from "../../core/config-input.ts";
 import type { UIStrings } from "../../core/i18n-ui.ts";
 import { copyText } from "../copy-feedback.ts";
-import { deployBase, joinBase, withMountedBase } from "./base-path.ts";
+import {
+  deployBase,
+  joinBase,
+  withBase,
+  withMountedBase,
+} from "./base-path.ts";
 import { splitCode, withCode } from "./code-question.ts";
 import type { CodeAttachment } from "./code-question.ts";
 import { useAssistant } from "./hooks.ts";
@@ -183,8 +189,44 @@ const UserMessage = ({ content }: { content: string }) => {
   );
 };
 
+const linkTarget = (href: string) =>
+  href.startsWith("mailto:") || href.startsWith("/")
+    ? {}
+    : { rel: "noopener noreferrer", target: "_blank" };
+
+const Disclosure = ({
+  disclosure,
+  id,
+  t,
+}: {
+  disclosure: AssistantDisclosure;
+  id: string;
+  t: UIStrings["assistant"];
+}) => (
+  <p
+    className="text-muted-foreground px-4 pt-3 text-xs leading-relaxed wrap-anywhere"
+    data-blume-assistant-disclosure=""
+    id={id}
+  >
+    {t.disclosureText?.trim() || disclosure.text}
+    {disclosure.link && (
+      <>
+        {" "}
+        <a
+          className="text-foreground underline underline-offset-2"
+          href={withBase(disclosure.link.href)}
+          {...linkTarget(disclosure.link.href)}
+        >
+          {t.disclosureLinkLabel?.trim() || disclosure.link.label}
+        </a>
+      </>
+    )}
+  </p>
+);
+
 const Assistant = ({
   captcha,
+  disclosure,
   endpoint = DEFAULT_ASK_ENDPOINT,
   icons = EMPTY_ICONS,
   strings,
@@ -192,6 +234,7 @@ const Assistant = ({
   support,
 }: {
   captcha?: CaptchaSettings;
+  disclosure?: AssistantDisclosure;
   endpoint?: string;
   icons?: AssistantIcons;
   strings?: UIStrings["assistant"];
@@ -201,6 +244,7 @@ const Assistant = ({
   // Merge per key (not `strings ?? …`) so a dictionary from a stale snapshot
   // that predates newer keys still resolves every label to its English default.
   const t = { ...DEFAULT_ASK, ...strings };
+  const disclosureId = useId();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   // A code block the reader is asking about, sent with the next question.
@@ -593,9 +637,7 @@ const Assistant = ({
                   thread,
                   you: t.you,
                 })}
-                {...(support.startsWith("mailto:") || support.startsWith("/")
-                  ? {}
-                  : { rel: "noopener noreferrer", target: "_blank" })}
+                {...linkTarget(support)}
               >
                 {t.support}
               </a>
@@ -655,7 +697,11 @@ const Assistant = ({
             </button>
           </div>
         )}
+        {disclosure && (
+          <Disclosure disclosure={disclosure} id={disclosureId} t={t} />
+        )}
         <textarea
+          aria-describedby={disclosure ? disclosureId : undefined}
           aria-label={t.label}
           className="text-foreground placeholder:text-muted-foreground max-h-48 min-h-[5rem] w-full resize-none bg-transparent px-4 py-3.5 pe-14 text-sm outline-none pointer-coarse:text-base"
           onChange={(event) => setInput(event.target.value)}

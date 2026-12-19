@@ -15,6 +15,54 @@ ai: {
 
 With nothing else written, answers stream through the [Vercel AI Gateway](#adapters) from `openai/gpt-5.5`. Pick a different model or provider with an [adapter](#adapters).
 
+## Privacy disclosure
+
+Set `ai.assistant.disclosure` to tell readers who processes their questions and what to avoid sharing. The panel shows the notice immediately above the input, before the first question and throughout the conversation. Screen readers get the same text through `aria-describedby`.
+
+```ts blume.config.ts lineNumbers
+ai: {
+  assistant: {
+    enabled: true,
+    disclosure: {
+      text: "Our AI provider processes your messages and attached code. Keep credentials and personal information out of chat.",
+      link: { label: "Privacy policy", href: "/privacy" },
+    },
+  },
+}
+```
+
+Use plain text. The link is optional. Its `href` can be an HTTP(S) URL or a path starting with `/`. Blume prefixes a local path with your deployment base. The link carries no conversation ID or transcript. Omit `disclosure` to leave the input unchanged.
+
+To translate the message and link label, add overrides to the locale's existing `i18n.ui` dictionary. Each missing string falls back to the configured copy.
+
+```ts blume.config.ts
+ui: {
+  fr: {
+    assistant: {
+      disclosureText: "Notre prestataire traite vos messages et le code joint.",
+      disclosureLinkLabel: "Politique de confidentialité",
+    },
+  },
+}
+```
+
+The built-in panel uses your theme's foreground colors. Target `[data-blume-assistant-disclosure]` for custom styles. A replacement built with `useAssistant` must render its own notice. Read the settings from `useBlume().config.assistant?.disclosure`. If you eject, the generated component and data snapshot carry the settings into the Astro app.
+
+### Provider storage
+
+The disclosure only displays information. It doesn't collect consent or change what the assistant sends. Account for conversation history, attached code, retrieved documentation, and any gateways or custom endpoints you use. Check your hosting logs and [analytics](#analytics) separately. Blume's generated route logs only the HTTP status or `unknown status` for provider stream errors.
+
+Set storage options on your [provider adapter](#options-every-adapter-takes). For example, with the [direct OpenAI adapter](#openai), request that the Responses API skip storing the response for later retrieval.
+
+```ts blume.config.ts
+provider: openai({
+  model: "gpt-5.5",
+  providerOptions: { openai: { store: false } },
+}),
+```
+
+This setting alone doesn't guarantee zero retention. Review [OpenAI's data controls](https://developers.openai.com/api/docs/guides/your-data) for abuse monitoring and other exceptions. Other providers and gateways have their own controls. With an external `endpoint`, configure storage on that backend.
+
 ## Suggested questions
 
 Seed the empty state with a few starter prompts. Each renders as a clickable suggestion — click one to send it — with an optional [Lucide icon](/docs/content/components#icon) beside the label:

@@ -113,6 +113,8 @@ import type { Diagnostic } from "./types.ts";
  *   `netlify()`, `cloudflare()`) for a server build, each taking `site`,
  *   `base`, and `output`; or `{ site, base }` for a static build anywhere.
  *   `site` is auto-detected on Vercel/Netlify/Cloudflare from the platform env.
+ * - `licenseInventory` — include the browser dependency JSON alongside
+ *   `third-party-notices.txt` (off by default).
  * - `i18n` — opt-in multi-locale: `locales`, `defaultLocale`, `parser`
  *   (`dir` vs filename `dot` suffix), and per-locale UI overrides.
  *

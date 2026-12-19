@@ -691,15 +691,48 @@ export default {
 const providerArtwork =
   /^(?:claude|cursor|openai|scira|t3-chat|v0|vscode)(?:-dark)?(?:\.[^.]+)?\.(?:png|svg)$/u;
 
+it("reports a conflicting Vite license setting from another integration", async () => {
+  const root = await writeProject({
+    "blume.config.ts": `export default {
+      integrations: [{name:"license-probe", hooks: {
+        "astro:build:setup": ({updateConfig}) => updateConfig({
+          environments: {client: {build: {license: {fileName: "other.json"}}}},
+        }),
+      }}],
+      ${offlineFontsSource},
+    };`,
+    "docs/index.md": "# Home\n",
+  });
+
+  const built = await runIsolatedBuild(root);
+  expect(built.exitCode).not.toBe(0);
+  expect(built.output).toContain("build.license");
+  expect(built.output).toContain("licenseInventory");
+}, 240_000);
+
 it("keeps deployment.base in a build whose environment sets BASE_URL", async () => {
   const root = await writeProject({
     "blume.config.ts": `
 import { node } from "blume/deploy";
 
 export default {
-  ai: { openInChat: false },
+  ai: {
+    assistant: {
+      enabled: true,
+      disclosure: {
+        text: "Review before sending.",
+        link: { label: "Privacy policy", href: "/privacy" },
+      },
+    },
+    openInChat: false,
+  },
   deployment: node({ base: "/docs", site: "https://docs.example.com" }),
-  ${offlineFontsSource},
+  licenseInventory: true,
+  theme: { fonts: ${JSON.stringify({
+    body: { ...localFont, name: "Funnel Sans" },
+    display: { ...localFont, name: "Funnel Display" },
+    mono: { ...localFont, name: "Geist Mono" },
+  })} },
 };
 `,
     "docs/guides/index.md": "# Guides\n",
@@ -734,6 +767,48 @@ export default {
   expect(notices).toContain("Cole Bemis");
   expect(notices).toContain("## astro - ");
   expect(notices).not.toContain("JSZip");
+  expect(html).toContain("&quot;Review before sending.&quot;");
+  expect(html).toContain("&quot;Privacy policy&quot;");
+  const dist = join(root, ".blume-verify/dist/client");
+
+  // SAFETY: the Vite license plugin emits an array of package records.
+  const inventory = JSON.parse(
+    await readFile(join(dist, "third-party-licenses.json"), "utf-8")
+  ) as { name: string; version: string }[];
+
+  const names = inventory.map((entry) => entry.name);
+  expect(names).toContain("dompurify");
+  expect(names).toContain("marked");
+  expect(names).not.toContain("@astrojs/node");
+  expect(names).not.toContain("ai");
+
+  for (const entry of inventory) {
+    expect(notices).toContain(`## ${entry.name} - ${entry.version}`);
+  }
+
+  const scripts = await Promise.all(
+    files
+      .filter((file) => file.endsWith(".js"))
+      .map((file) => readFile(join(dist, "_astro", file), "utf-8"))
+  );
+
+  expect(
+    scripts.some((code) =>
+      code.includes("Invalid attempt to destructure non-iterable instance")
+    )
+  ).toBe(true);
+  expect(
+    scripts.some((code) => code.includes("data-blume-assistant-disclosure"))
+  ).toBe(true);
+  expect(notices).toContain("Cure53 and other contributors");
+  expect(notices).toContain("regenerator-runtime -- Copyright");
+  expect(notices).toContain("Sebastian McKenzie");
+  expect(notices).toContain("https://modernizr.com/license/");
+  expect(notices).toContain("Christopher Jeffrey. (MIT License)");
+  expect(notices).toContain("## Funnel Sans");
+  expect(notices).toContain("## Funnel Display");
+  expect(notices).toContain("## Geist Mono");
+  expect(notices.split("END OF TERMS AND CONDITIONS")).toHaveLength(2);
   // A sidebar link, the Markdown mirror, and the page's own JSON-LD URL.
   expect(html).toContain('href="/docs/guides"');
   expect(html).toContain('href="/docs/guides/setup.md"');
@@ -748,6 +823,15 @@ export default { export: { epub: true }, search: pagefind(), ${offlineFontsSourc
 `,
     "docs/index.md": "# Home\n",
     "public/third-party-notices.txt": "Custom site notices\n",
+    "pages/probe.astro": '<script>import "notice-probe"</script>',
+    "node_modules/notice-probe/package.json": JSON.stringify({
+      name: "notice-probe",
+      version: "1.0.0",
+      license: "MIT",
+      main: "index.js",
+    }),
+    "node_modules/notice-probe/index.js":
+      "// Copyright 2026 Fixture author\nwindow.attributionProbe = true;",
   });
 
   const built = await runIsolatedBuild(root);
@@ -776,7 +860,15 @@ export default { export: { epub: true }, search: pagefind(), ${offlineFontsSourc
   expect(report).toContain(source.trim());
   expect(report).toContain("Lucide Icons and Contributors");
   expect(report).toContain("Cole Bemis");
-  expect(report).toContain("Custom site notices");
+  expect(report.trim()).toEndWith("Custom site notices");
+  expect(report.split("Custom site notices")).toHaveLength(2);
+  expect(await readdir(dist)).not.toContain("third-party-licenses.json");
+  expect(built.output).toContain("Probe: no built-in font attribution");
+  expect(built.output).toContain("notice-probe@1.0.0: missing license text");
+  expect(report).toContain("Copyright 2026 Fixture author");
+  expect(report).not.toContain("window.attributionProbe");
+  expect(built.output).toContain("public/third-party-notices.txt");
+  expect(report).not.toContain("Babel helpers and regenerator-runtime");
 
   const assets = join(dist, "_astro");
   const files = await readdir(assets);

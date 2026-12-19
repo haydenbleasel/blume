@@ -611,6 +611,12 @@ export interface AssistantRetrievalConfig {
   maxResults?: number;
 }
 
+/** A plain-text notice beside the assistant composer, with an optional policy link. */
+export interface AssistantDisclosure {
+  text: string;
+  link?: { label: string; href: string };
+}
+
 /** The chat assistant. */
 export interface AssistantConfig {
   /**
@@ -632,6 +638,9 @@ export interface AssistantConfig {
    * combined with it.
    */
   cors?: string[];
+  /** Shown above the input before and after asking. Localize with
+   * `i18n.ui.<locale>.assistant.disclosureText` and `disclosureLinkLabel`. */
+  disclosure?: AssistantDisclosure;
   /** Turn the assistant on. Defaults to `false`. */
   enabled?: boolean;
   /**
@@ -1670,6 +1679,8 @@ export interface BlumeConfig {
   integrations?: AstroIntegration[];
   /** "Last updated" timestamps: `"git"`, `"frontmatter"`, or `false` (default). */
   lastModified?: LastModifiedConfig;
+  /** Publish Vite's raw browser dependency inventory as `third-party-licenses.json`. */
+  licenseInventory?: boolean;
   /** Site logo / brand mark. */
   logo?: LogoConfig;
   /** Markdown / MDX rendering behavior. */

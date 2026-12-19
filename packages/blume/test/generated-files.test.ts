@@ -54,6 +54,7 @@ const EVERYTHING = {
       },
     },
     deployment: { site: "https://docs.example.com" },
+    licenseInventory: true,
   })};\n`,
   "docs/blog/launch.md":
     "---\ntitle: Launch\ntype: blog\ndate: 2026-01-01\n---\nHi.\n",
@@ -100,6 +101,7 @@ describe(generatedFilePaths, () => {
     expect(written.length).toBeGreaterThan(8);
     expect(written.filter((path) => !listed.includes(path))).toStrictEqual([]);
     expect(listed).toContain("/blog/rss.xml");
+    expect(listed).toContain("/third-party-licenses.json");
     expect(listed).toContain("/.well-known/mcp.json");
   });
 

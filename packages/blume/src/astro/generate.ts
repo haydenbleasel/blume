@@ -1207,6 +1207,7 @@ const resolveAssistant = (
 
   return {
     captcha: assistant.captcha ? captchaSettings(assistant.captcha) : null,
+    disclosure: assistant.disclosure,
     endpoint: assistant.endpoint ?? null,
     suggestions: assistant.suggestions,
     support: assistant.support ?? null,

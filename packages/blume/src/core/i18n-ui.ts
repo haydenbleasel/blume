@@ -47,6 +47,9 @@ const uiStringsObject = z.object({
       clear: z.string().default("Clear conversation"),
       close: z.string().default("Close"),
       copy: z.string().default("Copy conversation"),
+      // The site supplies the defaults in ai.assistant.disclosure.
+      disclosureLinkLabel: z.string().optional(),
+      disclosureText: z.string().optional(),
       empty: z.string().default("Ask a question about the docs."),
       error: z.string().default("Sorry, something went wrong."),
       // The question sent about an attached code block when the reader

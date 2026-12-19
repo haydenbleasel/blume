@@ -2880,6 +2880,43 @@ describe("ai.assistant schema", () => {
     );
   });
 
+  it("validates optional plain-text disclosures and policy links", () => {
+    expect(askConfig({}).disclosure).toBeUndefined();
+    expect(
+      askConfig({ disclosure: { text: "  Sent externally.  " } }).disclosure
+        ?.text
+    ).toBe("Sent externally.");
+
+    for (const href of ["/privacy", "https://example.org/privacy"]) {
+      const disclosure = {
+        link: { href, label: "Policy" },
+        text: "Read first.",
+      };
+
+      expect(askConfig({ disclosure }).disclosure).toEqual(disclosure);
+    }
+
+    for (const disclosure of [
+      { text: " " },
+      { text: "Read first.", link: { label: " ", href: "/privacy" } },
+      { text: "Read first.", link: { label: "Policy" } },
+      ...[
+        "",
+        "//example.org",
+        "/\\example.org",
+        "data:text/html,abc",
+        "policy",
+      ].map((href) => ({
+        link: { href, label: "Policy" },
+        text: "Read first.",
+      })),
+    ]) {
+      expect(() =>
+        blumeConfigSchema.parse({ ai: { assistant: { disclosure } } })
+      ).toThrow();
+    }
+  });
+
   it("accepts root-relative endpoints and rejects malformed values", () => {
     const parsed = blumeConfigSchema.parse({
       ai: { assistant: { enabled: true, endpoint: "  /api/docs/ask  " } },

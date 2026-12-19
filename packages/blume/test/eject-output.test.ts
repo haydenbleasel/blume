@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 
 import { dirname, join } from "pathe";
 
+import { openai } from "../src/ai/index.ts";
 import {
   contentAssetsEndpointTemplate,
   featuresTemplate,
@@ -47,6 +48,46 @@ const cssPackages = (css: string): string[] =>
   );
 
 describe("eject dependencies", () => {
+  it("keeps the disclosure and browser inventory option in an ejected site", async () => {
+    const disclosure = {
+      text: "Read first.",
+      link: { label: "Policy", href: "/privacy" },
+    };
+
+    const root = await project({
+      "blume.config.ts": `export default ${JSON.stringify({
+        ai: {
+          assistant: {
+            enabled: true,
+            disclosure,
+            provider: openai({
+              model: "test",
+              providerOptions: { openai: { store: false } },
+            }),
+          },
+        },
+        licenseInventory: true,
+      })};`,
+      "docs/index.md": "# Home\n",
+    });
+
+    await eject(root);
+    expect(
+      JSON.parse(read(root, "src/generated/data.json")).config.assistant
+        .disclosure
+    ).toEqual(disclosure);
+    expect(read(root, "src/generated/Ask.astro")).toContain(
+      "disclosure={data.config.assistant?.disclosure}"
+    );
+    expect(read(root, "astro.config.mjs")).toContain('"licenseInventory":true');
+    const route = read(root, "src/pages/api/ask.ts");
+    expect(route).not.toContain(disclosure.text);
+    expect(route).toContain('providerOptions: {"openai":{"store":false}}');
+    expect(route).toContain(
+      'console.error("Assistant provider error:", typeof status === "number" ? status : "unknown status");'
+    );
+  });
+
   it("declares the packages the ejected stylesheets import by name", async () => {
     const root = await project({
       "blume.config.ts": "export default {};\n",

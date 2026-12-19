@@ -42,6 +42,7 @@ mock.module("react", () => ({
   // mock must export it too or that import dies when this file runs first
   // (Linux CI orders files differently than macOS).
   useCallback: <T>(fn: T) => fn,
+  useId: () => "description",
   useEffect: (effect: Effect) => {
     effects.push(effect);
   },
@@ -92,6 +93,7 @@ interface ComposerKeyEvent {
  * assertion touches carries the ones it reads.
  */
 interface StubProps {
+  "aria-describedby"?: string;
   "aria-expanded"?: boolean;
   "aria-label"?: string;
   children?: StubNode;
@@ -99,6 +101,7 @@ interface StubProps {
   dangerouslySetInnerHTML?: { __html: string };
   disabled: boolean;
   href?: string;
+  id?: string;
   inert: boolean;
   onChange: (event: { target: { value: string } }) => void;
   onClick: () => void;
@@ -1022,6 +1025,61 @@ describe("Assistant conversation", () => {
     expect(
       findAll(bubble ?? tree, (el) => el.type === "pre")[0]?.props.children
     ).toBe("x = 1");
+  });
+
+  it("keeps the localized disclosure linked to the composer across questions", async () => {
+    setFetch(() => Promise.resolve(streamResponse(["An answer."])));
+
+    const disclosure = {
+      link: { href: "/privacy", label: "Policy" },
+      text: "Read before sending.",
+    };
+
+    let tree = fresh({ disclosure });
+
+    const description = (node: StubNode) => {
+      const id = byLabel(node, "Ask a question").props["aria-describedby"];
+      expect(id).toBeTruthy();
+
+      return find(node, (el) => el.props.id === id);
+    };
+
+    expect(description(tree).props.children).toContain(disclosure.text);
+    expect(find(description(tree), (el) => el.type === "a").props.href).toBe(
+      "/privacy"
+    );
+    setComposer(tree, "Question");
+    submit(render());
+    expect(description(render()).props.children).toContain(disclosure.text);
+    await settle();
+    tree = render();
+    expect(answers(tree)).toHaveLength(1);
+    expect(
+      find(description(tree), (el) => el.type === "a").props.children
+    ).toBe("Policy");
+
+    const { EN_UI } = await import("../src/core/i18n-ui.ts");
+
+    const strings = {
+      ...EN_UI.assistant,
+      disclosureText: "Avant l'envoi.",
+      disclosureLinkLabel: "Confidentialité",
+    };
+
+    tree = fresh({ disclosure, strings });
+    expect(description(tree).props.children).toContain(strings.disclosureText);
+    expect(
+      find(description(tree), (el) => el.type === "a").props.children
+    ).toBe(strings.disclosureLinkLabel);
+    tree = fresh({ disclosure: { text: "Just text." } });
+    expect(findAll(description(tree), (el) => el.type === "a")).toHaveLength(0);
+    tree = fresh({ strings });
+    expect(
+      byLabel(tree, "Ask a question").props["aria-describedby"]
+    ).toBeUndefined();
+    expect(findAll(tree, (el) => el.props.id === "description")).toHaveLength(
+      0
+    );
   });
 
   it("links to support with the conversation once there is one", async () => {
