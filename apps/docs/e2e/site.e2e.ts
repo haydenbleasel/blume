@@ -100,6 +100,89 @@ test.describe("agent discovery", () => {
       page.locator('link[rel="alternate"][type="text/markdown"]')
     ).toHaveCount(0);
   });
+
+  // Each model-context shape the in-flux WebMCP spec has shipped, and where
+  // the page's tools land: navigator before document, and `provideContext`
+  // before `registerTool` on the context that wins.
+  const contexts = [
+    {
+      expected: "navigator.provideContext",
+      on: { navigator: ["provideContext"] },
+    },
+    { expected: "navigator.registerTool", on: { navigator: ["registerTool"] } },
+    { expected: "document.registerTool", on: { document: ["registerTool"] } },
+    {
+      expected: "document.provideContext",
+      on: { document: ["provideContext", "registerTool"] },
+    },
+    {
+      expected: "navigator.registerTool",
+      on: { document: ["provideContext"], navigator: ["registerTool"] },
+    },
+  ] as const;
+
+  for (const { expected, on } of contexts) {
+    test(`WebMCP registers through ${expected} given ${JSON.stringify(on)}`, async ({
+      page,
+    }) => {
+      await page.addInitScript(
+        (surfaces: Record<string, readonly string[]>) => {
+          const calls: string[] = [];
+
+          const record =
+            (via: string) =>
+            (input: { name?: string; tools?: { name: string }[] }) => {
+              for (const tool of input.tools ?? [input]) {
+                calls.push(`${via} ${tool.name ?? ""}`);
+              }
+            };
+
+          Object.assign(window, { webMcpCalls: calls });
+
+          for (const [global, target] of [
+            ["navigator", navigator],
+            ["document", document],
+          ] as const) {
+            const methods = surfaces[global];
+
+            const context = methods
+              ? Object.fromEntries(
+                  methods.map((method) => [
+                    method,
+                    record(`${global}.${method}`),
+                  ])
+                )
+              : undefined;
+
+            // Shadows a browser's own context, so only the mocked shape exists.
+            Object.defineProperty(target, "modelContext", {
+              configurable: true,
+              value: context,
+            });
+          }
+        },
+        on
+      );
+
+      await page.goto("/docs");
+
+      const calls = await page.waitForFunction(() => {
+        // SAFETY: the init script set `webMcpCalls` to an array of strings.
+        const recorded = (window as Window & { webMcpCalls?: string[] })
+          .webMcpCalls;
+
+        return recorded && recorded.length > 0 ? recorded : null;
+      });
+
+      // SAFETY: the function above resolves only with the recorded array.
+      const registered = (await calls.jsonValue()) as string[];
+
+      expect(new Set(registered.map((call) => call.split(" ")[0]))).toEqual(
+        new Set([expected])
+      );
+      expect(registered).toContain(`${expected} navigate_page`);
+    });
+  }
 });
 
 test.describe("theme toggle", () => {

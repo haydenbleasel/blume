@@ -57,11 +57,13 @@ describe("component ids", () => {
       'panel.classList.toggle("hidden", panelIndex !== index);'
     );
     expect(componentSource("CodeGroup")).toContain(
-      "<Tabs dropdown={dropdown} hash={false}>"
+      "<Tabs dropdown={dropdown} hash={false} {...forwarded}>"
     );
 
     for (const tag of ["RequestExample", "ResponseExample"]) {
-      expect(componentSource(tag)).toContain("<CodeGroup dropdown={dropdown}>");
+      expect(componentSource(tag)).toContain(
+        "<CodeGroup dropdown={dropdown} {...forwarded}>"
+      );
     }
 
     const visibility = componentSource("Visibility");

@@ -958,6 +958,222 @@ export default {
   // Budget for a killed-and-retried 90s build attempt.
 }, 240_000);
 
+/** A start tag; quoted values may hold `>` (`[&>:first-child]:mt-0!`). */
+const START_TAG = /<[a-z][a-z-]*(?:\s+[^\s"'>/=]+(?:="[^"]*")?)*\s*\/?>/gu;
+
+/** The first start tag in `html` that carries `marker`. */
+const startTag = (html: string, marker: string): string =>
+  html.match(START_TAG)?.find((tag) => tag.includes(marker)) ?? "";
+
+/** The value `tag` gives `name`: `""` when bare, null without it. */
+const attribute = (tag: string, name: string): string | null => {
+  const match = new RegExp(
+    `\\s${name}(?:="(?<value>[^"]*)")?(?=[\\s>/])`,
+    "u"
+  ).exec(tag);
+
+  return match ? (match.groups?.value ?? "") : null;
+};
+
+it("passes agent marks and ARIA through built content components", async () => {
+  const root = await writeProject({
+    "blume.config.ts": `export default { ${offlineFontsSource} };\n`,
+    "docs/index.mdx": `---
+title: Marks
+---
+
+<Callout type="warning" data-agent-hidden aria-label="Recovery codes">Keep these safe.</Callout>
+
+<Callout type="note">Unmarked.</Callout>
+
+<CardGroup cols={2} data-agent-secret>
+  <Card title="Billing" href="/billing" data-agent-confirm="Opens billing">Manage.</Card>
+  <Card title="Elsewhere" href="https://example.com" aria-describedby="mine" aria-label="Example site">Out.</Card>
+</CardGroup>
+
+<Tabs data-agent-secret aria-label="Install">
+  <Tab title="One" aria-labelledby="mine" data-agent-hidden>First.</Tab>
+  <Tab title="Two">Second.</Tab>
+</Tabs>
+
+<Steps data-agent-confirm="Runs the installer">
+  <Step title="Install" data-agent-secret>Run it.</Step>
+</Steps>
+
+<Accordion data-agent-hidden>
+  <AccordionItem title="Codes" data-agent-secret>Hidden.</AccordionItem>
+</Accordion>
+
+<Expandable data-agent-hidden={false} data-agent-confirm>More.</Expandable>
+
+<CodeGroup data-agent-hidden>
+
+\`\`\`bash npm
+npm install
+\`\`\`
+
+</CodeGroup>
+
+A <Tooltip tip="A term" data-agent-hidden aria-describedby="extra">term</Tooltip>.
+
+<YouTube id="aqz-KE-bpKQ" data-agent-hidden aria-label="Trailer" />
+
+<CodeBlock data-agent-hidden aria-label="Setup">
+
+\`\`\`bash
+npm run dev
+\`\`\`
+
+</CodeBlock>
+
+<Color variant="table" data-agent-secret>
+  <Color.Row title="Brand" data-agent-hidden>
+    <Color.Item name="blue-500" value="#3B82F6" data-agent-confirm="Copies it" aria-label="Mine" />
+  </Color.Row>
+</Color>
+
+<Tree>
+  <Tree.Folder name="src" defaultOpen data-agent-hidden aria-label="Sources" aria-level="9">
+    <Tree.File name="index.ts" data-agent-secret aria-label="Entry" aria-level="9" />
+  </Tree.Folder>
+  <Tree.Folder name="fixed" openable={false} data-agent-secret aria-describedby="note">
+    <Tree.File name="note.md" />
+  </Tree.Folder>
+</Tree>
+`,
+  });
+
+  const built = await runIsolatedBuild(root);
+  expect(built.exitCode, built.output).toBe(0);
+
+  const html = await readFile(
+    join(root, ".blume-verify/dist/index.html"),
+    "utf-8"
+  );
+
+  const marks = (marker: string): Record<string, string | null> => {
+    const tag = startTag(html, marker);
+
+    expect(tag, marker).not.toBe("");
+
+    return Object.fromEntries(
+      [
+        "data-agent-hidden",
+        "data-agent-secret",
+        "data-agent-confirm",
+        "aria-label",
+        "aria-describedby",
+        "aria-labelledby",
+      ].flatMap((name) => {
+        const value = attribute(tag, name);
+
+        return value === null ? [] : [[name, value]];
+      })
+    );
+  };
+
+  // A bare mark renders bare, a valued one keeps its sentence, and ARIA the
+  // component doesn't compute passes too.
+  expect(marks('data-blume-callout="warning"')).toStrictEqual({
+    "aria-label": "Recovery codes",
+    "data-agent-hidden": "",
+  });
+  expect(marks('data-blume-callout="note"')).toStrictEqual({});
+  expect(marks("--blume-cols:2")).toStrictEqual({ "data-agent-secret": "" });
+  expect(marks('href="/billing"')).toStrictEqual({
+    "data-agent-confirm": "Opens billing",
+  });
+  // The external card keeps the new-tab hint it computes.
+  expect(marks('href="https://example.com"')).toStrictEqual({
+    "aria-describedby": "blume-new-tab-hint",
+    "aria-label": "Example site",
+  });
+  // The tabs script labels each panel, so the authored label isn't rendered.
+  expect(marks('data-title="One"')).toStrictEqual({ "data-agent-hidden": "" });
+  expect(marks('data-title="Two"')).toStrictEqual({});
+  expect(marks("--blume-step-title-size")).toStrictEqual({
+    "data-agent-confirm": "Runs the installer",
+  });
+  expect(marks("data-blume-step")).toStrictEqual({ "data-agent-secret": "" });
+  expect(marks("details:not(:first-of-type)]:border-t")).toStrictEqual({
+    "data-agent-hidden": "",
+  });
+  expect(marks('id="codes"')).toStrictEqual({ "data-agent-secret": "" });
+  // `={false}` leaves the mark off rather than rendering it as "false".
+  expect(marks("my-4 overflow-hidden")).toStrictEqual({
+    "data-agent-confirm": "",
+  });
+  expect(marks("cursor-help")).toStrictEqual({ "data-agent-hidden": "" });
+  // The focusable trigger describes itself by the tip and the authored text.
+  expect(
+    attribute(
+      startTag(html, "data-blume-tooltip-trigger"),
+      "aria-describedby"
+    )?.split(" ")
+  ).toContain("extra");
+  expect(marks("aspect-video")).toStrictEqual({
+    "aria-label": "Trailer",
+    "data-agent-hidden": "",
+  });
+  // The authored label names the tab list, not the group's outer element.
+  expect(marks('aria-label="Install"')).toStrictEqual({
+    "aria-label": "Install",
+  });
+  // Without `code`, a CodeBlock's children sit in a div that carries the marks.
+  expect(marks('aria-label="Setup"')).toStrictEqual({
+    "aria-label": "Setup",
+    "data-agent-hidden": "",
+  });
+  expect(marks('data-blume-color="table"')).toStrictEqual({
+    "data-agent-secret": "",
+  });
+  expect(
+    marks('class="rounded-blume border border-border bg-background p-4"')
+  ).toStrictEqual({ "data-agent-hidden": "" });
+  // A color's copy button keeps the label it names itself with.
+  expect(marks("data-blume-color-copy")).toStrictEqual({
+    "aria-label": "Copy blue-500 color #3B82F6",
+    "data-agent-confirm": "Copies it",
+  });
+  // A folder's marks cover its children, on the wrapper; its ARIA names its
+  // row, and the level stays the tree script's.
+  expect(marks('data-blume-tree-openable="true"')).toStrictEqual({
+    "data-agent-hidden": "",
+  });
+  expect(marks('data-blume-tree-name="src"')).toStrictEqual({
+    "aria-label": "Sources",
+  });
+  expect(marks('data-blume-tree-openable="false"')).toStrictEqual({
+    "data-agent-secret": "",
+  });
+  expect(marks('data-blume-tree-name="fixed"')).toStrictEqual({
+    "aria-describedby": "note",
+  });
+  expect(marks('data-blume-tree-name="index.ts"')).toStrictEqual({
+    "aria-label": "Entry",
+    "data-agent-secret": "",
+  });
+
+  for (const name of ["src", "index.ts"]) {
+    expect(
+      attribute(startTag(html, `data-blume-tree-name="${name}"`), "aria-level")
+    ).toBeNull();
+  }
+
+  // Both groups render a <blume-tabs>; CodeGroup's passes through Tabs.
+  const groups = (html.match(START_TAG) ?? []).filter((tag) =>
+    tag.startsWith("<blume-tabs")
+  );
+
+  expect(
+    groups.map((tag) => attribute(tag, "data-agent-secret"))
+  ).toStrictEqual(["", null]);
+  expect(
+    groups.map((tag) => attribute(tag, "data-agent-hidden"))
+  ).toStrictEqual([null, ""]);
+  // Budget for a killed-and-retried 90s build attempt.
+}, 240_000);
+
 it("serves a renamed content folder in dev without restarting the server", async () => {
   // Astro's glob watcher misses directory renames. Rather than restart the
   // dev server, the regenerate loop asks Astro's content layer to re-sync
