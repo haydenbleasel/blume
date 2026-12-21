@@ -48,6 +48,20 @@ const read = (root: string, path: string): string =>
   readFileSync(join(root, path), "utf-8");
 
 describe("eject with UI SDK", () => {
+  it("passes the examples glob with its base, so a root-level glob doesn't make every page an example", async () => {
+    const root = await project({});
+    await writeFile(
+      join(root, "blume.config.ts"),
+      'export default { examples: { source: "**/examples/*.tsx" } };\n',
+      "utf-8"
+    );
+    await eject(root);
+
+    expect(read(root, "astro.config.mjs")).toContain(
+      'examplesDir: fileURLToPath(new URL("./", import.meta.url)), examplesGlob: "**/examples/*.tsx"'
+    );
+  });
+
   it("moves the loaders into src/ and keeps the plugin, portably", async () => {
     const root = await project({});
     const { dependencies } = await eject(root);
@@ -61,7 +75,7 @@ describe("eject with UI SDK", () => {
 
     const config = read(root, "astro.config.mjs");
     expect(config).toContain(
-      'uiSdkVitePlugin({ componentsDir: fileURLToPath(new URL("./src/generated/ui-sdk", import.meta.url)), examplesDir: fileURLToPath(new URL("./examples", import.meta.url)), root: fileURLToPath(new URL(".", import.meta.url)), runtimeDir: fileURLToPath(new URL("./src/generated", import.meta.url)), styles: true })'
+      'uiSdkVitePlugin({ componentsDir: fileURLToPath(new URL("./src/generated/ui-sdk", import.meta.url)), examplesDir: fileURLToPath(new URL("./examples", import.meta.url)), examplesGlob: "**/*.{astro,jsx,svelte,tsx,vue}", root: fileURLToPath(new URL(".", import.meta.url)), runtimeDir: fileURLToPath(new URL("./src/generated", import.meta.url)), styles: true })'
     );
     expect(config).not.toContain(root);
     expect(read(root, "src/generated/app.css")).toContain("@layer ui-sdk;");

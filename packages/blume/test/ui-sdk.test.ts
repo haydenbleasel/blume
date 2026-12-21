@@ -55,6 +55,9 @@ import {
 
 const dirs: string[] = [];
 
+/** The glob a plain `examples` directory's files match (see `discoverExamples`). */
+const EXAMPLES_GLOB = "**/*.{astro,jsx,svelte,tsx,vue}";
+
 afterAll(async () => {
   await Promise.all(
     dirs.map((dir) => rm(dir, { force: true, recursive: true }))
@@ -121,6 +124,7 @@ const installedPlugin = async () => {
     plugin: uiSdkVitePlugin({
       componentsDir: join(root, ".blume/src/generated/ui-sdk"),
       examplesDir: join(root, "examples"),
+      examplesGlob: EXAMPLES_GLOB,
       root,
       runtimeDir: join(root, ".blume"),
       styles: true,
@@ -951,6 +955,101 @@ describe("uiSdkVitePlugin", () => {
     ).toBeNull();
   });
 
+  it("gives an example in an external examples directory its entries", async () => {
+    const root = await projectRoot();
+    const site = join(root, "site");
+    await writeFakeUiSdk(site);
+    await writeFiles(root, {
+      "examples/tabs.astro": "<ui-tabs></ui-tabs>\n",
+      "examples/node_modules/pkg/tabs.astro": "<ui-tabs></ui-tabs>\n",
+    });
+
+    const vite = uiSdkVitePlugin({
+      componentsDir: join(site, "gen"),
+      examplesDir: join(root, "examples"),
+      examplesGlob: EXAMPLES_GLOB,
+      root: site,
+      runtimeDir: join(site, ".blume"),
+      styles: true,
+    });
+
+    const out = transform(
+      vite,
+      "<ui-tabs></ui-tabs>\n",
+      join(root, "examples/tabs.astro")
+    );
+
+    expect(out?.code).toContain("tabs.astro");
+    expect(out?.code).not.toContain("styles.astro");
+    expect(
+      transform(
+        vite,
+        "<ui-tabs></ui-tabs>\n",
+        join(root, "examples/node_modules/pkg/tabs.astro")
+      )
+    ).toBeNull();
+    expect(
+      transform(
+        vite,
+        "<ui-tabs></ui-tabs>\n",
+        join(root, "elsewhere/tabs.astro")
+      )
+    ).toBeNull();
+  });
+
+  it("counts only the files its examples glob matches as examples, when the examples directory is the root", async () => {
+    const root = await projectRoot();
+    await writeFakeUiSdk(root);
+    await writeFiles(root, {
+      "examples/tabs.astro": "<ui-tabs></ui-tabs>\n",
+      "islands/Picker.tsx":
+        'import { Dialog } from "@ui-sdk/react/dialog";\nexport default Dialog;\n',
+    });
+
+    const options = {
+      componentsDir: join(root, "gen"),
+      examplesDir: root,
+      root,
+      runtimeDir: join(root, ".blume"),
+      styles: true,
+    };
+
+    const pageFile = join(root, "docs/a.mdx");
+
+    const pages = uiSdkVitePlugin({
+      ...options,
+      examplesGlob: "**/examples/*.tsx",
+    });
+
+    expect(transform(pages, "<Picker />\n", pageFile)?.code).toContain(
+      "styles.astro"
+    );
+    expect(transform(pages, "<ui-tabs></ui-tabs>\n", pageFile)?.code).toContain(
+      "styles.astro"
+    );
+    expect(
+      transform(
+        pages,
+        "<ui-tabs></ui-tabs>\n",
+        join(root, "examples/tabs.astro")
+      )?.code
+    ).toContain("styles.astro");
+
+    const frames = uiSdkVitePlugin({
+      ...options,
+      examplesGlob: "**/examples/*.astro",
+    });
+
+    const example = transform(
+      frames,
+      "<ui-tabs></ui-tabs>\n",
+      join(root, "examples/tabs.astro")
+    );
+
+    expect(example?.code).toContain("tabs.astro");
+    expect(example?.code).not.toContain("styles.astro");
+  });
+
   it("gives a page that renders a React component the stylesheet, and watches what it read", async () => {
     const { plugin: vite, root } = await installedPlugin();
     await writeFiles(root, {
@@ -1019,6 +1118,7 @@ describe("uiSdkVitePlugin", () => {
       components: { Picker: join(root, "widgets/picker.tsx") },
       componentsDir: join(root, "gen"),
       examplesDir: join(root, "examples"),
+      examplesGlob: EXAMPLES_GLOB,
       root,
       runtimeDir: join(root, ".blume"),
       styles: true,
@@ -1055,6 +1155,7 @@ describe("uiSdkVitePlugin", () => {
     const vite = uiSdkVitePlugin({
       componentsDir: join(root, "gen"),
       examplesDir: join(root, "examples"),
+      examplesGlob: EXAMPLES_GLOB,
       root,
       runtimeDir: join(root, ".blume"),
       styles: false,
@@ -1078,6 +1179,7 @@ describe("uiSdkVitePlugin", () => {
     const vite = uiSdkVitePlugin({
       componentsDir: join(root, "gen"),
       examplesDir: join(root, "examples"),
+      examplesGlob: EXAMPLES_GLOB,
       root: `${root}/`,
       runtimeDir: join(root, ".blume"),
       styles: true,
@@ -1094,6 +1196,7 @@ describe("planUiSdk", () => {
     components: {},
     componentsDir: "/gen/ui-sdk",
     examplesDir: "/root/examples",
+    examplesGlob: EXAMPLES_GLOB,
     runtimeDir: "/gen",
   };
 
@@ -1202,6 +1305,7 @@ describe("uiSdkPluginConfig", () => {
           componentsDir: "/gen/ui-sdk",
           entries: [],
           examplesDir: "/root/examples",
+          examplesGlob: EXAMPLES_GLOB,
           runtimeDir: "/gen",
           styles: true,
         },
@@ -1210,7 +1314,7 @@ describe("uiSdkPluginConfig", () => {
       )
     ).toEqual({
       entry:
-        'uiSdkVitePlugin({ components: { "Chart": P(./widgets/chart.tsx), "Dialog": "@ui-sdk/react/dialog", "Picker": P(/root/picker.tsx) }, componentsDir: P(/gen/ui-sdk), examplesDir: P(/root/examples), root: P(/root), runtimeDir: P(/gen), styles: true }), ',
+        'uiSdkVitePlugin({ components: { "Chart": P(./widgets/chart.tsx), "Dialog": "@ui-sdk/react/dialog", "Picker": P(/root/picker.tsx) }, componentsDir: P(/gen/ui-sdk), examplesDir: P(/root/examples), examplesGlob: "**/*.{astro,jsx,svelte,tsx,vue}", root: P(/root), runtimeDir: P(/gen), styles: true }), ',
       imports: ["uiSdkVitePlugin"],
     });
     expect(uiSdkPluginConfig(undefined, "/root", String)).toEqual({

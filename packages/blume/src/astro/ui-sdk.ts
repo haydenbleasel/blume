@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 
-import { dirname, isAbsolute, join, normalize } from "pathe";
+import { dirname, isAbsolute, join, normalize, relative } from "pathe";
+import picomatch from "picomatch";
 import { satisfies } from "semver";
 import { z } from "zod";
 
@@ -765,8 +766,10 @@ export interface UiSdkConfigOption {
    * then `@ui-sdk/react`'s. Pre-bundled in dev.
    */
   entries: string[];
-  /** The examples directory, whose files' frames carry the stylesheet already. */
+  /** The examples directory (see {@link UiSdkVitePluginOptions.examplesDir}). */
   examplesDir: string;
+  /** The pattern, under `examplesDir`, that matches the example files. */
+  examplesGlob: string;
   /** Blume's generated files, whose `.astro` files are never the user's. */
   runtimeDir: string;
   /** Whether there's a stylesheet loader to give the pages that need it. */
@@ -807,7 +810,11 @@ export const planUiSdk = (
   uiSdk: ResolvedUiSdk | null,
   paths: Pick<
     UiSdkConfigOption,
-    "components" | "componentsDir" | "examplesDir" | "runtimeDir"
+    | "components"
+    | "componentsDir"
+    | "examplesDir"
+    | "examplesGlob"
+    | "runtimeDir"
   >
 ): UiSdkPlan => {
   const loads = uiSdk !== null && hasComponents(uiSdk.install);
@@ -873,7 +880,7 @@ export const uiSdkPluginConfig = (
 ): { entry: string; imports: string[] } =>
   uiSdk
     ? {
-        entry: `uiSdkVitePlugin({ ${componentsOption(uiSdk.components, path)}componentsDir: ${path(uiSdk.componentsDir)}, examplesDir: ${path(uiSdk.examplesDir)}, root: ${path(root)}, runtimeDir: ${path(uiSdk.runtimeDir)}, styles: ${String(uiSdk.styles)} }), `,
+        entry: `uiSdkVitePlugin({ ${componentsOption(uiSdk.components, path)}componentsDir: ${path(uiSdk.componentsDir)}, examplesDir: ${path(uiSdk.examplesDir)}, examplesGlob: ${JSON.stringify(uiSdk.examplesGlob)}, root: ${path(root)}, runtimeDir: ${path(uiSdk.runtimeDir)}, styles: ${String(uiSdk.styles)} }), `,
         imports: ["uiSdkVitePlugin"],
       }
     : { entry: "", imports: [] };
@@ -892,12 +899,20 @@ export interface UiSdkVitePluginOptions {
   /** The loader components' directory (`.blume/src/generated/ui-sdk`). */
   componentsDir: string;
   /**
-   * The examples directory. An example renders in its own frame, whose sheet
-   * has the stylesheet already, and every page imports the examples (through
-   * `<Component>`), so an example gets its entries but never the stylesheet.
+   * The examples directory, the static prefix of `examples.source`. An example
+   * renders in its own frame, whose sheet has the stylesheet already, and every
+   * page imports the examples (through `<Component>`), so an example gets its
+   * entries but never the stylesheet.
    */
   examplesDir: string;
-  /** The project root: `@ui-sdk/web` resolves from it, and `.astro` files outside it aren't the user's. */
+  /**
+   * The example files' pattern under `examplesDir` (the discovery's glob, the
+   * renderable extensions for a plain directory). A file matching it is an
+   * example, wherever it sits, so the examples directory's root can be the
+   * project root without every page counting as one.
+   */
+  examplesGlob: string;
+  /** The project root: `@ui-sdk/web` resolves from it, and `.astro` files outside it aren't the user's unless they're examples. */
   root: string;
   /** Blume's generated files, whose `.astro` files are never the user's. */
   runtimeDir: string;
@@ -1048,13 +1063,17 @@ export const uiSdkVitePlugin = (
   const root = normalize(options.root);
   const runtimeDir = normalize(options.runtimeDir);
   const examplesDir = normalize(options.examplesDir);
+  const matchesExample = picomatch(options.examplesGlob);
   let scan = createUiSdkReactScan();
   let islands: Map<string, string> | undefined;
   const registered = Object.entries(options.components ?? {});
 
-  const isProjectAstro = (file: string): boolean =>
+  const isExample = (file: string): boolean =>
+    isUnder(file, examplesDir) && matchesExample(relative(examplesDir, file));
+
+  const isUserAstro = (file: string): boolean =>
     file.endsWith(".astro") &&
-    isUnder(file, root) &&
+    (isUnder(file, root) || isExample(file)) &&
     !isUnder(file, runtimeDir) &&
     !file.includes("/node_modules/");
 
@@ -1073,7 +1092,7 @@ export const uiSdkVitePlugin = (
       const file = sourceFile(id);
       const mdx = file.endsWith(".mdx");
 
-      if (!(mdx || isProjectAstro(file))) {
+      if (!(mdx || isUserAstro(file))) {
         return null;
       }
 
@@ -1082,7 +1101,7 @@ export const uiSdkVitePlugin = (
         entries
       );
 
-      const wantsStyles = options.styles && !isUnder(file, examplesDir);
+      const wantsStyles = options.styles && !isExample(file);
 
       // A page with a tag has the stylesheet anyway; one without is checked
       // for a React component.

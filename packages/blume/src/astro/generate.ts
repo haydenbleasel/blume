@@ -2299,6 +2299,7 @@ export const generateRuntime = async (
     ),
     componentsDir: uiSdkComponentsDir,
     examplesDir: exampleDiscovery.dir,
+    examplesGlob: exampleDiscovery.glob,
     runtimeDir: out,
   });
 

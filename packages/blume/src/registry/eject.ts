@@ -703,6 +703,7 @@ export const eject = async (
     ),
     componentsDir: `./src/${UI_SDK_COMPONENTS_DIR}`,
     examplesDir: `./${toPosix(relative(root, examples.dir))}`,
+    examplesGlob: examples.glob,
     runtimeDir: "./src/generated",
   });
 
