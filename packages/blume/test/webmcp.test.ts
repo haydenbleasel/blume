@@ -1,10 +1,15 @@
 import { describe, expect, it } from "bun:test";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import type { WebMcpTool } from "../src/components/islands/webmcp.ts";
+import type {
+  ModelContext,
+  WebMcpTool,
+} from "../src/components/islands/webmcp.ts";
 import {
   buildWebMcpTools,
   registerWebMcpTools,
+  resolveModelContext,
+  webMcpRegistration,
 } from "../src/components/islands/webmcp.ts";
 import type { SearchFn } from "../src/components/layout/search/types.ts";
 
@@ -507,30 +512,137 @@ describe("buildWebMcpTools", () => {
   });
 });
 
+const provider = (): ModelContext => ({ provideContext: () => {} });
+const registrar = (): ModelContext => ({ registerTool: () => {} });
+
+const both = (): ModelContext => ({
+  provideContext: () => {},
+  registerTool: () => {},
+});
+
+describe("resolveModelContext", () => {
+  it("resolves each surface and method, preferring provideContext", () => {
+    for (const source of ["navigator", "document"] as const) {
+      for (const [make, method] of [
+        [provider, "provideContext"],
+        [registrar, "registerTool"],
+        [both, "provideContext"],
+      ] as const) {
+        const context = make();
+
+        expect(
+          resolveModelContext({ [source]: { modelContext: context } })
+        ).toStrictEqual({ context, method, source });
+      }
+    }
+  });
+
+  it("prefers navigator when both globals carry a context", () => {
+    const onNavigator = registrar();
+
+    expect(
+      resolveModelContext({
+        document: { modelContext: provider() },
+        navigator: { modelContext: onNavigator },
+      })
+    ).toStrictEqual({
+      context: onNavigator,
+      method: "registerTool",
+      source: "navigator",
+    });
+
+    // One context behind both globals resolves as navigator's.
+    const shared = both();
+
+    expect(
+      resolveModelContext({
+        document: { modelContext: shared },
+        navigator: { modelContext: shared },
+      })?.source
+    ).toBe("navigator");
+  });
+
+  it("falls back to document only when navigator has no context", () => {
+    const onDocument = registrar();
+
+    expect(
+      resolveModelContext({
+        document: { modelContext: onDocument },
+        navigator: { modelContext: null },
+      })
+    ).toStrictEqual({
+      context: onDocument,
+      method: "registerTool",
+      source: "document",
+    });
+  });
+
+  it("resolves nothing without a usable context", () => {
+    expect(resolveModelContext({})).toBeNull();
+    expect(resolveModelContext({ document: {}, navigator: {} })).toBeNull();
+    // A navigator context with neither method never falls back to document.
+    expect(
+      resolveModelContext({
+        document: { modelContext: provider() },
+        navigator: { modelContext: {} },
+      })
+    ).toBeNull();
+    // Bun has a navigator without WebMCP, and no document.
+    expect(resolveModelContext()).toBeNull();
+  });
+});
+
 describe("registerWebMcpTools", () => {
   const tools = toolsWith({ llms: false, search: false, skills: false });
 
-  it("prefers provideContext and falls back to registerTool", () => {
-    const provided: unknown[] = [];
-    expect(
-      registerWebMcpTools(tools, {
-        provideContext: (context) => provided.push(context),
-      })
-    ).toBe(true);
-    expect(provided).toEqual([{ tools }]);
-
-    const registered: unknown[] = [];
-    expect(
-      registerWebMcpTools(tools, {
-        registerTool: (entry) => registered.push(entry),
-      })
-    ).toBe(true);
-    expect(registered).toEqual(tools);
-  });
-
-  it("reports false when no model context surface exists", () => {
+  it("records nothing before a registration", () => {
     expect(registerWebMcpTools(tools, null)).toBe(false);
     expect(registerWebMcpTools(tools)).toBe(false);
-    expect(registerWebMcpTools(tools, {})).toBe(false);
+    expect(webMcpRegistration()).toBeNull();
+  });
+
+  it("provides every tool at once through provideContext", () => {
+    const provided: unknown[] = [];
+    const registered: unknown[] = [];
+
+    const context: ModelContext = {
+      provideContext: (entry) => provided.push(entry),
+      registerTool: (entry) => registered.push(entry),
+    };
+
+    const resolved = resolveModelContext({
+      document: { modelContext: context },
+    });
+
+    expect(registerWebMcpTools(tools, resolved)).toBe(true);
+    expect(provided).toEqual([{ tools }]);
+    expect(registered).toEqual([]);
+    expect(webMcpRegistration()).toStrictEqual({
+      context,
+      method: "provideContext",
+      source: "document",
+      tools,
+    });
+  });
+
+  it("registers tool by tool through registerTool", () => {
+    const registered: unknown[] = [];
+
+    const context: ModelContext = {
+      registerTool: (entry) => registered.push(entry),
+    };
+
+    const resolved = resolveModelContext({
+      navigator: { modelContext: context },
+    });
+
+    expect(registerWebMcpTools(tools, resolved)).toBe(true);
+    expect(registered).toEqual(tools);
+    expect(webMcpRegistration()).toStrictEqual({
+      context,
+      method: "registerTool",
+      source: "navigator",
+      tools,
+    });
   });
 });

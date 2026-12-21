@@ -9,6 +9,13 @@ import { discoverExamples } from "../../astro/examples.ts";
 import { discoverIslands } from "../../astro/islands.ts";
 import { discoverPages, navTargetRoutes } from "../../astro/pages.ts";
 import { missingDependencyDiagnostic } from "../../astro/runtime-deps.ts";
+import {
+  readUiSdkInstall,
+  readUiSdkPageSources,
+  readUiSdkEntries,
+  uiSdkInstallDiagnostics,
+  unknownUiSdkTagDiagnostics,
+} from "../../astro/ui-sdk.ts";
 import { missingExampleDiagnostics } from "../../core/component-diagnostics.ts";
 import {
   analyzeComponentOverrides,
@@ -80,6 +87,32 @@ const supportedNodeRange = (): string => {
   } catch {
     return FALLBACK_NODE_RANGE;
   }
+};
+
+/**
+ * The UI SDK install's problems (web and core on different versions, a
+ * version Blume doesn't support, `@ui-sdk/react` on React older than 19) and
+ * the `ui-*` tags the installed `@ui-sdk/web` doesn't define. Nothing when
+ * `uiSdk.enabled` is `false` or no UI SDK package is installed.
+ */
+const uiSdkDiagnostics = async (
+  project: Awaited<ReturnType<typeof scanProject>>
+): Promise<Diagnostic[]> => {
+  if (project.config.uiSdk.enabled === false) {
+    return [];
+  }
+
+  const install = readUiSdkInstall(project.context.root);
+
+  return [
+    ...uiSdkInstallDiagnostics(install),
+    ...(install.web
+      ? unknownUiSdkTagDiagnostics(
+          await readUiSdkPageSources(project.graph.pages, project.sources),
+          readUiSdkEntries(install.web.dir)
+        )
+      : []),
+  ];
 };
 
 /** The adapters a project runs, one line per kind, for the doctor summary. */
@@ -172,6 +205,8 @@ export const doctorCommand = defineCommand({
       if (dependencies) {
         diagnostics.push(dependencies);
       }
+
+      diagnostics.push(...(await uiSdkDiagnostics(project)));
 
       const overrides = await componentsDiagnostics(
         project.context.componentsFile

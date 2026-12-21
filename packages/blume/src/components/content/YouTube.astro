@@ -1,4 +1,5 @@
 ---
+import { forwardAttributes } from "../forward-attributes.ts";
 import { youtubeEmbedSrc } from "./youtube.ts";
 
 interface Props {
@@ -18,11 +19,15 @@ interface Props {
 const { id, start, title = "YouTube video player", url } = Astro.props;
 
 const src = youtubeEmbedSrc(id ?? url ?? "", { start });
+const forwarded = forwardAttributes(Astro.props);
 ---
 
 {
   src && (
-    <div class="not-prose my-6 aspect-video w-full overflow-hidden rounded-blume border border-border bg-muted/30">
+    <div
+      class="not-prose my-6 aspect-video w-full overflow-hidden rounded-blume border border-border bg-muted/30"
+      {...forwarded}
+    >
       <iframe
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
         allowfullscreen

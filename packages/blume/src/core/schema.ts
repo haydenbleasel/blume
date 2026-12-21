@@ -2248,6 +2248,24 @@ const reactConfigSchema = z.strictObject({
 });
 
 /**
+ * UI SDK web components (`uiSdk`). Everything is detected: UI SDK turns on
+ * when the project installs `@ui-sdk/web`, and a page loads only the entries
+ * for the `ui-*` tags it uses. These fields are overrides.
+ */
+const uiSdkConfigSchema = z.strictObject({
+  /** `"auto"` (default) follows the install; `true` requires it; `false` turns it off. */
+  enabled: z.union([z.literal("auto"), z.boolean()]).default("auto"),
+  /**
+   * `"web"` (default) loads UI SDK's default look on pages that use a tag;
+   * `"layer"` loads only its layer and pre-upgrade rules, for a site that
+   * styles the components itself; `false` loads no UI SDK CSS.
+   */
+  styles: z.union([z.enum(["web", "layer"]), z.literal(false)]).default("web"),
+  /** Map UI SDK's `--ui-*` tokens onto Blume's theme. Defaults to `true`. */
+  theme: z.boolean().default(true),
+});
+
+/**
  * Opt-in custom frontmatter keys. `extend` maps each extra key a project's
  * pages may carry (e.g. `owner`, `reviewedAt`) to a validation schema; the
  * page schema stays strict for everything else, so typo-catching is preserved.
@@ -2373,6 +2391,7 @@ export const blumeConfigSchema = z
       theme: themeConfigSchema.prefault({}),
       title: z.string().default("Documentation"),
       toc: tocConfigSchema,
+      uiSdk: uiSdkConfigSchema.prefault({}),
       /**
        * Content variables: `{{name}}` in a page body reads the value (see
        * `core/variables.ts`). Names take letters, digits, `_`, and `-`;

@@ -1,6 +1,7 @@
 import type { Nodes } from "mdast";
 import { mdxToMdast } from "satteri";
 
+import { isForwardedAttribute } from "../components/forward-attributes.ts";
 import { MDX_BODY_FEATURES } from "../markdown/features.ts";
 import { BUILTIN_CHILD_PROPS } from "./builtin-tags.ts";
 import type { ElementUse } from "./types.ts";
@@ -72,7 +73,8 @@ const handlerProps = (node: JsxElement): string[] =>
 /**
  * The props a childless built-in gets but doesn't take. A spread
  * (`{...props}`) could pass anything, so it counts as none; an Astro
- * directive (`client:load`, `set:html`) isn't a prop.
+ * directive (`client:load`, `set:html`) isn't a prop, and an agent mark or
+ * ARIA attribute passes through to the element (`forward-attributes.ts`).
  */
 const unknownProps = (node: JsxElement, accepted: readonly string[]) => {
   if (
@@ -85,7 +87,8 @@ const unknownProps = (node: JsxElement, accepted: readonly string[]) => {
   return node.attributes.flatMap((attribute) =>
     attribute.type === "mdxJsxAttribute" &&
     !attribute.name.includes(":") &&
-    !accepted.includes(attribute.name)
+    !accepted.includes(attribute.name) &&
+    !isForwardedAttribute(attribute.name)
       ? [attribute.name]
       : []
   );

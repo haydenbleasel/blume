@@ -1,5 +1,6 @@
 ---
 import { ACCENT_STROKE, ACCENT_TINT, STROKE, TINT } from "../colors.ts";
+import { forwardAttributes } from "../forward-attributes.ts";
 import Icon from "../Icon.astro";
 import { badgeColorName } from "./badge-color.ts";
 
@@ -92,6 +93,7 @@ const customStyle = customColor
     ? `border-color:${customColor};color:${customColor}`
     : `background:color-mix(in srgb, ${customColor} 12%, transparent);color:${customColor}`
   : undefined;
+const forwarded = forwardAttributes(Astro.props);
 ---
 
 <span
@@ -106,6 +108,7 @@ const customStyle = customColor
   ]}
   style={customStyle}
   title={tooltip}
+  {...forwarded}
 >
   {icon && <Icon icon={icon} size={iconSize[size]} />}
   <slot />

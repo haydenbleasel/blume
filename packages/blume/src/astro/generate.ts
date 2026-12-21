@@ -186,6 +186,12 @@ import {
   stagedContentDir,
 } from "./templates.ts";
 import type { ClientFeatures } from "./templates.ts";
+import {
+  resolveUiSdk,
+  planUiSdk,
+  UI_SDK_COMPONENTS_DIR,
+  uiSdkTagWarnings,
+} from "./ui-sdk.ts";
 
 // The render-deps plugin and the dependency-directory probe live in
 // `render-deps.ts`; `blume/astro` and existing callers import them from here.
@@ -2282,6 +2288,17 @@ export const generateRuntime = async (
   const needsVue = frameworks.has("vue");
   const needsSvelte = frameworks.has("svelte");
 
+  // UI SDK web components, when the project installs them (see ui-sdk.ts):
+  // one loader component per entry, which the Vite plugin hands to the pages
+  // that use its tags. Off, nothing below writes or emits a UI SDK line.
+  const uiSdk = resolveUiSdk(config.uiSdk, context.root);
+  const uiSdkComponentsDir = join(srcDir, UI_SDK_COMPONENTS_DIR);
+
+  const uiSdkPlan = planUiSdk(uiSdk, {
+    componentsDir: uiSdkComponentsDir,
+    runtimeDir: out,
+  });
+
   // Whether react() turns the React Compiler on (false when off). Checked here,
   // Node-side, so an unresolvable compiler degrades to an uncompiled build
   // instead of failing it — see resolveReactCompiler. Any
@@ -2370,6 +2387,7 @@ export const generateRuntime = async (
           reactCompiler,
           searchClientPath,
           themePath,
+          uiSdk: uiSdkPlan.config,
         })
       ),
       write(
@@ -2421,6 +2439,7 @@ export const generateRuntime = async (
           sources: exampleScanRoots(context.root, exampleDiscovery.dir).map(
             (dir) => `${dir}/${EXAMPLE_SCAN_GLOB}`
           ),
+          uiSdk: uiSdkPlan.css,
           userCss: userExamplesCss,
         })
       ),
@@ -2434,10 +2453,18 @@ export const generateRuntime = async (
             `${context.root}/**/*.{astro,jsx,mdx,ts,tsx}`,
           ],
           twoslashCss: twoslashCss(),
+          uiSdk: uiSdkPlan.css,
           userTheme,
         })
       ),
     ]),
+    // One UI SDK loader component per entry the installed package exports,
+    // and the per-page stylesheet they share.
+    Promise.all(
+      [...uiSdkPlan.files].map(([name, content]) =>
+        write(join(uiSdkComponentsDir, name), content)
+      )
+    ),
     // Per-override hydration wrappers for `islands/` convention components and
     // `client:*` layout/mdx overrides. The generated `components.ts` (written
     // above) imports these; orphans from removed overrides are pruned at the
@@ -2641,6 +2668,13 @@ export const generateRuntime = async (
     ...overrideAnalysis.mdx.map((entry) => entry.key),
   ]);
 
+  // A `ui-*` tag the installed UI SDK doesn't define (a typo) never upgrades.
+  const uiSdkTags = await uiSdkTagWarnings(
+    uiSdk,
+    project.graph.pages,
+    project.sources
+  );
+
   warnings.push(
     ...validateUsedComponents(
       project.graph.pages,
@@ -2658,7 +2692,10 @@ export const generateRuntime = async (
       (diagnostic) =>
         formatDiagnostic(enrichDiagnostic(diagnostic), context.root)
     ),
-    ...dependencyWarnings
+    ...dependencyWarnings,
+    ...uiSdkTags.map((diagnostic) =>
+      formatDiagnostic(enrichDiagnostic(diagnostic), context.root)
+    )
   );
 
   if (hasScalarReferences(config)) {
