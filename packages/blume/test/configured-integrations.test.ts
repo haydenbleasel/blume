@@ -814,7 +814,7 @@ title: Marks
   <Card title="Elsewhere" href="https://example.com" aria-describedby="mine" aria-label="Example site">Out.</Card>
 </CardGroup>
 
-<Tabs data-agent-secret>
+<Tabs data-agent-secret aria-label="Install">
   <Tab title="One" aria-labelledby="mine" data-agent-hidden>First.</Tab>
   <Tab title="Two">Second.</Tab>
 </Tabs>
@@ -930,6 +930,10 @@ npm run dev
   expect(marks("aspect-video")).toStrictEqual({
     "aria-label": "Trailer",
     "data-agent-hidden": "",
+  });
+  // The authored label names the tab list, not the group's outer element.
+  expect(marks('aria-label="Install"')).toStrictEqual({
+    "aria-label": "Install",
   });
   // Without `code`, a CodeBlock's children sit in a div that carries the marks.
   expect(marks('aria-label="Setup"')).toStrictEqual({

@@ -206,6 +206,16 @@ describe("content components", () => {
     );
   });
 
+  it("names a tab list with its label, and keeps the marks on the outer element", () => {
+    const tabs = source("Tabs");
+
+    // The naming ARIA is spread on the element with role="tablist" only.
+    expect(tabs).toMatch(/"tablist"\s*\}\s*\{\.\.\.listNames\}/u);
+    expect(tabs.match(/\{\.\.\.listNames\}/gu)).toHaveLength(1);
+    // The dropdown has no list role, so its select takes the name.
+    expect(tabs).toContain('list.getAttribute("aria-label")');
+  });
+
   it("wraps a CodeBlock's children only when they carry an attribute", () => {
     // Without `code`, the children render with no element of their own, so
     // the wrapper appears only when something is forwarded to it.
