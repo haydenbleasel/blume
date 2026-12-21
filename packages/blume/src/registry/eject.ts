@@ -622,9 +622,10 @@ export const eject = async (
   const project = await scanProject(root, { mode: "build" });
   const { context, config } = project;
 
-  // `uiSdk.enabled: true` without `@ui-sdk/web` would eject an app with no
-  // UI SDK plugin or loaders, which installing the package afterward doesn't
-  // bring back, so it fails here, before anything is written, as a build does.
+  // `uiSdk.enabled: true` with neither `@ui-sdk/web` nor `@ui-sdk/react`
+  // would eject an app with no UI SDK plugin or loaders, which installing a
+  // package afterward doesn't bring back, so it fails here, before anything
+  // is written, as a build does.
   const uiSdkMissing = uiSdkDependencies(config.uiSdk, root);
 
   if (uiSdkMissing.some(({ dep }) => dep === UI_SDK_WEB)) {
