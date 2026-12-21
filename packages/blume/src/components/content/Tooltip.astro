@@ -1,10 +1,12 @@
 ---
 import { newTabAttrs } from "../../core/new-tab.ts";
+import { forwardAttributes } from "../forward-attributes.ts";
 import { contentHref } from "./base-href.ts";
 import { unwrapParagraph } from "./inline-markdown.ts";
 import { tooltipId as tooltipIdFor } from "./tooltip-id.ts";
 
 interface Props {
+  "aria-describedby"?: string;
   cta?: string;
   headline?: string;
   href?: string;
@@ -12,6 +14,9 @@ interface Props {
 }
 
 const { cta, headline, href, tip } = Astro.props;
+// The trigger is the focusable element, so an authored description goes there,
+// alongside the tip, rather than on the outer element.
+const forwarded = forwardAttributes(Astro.props, ["aria-describedby"]);
 
 const labelHtml = Astro.slots.has("default")
   ? unwrapParagraph(await Astro.slots.render("default"))
@@ -24,14 +29,22 @@ const tooltipId = tooltipIdFor(Astro.locals, [
   cta,
   href,
 ]);
+const authoredDescription = Astro.props["aria-describedby"];
+const describedBy = [
+  tooltipId,
+  typeof authoredDescription === "string" ? authoredDescription : "",
+]
+  .filter(Boolean)
+  .join(" ");
 ---
 
 <span
   class="not-prose relative inline-flex cursor-help items-baseline"
   data-blume-tooltip
+  {...forwarded}
 >
   <span
-    aria-describedby={tooltipId}
+    aria-describedby={describedBy}
     class="underline decoration-dotted underline-offset-4"
     data-blume-tooltip-trigger
     tabindex="0"

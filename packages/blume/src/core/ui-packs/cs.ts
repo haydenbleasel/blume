@@ -24,6 +24,16 @@ export const cs: UIStringsOverride = {
     openInChatPrompt: "Přečtěte si {url}, ať se mohu ptát na tuto stránku.",
     scrollToTop: "Zpět nahoru",
   },
+  agent: {
+    action: "Akce: {action}",
+    allow: "Povolit",
+    control: "Ovládací prvek: {label}",
+    deny: "Zamítnout",
+    intro:
+      "Agent, který používá tuto stránku, chce udělat něco, co vyžaduje váš souhlas:",
+    title: "Povolit tuto akci agenta?",
+    value: "Hodnota: {value}",
+  },
   assistant: {
     ai: "AI",
     clear: "Vymazat konverzaci",

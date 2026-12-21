@@ -1,4 +1,5 @@
 ---
+import { forwardAttributes } from "../forward-attributes.ts";
 import Tabs from "./Tabs.astro";
 
 interface Props {
@@ -6,8 +7,9 @@ interface Props {
 }
 
 const { dropdown = false } = Astro.props;
+const forwarded = forwardAttributes(Astro.props);
 ---
 
-<Tabs dropdown={dropdown} hash={false}>
+<Tabs dropdown={dropdown} hash={false} {...forwarded}>
   <slot />
 </Tabs>

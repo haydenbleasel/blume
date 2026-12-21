@@ -1,0 +1,116 @@
+---
+title: UI SDK
+description: UI SDK web components written as plain tags, each loading only on this page.
+icon: puzzle
+---
+
+The sandbox installs `@ui-sdk/web` and `@ui-sdk/core`, so Blume turns UI SDK on by itself. Each `ui-*` tag below loads its own entry module, on this page only. Pages without a tag load nothing.
+
+## Tabs
+
+<ui-tabs default-value="account">
+  <ui-tabs-list aria-label="Settings">
+    <ui-tabs-tab value="account">
+      <button type="button" aria-selected="true">
+        Account
+      </button>
+    </ui-tabs-tab>
+    <ui-tabs-tab value="password">
+      <button type="button" aria-selected="false">
+        Password
+      </button>
+    </ui-tabs-tab>
+  </ui-tabs-list>
+  <ui-tabs-panel value="account">Manage your profile.</ui-tabs-panel>
+  <ui-tabs-panel value="password" hidden>
+    Choose a new password.
+  </ui-tabs-panel>
+</ui-tabs>
+
+## Accordion
+
+<ui-accordion>
+  <ui-accordion-item value="shipping">
+    <ui-accordion-header>
+      <h3>
+        <ui-accordion-trigger>
+          <button type="button" aria-expanded="false">
+            Shipping
+          </button>
+        </ui-accordion-trigger>
+      </h3>
+    </ui-accordion-header>
+    <ui-accordion-panel hidden>
+      Orders arrive in five to seven days.
+    </ui-accordion-panel>
+  </ui-accordion-item>
+  <ui-accordion-item value="returns">
+    <ui-accordion-header>
+      <h3>
+        <ui-accordion-trigger>
+          <button type="button" aria-expanded="false">
+            Returns
+          </button>
+        </ui-accordion-trigger>
+      </h3>
+    </ui-accordion-header>
+    <ui-accordion-panel hidden>
+      Return anything within thirty days.
+    </ui-accordion-panel>
+  </ui-accordion-item>
+</ui-accordion>
+
+## Dialog
+
+<ui-dialog>
+  <ui-dialog-trigger>
+    <button type="button">Open dialog</button>
+  </ui-dialog-trigger>
+  <ui-dialog-backdrop hidden></ui-dialog-backdrop>
+  <ui-dialog-content hidden>
+    <ui-dialog-title>Project details</ui-dialog-title>
+    <ui-dialog-description>
+      Review the details before continuing.
+    </ui-dialog-description>
+    <ui-dialog-close>
+      <button type="button">Close</button>
+    </ui-dialog-close>
+  </ui-dialog-content>
+</ui-dialog>
+
+## Menu
+
+<ui-menu>
+  <ui-menu-trigger>
+    <button type="button">Actions</button>
+  </ui-menu-trigger>
+  <ui-menu-content hidden>
+    <ui-menu-item value="rename">Rename</ui-menu-item>
+    <ui-menu-item value="duplicate">Duplicate</ui-menu-item>
+  </ui-menu-content>
+</ui-menu>
+
+## Tooltip
+
+<ui-tooltip>
+  <ui-tooltip-trigger>
+    <button type="button">Share</button>
+  </ui-tooltip-trigger>
+  <ui-tooltip-content hidden>Anyone with the link can view</ui-tooltip-content>
+</ui-tooltip>
+
+## Agents
+
+An agentic browser can read these components and drive them through UI SDK's `snapshot`, `act` and `query` tools, which Blume registers next to its own WebMCP tools on this page only. Selecting a tab runs at once. The button below is marked `data-agent-confirm`, so an agent's press waits until you choose Allow in Blume's dialog.
+
+<ui-button data-agent-confirm="Deletes the sample project">
+  <button type="button">Delete project</button>
+</ui-button>
+
+## Written about, not used
+
+A tag inside code is documentation, so `<ui-slider>` here loads nothing:
+
+```html
+<ui-slider default-value="50"></ui-slider>
+```

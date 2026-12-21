@@ -1,4 +1,6 @@
 ---
+import { forwardAttributes } from "../forward-attributes.ts";
+
 interface Props {
   titleSize?: "h2" | "h3" | "h4" | "p";
 }
@@ -10,11 +12,13 @@ const titleSizeStyle = {
   h4: "--blume-step-title-size:1.125rem;--blume-step-title-line-height:1.75rem;",
   p: "--blume-step-title-size:1rem;--blume-step-title-line-height:1.75rem;",
 }[titleSize];
+const forwarded = forwardAttributes(Astro.props);
 ---
 
 <div
   class="not-prose my-6 ms-3 space-y-6 border-border border-s ps-8 [counter-reset:blume-step]"
   style={titleSizeStyle}
+  {...forwarded}
 >
   <slot />
 </div>

@@ -10,6 +10,7 @@ import {
 import { packageRoot } from "../core/package-root.ts";
 import type { ResolvedConfig } from "../core/schema.ts";
 import type { Diagnostic } from "../core/types.ts";
+import { missingUiSdkPackages, resolveUiSdk } from "./ui-sdk.ts";
 
 /** Whether a module specifier resolves from a directory via node resolution. */
 export const canResolveFrom = (fromDir: string, spec: string): boolean => {
@@ -173,11 +174,27 @@ export const islandFrameworkDependencies = (
   });
 
 /**
+ * UI SDK's packages, when missing: `@ui-sdk/web` with `uiSdk.enabled: true`,
+ * and `@ui-sdk/core` whenever UI SDK is on, since `@ui-sdk/web` imports it
+ * and the generated stylesheet reads its CSS. Both come from the project's
+ * own install; Blume never ships them.
+ */
+export const uiSdkDependencies = (
+  uiSdk: ResolvedConfig["uiSdk"],
+  root: string
+): MissingDependency[] =>
+  missingUiSdkPackages(resolveUiSdk(uiSdk, root)).map((dep) => ({
+    dep,
+    install: [dep],
+    owner: "UI SDK",
+  }));
+
+/**
  * Every package the resolved config's adapters (and the given island
  * frameworks) import that isn't installed: the search SDK, content source
  * SDKs, the assistant and narration provider SDKs, the deployment adapter,
- * and island integrations. The adapters' `runtimeDeps` are the one place that
- * knows.
+ * island integrations, and UI SDK's packages. The adapters' `runtimeDeps`
+ * are the one place that knows.
  */
 export const missingRuntimeDependencies = (
   config: ResolvedConfig,
@@ -191,6 +208,7 @@ export const missingRuntimeDependencies = (
   ...narrationProviderDependencies(config.narration, root, pkgDir),
   ...deploymentAdapterDependencies(config.deployment, root, pkgDir),
   ...islandFrameworkDependencies(frameworks, root),
+  ...uiSdkDependencies(config.uiSdk, root),
 ];
 
 /**
@@ -209,10 +227,20 @@ export const missingDependencyDiagnostic = async (
 ): Promise<Diagnostic | undefined> => {
   const missing = missingRuntimeDependencies(config, root, frameworks, pkgDir);
 
-  if (missing.length === 0) {
-    return undefined;
-  }
+  return missing.length === 0
+    ? undefined
+    : await dependencyDiagnostic(missing, root, severity);
+};
 
+/**
+ * The `BLUME_DEPENDENCY_MISSING` diagnostic for packages known to be
+ * missing (at least one), with the command that installs them all.
+ */
+export const dependencyDiagnostic = async (
+  missing: readonly MissingDependency[],
+  root: string,
+  severity: Diagnostic["severity"]
+): Promise<Diagnostic> => {
   const { add } = commandsFor(await detectProjectPackageManager(root));
   const needs = missing.map(({ dep, owner }) => `${owner} needs "${dep}"`);
   const packages = [...new Set(missing.flatMap(({ install }) => install))];

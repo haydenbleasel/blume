@@ -9,6 +9,8 @@ import {
   discoverPages,
   hasGeneratedChangelog,
 } from "../../astro/pages.ts";
+import { unnamedUiSdkControlDiagnostics } from "../../astro/ui-sdk-names.ts";
+import { readUiSdkPageSources, resolveUiSdk } from "../../astro/ui-sdk.ts";
 import { normalizeBasePath } from "../../core/base-path.ts";
 import { extractComponentAnchors } from "../../core/component-anchors.ts";
 import {
@@ -174,6 +176,16 @@ export const validateCommand = defineCommand({
           redirects: project.config.redirects,
         }))
       );
+
+      // A UI SDK control with no accessible name, when UI SDK is on: the
+      // name is how screen readers announce it and browser agents find it.
+      if (resolveUiSdk(project.config.uiSdk, root)) {
+        diagnostics.push(
+          ...unnamedUiSdkControlDiagnostics(
+            await readUiSdkPageSources(project.graph.pages, project.sources)
+          )
+        );
+      }
     } catch (error) {
       if (error instanceof BlumeError) {
         diagnostics.push(error.diagnostic);

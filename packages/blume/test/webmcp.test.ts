@@ -1,10 +1,21 @@
-import { describe, expect, it } from "bun:test";
+import { beforeEach, describe, expect, it } from "bun:test";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import type { WebMcpTool } from "../src/components/islands/webmcp.ts";
+import type {
+  ModelContext,
+  ModelContextTool,
+  RegisterToolOptions,
+  WebMcpRegistration,
+  WebMcpTool,
+} from "../src/components/islands/webmcp.ts";
 import {
   buildWebMcpTools,
+  joinWebMcpTools,
+  onWebMcpRegistration,
   registerWebMcpTools,
+  resetWebMcpRegistration,
+  resolveModelContext,
+  webMcpRegistration,
 } from "../src/components/islands/webmcp.ts";
 import type { SearchFn } from "../src/components/layout/search/types.ts";
 
@@ -507,30 +518,343 @@ describe("buildWebMcpTools", () => {
   });
 });
 
+const provider = (): ModelContext => ({ provideContext: () => {} });
+const registrar = (): ModelContext => ({ registerTool: () => {} });
+
+const both = (): ModelContext => ({
+  provideContext: () => {},
+  registerTool: () => {},
+});
+
+describe("resolveModelContext", () => {
+  it("resolves each surface and method, preferring provideContext", () => {
+    for (const source of ["navigator", "document"] as const) {
+      for (const [make, method] of [
+        [provider, "provideContext"],
+        [registrar, "registerTool"],
+        [both, "provideContext"],
+      ] as const) {
+        const context = make();
+
+        expect(
+          resolveModelContext({ [source]: { modelContext: context } })
+        ).toStrictEqual({ context, method, source });
+      }
+    }
+  });
+
+  it("prefers navigator when both globals carry a context", () => {
+    const onNavigator = registrar();
+
+    expect(
+      resolveModelContext({
+        document: { modelContext: provider() },
+        navigator: { modelContext: onNavigator },
+      })
+    ).toStrictEqual({
+      context: onNavigator,
+      method: "registerTool",
+      source: "navigator",
+    });
+
+    // One context behind both globals resolves as navigator's.
+    const shared = both();
+
+    expect(
+      resolveModelContext({
+        document: { modelContext: shared },
+        navigator: { modelContext: shared },
+      })?.source
+    ).toBe("navigator");
+  });
+
+  it("falls back to document only when navigator has no context", () => {
+    const onDocument = registrar();
+
+    expect(
+      resolveModelContext({
+        document: { modelContext: onDocument },
+        navigator: { modelContext: null },
+      })
+    ).toStrictEqual({
+      context: onDocument,
+      method: "registerTool",
+      source: "document",
+    });
+  });
+
+  it("resolves nothing without a usable context", () => {
+    expect(resolveModelContext({})).toBeNull();
+    expect(resolveModelContext({ document: {}, navigator: {} })).toBeNull();
+    // A navigator context with neither method never falls back to document.
+    expect(
+      resolveModelContext({
+        document: { modelContext: provider() },
+        navigator: { modelContext: {} },
+      })
+    ).toBeNull();
+    // Bun has a navigator without WebMCP, and no document.
+    expect(resolveModelContext()).toBeNull();
+  });
+});
+
 describe("registerWebMcpTools", () => {
   const tools = toolsWith({ llms: false, search: false, skills: false });
 
-  it("prefers provideContext and falls back to registerTool", () => {
-    const provided: unknown[] = [];
-    expect(
-      registerWebMcpTools(tools, {
-        provideContext: (context) => provided.push(context),
-      })
-    ).toBe(true);
-    expect(provided).toEqual([{ tools }]);
+  // Registration is module state, so each case starts from a page without one.
+  beforeEach(resetWebMcpRegistration);
 
-    const registered: unknown[] = [];
-    expect(
-      registerWebMcpTools(tools, {
-        registerTool: (entry) => registered.push(entry),
-      })
-    ).toBe(true);
-    expect(registered).toEqual(tools);
-  });
-
-  it("reports false when no model context surface exists", () => {
+  it("records nothing before a registration", () => {
+    const heard: WebMcpRegistration[] = [];
+    onWebMcpRegistration((entry) => heard.push(entry));
     expect(registerWebMcpTools(tools, null)).toBe(false);
     expect(registerWebMcpTools(tools)).toBe(false);
-    expect(registerWebMcpTools(tools, {})).toBe(false);
+    expect(webMcpRegistration()).toBeNull();
+    expect(heard).toEqual([]);
+  });
+
+  it("provides every tool at once through provideContext", () => {
+    const provided: unknown[] = [];
+    const registered: unknown[] = [];
+    const heard: WebMcpRegistration[] = [];
+
+    // Listening before the registration, so it waits for the first one.
+    onWebMcpRegistration((entry) => heard.push(entry));
+
+    const context: ModelContext = {
+      provideContext: (entry) => provided.push(entry),
+      registerTool: (entry) => registered.push(entry),
+    };
+
+    const resolved = resolveModelContext({
+      document: { modelContext: context },
+    });
+
+    expect(registerWebMcpTools(tools, resolved)).toBe(true);
+    expect(provided).toEqual([{ tools }]);
+    expect(registered).toEqual([]);
+    expect(webMcpRegistration()).toStrictEqual({
+      context,
+      method: "provideContext",
+      source: "document",
+      tools,
+    });
+    // The waiting listener heard the first registration, once.
+    expect(heard).toStrictEqual([
+      { context, method: "provideContext", source: "document", tools },
+    ]);
+  });
+
+  it("registers tool by tool through registerTool", () => {
+    const registered: unknown[] = [];
+
+    const context: ModelContext = {
+      registerTool: (entry) => registered.push(entry),
+    };
+
+    const resolved = resolveModelContext({
+      navigator: { modelContext: context },
+    });
+
+    expect(registerWebMcpTools(tools, resolved)).toBe(true);
+    expect(registered).toEqual(tools);
+    expect(webMcpRegistration()).toStrictEqual({
+      context,
+      method: "registerTool",
+      source: "navigator",
+      tools,
+    });
+  });
+});
+
+describe("onWebMcpRegistration", () => {
+  beforeEach(resetWebMcpRegistration);
+
+  it("calls at once when Blume has already registered", () => {
+    const context: ModelContext = {
+      provideContext: () => {},
+    };
+
+    expect(
+      registerWebMcpTools(
+        toolsWith({ llms: false, search: false, skills: false }),
+        resolveModelContext({ document: { modelContext: context } })
+      )
+    ).toBe(true);
+
+    const heard: (WebMcpRegistration | null)[] = [];
+    onWebMcpRegistration((entry) => heard.push(entry));
+    expect(heard).toEqual([webMcpRegistration()]);
+    expect(heard[0]).not.toBeNull();
+  });
+});
+
+describe("joinWebMcpTools", () => {
+  const blume = toolsWith({ llms: false, search: false, skills: false });
+
+  const joining: ModelContextTool[] = [
+    {
+      annotations: { readOnlyHint: true },
+      description: "Lists the page's components.",
+      execute: () => Promise.resolve({ content: [] }),
+      inputSchema: { properties: {}, type: "object" },
+      name: "snapshot",
+    },
+    {
+      annotations: { readOnlyHint: false },
+      description: "Runs steps.",
+      execute: () => Promise.resolve({ content: [] }),
+      inputSchema: { properties: {}, type: "object" },
+      name: "act",
+    },
+  ];
+
+  it("provides Blume's tools with the new ones, and Blume's alone to leave", () => {
+    const provided: (readonly ModelContextTool[])[] = [];
+
+    const context: ModelContext = {
+      provideContext: ({ tools }) => provided.push(tools),
+    };
+
+    const leave = joinWebMcpTools(
+      { context, method: "provideContext", source: "navigator", tools: blume },
+      joining
+    );
+
+    expect(provided).toEqual([[...blume, ...joining]]);
+    leave();
+    expect(provided).toEqual([[...blume, ...joining], blume]);
+  });
+
+  it("registers each with a signal, and aborts it and unregisters by name to leave", () => {
+    const registered: [string, RegisterToolOptions | undefined][] = [];
+    const unregistered: string[] = [];
+
+    const context: ModelContext = {
+      registerTool: (entry, options) => registered.push([entry.name, options]),
+      unregisterTool: (name) => unregistered.push(name),
+    };
+
+    const leave = joinWebMcpTools(
+      { context, method: "registerTool", source: "document", tools: blume },
+      joining
+    );
+
+    expect(registered.map(([name]) => name)).toEqual(["snapshot", "act"]);
+    const signals = registered.map(([, options]) => options?.signal);
+    expect(signals.every((signal) => signal?.aborted === false)).toBe(true);
+
+    leave();
+    expect(signals.every((signal) => signal?.aborted === true)).toBe(true);
+    expect(unregistered).toEqual(["snapshot", "act"]);
+  });
+
+  it("keeps registering past a refused tool, and leaves only the ones it accepted", async () => {
+    const signals = new Map<string, AbortSignal>();
+    const unregistered: string[] = [];
+
+    const context: ModelContext = {
+      registerTool: (entry, options) => {
+        if (options) {
+          signals.set(entry.name, options.signal);
+        }
+
+        // A build that throws for a name another script already took.
+        if (entry.name === "snapshot") {
+          throw new Error("duplicate");
+        }
+
+        // One that rejects instead; it must not go unhandled.
+        if (entry.name === "act") {
+          return Promise.reject(new Error("refused"));
+        }
+
+        // One that accepts after a pending promise.
+        return sleep(0);
+      },
+      unregisterTool: (name) => {
+        unregistered.push(name);
+        // A build that has already dropped the tool, and says so.
+        throw new Error("unknown tool");
+      },
+    };
+
+    const searching: ModelContextTool = {
+      annotations: { readOnlyHint: true },
+      description: "Searches the page.",
+      execute: () => Promise.resolve({ content: [] }),
+      inputSchema: { properties: {}, type: "object" },
+      name: "search",
+    };
+
+    const leave = joinWebMcpTools(
+      { context, method: "registerTool", source: "document", tools: blume },
+      [...joining, searching]
+    );
+
+    // Let the rejection and the pending acceptance settle; an unhandled
+    // rejection fails the run.
+    await sleep(0);
+    expect(leave).not.toThrow();
+
+    // Only "search" was accepted, so only it is taken off by name, and only
+    // its signal aborts: a refused name's signal stays with the other script.
+    expect(unregistered).toEqual(["search"]);
+    expect(signals.get("search")?.aborted).toBe(true);
+    expect(signals.get("snapshot")?.aborted).toBe(false);
+    expect(signals.get("act")?.aborted).toBe(false);
+  });
+
+  it("takes back a tool whose registration resolves after the page left", async () => {
+    const unregistered: string[] = [];
+    const signals: AbortSignal[] = [];
+
+    const context: ModelContext = {
+      registerTool: (_tool, options) => {
+        if (options) {
+          signals.push(options.signal);
+        }
+
+        // Still pending when the page leaves, as a slow build's is.
+        return sleep(0);
+      },
+      unregisterTool: (name) => {
+        unregistered.push(name);
+
+        // A build whose removal rejects; it must not go unhandled either.
+        return Promise.reject(new Error("gone"));
+      },
+    };
+
+    const leave = joinWebMcpTools(
+      { context, method: "registerTool", source: "document", tools: blume },
+      joining.slice(0, 1)
+    );
+
+    leave();
+    expect(unregistered).toEqual([]);
+
+    await sleep(0);
+    expect(unregistered).toEqual(["snapshot"]);
+    expect(signals.map((signal) => signal.aborted)).toEqual([true]);
+  });
+
+  it("leaves a context without unregisterTool to the signal", () => {
+    const signals: AbortSignal[] = [];
+
+    const context: ModelContext = {
+      registerTool: (_tool, options) => {
+        if (options) {
+          signals.push(options.signal);
+        }
+      },
+    };
+
+    joinWebMcpTools(
+      { context, method: "registerTool", source: "document", tools: blume },
+      joining
+    )();
+
+    expect(signals.map((signal) => signal.aborted)).toEqual([true, true]);
   });
 });

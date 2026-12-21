@@ -24,6 +24,16 @@ export const it: UIStringsOverride = {
     openInChatPrompt: "Leggi {url} così posso farti domande su questa pagina.",
     scrollToTop: "Torna su",
   },
+  agent: {
+    action: "Azione: {action}",
+    allow: "Consenti",
+    control: "Controllo: {label}",
+    deny: "Nega",
+    intro:
+      "Un agente che usa questa pagina vuole fare qualcosa che richiede la tua approvazione:",
+    title: "Consentire questa azione dell'agente?",
+    value: "Valore: {value}",
+  },
   assistant: {
     ai: "IA",
     clear: "Cancella la conversazione",

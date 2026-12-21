@@ -25,6 +25,16 @@ export const ja: UIStringsOverride = {
       "{url} を読んで、このページについての質問に答えられるようにしてください。",
     scrollToTop: "トップに戻る",
   },
+  agent: {
+    action: "操作: {action}",
+    allow: "許可",
+    control: "コントロール: {label}",
+    deny: "拒否",
+    intro:
+      "このページを使用しているエージェントが、あなたの承認が必要な操作を行おうとしています:",
+    title: "このエージェントの操作を許可しますか？",
+    value: "値: {value}",
+  },
   assistant: {
     ai: "AI",
     clear: "会話をクリア",

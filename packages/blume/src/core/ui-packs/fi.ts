@@ -24,6 +24,16 @@ export const fi: UIStringsOverride = {
     openInChatPrompt: "Lue {url}, jotta voin kysyä kysymyksiä tästä sivusta.",
     scrollToTop: "Takaisin ylös",
   },
+  agent: {
+    action: "Toiminto: {action}",
+    allow: "Salli",
+    control: "Ohjain: {label}",
+    deny: "Estä",
+    intro:
+      "Tätä sivua käyttävä agentti haluaa tehdä jotain, mikä vaatii hyväksyntäsi:",
+    title: "Sallitaanko tämä agentin toiminto?",
+    value: "Arvo: {value}",
+  },
   assistant: {
     ai: "Tekoäly",
     clear: "Tyhjennä keskustelu",
