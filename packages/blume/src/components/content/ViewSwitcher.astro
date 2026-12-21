@@ -22,6 +22,7 @@ const titles = views.map((view) => view.title);
 
 <blume-view-switcher
   class="not-prose mt-4 mb-8 flex items-center gap-2"
+  data-blume-component
   data-views={JSON.stringify(titles)}
 >
   <style is:inline set:html={viewStyle(titles)} />

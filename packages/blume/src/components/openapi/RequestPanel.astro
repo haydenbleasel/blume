@@ -99,7 +99,7 @@ const responsePanels = await Promise.all(
 );
 ---
 
-<div class="not-prose flex flex-col gap-6">
+<div class="not-prose flex flex-col gap-6" data-blume-component>
   <PanelTabs copy heading={strings.payload} mono name="payload" panels={payloadPanels} />
   <PanelTabs copy heading={strings.request} name="request" panels={requestPanels} />
   <PanelTabs heading={strings.response} mono name="response" panels={responsePanels} />

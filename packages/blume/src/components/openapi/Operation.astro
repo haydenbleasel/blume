@@ -250,7 +250,7 @@ const callbackParts = (entry: CallbackEntry) => ({
   ) : !(spec && ref && operation) ? (
     <div class="text-muted-foreground">{strings.notFound}</div>
   ) : (
-    <div class="not-prose">
+    <div class="not-prose" data-blume-component>
       <div class="mb-6 flex flex-wrap items-center gap-3">
         <MethodBadge method={ref.method} />
         <code class="break-all font-mono text-foreground text-sm">

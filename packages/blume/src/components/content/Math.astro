@@ -17,7 +17,7 @@ const html = katex.renderToString(code, {
 
 {
   display ? (
-    <div class="not-prose my-4 overflow-x-auto" set:html={html} />
+    <div class="not-prose my-4 overflow-x-auto" data-blume-component set:html={html} />
   ) : (
     <Fragment set:html={html} />
   )

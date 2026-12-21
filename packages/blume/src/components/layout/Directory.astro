@@ -35,7 +35,7 @@ const entries = directoryEntries(group);
           ))}
         </CardGroup>
       ) : (
-        <div class="not-prose my-6 divide-y divide-border overflow-hidden rounded-blume border border-border">
+        <div class="not-prose my-6 divide-y divide-border overflow-hidden rounded-blume border border-border" data-blume-component>
           {entries.map((entry, index) =>
             entry.pages ? (
               <AccordionItem

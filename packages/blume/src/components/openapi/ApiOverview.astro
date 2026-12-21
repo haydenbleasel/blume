@@ -31,12 +31,12 @@ const addressLabel =
   spec && (
     <div>
       {spec.version && (
-        <div class="not-prose mb-4 text-muted-foreground text-sm">
+        <div class="not-prose mb-4 text-muted-foreground text-sm" data-blume-component>
           {strings.version.replaceAll("{version}", () => spec.version)}
         </div>
       )}
       {addresses.length > 0 && (
-        <div class="not-prose mb-8 flex flex-wrap items-center gap-2">
+        <div class="not-prose mb-8 flex flex-wrap items-center gap-2" data-blume-component>
           <span class="text-muted-foreground text-xs">{addressLabel}</span>
           {addresses.map((address) => (
             <code class="rounded bg-muted px-2 py-0.5 text-foreground text-xs">

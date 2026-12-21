@@ -103,7 +103,7 @@ const examplePanels = await Promise.all(
   </div>
   {
     examplePanels.length > 0 && (
-      <div class="not-prose mt-4">
+      <div class="not-prose mt-4" data-blume-component>
         <PanelTabs copy heading={strings.examples} name={`${name}-examples`} panels={examplePanels} />
       </div>
     )

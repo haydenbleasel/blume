@@ -146,7 +146,7 @@ const groups = groupChangelogYears(items, (item) => item.year);
   items.length === 0 ? (
     <p>{strings.empty}</p>
   ) : (
-    <div class="not-prose mt-10 divide-y divide-border border-border border-y">
+    <div class="not-prose mt-10 divide-y divide-border border-border border-y" data-blume-component>
       {groups.map((group) => (
         <section
           aria-label={group.year ?? undefined}

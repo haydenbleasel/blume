@@ -50,7 +50,7 @@ const isRequired = (row: GraphqlFieldRow): boolean =>
       >
         {title}
       </div>
-      <div class="not-prose rounded-blume border border-border px-4">
+      <div class="not-prose rounded-blume border border-border px-4" data-blume-component>
         {rows.map((row) => {
           const route = routes.get(row.type.name);
           const args = isOutputField(row) ? row.args : [];

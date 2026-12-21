@@ -63,7 +63,7 @@ const COMBINATORS = { "Any of": strings.anyOf, "One of": strings.oneOf };
   ) : node.kind === "branches" ? (
     <div class="flex flex-col gap-3">
       {node.rows && (
-        <div class="not-prose">
+        <div class="not-prose" data-blume-component>
           {node.rows.map((row) => (
             <SchemaProperty row={row} schemas={schemas} expandAll={expandAll} />
           ))}
@@ -87,7 +87,7 @@ const COMBINATORS = { "Any of": strings.anyOf, "One of": strings.oneOf };
       ))}
     </div>
   ) : node.kind === "properties" ? (
-    <div class="not-prose">
+    <div class="not-prose" data-blume-component>
       {node.rows.map((row) => (
         <SchemaProperty row={row} schemas={schemas} expandAll={expandAll} />
       ))}

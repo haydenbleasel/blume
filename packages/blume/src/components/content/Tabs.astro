@@ -60,6 +60,7 @@ const { content: strings } = contentStrings(data, Astro.currentLocale);
       ? ""
       : "not-prose overflow-hidden rounded-blume border border-border bg-background",
   ]}
+  data-blume-component
   data-border-bottom={borderBottom ? "true" : "false"}
   data-default-tab-index={defaultTabIndex}
   data-dropdown={useDropdown ? "true" : "false"}
@@ -79,7 +80,7 @@ const { content: strings } = contentStrings(data, Astro.currentLocale);
     there rather than painted over the first line of each block. Empty
     otherwise, and hidden so it adds no padding.
   */}
-  <div class:list={["flex", inline ? "not-prose" : ""]}>
+  <div class:list={["flex", inline ? "not-prose" : ""]} data-blume-component>
     <div class:list={["min-w-0 grow", useDropdown ? "" : "overflow-x-auto"]}>
       <div
         class:list={[

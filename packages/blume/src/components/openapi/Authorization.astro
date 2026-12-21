@@ -48,7 +48,7 @@ const strings = referenceStrings(data, Astro.currentLocale);
               {strings.or}
             </div>
           )}
-          <div class="not-prose rounded-blume border border-border px-4">
+          <div class="not-prose rounded-blume border border-border px-4" data-blume-component>
             {alternative.map((resolved) => {
               const carrier = schemeCarrier(resolved);
               return (

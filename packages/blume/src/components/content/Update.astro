@@ -45,6 +45,7 @@ const tagList = Array.isArray(tags) ? tags : tags ? [tags] : [];
 
 <article
   class="not-prose group/update my-8 grid gap-4 border-border border-s ps-4 md:grid-cols-[10rem_minmax(0,1fr)] md:border-s-0 md:ps-0"
+  data-blume-component
   data-blume-update
   data-blume-update-rss-description={rss?.description}
   data-blume-update-rss-title={rss?.title}
