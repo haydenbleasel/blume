@@ -206,6 +206,18 @@ describe("content components", () => {
     );
   });
 
+  it("wraps a CodeBlock's children only when they carry an attribute", () => {
+    // Without `code`, the children render with no element of their own, so
+    // the wrapper appears only when something is forwarded to it.
+    const block = source("CodeBlock");
+
+    expect(block).toContain(
+      "const wrapChildren = Object.keys(forwarded).length > 0;"
+    );
+    expect(block).toMatch(/<div \{\.\.\.forwarded\}>\s*<slot \/>/u);
+    expect(block).toMatch(/\) : \(\s*<slot \/>\s*\)/u);
+  });
+
   it("puts a folder's marks on its wrapper and its ARIA on its row", () => {
     const folder = source("TreeFolder");
 

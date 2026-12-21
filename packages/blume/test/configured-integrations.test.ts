@@ -841,6 +841,14 @@ A <Tooltip tip="A term" data-agent-hidden>term</Tooltip>.
 
 <YouTube id="aqz-KE-bpKQ" data-agent-hidden aria-label="Trailer" />
 
+<CodeBlock data-agent-hidden aria-label="Setup">
+
+\`\`\`bash
+npm run dev
+\`\`\`
+
+</CodeBlock>
+
 <Color variant="table" data-agent-secret>
   <Color.Row title="Brand" data-agent-hidden>
     <Color.Item name="blue-500" value="#3B82F6" data-agent-confirm="Copies it" aria-label="Mine" />
@@ -921,6 +929,11 @@ A <Tooltip tip="A term" data-agent-hidden>term</Tooltip>.
   expect(marks("cursor-help")).toStrictEqual({ "data-agent-hidden": "" });
   expect(marks("aspect-video")).toStrictEqual({
     "aria-label": "Trailer",
+    "data-agent-hidden": "",
+  });
+  // Without `code`, a CodeBlock's children sit in a div that carries the marks.
+  expect(marks('aria-label="Setup"')).toStrictEqual({
+    "aria-label": "Setup",
     "data-agent-hidden": "",
   });
   expect(marks('data-blume-color="table"')).toStrictEqual({
