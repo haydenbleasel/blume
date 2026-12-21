@@ -228,6 +228,17 @@ describe("content components", () => {
     expect(block).toMatch(/\) : \(\s*<slot \/>\s*\)/u);
   });
 
+  it("describes a tooltip's trigger with its tip and any authored description", () => {
+    const tooltip = source("Tooltip");
+
+    // The authored description is reserved off the outer element, and joins
+    // the tip's id on the focusable trigger.
+    expect(tooltip).toContain(
+      'forwardAttributes(Astro.props, ["aria-describedby"])'
+    );
+    expect(tooltip).toMatch(/aria-describedby=\{describedBy\}/u);
+  });
+
   it("puts a folder's marks on its wrapper and its ARIA on its row", () => {
     const folder = source("TreeFolder");
 

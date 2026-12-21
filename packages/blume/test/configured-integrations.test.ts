@@ -837,7 +837,7 @@ npm install
 
 </CodeGroup>
 
-A <Tooltip tip="A term" data-agent-hidden>term</Tooltip>.
+A <Tooltip tip="A term" data-agent-hidden aria-describedby="extra">term</Tooltip>.
 
 <YouTube id="aqz-KE-bpKQ" data-agent-hidden aria-label="Trailer" />
 
@@ -927,6 +927,13 @@ npm run dev
     "data-agent-confirm": "",
   });
   expect(marks("cursor-help")).toStrictEqual({ "data-agent-hidden": "" });
+  // The focusable trigger describes itself by the tip and the authored text.
+  expect(
+    attribute(
+      startTag(html, "data-blume-tooltip-trigger"),
+      "aria-describedby"
+    )?.split(" ")
+  ).toContain("extra");
   expect(marks("aspect-video")).toStrictEqual({
     "aria-label": "Trailer",
     "data-agent-hidden": "",
