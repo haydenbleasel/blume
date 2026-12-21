@@ -1,7 +1,10 @@
 ---
+import { forwardAttributes } from "../forward-attributes.ts";
 import Icon from "../Icon.astro";
 
 const { name } = Astro.props;
+// The tree script sets each item's level.
+const forwarded = forwardAttributes(Astro.props, ["aria-level"]);
 ---
 
 <div
@@ -9,6 +12,7 @@ const { name } = Astro.props;
   data-blume-tree-item
   data-blume-tree-name={name}
   role="treeitem"
+  {...forwarded}
 >
   <Icon class="shrink-0" name="file" size={15} />
   <span class="font-mono text-xs">{name}</span>

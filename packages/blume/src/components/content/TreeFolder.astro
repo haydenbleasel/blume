@@ -1,7 +1,17 @@
 ---
+import { forwardAttributes, forwardedOfKind } from "../forward-attributes.ts";
 import Icon from "../Icon.astro";
 
 const { defaultOpen = false, name, openable = true } = Astro.props;
+// The tree script sets each row's level and whether it's expanded. Marks go on
+// the wrapper, so they cover the folder's children too; ARIA goes on the row,
+// since ARIA on the `role="none"` wrapper would make it a group in the tree.
+const forwarded = forwardAttributes(Astro.props, [
+  "aria-expanded",
+  "aria-level",
+]);
+const marks = forwardedOfKind(forwarded, "mark");
+const aria = forwardedOfKind(forwarded, "aria");
 ---
 
 {
@@ -11,12 +21,14 @@ const { defaultOpen = false, name, openable = true } = Astro.props;
       data-blume-tree-openable="true"
       open={defaultOpen}
       role="none"
+      {...marks}
     >
       <summary
         class="flex cursor-pointer list-none items-center gap-2 rounded px-2 py-1 font-medium outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-accent/40 [&::-webkit-details-marker]:hidden"
         data-blume-tree-item
         data-blume-tree-name={name}
         role="treeitem"
+        {...aria}
       >
         <Icon
           class="shrink-0 transition-transform [details[open]>summary_&]:rotate-90"
@@ -39,12 +51,14 @@ const { defaultOpen = false, name, openable = true } = Astro.props;
       data-blume-tree-folder
       data-blume-tree-openable="false"
       role="none"
+      {...marks}
     >
       <div
         class="flex items-center gap-2 rounded px-2 py-1 font-medium outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-accent/40"
         data-blume-tree-item
         data-blume-tree-name={name}
         role="treeitem"
+        {...aria}
       >
         <Icon class="shrink-0 text-muted-foreground" name="folder" size={15} />
         <span class="font-mono text-xs">{name}</span>
