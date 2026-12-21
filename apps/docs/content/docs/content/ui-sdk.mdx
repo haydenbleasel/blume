@@ -62,7 +62,7 @@ Write UI SDK's tags straight into any `.mdx` page, with no import:
 </ui-tabs>
 ```
 
-Blume reads which tags each page uses and gives that page the entry module for each one (`@ui-sdk/web/tabs` for the tabs above). It maps tags to entries from the `custom-elements.json` in your install, so it follows the version you have. Shared code is split into common chunks, so a page with several components downloads it once. A tag that's written about rather than used, in a code block, inline code, or a comment, loads nothing.
+Blume reads which tags each page uses and gives that page the entry module for each one (`@ui-sdk/web/tabs` for the tabs above). It maps tags to entries from the `custom-elements.json` in your install, so it follows the version you have. Shared code is split into common chunks, so a page with several components downloads it once. A tag that's written about rather than used, in a code block, inline code, or a comment, loads nothing. A tag in an [`<include>`](/docs/content/includes) partial loads with the page that includes it.
 
 The same works in your project's `.astro` files: [custom pages](/docs/advanced/custom-pages), and the `.astro` components you register as [overrides or layout slots](/docs/configuration/customization). In `blume dev`, a tag you add loads on the next request, with no restart. A `ui-*` tag your install doesn't define, usually a typo, is a warning (`BLUME_UI_SDK_UNKNOWN_TAG`) in `blume dev`, `blume build`, and `blume doctor`.
 
@@ -141,6 +141,8 @@ export default defineConfig({
 
 On a page with UI SDK web components, Blume registers UI SDK's `snapshot`, `act`, and `query` tools next to its own WebMCP tools, so an agentic browser can read and use the components. A step on a control you mark `data-agent-confirm` runs only after the reader chooses **Allow** in a Blume dialog, which shows your sentence, the step's action, the value it would set, and the control's name. Allow doesn't count in the first half second after the dialog shows, so a click or key press meant for something else can't approve it. `data-agent-hidden` keeps a region away from agents, and `data-agent-secret` redacts an input's value.
 
+The marks shape what UI SDK's tools give an agent. They aren't access control: a hidden region's text is still in the page's HTML, its `.md` mirror, and what Blume's `get_page` tool returns, so keep anything private off the page.
+
 ```mdx guide.mdx
 <ui-button data-agent-confirm="Deletes the sample project">
   <button type="button">Delete project</button>
@@ -152,7 +154,7 @@ On a page with UI SDK web components, Blume registers UI SDK's `snapshot`, `act`
 ## Checks
 
 - **[`blume doctor`](/docs/cli/doctor)** reports `@ui-sdk/web` and `@ui-sdk/core` on different versions (`BLUME_UI_SDK_VERSION_MISMATCH`), which must be one release; a UI SDK package outside the supported range (`BLUME_UI_SDK_UNSUPPORTED_VERSION`); `@ui-sdk/react` on React older than 19 (`BLUME_UI_SDK_REACT_VERSION`, an error); a missing package; and unknown tags.
-- **[`blume validate`](/docs/cli/validate)** reports a UI SDK control with no accessible name (`BLUME_UI_SDK_UNNAMED_CONTROL`), a warning that `--strict` fails. It checks the same parts as shadscan's `ui-sdk-controls-named` rule, with two differences. It accepts a `title` on a button part's native button, which UI SDK's own name computation reads. It doesn't count an empty title, label, or label part as a name.
+- **[`blume validate`](/docs/cli/validate)** reports a UI SDK control with no accessible name (`BLUME_UI_SDK_UNNAMED_CONTROL`), a warning that `--strict` fails. It checks the same parts as shadscan's `ui-sdk-controls-named` rule, with two differences. It accepts a `title` on a button part's native button, which UI SDK's own name computation reads. It doesn't count an empty title, label, or label part as a name. It reads `.mdx` pages, with the partials they include, so check the controls in your `.astro` files yourself. It skips controls inside an `aria-hidden` or `data-agent-hidden` region. `data-agent-hidden` keeps a region from agents, not from screen readers, so name the controls in one anyway.
 
 ## Configuration
 
@@ -181,14 +183,14 @@ export default defineConfig({
 
 ## Eject and deploy
 
-[`blume eject`](/docs/configuration/customization#eject) carries UI SDK over: the generated loader components move to `src/generated/ui-sdk`, the ejected `astro.config.mjs` keeps loading each page's entries, and the UI SDK packages the generated files import (`@ui-sdk/core`, plus `@ui-sdk/web` when it's installed) are added to your `package.json`'s dependencies. With `uiSdk.enabled: true` and no UI SDK component package installed, eject stops with the install command before it writes anything.
+[`blume eject`](/docs/configuration/customization#eject) carries UI SDK over: the generated loader components move to `src/generated/ui-sdk`, the ejected `astro.config.mjs` keeps loading each page's entries, and the UI SDK packages the generated files import (`@ui-sdk/core`, plus `@ui-sdk/web` when it's installed) are added to your `package.json`'s dependencies. When a UI SDK package the build needs is missing, eject stops with the install command before it writes anything: `@ui-sdk/core`, or a component package when `uiSdk.enabled` is `true`.
 
 Docs pages are prerendered, so UI SDK never runs in a server function for them. A [custom page](/docs/advanced/custom-pages) that renders on demand (`export const prerender = false`) and uses a UI SDK React component imports it at request time. On Vercel, `blume build` audits the server function and names any package its trace left out. If it names a UI SDK package, add it to the `package.json` of the docs project itself.
 
 ## Limits
 
-- **Tags are read from `.mdx` and `.astro` sources as written.** A `ui-*` tag in a `.md` page, in an [`<include>`](/docs/content/includes) partial, or inside a React, Vue, or Svelte island renders, but its entry doesn't load. Put the tag in the `.mdx` page itself, or use `@ui-sdk/react` inside a React island.
-- **The React scan follows relative imports only.** A module reached through a tsconfig path alias (`@/components/…`) or through another package, such as a workspace package that wraps UI SDK, isn't followed. A page that reaches `@ui-sdk/react` only that way gets no stylesheet. Import the component through a relative path, or register it in `components.ts`.
+- **Tags are read from `.mdx` and `.astro` sources, and the partials an `.mdx` page includes.** A `ui-*` tag in a `.md` page, or inside a React, Vue, or Svelte island, renders, but its entry doesn't load. Put the tag in the `.mdx` page itself, or use `@ui-sdk/react` inside a React island.
+- **The React scan follows relative imports only.** A module reached through a tsconfig path alias (`@/components/…`) or through another package, such as a workspace package that wraps UI SDK, isn't followed. A page that reaches `@ui-sdk/react` only that way gets no stylesheet. Import your own wrapper through a relative path, or register it in `components.ts`.
 - **The agent tools come with web components.** A page whose only UI SDK components are React islands gets the styles but not the agent tools.
 - **Every preview frame carries UI SDK's stylesheet** while a UI SDK package is installed, whether or not its example uses UI SDK. The frames share one cached file.
 - **The confirm dialog guards the tools only.** An agent that moves the mouse and types for itself can press a button the way a person would. Keep an action that can't be undone behind your own confirmation too.
