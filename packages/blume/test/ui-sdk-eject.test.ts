@@ -100,4 +100,21 @@ describe("eject with UI SDK", () => {
     expect(existsSync(join(root, "astro.config.mjs"))).toBe(false);
     expect(existsSync(join(root, "src"))).toBe(false);
   });
+
+  it("refuses @ui-sdk/web without @ui-sdk/core too, before writing anything", async () => {
+    const root = await project(true);
+    await rm(join(root, "node_modules/@ui-sdk/core"), {
+      force: true,
+      recursive: true,
+    });
+
+    await expect(eject(root)).rejects.toMatchObject({
+      diagnostic: {
+        code: "BLUME_DEPENDENCY_MISSING",
+        message: expect.stringContaining("@ui-sdk/core"),
+        severity: "error",
+      },
+    });
+    expect(existsSync(join(root, "astro.config.mjs"))).toBe(false);
+  });
 });
