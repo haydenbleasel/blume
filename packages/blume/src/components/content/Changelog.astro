@@ -17,6 +17,7 @@ import {
   uniqueAnchorIds,
 } from "../../core/changelog-list.ts";
 import { resolveDateFormatOptions } from "../../core/date-format.ts";
+import { forwardAttributes } from "../forward-attributes.ts";
 import { withMountedBase } from "../islands/base-path.ts";
 import { contentStrings } from "./content-strings.ts";
 
@@ -140,13 +141,17 @@ const items = rows.map((row, index) => ({
 }));
 
 const groups = groupChangelogYears(items, (item) => item.year);
+const forwarded = forwardAttributes(Astro.props);
 ---
 
 {
   items.length === 0 ? (
-    <p>{strings.empty}</p>
+    <p {...forwarded}>{strings.empty}</p>
   ) : (
-    <div class="not-prose mt-10 divide-y divide-border border-border border-y">
+    <div
+      class="not-prose mt-10 divide-y divide-border border-border border-y"
+      {...forwarded}
+    >
       {groups.map((group) => (
         <section
           aria-label={group.year ?? undefined}

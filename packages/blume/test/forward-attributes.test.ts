@@ -155,7 +155,8 @@ const source = (tag: string): string =>
   );
 
 /**
- * Every built-in that shows its children, plus the trees and Update, passes
+ * Every built-in that shows its children, plus the trees, Update, and
+ * Changelog, passes
  * the attributes through. `.astro` files aren't type-checked or linted, so
  * this pins that each computes the attributes and spreads them; the built
  * output is checked in `configured-integrations.test.ts`.
@@ -163,6 +164,7 @@ const source = (tag: string): string =>
 describe("content components", () => {
   const FORWARDING = [
     ...BUILTIN_CHILD_PROPS.keys(),
+    "Changelog",
     "Color",
     "ColorItem",
     "ColorRow",
