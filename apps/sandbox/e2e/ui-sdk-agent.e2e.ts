@@ -324,22 +324,40 @@ test.describe("UI SDK agent bridge", () => {
   test("ignores Allow pressed the moment the dialog opens", async ({
     page,
   }) => {
+    // The dialog's delay reads performance.now(), which Playwright's clock
+    // fakes. Pausing the clock holds that time still, so the clicks below land
+    // inside the delay however long the browser takes, and runFor moves time
+    // past it.
+    await page.clock.install();
     await open(page);
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
     await countPresses(page);
     await start(page, "delete", "act", pressDelete);
 
     const dialog = page.getByRole("dialog");
-    // A real click, and a real Enter, as soon as it's up.
-    await expect(dialog).toBeVisible();
+    // The clock only moves when stepped, so step it a frame at a time until
+    // the dialog shows. It opens within the last frame, well inside the delay.
+    await expect
+      .poll(async () => {
+        await page.clock.runFor(16);
+
+        return dialog.isVisible();
+      })
+      .toBe(true);
+
+    // A real click, and a real Enter, while the delay still holds.
     await dialog.getByRole("button", { name: "Allow" }).click();
     await page.keyboard.press("Enter");
 
     await expect(dialog).toBeVisible();
     expect(await presses(page)).toBe(0);
 
+    // Past the delay, Allow counts. Resuming the clock lets the step finish.
+    await page.clock.runFor(1000);
     await allowOnceArmed(dialog, () =>
       dialog.getByRole("button", { name: "Allow" }).click()
     );
+    await page.clock.resume();
     expect(await ran(page, "delete")).toBe(true);
     expect(await presses(page)).toBe(1);
   });
