@@ -518,6 +518,38 @@ describe("the tag scan", () => {
     ).toEqual(new Set(["ui-tabs"]));
   });
 
+  it("closes a fence at any indent up to three spaces, with its own character only", () => {
+    expect(
+      scanMdxUiSdkTags(
+        [
+          " ```html",
+          "<ui-in-code>",
+          "```",
+          "<ui-tabs></ui-tabs>",
+          "  ~~~",
+          "<ui-in-tildes>",
+          "   ~~~~",
+          "<ui-dialog/>",
+          "```",
+          // Neither closes a backtick fence: a tilde run, or a mixed one.
+          "~~~",
+          "```~",
+          "<ui-still-code>",
+        ].join("\n")
+      )
+    ).toEqual(new Set(["ui-tabs", "ui-dialog"]));
+  });
+
+  it("blanks a character as many spaces as its UTF-16 length", () => {
+    const comment = "{/* \u{1F600} */}";
+    const htmlComment = "<!-- \u{1F600} -->";
+
+    expect(mdxMarkup(`${comment}\n<ui-tabs>`)).toBe(
+      `${" ".repeat(comment.length)}\n<ui-tabs>`
+    );
+    expect(astroMarkup(htmlComment)).toBe(" ".repeat(htmlComment.length));
+  });
+
   it("reads only an .astro template", () => {
     const astro = [
       "---",
@@ -612,6 +644,21 @@ describe("unknownUiSdkTagDiagnostics", () => {
           "Check the spelling against @ui-sdk/web's components (its custom-elements.json lists every tag).",
       },
     ]);
+  });
+
+  it("keeps its line after a comment with a character outside the BMP", () => {
+    expect(
+      unknownUiSdkTagDiagnostics(
+        [
+          {
+            file: "/docs/a.mdx",
+            route: "/a",
+            source: "{/* \u{1F600} */}\n<ui-buttn />\n",
+          },
+        ],
+        new Map()
+      ).map(({ column, line }) => ({ column, line }))
+    ).toEqual([{ column: 1, line: 2 }]);
   });
 });
 
@@ -733,6 +780,29 @@ describe("the loaders", () => {
     );
   });
 
+  it("closes a code block the page leaves open before appending", () => {
+    const loaders =
+      '\n\nimport BlumeUiSdkEntry0 from "/gen/tabs.astro";\n\n<BlumeUiSdkEntry0 />\n';
+
+    expect(
+      withMdxLoaders(
+        "<ui-tabs></ui-tabs>\n\n````js\nconst a = 1;\n",
+        ["tabs"],
+        "/gen"
+      )
+    ).toBe(
+      `<ui-tabs></ui-tabs>\n\n\`\`\`\`js\nconst a = 1;\n\`\`\`\`${loaders}`
+    );
+    // At the opening fence's indent, so a list item's block closes in the item.
+    expect(
+      withMdxLoaders("- <ui-tabs />\n\n  ~~~\n  x", ["tabs"], "/gen")
+    ).toBe(`- <ui-tabs />\n\n  ~~~\n  x\n  ~~~${loaders}`);
+    // A closed block, or a fence in front matter, needs nothing.
+    expect(
+      withMdxLoaders('---\ntitle: "```"\n---\n<ui-tabs />\n', ["tabs"], "/gen")
+    ).toBe(`---\ntitle: "\`\`\`"\n---\n<ui-tabs />\n${loaders}`);
+  });
+
   it("adds an .astro file's imports to its front matter's first line", () => {
     const out = withAstroLoaders(
       "---\nconst a = 1;\n---\n<html><body><ui-tabs></ui-tabs></body></html>\n",
@@ -742,6 +812,30 @@ describe("the loaders", () => {
 
     expect(out).toBe(
       '---\nimport BlumeUiSdkEntry0 from "/gen/tabs.astro";const a = 1;\n---\n<html><body><ui-tabs></ui-tabs><BlumeUiSdkEntry0 /></body></html>\n'
+    );
+  });
+
+  it("renders before the template's </body>, not one in front matter, scripts, or comments", () => {
+    const out = withAstroLoaders(
+      [
+        "---",
+        "const snippet = '</body>';",
+        "---",
+        "<html><body><pre>{snippet}</pre>",
+        "<!-- </body> -->",
+        "<script>const end = '</body>';</script>",
+        "<ui-tabs></ui-tabs></body></html>",
+        "",
+      ].join("\n"),
+      ["tabs"],
+      "/gen"
+    );
+
+    expect(out).toContain("const snippet = '</body>';");
+    expect(out).toContain("<!-- </body> -->");
+    expect(out).toContain("const end = '</body>';</script>");
+    expect(out).toContain(
+      "<ui-tabs></ui-tabs><BlumeUiSdkEntry0 /></body></html>"
     );
   });
 
@@ -799,6 +893,23 @@ describe("uiSdkVitePlugin", () => {
 
     expect(out?.code).toContain("styles.astro");
     expect(out?.code).toContain("<BlumeUiSdkEntry1 />");
+  });
+
+  it("leaves Astro's script and style subrequests alone", async () => {
+    const { plugin: vite, root } = await installedPlugin();
+
+    for (const query of [
+      "astro&type=script&index=0&lang.ts",
+      "astro&type=style&index=0&lang.css",
+    ]) {
+      expect(
+        transform(
+          vite,
+          "console.log('<ui-tabs>');\n",
+          join(root, `pages/x.astro?${query}`)
+        )
+      ).toBeNull();
+    }
   });
 
   it("leaves other files alone: Blume's generated ones, packages, other roots, other kinds", async () => {

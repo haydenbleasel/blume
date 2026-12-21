@@ -34,6 +34,10 @@ import {
 import { discoverIslands } from "../astro/islands.ts";
 import { customOgRoutes, discoverPages, routeIsTaken } from "../astro/pages.ts";
 import {
+  dependencyDiagnostic,
+  uiSdkDependencies,
+} from "../astro/runtime-deps.ts";
+import {
   apiNavigationTemplate,
   apiNotFoundTemplate,
   apiPagesIndexTemplate,
@@ -73,8 +77,10 @@ import {
   resolveUiSdk,
   resolveUiSdkAgent,
   UI_SDK_COMPONENTS_DIR,
+  UI_SDK_WEB,
 } from "../astro/ui-sdk.ts";
 import { collectContentAssets } from "../core/content-assets.ts";
+import { BlumeError } from "../core/diagnostics.ts";
 import { buildIncludeGraph } from "../core/includes.ts";
 import { packageRoot } from "../core/package-root.ts";
 import { scanProject } from "../core/project-graph.ts";
@@ -616,6 +622,18 @@ export const eject = async (
 ): Promise<{ dependencies: string[]; files: string[]; warnings: string[] }> => {
   const project = await scanProject(root, { mode: "build" });
   const { context, config } = project;
+
+  // `uiSdk.enabled: true` with neither `@ui-sdk/web` nor `@ui-sdk/react`
+  // would eject an app with no UI SDK plugin or loaders, which installing a
+  // package afterward doesn't bring back, so it fails here, before anything
+  // is written, as a build does.
+  const uiSdkMissing = uiSdkDependencies(config.uiSdk, root);
+
+  if (uiSdkMissing.some(({ dep }) => dep === UI_SDK_WEB)) {
+    throw new BlumeError(
+      await dependencyDiagnostic(uiSdkMissing, root, "error")
+    );
+  }
 
   const srcDir = join(root, "src");
   const genDir = join(srcDir, "generated");

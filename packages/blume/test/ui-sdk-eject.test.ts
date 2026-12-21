@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 
 import { join } from "pathe";
 
+import { BlumeError } from "../src/core/diagnostics.ts";
 import { eject } from "../src/registry/eject.ts";
 import { writeFakeUiSdk } from "./ui-sdk-fixture.ts";
 
@@ -121,5 +122,28 @@ describe("eject with UI SDK", () => {
     expect(read(root, "astro.config.mjs")).not.toContain("uiSdkVitePlugin");
     expect(read(root, "src/generated/app.css")).not.toContain("ui-sdk");
     expect(dependencies).not.toContain("@ui-sdk/web");
+  });
+
+  it("refuses enabled: true without @ui-sdk/web, before writing anything", async () => {
+    const root = await project(false);
+
+    await writeFile(
+      join(root, "blume.config.ts"),
+      "export default { uiSdk: { enabled: true } };\n",
+      "utf-8"
+    );
+
+    const rejected = expect(eject(root)).rejects;
+
+    await rejected.toBeInstanceOf(BlumeError);
+    await expect(eject(root)).rejects.toMatchObject({
+      diagnostic: {
+        code: "BLUME_DEPENDENCY_MISSING",
+        message: expect.stringContaining("@ui-sdk/web"),
+        severity: "error",
+      },
+    });
+    expect(existsSync(join(root, "astro.config.mjs"))).toBe(false);
+    expect(existsSync(join(root, "src"))).toBe(false);
   });
 });
