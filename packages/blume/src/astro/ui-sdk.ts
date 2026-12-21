@@ -1114,6 +1114,18 @@ const astroFrontmatter = (source: string): string =>
   ASTRO_FRONTMATTER.exec(source)?.[0] ?? "";
 
 /**
+ * The file a module id names, without its query, or "" for one of Astro's
+ * subrequests for a component's scripts and styles (`?astro&type=script`):
+ * those are JavaScript and CSS, not a template, so the plugin leaves them
+ * alone, as Astro's plugin does.
+ */
+const sourceFile = (id: string): string => {
+  const [path = "", query] = id.split("?");
+
+  return new URLSearchParams(query).has("astro") ? "" : normalize(path);
+};
+
+/**
  * Gives every `.mdx` file and every project `.astro` file the loader
  * components it needs (see {@link withMdxLoaders} and
  * {@link withAstroLoaders}): one per entry its `ui-*` tags use, and the
@@ -1123,8 +1135,7 @@ const astroFrontmatter = (source: string): string =>
  * the next update, without a restart; a page is redone when an island or a
  * module its answer read changes. The manifest is read once, when the dev
  * server or the build starts. Astro's own subrequests for a component's
- * scripts and styles (`?astro&type=script`) are JavaScript and CSS, not a
- * template, so they're left alone, as Astro's plugin leaves them.
+ * scripts and styles are left alone (see {@link sourceFile}).
  */
 export const uiSdkVitePlugin = (
   options: UiSdkVitePluginOptions
@@ -1156,13 +1167,7 @@ export const uiSdkVitePlugin = (
     enforce: "pre",
     name: "blume:ui-sdk",
     transform(code, id) {
-      const [path = "", query] = id.split("?");
-
-      if (new URLSearchParams(query).has("astro")) {
-        return null;
-      }
-
-      const file = normalize(path);
+      const file = sourceFile(id);
       const mdx = file.endsWith(".mdx");
 
       if (!(mdx || isProjectAstro(file))) {
