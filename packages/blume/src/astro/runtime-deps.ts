@@ -227,10 +227,20 @@ export const missingDependencyDiagnostic = async (
 ): Promise<Diagnostic | undefined> => {
   const missing = missingRuntimeDependencies(config, root, frameworks, pkgDir);
 
-  if (missing.length === 0) {
-    return undefined;
-  }
+  return missing.length === 0
+    ? undefined
+    : await dependencyDiagnostic(missing, root, severity);
+};
 
+/**
+ * The `BLUME_DEPENDENCY_MISSING` diagnostic for packages known to be
+ * missing (at least one), with the command that installs them all.
+ */
+export const dependencyDiagnostic = async (
+  missing: readonly MissingDependency[],
+  root: string,
+  severity: Diagnostic["severity"]
+): Promise<Diagnostic> => {
   const { add } = commandsFor(await detectProjectPackageManager(root));
   const needs = missing.map(({ dep, owner }) => `${owner} needs "${dep}"`);
   const packages = [...new Set(missing.flatMap(({ install }) => install))];

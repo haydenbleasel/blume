@@ -7,13 +7,15 @@ Blume ships an accessible, themeable component set available in any `.mdx` page 
 
 A component ignores props it doesn't take. Most show their children, so other docs tools' spellings can render empty: VitePress's `<Badge type="tip" text="beta" />` is a Badge with no children, which shows nothing. Blume warns about a childless component given props it doesn't take as `BLUME_UNKNOWN_PROP`, with the props it does take. Write the content between the tags instead: `<Badge>beta</Badge>`.
 
-Agent marks and ARIA attributes aren't ignored: they pass through to the component's outer element. A `data-agent-*` mark, such as `data-agent-hidden`, `data-agent-secret`, or `data-agent-confirm="Deletes the project"`, tells an agent driving the browser, like [UI SDK](https://ui-sdk.dev)'s, what to leave out, what to redact, and what a person has to approve. An `aria-*` attribute passes unless the component sets it itself, like the `aria-labelledby` a tab panel gets from its tab.
+Agent marks and ARIA attributes aren't ignored: they pass through to the component's outer element. A `data-agent-*` mark, such as `data-agent-hidden`, `data-agent-secret`, or `data-agent-confirm="Deletes the project"`, tells an agent driving the browser, like [UI SDK](https://ui-sdk.dev)'s, what to leave out, what to redact, and what a person has to approve. An `aria-*` attribute passes unless the component sets it itself, like the `aria-labelledby` a tab panel gets from its tab. On a `Tree.Folder`, the marks go on the folder, so they cover its children, and the ARIA goes on the folder's row.
 
 ```mdx
 <Callout type="warning" data-agent-hidden>
   Store your recovery codes somewhere safe.
 </Callout>
 ```
+
+These components don't take marks or ARIA: type tables, `ParamField`, `ResponseField`, `GithubInfo`, `Component`, `Diff`, and `Icon`. Neither does a `CodeBlock` without `code`, which renders its children with no element of its own (see [CodeBlock](#codeblock)). To mark one of them, wrap it in an element that carries the mark, like `<div data-agent-hidden>`.
 
 ## Card and CardGroup
 

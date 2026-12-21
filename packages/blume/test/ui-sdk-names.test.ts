@@ -56,6 +56,23 @@ describe("unnamedUiSdkControlDiagnostics", () => {
     ).toEqual([["ui-tabs-list", 1]]);
   });
 
+  it("names a button by a title on its native button too", () => {
+    expect(
+      unnamed(
+        [
+          '<ui-button><button title="Save"><svg aria-hidden="true"></svg></button></ui-button>',
+          '<ui-toolbar-button><a href="/x" title="Bold"></a></ui-toolbar-button>',
+          '<ui-button><button title="  "></button></ui-button>',
+          // The wrapper displays as `contents`, so its title names nothing.
+          '<ui-button title="Save"><button></button></ui-button>',
+        ].join("\n")
+      )
+    ).toEqual([
+      ["ui-button", 3],
+      ["ui-button", 4],
+    ]);
+  });
+
   it("names dialog content by its title part, or aria-label", () => {
     expect(
       unnamed(
@@ -65,9 +82,14 @@ describe("unnamedUiSdkControlDiagnostics", () => {
           "</ui-dialog-content>",
           '<ui-drawer-content aria-label="Filters"></ui-drawer-content>',
           "<ui-alert-dialog-content></ui-alert-dialog-content>",
+          "<ui-dialog-content><ui-dialog-title>{title}</ui-dialog-title></ui-dialog-content>",
+          "<ui-dialog-content><ui-dialog-title> </ui-dialog-title></ui-dialog-content>",
         ].join("\n")
       )
-    ).toEqual([["ui-alert-dialog-content", 5]]);
+    ).toEqual([
+      ["ui-alert-dialog-content", 5],
+      ["ui-dialog-content", 7],
+    ]);
   });
 
   it("names form controls by a field label, a label, a label part, or ARIA", () => {
@@ -86,7 +108,7 @@ describe("unnamedUiSdkControlDiagnostics", () => {
           "<ui-field><ui-textarea><textarea></textarea></ui-textarea></ui-field>",
           "<ui-combobox><input /></ui-combobox>",
           "<ui-file-input><ui-file-input-trigger><button></button></ui-file-input-trigger></ui-file-input>",
-          '<ui-radio-group id="unlabelled"></ui-radio-group>',
+          '<ui-radio-group id="unlabeled"></ui-radio-group>',
         ].join("\n")
       )
     ).toEqual([
@@ -94,6 +116,26 @@ describe("unnamedUiSdkControlDiagnostics", () => {
       ["ui-combobox", 11],
       ["ui-file-input", 12],
       ["ui-radio-group", 13],
+    ]);
+  });
+
+  it("names form controls only by labels that show text", () => {
+    expect(
+      unnamed(
+        [
+          "<ui-field><ui-field-label></ui-field-label><ui-input><input /></ui-input></ui-field>",
+          "<label><ui-switch><button>On</button></ui-switch></label>",
+          '<ui-checkbox><button id="news"></button></ui-checkbox><label for="news"> </label>',
+          "<ui-select><ui-select-label></ui-select-label></ui-select>",
+          "<ui-field><ui-field-label>{label}</ui-field-label><ui-input><input /></ui-input></ui-field>",
+          "<ui-label>Size <ui-slider><ui-slider-thumb></ui-slider-thumb></ui-slider></ui-label>",
+        ].join("\n")
+      )
+    ).toEqual([
+      ["ui-input", 1],
+      ["ui-switch", 2],
+      ["ui-checkbox", 3],
+      ["ui-select", 4],
     ]);
   });
 

@@ -353,9 +353,14 @@ export const uiSdkInstallDiagnostics = (
 /** An opening `ui-*` tag: a custom-element name after `<`. */
 const UI_TAG = /<(?<tag>ui-[a-z][\d.a-z-]*)(?=[\s/>])/gu;
 
-/** A fenced code block (``` or ~~~, three or more), through its closing fence. */
+/**
+ * A fenced code block (``` or ~~~, three or more), through its closing fence:
+ * the same character, at least as many, indented up to three spaces however
+ * far the opening fence is. A block with no closing fence runs to the end of
+ * the file, and has no `close`.
+ */
 const FENCE =
-  /^(?<indent> {0,3})(?<fence>`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^\k<indent>\k<fence>[`~]*[^\S\n]*$|(?![\s\S]))/gmu;
+  /^(?<indent> {0,3})(?<fence>(?<char>[`~])\k<char>{2,})[^\n]*\n[\s\S]*?(?:(?<close>^ {0,3}\k<fence>\k<char>*[^\S\n]*$)|(?![\s\S]))/gmu;
 
 /** An inline code span of one to three backticks. */
 const INLINE_CODE = /(?<ticks>`{1,3})(?!`)[\s\S]*?[^`]\k<ticks>(?!`)/gu;
@@ -372,8 +377,12 @@ const ASTRO_FRONTMATTER = /^\s*---\r?\n[\s\S]*?\r?\n---/u;
 
 const SCRIPT_OR_STYLE = /<(?<name>script|style)\b[\s\S]*?<\/\k<name>\s*>/giu;
 
-/** Every character but a newline as a space, so offsets and lines stay put. */
-const blank = (text: string): string => text.replaceAll(/[^\n]/gu, " ");
+/**
+ * Every character but a newline as spaces, one per UTF-16 code unit, so
+ * offsets and lines stay put: an emoji is two units, so it becomes two spaces.
+ */
+const blank = (text: string): string =>
+  text.replaceAll(/[^\n]/gu, (character) => " ".repeat(character.length));
 
 const blankAll = (text: string, patterns: RegExp[]): string => {
   let out = text;
@@ -931,17 +940,43 @@ const renderLines = (loaders: string[]): string =>
   loaders.map((_, index) => `<${loaderName(index)} />`).join("");
 
 /**
+ * The closing fence for a code block a source leaves open at its end, at the
+ * opening fence's indent, or undefined when every block closes. A tag in
+ * front matter isn't a fence, as in {@link mdxMarkup}.
+ */
+const unclosedFence = (source: string): string | undefined => {
+  const last = source
+    .replace(YAML_FRONTMATTER, blank)
+    .matchAll(FENCE)
+    .toArray()
+    .at(-1)?.groups;
+
+  return last && last.close === undefined
+    ? `${last.indent}${last.fence}`
+    : undefined;
+};
+
+/**
  * An MDX source with its loaders appended: the imports as one ESM block and
  * the components after it. Appended, so every line a diagnostic points at
  * stays where the author wrote it. A loader is an entry, or `styles` for the
- * stylesheet.
+ * stylesheet. A code block left open at the end is closed first, as its end
+ * would have closed it, so the loaders aren't code.
  */
 export const withMdxLoaders = (
   source: string,
   loaders: string[],
   componentsDir: string
-): string =>
-  `${source}\n\n${importLines(loaders, componentsDir)}\n\n${renderLines(loaders)}\n`;
+): string => {
+  const fence = unclosedFence(source);
+
+  const closed =
+    fence === undefined
+      ? source
+      : `${source}${source.endsWith("\n") ? "" : "\n"}${fence}`;
+
+  return `${closed}\n\n${importLines(loaders, componentsDir)}\n\n${renderLines(loaders)}\n`;
+};
 
 const OPENING_FRONTMATTER = /^\s*---\r?\n/u;
 
@@ -951,7 +986,8 @@ const CLOSING_BODY = /<\/body\s*>/iu;
  * An `.astro` source with its loaders added: the imports join the front
  * matter's first line (so no line moves) or open a front matter of their
  * own, and the components render before `</body>` in a page, or after the
- * template in a component.
+ * template in a component. Only the template's `</body>` counts, not one in
+ * the front matter, a script, a style, or a comment.
  */
 export const withAstroLoaders = (
   source: string,
@@ -966,7 +1002,7 @@ export const withAstroLoaders = (
     : `---\n${imports}\n---\n${source}`;
 
   const render = renderLines(loaders);
-  const body = CLOSING_BODY.exec(withImports);
+  const body = CLOSING_BODY.exec(astroMarkup(withImports));
 
   return body
     ? `${withImports.slice(0, body.index)}${render}${withImports.slice(body.index)}`
@@ -989,7 +1025,9 @@ const astroFrontmatter = (source: string): string =>
  * source as written, so in dev a tag or an import added to a page loads on
  * the next update, without a restart; a page is redone when an island or a
  * module its answer read changes. The manifest is read once, when the dev
- * server or the build starts.
+ * server or the build starts. Astro's own subrequests for a component's
+ * scripts and styles (`?astro&type=script`) are JavaScript and CSS, not a
+ * template, so they're left alone, as Astro's plugin leaves them.
  */
 export const uiSdkVitePlugin = (
   options: UiSdkVitePluginOptions
@@ -1021,7 +1059,13 @@ export const uiSdkVitePlugin = (
     enforce: "pre",
     name: "blume:ui-sdk",
     transform(code, id) {
-      const file = normalize(id.split("?")[0] ?? "");
+      const [path = "", query] = id.split("?");
+
+      if (new URLSearchParams(query).has("astro")) {
+        return null;
+      }
+
+      const file = normalize(path);
       const mdx = file.endsWith(".mdx");
 
       if (!(mdx || isProjectAstro(file))) {
