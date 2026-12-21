@@ -77,7 +77,6 @@ import {
   resolveUiSdk,
   resolveUiSdkAgent,
   UI_SDK_COMPONENTS_DIR,
-  UI_SDK_WEB,
 } from "../astro/ui-sdk.ts";
 import { collectContentAssets } from "../core/content-assets.ts";
 import { BlumeError } from "../core/diagnostics.ts";
@@ -623,12 +622,14 @@ export const eject = async (
   const project = await scanProject(root, { mode: "build" });
   const { context, config } = project;
 
-  // `uiSdk.enabled: true` without `@ui-sdk/web` would eject an app with no
-  // UI SDK plugin or loaders, which installing the package afterward doesn't
-  // bring back, so it fails here, before anything is written, as a build does.
+  // A UI SDK package the build needs and the project doesn't have fails here,
+  // before anything is written, as a build does: without `@ui-sdk/web` the app
+  // would eject with no UI SDK plugin or loaders, and without `@ui-sdk/core`
+  // its stylesheets would be written without UI SDK's styles, and installing
+  // the package afterward brings neither back.
   const uiSdkMissing = uiSdkDependencies(config.uiSdk, root);
 
-  if (uiSdkMissing.some(({ dep }) => dep === UI_SDK_WEB)) {
+  if (uiSdkMissing.length > 0) {
     throw new BlumeError(
       await dependencyDiagnostic(uiSdkMissing, root, "error")
     );

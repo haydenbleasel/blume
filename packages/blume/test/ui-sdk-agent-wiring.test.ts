@@ -224,7 +224,7 @@ describe("uiSdkVitePlugin with the agent bridge", () => {
       runtimeDir: join(root, ".blume"),
     });
 
-    const mdx = vite.transform(
+    const mdx = await vite.transform(
       "<ui-tabs></ui-tabs>\n",
       join(root, "docs/a.mdx")
     );
@@ -234,14 +234,16 @@ describe("uiSdkVitePlugin with the agent bridge", () => {
     );
     expect(mdx?.code).toContain("<BlumeUiSdkEntry1 />");
 
-    const astro = vite.transform(
+    const astro = await vite.transform(
       "<ui-tabs></ui-tabs>\n",
       join(root, "pages/x.astro")
     );
 
     expect(astro?.code).toContain("blume-agent.astro");
 
-    expect(vite.transform("# Plain\n", join(root, "docs/b.mdx"))).toBeNull();
+    expect(
+      await vite.transform("# Plain\n", join(root, "docs/b.mdx"))
+    ).toBeNull();
   });
 });
 

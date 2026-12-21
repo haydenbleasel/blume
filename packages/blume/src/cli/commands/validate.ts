@@ -182,7 +182,7 @@ export const validateCommand = defineCommand({
       if (resolveUiSdk(project.config.uiSdk, root)) {
         diagnostics.push(
           ...unnamedUiSdkControlDiagnostics(
-            await readUiSdkPageSources(project.graph.pages)
+            await readUiSdkPageSources(project.graph.pages, project.sources)
           )
         );
       }

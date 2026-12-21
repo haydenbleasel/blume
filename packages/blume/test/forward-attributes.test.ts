@@ -155,7 +155,8 @@ const source = (tag: string): string =>
   );
 
 /**
- * Every built-in that shows its children, plus the trees and Update, passes
+ * Every built-in that shows its children, plus the trees, Update, and
+ * Changelog, passes
  * the attributes through. `.astro` files aren't type-checked or linted, so
  * this pins that each computes the attributes and spreads them; the built
  * output is checked in `configured-integrations.test.ts`.
@@ -163,6 +164,7 @@ const source = (tag: string): string =>
 describe("content components", () => {
   const FORWARDING = [
     ...BUILTIN_CHILD_PROPS.keys(),
+    "Changelog",
     "Color",
     "ColorItem",
     "ColorRow",
@@ -204,6 +206,39 @@ describe("content components", () => {
     expect(source("TreeFile")).toContain(
       'forwardAttributes(Astro.props, ["aria-level"])'
     );
+  });
+
+  it("names a tab list with its label, and keeps the marks on the outer element", () => {
+    const tabs = source("Tabs");
+
+    // The naming ARIA is spread on the element with role="tablist" only.
+    expect(tabs).toMatch(/"tablist"\s*\}\s*\{\.\.\.listNames\}/u);
+    expect(tabs.match(/\{\.\.\.listNames\}/gu)).toHaveLength(1);
+    // The dropdown has no list role, so its select takes the name.
+    expect(tabs).toContain('list.getAttribute("aria-label")');
+  });
+
+  it("wraps a CodeBlock's children only when they carry an attribute", () => {
+    // Without `code`, the children render with no element of their own, so
+    // the wrapper appears only when something is forwarded to it.
+    const block = source("CodeBlock");
+
+    expect(block).toContain(
+      "const wrapChildren = Object.keys(forwarded).length > 0;"
+    );
+    expect(block).toMatch(/<div \{\.\.\.forwarded\}>\s*<slot \/>/u);
+    expect(block).toMatch(/\) : \(\s*<slot \/>\s*\)/u);
+  });
+
+  it("describes a tooltip's trigger with its tip and any authored description", () => {
+    const tooltip = source("Tooltip");
+
+    // The authored description is reserved off the outer element, and joins
+    // the tip's id on the focusable trigger.
+    expect(tooltip).toContain(
+      'forwardAttributes(Astro.props, ["aria-describedby"])'
+    );
+    expect(tooltip).toMatch(/aria-describedby=\{describedBy\}/u);
   });
 
   it("puts a folder's marks on its wrapper and its ARIA on its row", () => {

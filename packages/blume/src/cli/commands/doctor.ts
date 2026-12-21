@@ -108,7 +108,7 @@ const uiSdkDiagnostics = async (
     ...uiSdkInstallDiagnostics(install),
     ...(install.web
       ? unknownUiSdkTagDiagnostics(
-          await readUiSdkPageSources(project.graph.pages),
+          await readUiSdkPageSources(project.graph.pages, project.sources),
           readUiSdkEntries(install.web.dir)
         )
       : []),

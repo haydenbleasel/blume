@@ -831,7 +831,7 @@ title: Marks
   <Card title="Elsewhere" href="https://example.com" aria-describedby="mine" aria-label="Example site">Out.</Card>
 </CardGroup>
 
-<Tabs data-agent-secret>
+<Tabs data-agent-secret aria-label="Install">
   <Tab title="One" aria-labelledby="mine" data-agent-hidden>First.</Tab>
   <Tab title="Two">Second.</Tab>
 </Tabs>
@@ -854,9 +854,17 @@ npm install
 
 </CodeGroup>
 
-A <Tooltip tip="A term" data-agent-hidden>term</Tooltip>.
+A <Tooltip tip="A term" data-agent-hidden aria-describedby="extra">term</Tooltip>.
 
 <YouTube id="aqz-KE-bpKQ" data-agent-hidden aria-label="Trailer" />
+
+<CodeBlock data-agent-hidden aria-label="Setup">
+
+\`\`\`bash
+npm run dev
+\`\`\`
+
+</CodeBlock>
 
 <Color variant="table" data-agent-secret>
   <Color.Row title="Brand" data-agent-hidden>
@@ -936,8 +944,24 @@ A <Tooltip tip="A term" data-agent-hidden>term</Tooltip>.
     "data-agent-confirm": "",
   });
   expect(marks("cursor-help")).toStrictEqual({ "data-agent-hidden": "" });
+  // The focusable trigger describes itself by the tip and the authored text.
+  expect(
+    attribute(
+      startTag(html, "data-blume-tooltip-trigger"),
+      "aria-describedby"
+    )?.split(" ")
+  ).toContain("extra");
   expect(marks("aspect-video")).toStrictEqual({
     "aria-label": "Trailer",
+    "data-agent-hidden": "",
+  });
+  // The authored label names the tab list, not the group's outer element.
+  expect(marks('aria-label="Install"')).toStrictEqual({
+    "aria-label": "Install",
+  });
+  // Without `code`, a CodeBlock's children sit in a div that carries the marks.
+  expect(marks('aria-label="Setup"')).toStrictEqual({
+    "aria-label": "Setup",
     "data-agent-hidden": "",
   });
   expect(marks('data-blume-color="table"')).toStrictEqual({

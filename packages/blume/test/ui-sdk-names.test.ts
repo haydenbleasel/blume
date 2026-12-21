@@ -139,6 +139,35 @@ describe("unnamedUiSdkControlDiagnostics", () => {
     ]);
   });
 
+  it("reads no name off a hidden icon inside a button", () => {
+    expect(
+      unnamed(
+        [
+          '<ui-dialog-close><button><svg aria-hidden="true" aria-label="Close"></svg></button></ui-dialog-close>',
+          '<ui-dialog-trigger><button><span aria-hidden="true"><a title="Open"></a></span></button></ui-dialog-trigger>',
+          '<ui-dialog-trigger><button aria-label="Open"><svg aria-hidden="true"></svg></button></ui-dialog-trigger>',
+        ].join("\n")
+      )
+    ).toEqual([
+      ["ui-dialog-close", 1],
+      ["ui-dialog-trigger", 2],
+    ]);
+  });
+
+  it("reads a code span's text as a name, but no tag in it", () => {
+    expect(
+      unnamed(
+        [
+          '<ui-tabs-list aria-label="`Settings`"></ui-tabs-list>',
+          "<ui-dialog-trigger><button>`Open`</button></ui-dialog-trigger>",
+          "<ui-dialog-content><ui-dialog-title>`config.ts`</ui-dialog-title></ui-dialog-content>",
+          "<ui-field><ui-field-label>`--port`</ui-field-label><ui-input></ui-input></ui-field>",
+          "Write `<ui-dialog-trigger></ui-dialog-trigger>` for a trigger.",
+        ].join("\n")
+      )
+    ).toEqual([]);
+  });
+
   it("skips controls kept from screen readers and agents, and code", () => {
     expect(
       unnamed(
