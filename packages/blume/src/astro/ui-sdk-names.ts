@@ -1,7 +1,7 @@
 import { HTMLElement, parse } from "node-html-parser";
 
 import type { Diagnostic } from "../core/types.ts";
-import { lineAndColumn, mdxMarkup } from "./ui-sdk.ts";
+import { lineAndColumn, mdxNamingMarkup } from "./ui-sdk.ts";
 import type { UiSdkPageSource } from "./ui-sdk.ts";
 
 /**
@@ -164,19 +164,26 @@ const visibleText = (element: HTMLElement, skip?: HTMLElement): string => {
 const anyShowsText = (elements: HTMLElement[]): boolean =>
   elements.some((element) => visibleText(element) !== "");
 
+/** What's inside an element and not hidden, which is all that can name it. */
+const shownWithin = (element: HTMLElement, selector: string): HTMLElement[] =>
+  element.querySelectorAll(selector).filter((child) => !isHidden(child));
+
 /**
  * Whether the native button or link inside a button part has a `title`,
  * which names it when it has no text or ARIA name.
  */
 const titledWithin = (element: HTMLElement): boolean =>
-  element
-    .querySelectorAll("button, a")
-    .some((child) => (child.getAttribute("title") ?? "").trim() !== "");
+  shownWithin(element, "button, a").some(
+    (child) => (child.getAttribute("title") ?? "").trim() !== ""
+  );
 
-/** Whether the element or anything inside it carries `aria-label`/`aria-labelledby`. */
+/**
+ * Whether the element or anything shown inside it carries
+ * `aria-label`/`aria-labelledby`: a hidden icon's label names nothing.
+ */
 const namedWithin = (element: HTMLElement): boolean =>
   hasNameAttribute(element) ||
-  element.querySelectorAll("*").some((child) => hasNameAttribute(child));
+  shownWithin(element, "*").some((child) => hasNameAttribute(child));
 
 /**
  * The ids a page's `<label for>` (or `ui-label for`) elements point at, for
@@ -268,7 +275,7 @@ export const unnamedUiSdkControlDiagnostics = (
   pages: readonly UiSdkPageSource[]
 ): Diagnostic[] =>
   pages.flatMap((page) => {
-    const markup = mdxMarkup(page.source);
+    const markup = mdxNamingMarkup(page.source);
 
     if (!markup.includes("<ui-")) {
       return [];

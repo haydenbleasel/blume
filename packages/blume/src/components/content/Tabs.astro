@@ -52,7 +52,15 @@ const hashEnabled = String(hash) !== "false";
 const useDropdown = dropdown && !inline;
 // The labels the client script builds the strip with, in the page's locale.
 const { content: strings } = contentStrings(data, Astro.currentLocale);
-const forwarded = forwardAttributes(Astro.props);
+// The naming ARIA names the tab list, the element that takes a name; the marks
+// and any other ARIA stay on the outer element.
+const LIST_NAMES = ["aria-label", "aria-labelledby"];
+const forwarded = forwardAttributes(Astro.props, LIST_NAMES);
+const listNames = Object.fromEntries(
+  Object.entries(forwardAttributes(Astro.props)).filter(([name]) =>
+    LIST_NAMES.includes(name)
+  )
+);
 ---
 
 <blume-tabs
@@ -91,6 +99,7 @@ const forwarded = forwardAttributes(Astro.props);
         ]}
         data-blume-tablist
         role={useDropdown ? undefined : "tablist"}
+        {...listNames}
       >
       </div>
     </div>
@@ -222,11 +231,19 @@ const forwarded = forwardAttributes(Astro.props);
       if (this.dataset.dropdown === "true") {
         this.#select = document.createElement("select");
         this.#select.className = SELECT_CLASS;
-        // Neutral default: tab sets aren't necessarily code examples.
+        // Neutral default: tab sets aren't necessarily code examples. An
+        // authored name on the list (the template puts it there) names the
+        // select instead, since the list has no role in this layout.
         this.#select.setAttribute(
           "aria-label",
-          this.dataset.i18nSelectTab ?? "Select tab"
+          list.getAttribute("aria-label") ??
+            this.dataset.i18nSelectTab ??
+            "Select tab"
         );
+        const labelledBy = list.getAttribute("aria-labelledby");
+        if (labelledBy) {
+          this.#select.setAttribute("aria-labelledby", labelledBy);
+        }
         panels.forEach((panel, index) => {
           const option = document.createElement("option");
           option.value = String(index);

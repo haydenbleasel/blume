@@ -34,6 +34,11 @@ export interface ExampleDiscovery {
    */
   dir: string;
   examples: ExampleSpec[];
+  /**
+   * The pattern, relative to `dir`, that every example file matches: the
+   * default renderable extensions for a plain directory, or the glob's rest.
+   */
+  glob: string;
   warnings: string[];
 }
 
@@ -191,7 +196,7 @@ export const discoverExamples = async (
     collectExample(file, sources[index] ?? "");
   }
 
-  return { dir, examples, warnings };
+  return { dir, examples, glob: rest, warnings };
 };
 
 /**

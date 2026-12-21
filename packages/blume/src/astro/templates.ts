@@ -880,8 +880,13 @@ export const astroConfigTemplate = (options: {
     ? `variablesVitePlugin(${JSON.stringify(config.variables)}), `
     : "";
 
-  const uiSdkPlugin = uiSdkPluginConfig(options.uiSdk, context.root, (path) =>
-    configPath(path, ejected)
+  // The plugin reads a page's includes under the same content root the MDX
+  // processor splices them from.
+  const uiSdkPlugin = uiSdkPluginConfig(
+    options.uiSdk,
+    context.root,
+    (path) => configPath(path, ejected),
+    options.contentRoot
   );
 
   const blumeImports = [

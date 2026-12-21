@@ -9,6 +9,7 @@ import {
   isInstalledPath,
   lineAndColumn,
   mdxMarkup,
+  mdxNamingMarkup,
   missingUiSdkPackages,
   planUiSdk,
   readUiSdkEntries,
@@ -31,6 +32,7 @@ import {
   uiSdkStylesheetParts,
   uiSdkStylesheetTemplate,
   uiSdkTagEntries,
+  uiSdkSourceLine,
   uiSdkTagWarnings,
   uiSdkTagUses,
   uiSdkVitePlugin,
@@ -54,6 +56,9 @@ import {
 } from "./ui-sdk-fixture.ts";
 
 const dirs: string[] = [];
+
+/** The glob a plain `examples` directory's files match (see `discoverExamples`). */
+const EXAMPLES_GLOB = "**/*.{astro,jsx,svelte,tsx,vue}";
 
 afterAll(async () => {
   await Promise.all(
@@ -121,6 +126,7 @@ const installedPlugin = async () => {
     plugin: uiSdkVitePlugin({
       componentsDir: join(root, ".blume/src/generated/ui-sdk"),
       examplesDir: join(root, "examples"),
+      examplesGlob: EXAMPLES_GLOB,
       root,
       runtimeDir: join(root, ".blume"),
       styles: true,
@@ -136,6 +142,15 @@ const transform = (
   id: string,
   context?: UiSdkTransformContext
 ) => vite.transform.call(context, code, id);
+
+/** The code {@link transform} returns, or undefined when it leaves the file alone. */
+const transformedCode = async (
+  ...args: Parameters<typeof transform>
+): Promise<string | undefined> => {
+  const out = await transform(...args);
+
+  return out?.code;
+};
 
 const page = (over: Partial<PageRecord>): PageRecord =>
   // SAFETY: the readers under test use only the fields a fixture sets (id,
@@ -540,6 +555,48 @@ describe("the tag scan", () => {
     ).toEqual(new Set(["ui-tabs", "ui-dialog"]));
   });
 
+  it("reads code and comments left to right, so whichever starts first wins", () => {
+    expect(
+      scanMdxUiSdkTags(
+        [
+          // A fence inside a comment is comment, and doesn't run to the end.
+          "{/*",
+          "```",
+          "*/}",
+          "<ui-tabs></ui-tabs>",
+          // A comment inside a code block is code.
+          "```",
+          "{/* <ui-in-code> */}",
+          "```",
+          // A line-leading code span isn't a fence.
+          "```inline <ui-in-span>```",
+          "<ui-dialog/>",
+          // A code span ends at its paragraph, and at a fence.
+          "a stray ` here",
+          "",
+          '<ui-tabs-list aria-label="x"></ui-tabs-list>',
+          "and ` again",
+          "```",
+          "` <ui-in-fence>",
+          "```",
+        ].join("\n")
+      )
+    ).toEqual(new Set(["ui-tabs", "ui-dialog", "ui-tabs-list"]));
+  });
+
+  it("keeps a code span's text for names, but no markup written in it", () => {
+    const titled = "<ui-dialog-title>`Save` `<ui-x>{y}`</ui-dialog-title>\n";
+    const naming = mdxNamingMarkup(titled);
+
+    expect(naming).toBe(
+      "<ui-dialog-title> Save   _ui-x__y_ </ui-dialog-title>\n"
+    );
+    expect(naming.length).toBe(titled.length);
+    expect(mdxMarkup(titled)).toBe(
+      `<ui-dialog-title>${" ".repeat(18)}</ui-dialog-title>\n`
+    );
+  });
+
   it("blanks a character as many spaces as its UTF-16 length", () => {
     const comment = "{/* \u{1F600} */}";
     const htmlComment = "<!-- \u{1F600} -->";
@@ -614,6 +671,63 @@ describe("readUiSdkPageSources", () => {
       { file: "notion:x", route: "/x", source: "<ui-dialog />" },
       { file: "orphan", route: "/orphan", source: "" },
     ]);
+  });
+});
+
+describe("readUiSdkPageSources with includes", () => {
+  it("splices a filesystem page's partials in, and says where each line was written", async () => {
+    const root = await projectRoot();
+    const file = join(root, "docs", "a.mdx");
+    const partial = join(root, "docs", "_snippets", "b.mdx");
+
+    await writeFiles(root, {
+      "docs/_snippets/b.mdx": "<ui-tbas></ui-tbas>\n",
+      "docs/a.mdx": "# A\n\n<include>./_snippets/b.mdx</include>\n",
+    });
+
+    const fs = { contentRoot: join(root, "docs"), name: "fs", staged: false };
+
+    const own = page({
+      route: "/a",
+      source: { name: "fs", ref: "a.mdx" },
+      sourcePath: file,
+    });
+
+    const [read = { file: "", route: "", source: "" }] =
+      await readUiSdkPageSources([own], [fs]);
+
+    expect(read.source).toContain("<ui-tbas></ui-tbas>");
+    expect(uiSdkSourceLine(read, 1)).toEqual({
+      file,
+      line: 1,
+    });
+    expect(uiSdkSourceLine(read, 3)).toEqual({
+      file: partial,
+      line: 1,
+    });
+    expect(unknownUiSdkTagDiagnostics([read], new Map())).toMatchObject([
+      { column: 1, file: partial, line: 1 },
+    ]);
+    expect(
+      await uiSdkTagWarnings(resolved({ entries: new Map() }), [own], [fs])
+    ).toMatchObject([{ file: partial, line: 1 }]);
+
+    // A staged source's pages aren't spliced, nor are pages with no source.
+    const unspliced = await Promise.all(
+      [[{ ...fs, staged: true }], []].map((sources) =>
+        readUiSdkPageSources([own], sources)
+      )
+    );
+
+    expect(unspliced).toEqual(
+      Array.from({ length: 2 }, () => [
+        {
+          file,
+          route: "/a",
+          source: "# A\n\n<include>./_snippets/b.mdx</include>\n",
+        },
+      ])
+    );
   });
 });
 
@@ -797,6 +911,13 @@ describe("the loaders", () => {
     expect(
       withMdxLoaders("- <ui-tabs />\n\n  ~~~\n  x", ["tabs"], "/gen")
     ).toBe(`- <ui-tabs />\n\n  ~~~\n  x\n  ~~~${loaders}`);
+    // A fence in a comment, or a line-leading code span, opens no block.
+    expect(
+      withMdxLoaders("<ui-tabs />\n\n{/*\n```\n*/}\n", ["tabs"], "/gen")
+    ).toBe(`<ui-tabs />\n\n{/*\n\`\`\`\n*/}\n${loaders}`);
+    expect(
+      withMdxLoaders("<ui-tabs />\n\n```inline```\n", ["tabs"], "/gen")
+    ).toBe(`<ui-tabs />\n\n\`\`\`inline\`\`\`\n${loaders}`);
     // A closed block, or a fence in front matter, needs nothing.
     expect(
       withMdxLoaders('---\ntitle: "```"\n---\n<ui-tabs />\n', ["tabs"], "/gen")
@@ -857,7 +978,7 @@ describe("uiSdkVitePlugin", () => {
   it("gives an MDX page the stylesheet and the loaders for its tags", async () => {
     const { plugin: vite, root } = await installedPlugin();
 
-    const out = transform(
+    const out = await transform(
       vite,
       "<ui-tabs><ui-dialog /></ui-tabs>\n",
       join(root, "docs/a.mdx?astroContentCollectionEntry=true")
@@ -876,16 +997,18 @@ describe("uiSdkVitePlugin", () => {
   it("leaves an MDX page with no known tag and no React component alone", async () => {
     const { plugin: vite, root } = await installedPlugin();
 
-    expect(transform(vite, "# Plain\n", join(root, "docs/a.mdx"))).toBeNull();
     expect(
-      transform(vite, "<ui-typo></ui-typo>\n", join(root, "docs/a.mdx"))
+      await transform(vite, "# Plain\n", join(root, "docs/a.mdx"))
+    ).toBeNull();
+    expect(
+      await transform(vite, "<ui-typo></ui-typo>\n", join(root, "docs/a.mdx"))
     ).toBeNull();
   });
 
   it("gives a project .astro file its loaders", async () => {
     const { plugin: vite, root } = await installedPlugin();
 
-    const out = transform(
+    const out = await transform(
       vite,
       "<ui-tabs></ui-tabs>\n",
       join(root, "pages/index.astro")
@@ -898,18 +1021,20 @@ describe("uiSdkVitePlugin", () => {
   it("leaves Astro's script and style subrequests alone", async () => {
     const { plugin: vite, root } = await installedPlugin();
 
-    for (const query of [
-      "astro&type=script&index=0&lang.ts",
-      "astro&type=style&index=0&lang.css",
-    ]) {
-      expect(
+    const outs = await Promise.all(
+      [
+        "astro&type=script&index=0&lang.ts",
+        "astro&type=style&index=0&lang.css",
+      ].map((query) =>
         transform(
           vite,
           "console.log('<ui-tabs>');\n",
           join(root, `pages/x.astro?${query}`)
         )
-      ).toBeNull();
-    }
+      )
+    );
+
+    expect(outs).toEqual([null, null]);
   });
 
   it("leaves other files alone: Blume's generated ones, packages, other roots, other kinds", async () => {
@@ -917,24 +1042,60 @@ describe("uiSdkVitePlugin", () => {
     const tags = "<ui-tabs></ui-tabs>\n";
 
     expect(
-      transform(vite, tags, join(root, ".blume/src/pages/x.astro"))
+      await transform(vite, tags, join(root, ".blume/src/pages/x.astro"))
     ).toBeNull();
     expect(
-      transform(vite, tags, join(root, "node_modules/pkg/x.astro"))
+      await transform(vite, tags, join(root, "node_modules/pkg/x.astro"))
     ).toBeNull();
-    expect(transform(vite, tags, "/elsewhere/x.astro")).toBeNull();
-    expect(transform(vite, tags, join(root, "docs/a.md"))).toBeNull();
-    expect(transform(vite, tags, join(root, "pages/x.astro"))?.code).toContain(
-      "tabs.astro"
-    );
-    expect(transform(vite, "<p></p>", join(root, "pages/x.astro"))).toBeNull();
-    expect(transform(vite, tags, "")).toBeNull();
+    expect(await transform(vite, tags, "/elsewhere/x.astro")).toBeNull();
+    expect(await transform(vite, tags, join(root, "docs/a.md"))).toBeNull();
+    expect(
+      await transformedCode(vite, tags, join(root, "pages/x.astro"))
+    ).toContain("tabs.astro");
+    expect(
+      await transform(vite, "<p></p>", join(root, "pages/x.astro"))
+    ).toBeNull();
+    expect(await transform(vite, tags, "")).toBeNull();
+  });
+
+  it("loads the entries an MDX page's includes need, under the content root", async () => {
+    const root = await projectRoot();
+    await writeFakeUiSdk(root);
+    await writeFiles(root, { "docs/_b.mdx": "<ui-dialog />\n" });
+    const includer = "<include>./_b.mdx</include>\n";
+
+    const options = {
+      componentsDir: join(root, "gen"),
+      examplesDir: join(root, "examples"),
+      examplesGlob: EXAMPLES_GLOB,
+      root,
+      runtimeDir: join(root, ".blume"),
+      styles: false,
+    };
+
+    const vite = uiSdkVitePlugin({
+      ...options,
+      contentRoot: join(root, "docs"),
+    });
+
+    const out = await transform(vite, includer, join(root, "docs/a.mdx"));
+
+    expect(out?.code).toStartWith(includer);
+    expect(out?.code).toContain("dialog.astro");
+    // Without a content root, includes aren't read.
+    expect(
+      await transform(
+        uiSdkVitePlugin(options),
+        includer,
+        join(root, "docs/a.mdx")
+      )
+    ).toBeNull();
   });
 
   it("gives an example its entries but not the stylesheet its frame has", async () => {
     const { plugin: vite, root } = await installedPlugin();
 
-    const out = transform(
+    const out = await transform(
       vite,
       '---\nimport { Dialog } from "@ui-sdk/react/dialog";\n---\n<ui-tabs></ui-tabs>\n',
       join(root, "examples/tabs.astro")
@@ -943,12 +1104,107 @@ describe("uiSdkVitePlugin", () => {
     expect(out?.code).toContain("tabs.astro");
     expect(out?.code).not.toContain("styles.astro");
     expect(
-      transform(
+      await transform(
         vite,
         '---\nimport { Dialog } from "@ui-sdk/react/dialog";\n---\n<Dialog />\n',
         join(root, "examples/dialog.astro")
       )
     ).toBeNull();
+  });
+
+  it("gives an example in an external examples directory its entries", async () => {
+    const root = await projectRoot();
+    const site = join(root, "site");
+    await writeFakeUiSdk(site);
+    await writeFiles(root, {
+      "examples/tabs.astro": "<ui-tabs></ui-tabs>\n",
+      "examples/node_modules/pkg/tabs.astro": "<ui-tabs></ui-tabs>\n",
+    });
+
+    const vite = uiSdkVitePlugin({
+      componentsDir: join(site, "gen"),
+      examplesDir: join(root, "examples"),
+      examplesGlob: EXAMPLES_GLOB,
+      root: site,
+      runtimeDir: join(site, ".blume"),
+      styles: true,
+    });
+
+    const out = await transform(
+      vite,
+      "<ui-tabs></ui-tabs>\n",
+      join(root, "examples/tabs.astro")
+    );
+
+    expect(out?.code).toContain("tabs.astro");
+    expect(out?.code).not.toContain("styles.astro");
+    expect(
+      await transform(
+        vite,
+        "<ui-tabs></ui-tabs>\n",
+        join(root, "examples/node_modules/pkg/tabs.astro")
+      )
+    ).toBeNull();
+    expect(
+      await transform(
+        vite,
+        "<ui-tabs></ui-tabs>\n",
+        join(root, "elsewhere/tabs.astro")
+      )
+    ).toBeNull();
+  });
+
+  it("counts only the files its examples glob matches as examples, when the examples directory is the root", async () => {
+    const root = await projectRoot();
+    await writeFakeUiSdk(root);
+    await writeFiles(root, {
+      "examples/tabs.astro": "<ui-tabs></ui-tabs>\n",
+      "islands/Picker.tsx":
+        'import { Dialog } from "@ui-sdk/react/dialog";\nexport default Dialog;\n',
+    });
+
+    const options = {
+      componentsDir: join(root, "gen"),
+      examplesDir: root,
+      root,
+      runtimeDir: join(root, ".blume"),
+      styles: true,
+    };
+
+    const pageFile = join(root, "docs/a.mdx");
+
+    const pages = uiSdkVitePlugin({
+      ...options,
+      examplesGlob: "**/examples/*.tsx",
+    });
+
+    expect(await transformedCode(pages, "<Picker />\n", pageFile)).toContain(
+      "styles.astro"
+    );
+    expect(
+      await transformedCode(pages, "<ui-tabs></ui-tabs>\n", pageFile)
+    ).toContain("styles.astro");
+    expect(
+      await transformedCode(
+        pages,
+        "<ui-tabs></ui-tabs>\n",
+        join(root, "examples/tabs.astro")
+      )
+    ).toContain("styles.astro");
+
+    const frames = uiSdkVitePlugin({
+      ...options,
+      examplesGlob: "**/examples/*.astro",
+    });
+
+    const example = await transform(
+      frames,
+      "<ui-tabs></ui-tabs>\n",
+      join(root, "examples/tabs.astro")
+    );
+
+    expect(example?.code).toContain("tabs.astro");
+    expect(example?.code).not.toContain("styles.astro");
   });
 
   it("gives a page that renders a React component the stylesheet, and watches what it read", async () => {
@@ -964,7 +1220,7 @@ describe("uiSdkVitePlugin", () => {
     const watched: string[] = [];
     const context = { addWatchFile: (id: string) => watched.push(id) };
 
-    const island = transform(
+    const island = await transform(
       vite,
       "# A\n\n<ConfirmDialog />\n",
       join(root, "docs/a.mdx"),
@@ -975,7 +1231,7 @@ describe("uiSdkVitePlugin", () => {
     expect(island?.code).not.toContain("tabs.astro");
     expect(watched).toEqual([join(root, "islands/ConfirmDialog.tsx")]);
 
-    const imported = transform(
+    const imported = await transform(
       vite,
       'import { Picker } from "../components/picker";\n\n<Picker />\n',
       join(root, "docs/b.mdx")
@@ -983,22 +1239,22 @@ describe("uiSdkVitePlugin", () => {
 
     expect(imported?.code).toContain("styles.astro");
     expect(
-      transform(
+      await transformedCode(
         vite,
         'import { Dialog } from "@ui-sdk/react/dialog";\n\n<Dialog />\n',
         join(root, "docs/c.mdx")
-      )?.code
+      )
     ).toContain("styles.astro");
     expect(
-      transform(
+      await transformedCode(
         vite,
         '---\nimport { Picker } from "../components/picker";\n---\n<Picker />\n',
         join(root, "pages/picker.astro")
-      )?.code
+      )
     ).toContain("styles.astro");
     // An island that doesn't use UI SDK, and an import shown in code, load nothing.
     expect(
-      transform(
+      await transform(
         vite,
         '<Counter />\n\n```tsx\nimport { Dialog } from "@ui-sdk/react/dialog";\n```\n',
         join(root, "docs/d.mdx")
@@ -1019,13 +1275,14 @@ describe("uiSdkVitePlugin", () => {
       components: { Picker: join(root, "widgets/picker.tsx") },
       componentsDir: join(root, "gen"),
       examplesDir: join(root, "examples"),
+      examplesGlob: EXAMPLES_GLOB,
       root,
       runtimeDir: join(root, ".blume"),
       styles: true,
     });
 
     expect(
-      transform(vite, "<Picker />\n", join(root, "docs/a.mdx"))?.code
+      await transformedCode(vite, "<Picker />\n", join(root, "docs/a.mdx"))
     ).toContain("styles.astro");
   });
 
@@ -1036,16 +1293,18 @@ describe("uiSdkVitePlugin", () => {
       "islands/Later.tsx": "export default () => null;\n",
     });
 
-    expect(transform(vite, "<Later />\n", mdx)).toBeNull();
+    expect(await transform(vite, "<Later />\n", mdx)).toBeNull();
 
     await writeFiles(root, {
       "islands/Later.tsx":
         'import { Dialog } from "@ui-sdk/react/dialog";\nexport default Dialog;\n',
     });
 
-    expect(transform(vite, "<Later />\n", mdx)).toBeNull();
+    expect(await transform(vite, "<Later />\n", mdx)).toBeNull();
     vite.watchChange();
-    expect(transform(vite, "<Later />\n", mdx)?.code).toContain("styles.astro");
+    expect(await transformedCode(vite, "<Later />\n", mdx)).toContain(
+      "styles.astro"
+    );
   });
 
   it("gives no stylesheet with styles: false", async () => {
@@ -1055,16 +1314,22 @@ describe("uiSdkVitePlugin", () => {
     const vite = uiSdkVitePlugin({
       componentsDir: join(root, "gen"),
       examplesDir: join(root, "examples"),
+      examplesGlob: EXAMPLES_GLOB,
       root,
       runtimeDir: join(root, ".blume"),
       styles: false,
     });
 
-    const out = transform(vite, "<ui-tabs></ui-tabs>\n", join(root, "a.mdx"));
+    const out = await transform(
+      vite,
+      "<ui-tabs></ui-tabs>\n",
+      join(root, "a.mdx")
+    );
+
     expect(out?.code).toContain("tabs.astro");
     expect(out?.code).not.toContain("styles.astro");
     expect(
-      transform(
+      await transform(
         vite,
         'import { Dialog } from "@ui-sdk/react/dialog";\n',
         join(root, "b.mdx")
@@ -1078,13 +1343,14 @@ describe("uiSdkVitePlugin", () => {
     const vite = uiSdkVitePlugin({
       componentsDir: join(root, "gen"),
       examplesDir: join(root, "examples"),
+      examplesGlob: EXAMPLES_GLOB,
       root: `${root}/`,
       runtimeDir: join(root, ".blume"),
       styles: true,
     });
 
     expect(
-      transform(vite, "<ui-tabs></ui-tabs>\n", join(root, "docs/a.mdx"))
+      await transform(vite, "<ui-tabs></ui-tabs>\n", join(root, "docs/a.mdx"))
     ).toBeNull();
   });
 });
@@ -1094,6 +1360,7 @@ describe("planUiSdk", () => {
     components: {},
     componentsDir: "/gen/ui-sdk",
     examplesDir: "/root/examples",
+    examplesGlob: EXAMPLES_GLOB,
     runtimeDir: "/gen",
   };
 
@@ -1215,6 +1482,7 @@ describe("uiSdkPluginConfig", () => {
           componentsDir: "/gen/ui-sdk",
           entries: [],
           examplesDir: "/root/examples",
+          examplesGlob: EXAMPLES_GLOB,
           runtimeDir: "/gen",
           styles: true,
         },
@@ -1223,9 +1491,28 @@ describe("uiSdkPluginConfig", () => {
       )
     ).toEqual({
       entry:
-        'uiSdkVitePlugin({ components: { "Chart": P(./widgets/chart.tsx), "Dialog": "@ui-sdk/react/dialog", "Picker": P(/root/picker.tsx) }, componentsDir: P(/gen/ui-sdk), examplesDir: P(/root/examples), root: P(/root), runtimeDir: P(/gen), styles: true }), ',
+        'uiSdkVitePlugin({ components: { "Chart": P(./widgets/chart.tsx), "Dialog": "@ui-sdk/react/dialog", "Picker": P(/root/picker.tsx) }, componentsDir: P(/gen/ui-sdk), examplesDir: P(/root/examples), examplesGlob: "**/*.{astro,jsx,svelte,tsx,vue}", root: P(/root), runtimeDir: P(/gen), styles: true }), ',
       imports: ["uiSdkVitePlugin"],
     });
+    expect(
+      uiSdkPluginConfig(
+        {
+          agent: false,
+          components: {},
+          componentsDir: "/gen/ui-sdk",
+          entries: [],
+          examplesDir: "/root/examples",
+          examplesGlob: EXAMPLES_GLOB,
+          runtimeDir: "/gen",
+          styles: true,
+        },
+        "/root",
+        String,
+        "/root/docs"
+      ).entry
+    ).toBe(
+      'uiSdkVitePlugin({ componentsDir: /gen/ui-sdk, contentRoot: "/root/docs", examplesDir: /root/examples, examplesGlob: "**/*.{astro,jsx,svelte,tsx,vue}", root: /root, runtimeDir: /gen, styles: true }), '
+    );
     expect(uiSdkPluginConfig(undefined, "/root", String)).toEqual({
       entry: "",
       imports: [],

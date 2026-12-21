@@ -172,6 +172,7 @@ describe("planUiSdk with the agent bridge", () => {
     components: {},
     componentsDir: "/gen/ui-sdk",
     examplesDir: "/root/examples",
+    examplesGlob: "**/*.{astro,jsx,svelte,tsx,vue}",
     runtimeDir: "/gen",
   };
 
@@ -226,6 +227,7 @@ describe("uiSdkVitePlugin with the agent bridge", () => {
       agent: true,
       componentsDir,
       examplesDir: join(root, "examples"),
+      examplesGlob: "**/*.{astro,jsx,svelte,tsx,vue}",
       root,
       runtimeDir: join(root, ".blume"),
       styles: true,
@@ -235,21 +237,24 @@ describe("uiSdkVitePlugin with the agent bridge", () => {
       vite.transform.call(undefined, code, id);
 
     // The stylesheet's loader, then the entry, then the bridge.
-    const mdx = transform("<ui-tabs></ui-tabs>\n", join(root, "docs/a.mdx"));
+    const mdx = await transform(
+      "<ui-tabs></ui-tabs>\n",
+      join(root, "docs/a.mdx")
+    );
 
     expect(mdx?.code).toContain(
       `import BlumeUiSdkEntry2 from "${join(componentsDir, "blume-agent.astro")}";`
     );
     expect(mdx?.code).toContain("<BlumeUiSdkEntry2 />");
 
-    const astro = transform(
+    const astro = await transform(
       "<ui-tabs></ui-tabs>\n",
       join(root, "pages/x.astro")
     );
 
     expect(astro?.code).toContain("blume-agent.astro");
 
-    expect(transform("# Plain\n", join(root, "docs/b.mdx"))).toBeNull();
+    expect(await transform("# Plain\n", join(root, "docs/b.mdx"))).toBeNull();
   });
 });
 

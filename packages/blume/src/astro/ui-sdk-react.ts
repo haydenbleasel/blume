@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 
 import { basename, dirname, isAbsolute, join, normalize } from "pathe";
+import ts from "typescript";
 
 /**
  * Which pages render a `@ui-sdk/react` component, so UI SDK's stylesheet goes
@@ -21,9 +22,13 @@ import { basename, dirname, isAbsolute, join, normalize } from "pathe";
 /** The package UI SDK's React components ship in. */
 const UI_SDK_REACT = "@ui-sdk/react";
 
-/** A module specifier after `from`, `import`, or `import(`, in either quote. */
-const IMPORT_SPECIFIER =
-  /\b(?:from|import)\s*\(?\s*(?<quote>["'])(?<specifier>[^\n"']+)\k<quote>/gu;
+/** An `.astro` file's leading front matter, its component script. */
+const ASTRO_FRONTMATTER = /^\s*---\r?\n(?<body>[\s\S]*?)\r?\n---/u;
+
+/** An `.astro` file's `<script>` bodies, which hold client modules. */
+const ASTRO_SCRIPT = /<script\b[^>]*>(?<body>[\s\S]*?)<\/script\s*>/giu;
+
+const HTML_COMMENT = /<!--[\s\S]*?-->/gu;
 
 /** An MDX JSX element whose name is a component (PascalCase). */
 const COMPONENT_TAG = /<(?<name>[A-Z][\w]*)(?=[\s/>])/gu;
@@ -34,15 +39,70 @@ const SCRIPT_EXTENSIONS = [".tsx", ".ts", ".jsx", ".js", ".mts", ".mjs"];
 /** Files the scan reads: scripts and `.astro` components. */
 const SCANNED_FILE = /\.(?:astro|[cm]?[jt]sx?)$/u;
 
+/** A TypeScript file, parsed without JSX. */
+const TYPESCRIPT_FILE = /\.[cm]?ts$/u;
+
 /** An `islands/` component React renders, as island discovery reads it. */
 const REACT_ISLAND = /\.[jt]sx$/u;
 
-/** Every module specifier a source names. */
-export const importSpecifiers = (source: string): string[] =>
-  source
-    .matchAll(IMPORT_SPECIFIER)
-    .map((match) => match.groups?.specifier ?? "")
-    .toArray();
+/**
+ * The code an `.astro` file runs: its front matter and `<script>` bodies, with
+ * HTML comments blanked. Its template is markup, not an import site.
+ */
+const astroCode = (source: string): string => {
+  const markup = source.replaceAll(HTML_COMMENT, "");
+
+  return [
+    ASTRO_FRONTMATTER.exec(markup)?.groups?.body ?? "",
+    ...[...markup.matchAll(ASTRO_SCRIPT)].map(
+      (match) => match.groups?.body ?? ""
+    ),
+  ].join("\n");
+};
+
+/**
+ * Every module specifier a source imports, re-exports, or loads dynamically.
+ * The source is parsed, so a comment or a string's text that looks like an
+ * import isn't one. `file` picks the parse: an `.astro` file reads only its
+ * front matter and scripts, and a `.ts` file parses without JSX.
+ */
+export const importSpecifiers = (
+  source: string,
+  file = "module.tsx"
+): string[] => {
+  const code = basename(file).endsWith(".astro") ? astroCode(source) : source;
+
+  const scriptKind = TYPESCRIPT_FILE.test(file)
+    ? ts.ScriptKind.TS
+    : ts.ScriptKind.TSX;
+
+  const specifiers: string[] = [];
+
+  const visit = (node: ts.Node): void => {
+    if (
+      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+      node.moduleSpecifier &&
+      ts.isStringLiteral(node.moduleSpecifier)
+    ) {
+      specifiers.push(node.moduleSpecifier.text);
+    } else if (
+      ts.isCallExpression(node) &&
+      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+      node.arguments[0] &&
+      ts.isStringLiteralLike(node.arguments[0])
+    ) {
+      specifiers.push(node.arguments[0].text);
+    }
+
+    ts.forEachChild(node, visit);
+  };
+
+  visit(
+    ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true, scriptKind)
+  );
+
+  return specifiers;
+};
 
 /** Whether a specifier names `@ui-sdk/react` or one of its entries. */
 export const isUiSdkReactSpecifier = (specifier: string): boolean =>
@@ -66,20 +126,12 @@ const isFile = (path: string): boolean => {
 };
 
 /**
- * The file a relative import names, or null: the path as written when it has
- * a scanned extension, a TypeScript file written with its `.js` name, the
- * path plus a script extension, then the directory's `index`. A bare
- * specifier (a package or an alias) is never a local file.
+ * The file a path names, or null: the path as written when it has a scanned
+ * extension, a TypeScript file written with its `.js` name, the path plus a
+ * script extension, then the directory's `index`.
  */
-export const resolveLocalImport = (
-  fromFile: string,
-  specifier: string
-): string | null => {
-  if (!specifier.startsWith(".")) {
-    return null;
-  }
-
-  const base = join(dirname(fromFile), specifier);
+const resolveFile = (path: string): string | null => {
+  const base = normalize(path);
   const stem = base.replace(/\.[cm]?jsx?$/u, "");
 
   const candidates = [
@@ -91,6 +143,18 @@ export const resolveLocalImport = (
 
   return candidates.find((candidate) => isFile(candidate)) ?? null;
 };
+
+/**
+ * The file a relative import names (see {@link resolveFile}), or null. A bare
+ * specifier (a package or an alias) is never a local file.
+ */
+export const resolveLocalImport = (
+  fromFile: string,
+  specifier: string
+): string | null =>
+  specifier.startsWith(".")
+    ? resolveFile(join(dirname(fromFile), specifier))
+    : null;
 
 /** What one scan reads from disk: a file's source, or null when it can't. */
 export type ReadSource = (file: string) => string | null;
@@ -129,7 +193,7 @@ const scanModule = (scan: UiSdkReactScan, file: string): ScannedModule => {
     return cached;
   }
 
-  const specifiers = importSpecifiers(scan.read(file) ?? "");
+  const specifiers = importSpecifiers(scan.read(file) ?? "", file);
 
   const scanned = {
     direct: specifiers.some((specifier) => isUiSdkReactSpecifier(specifier)),
@@ -238,7 +302,7 @@ export const pageUsesUiSdkReact = (
   const files = new Set<string>();
 
   const sources = [
-    ...importSpecifiers(page.markup).map((specifier) => ({
+    ...importSpecifiers(page.markup, page.file).map((specifier) => ({
       local: resolveLocalImport(page.file, specifier),
       specifier,
     })),
@@ -246,7 +310,12 @@ export const pageUsesUiSdkReact = (
       const source = page.components.get(name);
 
       return source
-        ? [{ local: isAbsolute(source) ? source : null, specifier: source }]
+        ? [
+            {
+              local: isAbsolute(source) ? resolveFile(source) : null,
+              specifier: source,
+            },
+          ]
         : [];
     }),
   ];

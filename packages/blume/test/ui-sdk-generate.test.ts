@@ -89,7 +89,7 @@ describe("generateRuntime with UI SDK installed", () => {
     const config = await generated(root, "astro.config.mjs");
     expect(config).toContain("uiSdkVitePlugin");
     expect(config).toContain(
-      `uiSdkVitePlugin({ agent: true, componentsDir: ${JSON.stringify(uiSdkDir)}, examplesDir: ${JSON.stringify(join(root, "examples"))}, root: ${JSON.stringify(root)}, runtimeDir: ${JSON.stringify(join(root, ".blume"))}, styles: true })`
+      `uiSdkVitePlugin({ agent: true, componentsDir: ${JSON.stringify(uiSdkDir)}, contentRoot: ${JSON.stringify(join(root, "docs"))}, examplesDir: ${JSON.stringify(join(root, "examples"))}, examplesGlob: "**/*.{astro,jsx,svelte,tsx,vue}", root: ${JSON.stringify(root)}, runtimeDir: ${JSON.stringify(join(root, ".blume"))}, styles: true })`
     );
     expect(config).toContain('"@ui-sdk/web/dialog","@ui-sdk/web/tabs"');
 
@@ -162,6 +162,19 @@ describe("generateRuntime with UI SDK installed", () => {
     );
     expect(await generated(root, "src/generated/examples.css")).not.toContain(
       "@ui-sdk/core"
+    );
+  });
+
+  it("passes the examples glob beside its base, so a root-level glob doesn't make every page an example", async () => {
+    const root = await project({
+      "blume.config.ts": `export default { examples: { source: "**/examples/*.tsx" } };\n`,
+      "examples/demo.tsx": "export default function Demo() { return null; }\n",
+    });
+
+    await generateRuntime(await scanProject(root));
+
+    expect(await generated(root, "astro.config.mjs")).toContain(
+      `examplesDir: ${JSON.stringify(root)}, examplesGlob: "**/examples/*.tsx"`
     );
   });
 

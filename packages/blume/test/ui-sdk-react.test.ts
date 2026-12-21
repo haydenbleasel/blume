@@ -61,6 +61,40 @@ describe("importSpecifiers", () => {
   });
 });
 
+describe("importSpecifiers outside code", () => {
+  it("ignores comments and string contents, and keeps every real import form", () => {
+    expect(
+      importSpecifiers(
+        [
+          '// import { Dialog } from "@ui-sdk/react/dialog";',
+          '/* import "@ui-sdk/react/select"; */',
+          "const text = \"import { X } from '@ui-sdk/react'\";",
+          'export * from "@ui-sdk/react/tabs";',
+          'const lazy = import("@ui-sdk/react/dialog");',
+        ].join("\n")
+      )
+    ).toEqual(["@ui-sdk/react/tabs", "@ui-sdk/react/dialog"]);
+  });
+
+  it("parses a .ts file without JSX, so a generic arrow isn't a tag", () => {
+    expect(
+      importSpecifiers(
+        'import { Dialog } from "@ui-sdk/react/dialog";\nconst same = <T,>(value: T) => value;\n',
+        "util.ts"
+      )
+    ).toEqual(["@ui-sdk/react/dialog"]);
+  });
+
+  it("reads an .astro file's frontmatter and scripts, not its markup", () => {
+    expect(
+      importSpecifiers(
+        '---\nimport { Dialog } from "@ui-sdk/react/dialog";\n---\n<p>import "@ui-sdk/react/select";</p>\n<script>\n  import "./client";\n</script>\n',
+        "page.astro"
+      )
+    ).toEqual(["@ui-sdk/react/dialog", "./client"]);
+  });
+});
+
 describe("isUiSdkReactSpecifier", () => {
   it("matches the package and its entries only", () => {
     expect(isUiSdkReactSpecifier("@ui-sdk/react")).toBe(true);
@@ -204,6 +238,57 @@ describe("pageUsesUiSdkReact with components.ts entries", () => {
     expect(uses("<Dialog />")).toBe(true);
     expect(uses("<Picker />")).toBe(true);
     expect(uses("<Chart />")).toBe(false);
+  });
+});
+
+describe("pageUsesUiSdkReact with a commented import", () => {
+  it("doesn't count an island whose only UI SDK import is commented out", async () => {
+    const root = await project({
+      "islands/Plain.tsx":
+        '// import { Dialog } from "@ui-sdk/react/dialog";\nexport default () => null;\n',
+    });
+
+    const file = join(root, "docs/page.mdx");
+
+    expect(
+      pageUsesUiSdkReact(createUiSdkReactScan(), {
+        components: reactIslandFiles(root),
+        file,
+        markup: "<Plain />\n",
+      }).uses
+    ).toBe(false);
+  });
+});
+
+describe("pageUsesUiSdkReact with components.ts file paths", () => {
+  it("resolves a .js entry to its .tsx file, and a directory to its index", async () => {
+    const root = await project({
+      "widgets/picker.tsx": DIALOG,
+      "widgets/panel/index.tsx": DIALOG,
+      "widgets/plain/index.tsx": "export default () => null;\n",
+    });
+
+    const scan = createUiSdkReactScan();
+    const file = join(root, "docs/page.mdx");
+
+    const uses = (components: Map<string, string>) =>
+      pageUsesUiSdkReact(scan, { components, file, markup: "<Picker />\n" });
+
+    expect(
+      uses(new Map([["Picker", join(root, "widgets/picker.js")]]))
+    ).toEqual({
+      files: new Set([join(root, "widgets/picker.tsx")]),
+      uses: true,
+    });
+    expect(uses(new Map([["Picker", join(root, "widgets/panel")]])).uses).toBe(
+      true
+    );
+    expect(uses(new Map([["Picker", join(root, "widgets/plain")]])).uses).toBe(
+      false
+    );
+    expect(
+      uses(new Map([["Picker", join(root, "widgets/missing.js")]])).uses
+    ).toBe(false);
   });
 });
 
