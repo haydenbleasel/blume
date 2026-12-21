@@ -92,3 +92,20 @@ export const forwardAttributes = <Props extends object>(
 
   return attributes;
 };
+
+/**
+ * Only the agent marks (`"mark"`) or only the ARIA attributes (`"aria"`)
+ * among forwarded attributes, for a component that splits them: a
+ * `<Tree.Folder>` wraps its row and its children in a `role="none"` element,
+ * which ARIA on it would turn back into a group in the tree, so its marks go
+ * on the wrapper and its ARIA on the row.
+ */
+export const forwardedOfKind = (
+  attributes: ForwardedAttributes,
+  kind: "aria" | "mark"
+): ForwardedAttributes =>
+  Object.fromEntries(
+    Object.entries(attributes).filter(
+      ([name]) => ARIA_ATTRIBUTE.test(name) === (kind === "aria")
+    )
+  );

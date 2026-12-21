@@ -5,6 +5,7 @@ import { join } from "pathe";
 
 import {
   forwardAttributes,
+  forwardedOfKind,
   isForwardedAttribute,
 } from "../src/components/forward-attributes.ts";
 import { BUILTIN_CHILD_PROPS } from "../src/core/builtin-tags.ts";
@@ -125,6 +126,28 @@ describe("forwardAttributes", () => {
   });
 });
 
+describe("forwardedOfKind", () => {
+  const forwarded = forwardAttributes({
+    "aria-label": "Source",
+    "data-agent-confirm": "Opens the folder",
+    "data-agent-hidden": true,
+    name: "src",
+  });
+
+  it("keeps only the agent marks", () => {
+    expect(forwardedOfKind(forwarded, "mark")).toStrictEqual({
+      "data-agent-confirm": "Opens the folder",
+      "data-agent-hidden": "",
+    });
+  });
+
+  it("keeps only the ARIA attributes", () => {
+    expect(forwardedOfKind(forwarded, "aria")).toStrictEqual({
+      "aria-label": "Source",
+    });
+  });
+});
+
 const source = (tag: string): string =>
   readFileSync(
     join(import.meta.dir, "../src/components/content", `${tag}.astro`),
@@ -140,9 +163,14 @@ const source = (tag: string): string =>
 describe("content components", () => {
   const FORWARDING = [
     ...BUILTIN_CHILD_PROPS.keys(),
+    "Color",
+    "ColorItem",
+    "ColorRow",
     "FileTree",
     "Tree",
+    "TreeFile",
     "Update",
+    "YouTube",
   ].toSorted();
 
   it("computes and spreads the forwarded attributes", () => {
@@ -167,5 +195,27 @@ describe("content components", () => {
     for (const tag of ["Card", "Tile"]) {
       expect(source(tag)).toContain("Object.keys(newTabAttrs(href))");
     }
+
+    // A color's copy button is named by its copy label.
+    expect(source("ColorItem")).toContain(
+      'forwardAttributes(Astro.props, ["aria-label"])'
+    );
+    // The tree script sets each item's level.
+    expect(source("TreeFile")).toContain(
+      'forwardAttributes(Astro.props, ["aria-level"])'
+    );
+  });
+
+  it("puts a folder's marks on its wrapper and its ARIA on its row", () => {
+    const folder = source("TreeFolder");
+
+    expect(folder).toContain(
+      'const forwarded = forwardAttributes(Astro.props, [\n  "aria-expanded",\n  "aria-level",\n]);'
+    );
+    // Both the openable and the fixed folder spread each.
+    expect(folder.match(/role="none"\n\s+\{\.\.\.marks\}/gu)).toHaveLength(2);
+    expect(folder.match(/role="treeitem"\n\s+\{\.\.\.aria\}/gu)).toHaveLength(
+      2
+    );
   });
 });

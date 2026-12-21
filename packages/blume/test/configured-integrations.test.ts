@@ -838,6 +838,23 @@ npm install
 </CodeGroup>
 
 A <Tooltip tip="A term" data-agent-hidden>term</Tooltip>.
+
+<YouTube id="aqz-KE-bpKQ" data-agent-hidden aria-label="Trailer" />
+
+<Color variant="table" data-agent-secret>
+  <Color.Row title="Brand" data-agent-hidden>
+    <Color.Item name="blue-500" value="#3B82F6" data-agent-confirm="Copies it" aria-label="Mine" />
+  </Color.Row>
+</Color>
+
+<Tree>
+  <Tree.Folder name="src" defaultOpen data-agent-hidden aria-label="Sources" aria-level="9">
+    <Tree.File name="index.ts" data-agent-secret aria-label="Entry" aria-level="9" />
+  </Tree.Folder>
+  <Tree.Folder name="fixed" openable={false} data-agent-secret aria-describedby="note">
+    <Tree.File name="note.md" />
+  </Tree.Folder>
+</Tree>
 `,
   });
 
@@ -902,6 +919,45 @@ A <Tooltip tip="A term" data-agent-hidden>term</Tooltip>.
     "data-agent-confirm": "",
   });
   expect(marks("cursor-help")).toStrictEqual({ "data-agent-hidden": "" });
+  expect(marks("aspect-video")).toStrictEqual({
+    "aria-label": "Trailer",
+    "data-agent-hidden": "",
+  });
+  expect(marks('data-blume-color="table"')).toStrictEqual({
+    "data-agent-secret": "",
+  });
+  expect(
+    marks('class="rounded-blume border border-border bg-background p-4"')
+  ).toStrictEqual({ "data-agent-hidden": "" });
+  // A color's copy button keeps the label it names itself with.
+  expect(marks("data-blume-color-copy")).toStrictEqual({
+    "aria-label": "Copy blue-500 color #3B82F6",
+    "data-agent-confirm": "Copies it",
+  });
+  // A folder's marks cover its children, on the wrapper; its ARIA names its
+  // row, and the level stays the tree script's.
+  expect(marks('data-blume-tree-openable="true"')).toStrictEqual({
+    "data-agent-hidden": "",
+  });
+  expect(marks('data-blume-tree-name="src"')).toStrictEqual({
+    "aria-label": "Sources",
+  });
+  expect(marks('data-blume-tree-openable="false"')).toStrictEqual({
+    "data-agent-secret": "",
+  });
+  expect(marks('data-blume-tree-name="fixed"')).toStrictEqual({
+    "aria-describedby": "note",
+  });
+  expect(marks('data-blume-tree-name="index.ts"')).toStrictEqual({
+    "aria-label": "Entry",
+    "data-agent-secret": "",
+  });
+
+  for (const name of ["src", "index.ts"]) {
+    expect(
+      attribute(startTag(html, `data-blume-tree-name="${name}"`), "aria-level")
+    ).toBeNull();
+  }
 
   // Both groups render a <blume-tabs>; CodeGroup's passes through Tabs.
   const groups = (html.match(START_TAG) ?? []).filter((tag) =>
