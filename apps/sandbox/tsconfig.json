@@ -4,6 +4,8 @@
   "include": [".blume/.astro/types.d.ts", ".blume/src/env.d.ts", "**/*"],
   "exclude": [
     "dist",
+    "e2e",
+    "playwright.config.ts",
     ".blume/src/pages",
     ".blume/src/generated",
     ".blume/cache"

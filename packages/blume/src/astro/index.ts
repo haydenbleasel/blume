@@ -10,6 +10,8 @@ export { mdxSourceErrorsPlugin } from "./mdx-source-errors.ts";
 
 export { variablesVitePlugin } from "./variables.ts";
 
+export { uiSdkVitePlugin } from "./ui-sdk.ts";
+
 export type { GenerateResult } from "./generate.ts";
 
 export {

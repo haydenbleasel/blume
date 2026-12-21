@@ -1,8 +1,12 @@
 ---
+import { forwardAttributes } from "../forward-attributes.ts";
+
+const forwarded = forwardAttributes(Astro.props);
 ---
 
 <div
   class="not-prose my-6 overflow-hidden rounded-blume border border-border [&>details:not(:first-of-type)]:border-border [&>details:not(:first-of-type)]:border-t"
+  {...forwarded}
 >
   <slot />
 </div>

@@ -7,7 +7,29 @@
 // the client script would drag the whole navigation snapshot into the bundle.
 import data from "blume:data";
 
+import { EN_UI } from "../../core/i18n-ui.ts";
+import type { UIStrings } from "../../core/i18n-ui.ts";
+
+interface Props {
+  /** The confirm dialog's text, in the page's language. */
+  strings?: UIStrings["agent"];
+}
+
 const { search, webmcp } = data.config;
+const strings = { ...EN_UI.agent, ...Astro.props.strings };
+// The UI SDK agent bridge asks the reader before a step on a control marked
+// `data-agent-confirm` (see islands/ui-sdk-agent.ts). The bridge loads only on
+// pages with UI SDK tags; the dialog's markup sits in an inert template on
+// every page of such a site, so it's in the page's language wherever the
+// client router goes. A site without the bridge, or with `confirm: "deny"`,
+// renders none of it. The template carries the build's nonce, the one the
+// generated loader hands the bridge, so no other template on the page can
+// stand in for this one; the ids carry it too, so the dialog's title and
+// sentence are the ones it names.
+const confirmDialog =
+  webmcp.enabled && webmcp.uiSdk?.confirm === "dialog" ? webmcp.uiSdk : null;
+const titleId = `blume-agent-confirm-title-${confirmDialog?.nonce}`;
+const sentenceId = `blume-agent-confirm-sentence-${confirmDialog?.nonce}`;
 ---
 
 {
@@ -20,24 +42,68 @@ const { search, webmcp } = data.config;
     />
   )
 }
+{
+  confirmDialog && (
+    <template data-blume-agent-confirm={confirmDialog.nonce}>
+      <dialog
+        aria-describedby={sentenceId}
+        aria-labelledby={titleId}
+        class="m-auto w-[min(28rem,92vw)] rounded-blume border border-border bg-background p-6 text-foreground shadow-2xl backdrop:bg-black/40"
+        data-blume-agent-dialog
+      >
+        <h2 class="font-semibold text-lg" id={titleId}>
+          {strings.title}
+        </h2>
+        <p class="mt-2 text-muted-foreground text-sm">{strings.intro}</p>
+        <p
+          class="mt-3 border-accent border-s-2 ps-3 font-medium"
+          data-blume-agent-sentence
+          id={sentenceId}
+        />
+        <div class="mt-3 space-y-1 text-muted-foreground text-sm">
+          <p data-blume-agent-action>{strings.action}</p>
+          <p class="break-words" data-blume-agent-value>{strings.value}</p>
+          <p data-blume-agent-control>{strings.control}</p>
+        </div>
+        <div class="mt-6 flex justify-end gap-2">
+          <button
+            class="rounded-blume border border-border px-4 py-2 font-medium text-sm hover:bg-muted"
+            data-blume-agent-deny
+            type="button"
+          >
+            {strings.deny}
+          </button>
+          <button
+            class="rounded-blume bg-accent px-4 py-2 font-medium text-accent-foreground text-sm"
+            data-blume-agent-allow
+            type="button"
+          >
+            {strings.allow}
+          </button>
+        </div>
+      </dialog>
+    </template>
+  )
+}
 
 <script>
   import { navigate } from "astro:transitions/client";
 
   import { deployBase } from "../islands/base-path.ts";
-  import type { ModelContext } from "../islands/webmcp.ts";
-  import { buildWebMcpTools, registerWebMcpTools } from "../islands/webmcp.ts";
+  import {
+    buildWebMcpTools,
+    registerWebMcpTools,
+    resolveModelContext,
+  } from "../islands/webmcp.ts";
 
   const marker = document.querySelector<HTMLElement>("blume-webmcp");
   if (marker) {
-    // The spec is in flux: Chrome's early preview hangs the context off
-    // `navigator`, the editor's draft off `document`. Register on whichever
-    // exists; both absent (every ordinary browser) is a silent no-op.
-    const context =
-      (navigator as Navigator & { modelContext?: ModelContext })
-        .modelContext ??
-      (document as Document & { modelContext?: ModelContext }).modelContext;
-    if (context) {
+    // The spec is in flux, so `resolveModelContext` picks the surface
+    // (`navigator` or `document`) and the method; none (every ordinary
+    // browser) is a silent no-op. Registering records the shape it used, so
+    // tools registered later can join Blume's without clobbering them.
+    const resolved = resolveModelContext();
+    if (resolved) {
       registerWebMcpTools(
         buildWebMcpTools({
           base: deployBase(),
@@ -50,7 +116,7 @@ const { search, webmcp } = data.config;
           search: marker.dataset.search === "true",
           skills: marker.dataset.skills === "true",
         }),
-        context
+        resolved
       );
     }
   }

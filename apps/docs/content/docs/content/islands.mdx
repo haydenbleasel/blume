@@ -113,6 +113,8 @@ const on = ref(false);
 </template>
 ```
 
+**Web components** need no island. [UI SDK](/docs/content/ui-sdk)'s tags, like `<ui-tabs>`, go straight into an `.mdx` page or an `.astro` file, and Blume loads each component's module only on the pages that use it. A tag written inside an island isn't seen, so its module doesn't load: in a React island, use `@ui-sdk/react` instead.
+
 Props you pass in MDX (`<Counter start={5} />`) are forwarded to the component, and children (`<Counter>label</Counter>`) arrive as the default slot.
 
 :::tip

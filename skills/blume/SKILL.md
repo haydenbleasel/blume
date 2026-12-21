@@ -63,6 +63,22 @@ To move a Mintlify, Docusaurus, GitBook, MkDocs, ReadMe, or other docs site to B
 
 Every build publishes a generated agent skill for the site at `/skill.md` (`agents.skillMd`). To write a richer one from the docs, the user runs `blume skill --codex` (or `--claude`), which opens an agent on the `blume-write-skill` skill. When you are that agent, or the user asks you to write the site's skill directly, follow `skills/blume-write-skill/SKILL.md` in the installed package.
 
+## UI SDK components
+
+Blume supports [UI SDK](https://ui-sdk.dev) with no configuration. When the project installs `@ui-sdk/web` or `@ui-sdk/react` (each with `@ui-sdk/core`), Blume turns UI SDK on, gives each page only the component modules it uses, styles them with UI SDK's default look, maps its `--ui-*` tokens onto the `--blume-*` theme, and registers UI SDK's `snapshot`, `act` and `query` agent tools next to Blume's WebMCP tools on pages with web components.
+
+- Write web component tags (`<ui-tabs>`) straight into `.mdx` pages or project `.astro` files, with no import. A tag in an `<include>` partial loads with the `.mdx` page that includes it. A tag in a `.md` page or an island's JSX renders but doesn't load its module.
+- Use `@ui-sdk/react` components in islands, `components.ts` entries, and `<Component>` examples. Import UI SDK's components by package name (`@ui-sdk/react/dialog`), and your own wrappers around them through relative paths: the scan that places the stylesheet follows relative imports, not tsconfig path aliases or other packages.
+- Write the pre-upgrade state into the markup (`hidden` on closed panels and content, the initial `aria-*` on inner buttons), and give every control an accessible name. Mark controls with `data-agent-confirm="What it does"` when an agent's step on them should wait for the reader, and use `data-agent-hidden` and `data-agent-secret` for regions and inputs agents shouldn't see.
+- `data-agent-confirm` guards UI SDK's tool steps only. An agent that clicks and types for itself isn't stopped, so keep an action that can't be undone behind the site's own confirmation too. The marks shape what UI SDK's tools return and aren't access control: a hidden region's text still reaches the page's HTML, its `.md` mirror, and Blume's `get_page` tool.
+- Verify with `blume doctor` (missing packages, version skew, unknown tags) and `blume validate` (unnamed controls).
+
+Blume's docs cover the integration in `docs/content/ui-sdk.mdx`. For UI SDK's own components, parts, and agent marks, install its skill:
+
+```bash
+npx skills@latest add vercel-labs/ui --skill ui-sdk
+```
+
 ## What's included
 
 - **Components** — callouts, cards, steps, tabs, accordions, badges, file trees, and parameter tables, usable in MDX with no imports.

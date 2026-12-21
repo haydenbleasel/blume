@@ -1,8 +1,14 @@
 ---
+import { forwardAttributes } from "../forward-attributes.ts";
+
 const { title } = Astro.props;
+const forwarded = forwardAttributes(Astro.props);
 ---
 
-<div class="rounded-blume border border-border bg-background p-4">
+<div
+  class="rounded-blume border border-border bg-background p-4"
+  {...forwarded}
+>
   {title && <p class="mt-0! mb-3! font-medium text-foreground text-sm">{title}</p>}
   <div class="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-4">
     <slot />

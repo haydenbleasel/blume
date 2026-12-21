@@ -996,6 +996,24 @@ export type ContentSignalsConfig =
       search?: boolean;
     };
 
+/** `agents.uiSdk`: the agent bridge for UI SDK components. */
+export interface UiSdkAgentConfig {
+  /**
+   * What happens to a step on a control marked `data-agent-confirm`:
+   * `"dialog"` (default) asks the reader in a Blume dialog, and the step
+   * runs only when they choose Allow; `"deny"` refuses every such step, for a
+   * site that wants agents to make no marked change. A step on an unmarked
+   * control runs either way.
+   */
+  confirm?: "deny" | "dialog";
+  /**
+   * Register UI SDK's `snapshot`, `act` and `query` next to Blume's WebMCP
+   * tools on pages that use a UI SDK tag. Needs UI SDK and `agents.webmcp`.
+   * Defaults to `true`.
+   */
+  tools?: boolean;
+}
+
 /**
  * The machine-readable surface agents consume: the JSON API, `llms.txt`, the
  * MCP server, published skills, discovery manifests, and the robots.txt usage
@@ -1084,6 +1102,19 @@ export interface AgentsConfig {
    * containing private material (`d`, `p`, `q`, …) is rejected.
    */
   webBotAuth?: WebBotAuthConfig;
+  /**
+   * The agent bridge for UI SDK components: on a page that uses a UI SDK
+   * tag, UI SDK's `snapshot`, `act` and `query` join Blume's WebMCP tools,
+   * so an agentic browser can read and drive them. A step on a control
+   * marked `data-agent-confirm` waits for the reader to allow it.
+   *
+   * ```ts
+   * agents: {
+   *   uiSdk: { confirm: "deny" },
+   * }
+   * ```
+   */
+  uiSdk?: UiSdkAgentConfig;
   /**
    * WebMCP: register in-page tools (search, page Markdown, the docs index,
    * agent skills, navigation) on the browser's model context, so agentic
@@ -1427,6 +1458,33 @@ export interface MarkdownConfig {
   imageZoom?: boolean;
 }
 
+/**
+ * UI SDK web components. UI SDK turns on by itself when the project installs
+ * `@ui-sdk/web` or `@ui-sdk/react`, and each page loads only the entries for
+ * the `ui-*` tags it uses; these fields are overrides.
+ */
+export interface UiSdkConfig {
+  /**
+   * `"auto"` (default) turns UI SDK on when `@ui-sdk/web` or `@ui-sdk/react`
+   * is installed. `true` requires one of them (the build fails without
+   * either); `false` turns it off even when installed.
+   */
+  enabled?: "auto" | boolean;
+  /**
+   * UI SDK's CSS on pages that use a tag: `"web"` (default) is its default
+   * look, `"layer"` only declares its layer and the rules server-rendered
+   * markup needs, for a site that styles the components itself, and `false`
+   * loads none. Either way the layer sits below Tailwind and Blume's styles.
+   */
+  styles?: "layer" | "web" | false;
+  /**
+   * Map UI SDK's `--ui-*` tokens (background, foreground, muted, border,
+   * ring, primary, radius, mono font) onto Blume's theme, so the components
+   * follow the site's colors and dark mode. Defaults to `true`.
+   */
+  theme?: boolean;
+}
+
 /** React island behavior. */
 export interface ReactConfig {
   /**
@@ -1718,6 +1776,8 @@ export interface BlumeConfig {
   title?: string;
   /** On-page table of contents. Defaults to on (H2–H3). */
   toc?: TocConfig;
+  /** UI SDK web components: detected from the install; these are overrides. */
+  uiSdk?: UiSdkConfig;
   /**
    * Content variables: `{{name}}` in a page reads the value, in prose, code,
    * and links alike. Names take letters, digits, `_`, and `-`; an undefined

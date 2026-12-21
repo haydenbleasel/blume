@@ -25,6 +25,16 @@ export const ptBR: UIStringsOverride = {
       "Leia {url} para que eu possa fazer perguntas sobre esta página.",
     scrollToTop: "Voltar ao topo",
   },
+  agent: {
+    action: "Ação: {action}",
+    allow: "Permitir",
+    control: "Controle: {label}",
+    deny: "Negar",
+    intro:
+      "Um agente que está usando esta página quer fazer algo que precisa da sua aprovação:",
+    title: "Permitir esta ação do agente?",
+    value: "Valor: {value}",
+  },
   assistant: {
     ai: "IA",
     clear: "Limpar a conversa",

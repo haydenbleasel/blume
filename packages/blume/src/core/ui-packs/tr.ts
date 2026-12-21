@@ -25,6 +25,16 @@ export const tr: UIStringsOverride = {
       "Bu sayfa hakkında sorular sorabilmem için {url} adresini okuyun.",
     scrollToTop: "Başa dön",
   },
+  agent: {
+    action: "Eylem: {action}",
+    allow: "İzin ver",
+    control: "Denetim: {label}",
+    deny: "Reddet",
+    intro:
+      "Bu sayfayı kullanan bir aracı, onayınızı gerektiren bir işlem yapmak istiyor:",
+    title: "Aracının bu işlemine izin verilsin mi?",
+    value: "Değer: {value}",
+  },
   assistant: {
     ai: "Yapay zekâ",
     clear: "Konuşmayı temizle",

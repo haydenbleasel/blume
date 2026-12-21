@@ -21,6 +21,8 @@
     "@astrojs/cloudflare": "^14.4.11",
     "@axe-core/playwright": "^4.13.0",
     "@playwright/test": "^1.63.0",
+    "@ui-sdk/core": "^0.1.0-beta.25",
+    "@ui-sdk/react": "^0.1.0-beta.25",
     "sharp": "^0.35.6",
     "takumi-js": "2.17.1",
     "wrangler": "^4.175.0"

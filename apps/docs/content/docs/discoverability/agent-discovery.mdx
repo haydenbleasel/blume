@@ -228,6 +228,70 @@ agents: {
 }
 ```
 
+### UI SDK components
+
+On a page that uses [UI SDK](/docs/content/ui-sdk) web components, Blume also registers UI SDK's own tools next to the docs' tools: `snapshot` (the page's components, with their state and actions), `act` (runs steps, like selecting a tab or pressing a button), and `query` (finds components and list items). An agentic browser can then read and use the components the way a reader does. The tools, and the module behind them, load only on pages with UI SDK tags, and leave when the reader moves to a page without them. They come from `@ui-sdk/web`, so a page whose only UI SDK components are React islands doesn't get them.
+
+A person stays in charge of what matters. An agent can read the page and use any control freely, but a step on a control you mark with `data-agent-confirm` waits for the reader: Blume shows a dialog, in the page's language, with your sentence about what the control does, the step's action, the value it would set (an option, some text, a menu item), and the control's name. The step runs only when they choose **Allow**. **Deny**, Escape, closing the dialog, or leaving the page refuses it, and so does no answer within five minutes. Only the reader's own click or key press counts as Allow, never a script's, and, as with a browser's permission prompts, not in the first half second after the dialog shows or the page comes back into focus, so a click or Enter meant for something else can't allow a step the reader never read.
+
+Three marks decide what an agent gets. Each covers its element and everything inside it:
+
+| Attribute | What the agent gets |
+| --- | --- |
+| `data-agent-confirm` | The component, with your sentence as its `confirm`. A step on it waits for the reader to allow it. |
+| `data-agent-hidden` | Nothing. Components inside are left out of `snapshot` and `query`, and a step on one is told to ask the reader. |
+| `data-agent-secret` | The component, with its value shown as `"[redacted]"` once it's filled. The agent can still type into it. |
+
+```mdx guide.mdx
+<ui-button data-agent-confirm="Deletes the sample project">
+  <button type="button">Delete project</button>
+</ui-button>
+```
+
+Here's what an agent sees of that button, and of a tab list beside it, when it calls `snapshot`. The last entry names what's behind closed tabs and sections, which `act` and `query` can still reach:
+
+```json
+[
+  {
+    "ref": "c1",
+    "component": "tabs",
+    "actions": ["setValue"],
+    "label": "Settings",
+    "value": "account",
+    "items": [
+      { "value": "account", "label": "Account" },
+      { "value": "password", "label": "Password" }
+    ]
+  },
+  {
+    "ref": "c2",
+    "component": "button",
+    "actions": ["press"],
+    "label": "Delete project",
+    "confirm": "Deletes the sample project"
+  },
+  {
+    "ref": "closed",
+    "component": "closed",
+    "closed": ["Password"],
+    "note": "act finds a component in these by its label and opens the tab or section itself, so one act can hold every step. query with closed: true lists what they hold.",
+    "actions": []
+  }
+]
+```
+
+An `act` step that selects the Password tab runs at once. One that presses **Delete project** opens the dialog first, and when the reader refuses, the agent's result says `The person said no to "Deletes the sample project".` When nobody was asked, or nobody answered, the result says that instead: under `confirm: "deny"` it says the site doesn't allow agents to run the step, and when the reader leaves the page first it says the question closed before they answered.
+
+To refuse every marked step without asking, so agents can never make a marked change, set `confirm: "deny"`. To keep UI SDK's tools off the page altogether, set `tools: false`. Turning off `webmcp` turns them off too.
+
+```ts blume.config.ts lineNumbers
+agents: {
+  uiSdk: { confirm: "deny" },
+}
+```
+
+The dialog guards the tools an agent calls through the page. An agent that moves the mouse and types for itself can press a button the way a person would, so keep an action that can't be undone behind your own confirmation as well.
+
 ## Your site's skill
 
 Every build writes an [agent skill](https://agentskills.io) for your docs, a `SKILL.md` a coding agent can install to work with your product. It's served at `/skill.md` and listed in the [skills index](#skills-discovery). Blume builds it from what it already knows about the site, without calling a model, so it costs nothing and changes whenever your docs do. It holds:

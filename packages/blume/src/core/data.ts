@@ -292,7 +292,20 @@ export interface BlumeDataConfig {
    * list tool to fetch (`agents.llmsTxt.enabled`) and whether a skills index
    * is served for `read_skill`.
    */
-  webmcp: { enabled: boolean; llms: boolean; skills: boolean };
+  webmcp: {
+    enabled: boolean;
+    llms: boolean;
+    skills: boolean;
+    /**
+     * The UI SDK agent bridge (`agents.uiSdk`), present only when it's on: a
+     * site that installs UI SDK, with `agents.webmcp` and `agents.uiSdk.tools`
+     * on. With `confirm: "dialog"`, every page carries the confirm dialog's
+     * template in its language; the bridge loads only on pages with tags.
+     * `nonce` marks that template as Blume's (see `CONFIRM_TEMPLATE` in
+     * `components/islands/ui-sdk-agent.ts`).
+     */
+    uiSdk?: { confirm: "deny" | "dialog"; nonce: string };
+  };
   /** X (Twitter) attribution: the site's account, and a default creator. */
   x: { creator?: string; handle?: string };
 }

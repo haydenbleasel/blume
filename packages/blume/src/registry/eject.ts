@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 
-import { join, relative } from "pathe";
+import { isAbsolute, join, relative } from "pathe";
 
 import { OPENAPI_PATH } from "../ai/api/paths.ts";
 import { buildApiSpec } from "../ai/api/spec.ts";
@@ -33,6 +33,10 @@ import {
 } from "../astro/generate.ts";
 import { discoverIslands } from "../astro/islands.ts";
 import { customOgRoutes, discoverPages, routeIsTaken } from "../astro/pages.ts";
+import {
+  dependencyDiagnostic,
+  uiSdkDependencies,
+} from "../astro/runtime-deps.ts";
 import {
   apiNavigationTemplate,
   apiNotFoundTemplate,
@@ -68,7 +72,14 @@ import {
   searchEndpointTemplate,
   staticJsonEndpointTemplate,
 } from "../astro/templates.ts";
+import {
+  planUiSdk,
+  resolveUiSdk,
+  resolveUiSdkAgent,
+  UI_SDK_COMPONENTS_DIR,
+} from "../astro/ui-sdk.ts";
 import { collectContentAssets } from "../core/content-assets.ts";
+import { BlumeError } from "../core/diagnostics.ts";
 import { buildIncludeGraph } from "../core/includes.ts";
 import { packageRoot } from "../core/package-root.ts";
 import { scanProject } from "../core/project-graph.ts";
@@ -611,6 +622,19 @@ export const eject = async (
   const project = await scanProject(root, { mode: "build" });
   const { context, config } = project;
 
+  // A UI SDK package the build needs and the project doesn't have fails here,
+  // before anything is written, as a build does: with neither `@ui-sdk/web`
+  // nor `@ui-sdk/react` the app would eject with no UI SDK plugin or loaders,
+  // and without `@ui-sdk/core` its stylesheets would be written without UI
+  // SDK's styles, and installing the package afterward brings neither back.
+  const uiSdkMissing = uiSdkDependencies(config.uiSdk, root);
+
+  if (uiSdkMissing.length > 0) {
+    throw new BlumeError(
+      await dependencyDiagnostic(uiSdkMissing, root, "error")
+    );
+  }
+
   const srcDir = join(root, "src");
   const genDir = join(srcDir, "generated");
   const assistantEnabled = config.ai.assistant?.enabled ?? false;
@@ -665,6 +689,28 @@ export const eject = async (
 
   const needsVue = frameworks.has("vue");
   const needsSvelte = frameworks.has("svelte");
+
+  // UI SDK, as the generated runtime has it: the loader components move to
+  // `src/generated/ui-sdk`, and the config's plugin keeps loading each page's
+  // entries.
+  const uiSdk = planUiSdk(
+    resolveUiSdk(config.uiSdk, root),
+    {
+      components: Object.fromEntries(
+        overrideAnalysis.mdx.map(({ key, source }) => [
+          key,
+          isAbsolute(source.path)
+            ? `./${toPosix(relative(root, source.path))}`
+            : source.path,
+        ])
+      ),
+      componentsDir: `./src/${UI_SDK_COMPONENTS_DIR}`,
+      examplesDir: `./${toPosix(relative(root, examples.dir))}`,
+      examplesGlob: examples.glob,
+      runtimeDir: "./src/generated",
+    },
+    resolveUiSdkAgent(config.agents)
+  );
 
   // A project-relative context so generated files use portable paths.
   const relContext: ProjectContext = {
@@ -740,6 +786,7 @@ export const eject = async (
         pages: relPages,
         searchClientPath: "./src/generated/search-client.ts",
         themePath: "./src/generated/app.css",
+        uiSdk: uiSdk.config,
       }),
       path: join(root, "astro.config.mjs"),
     },
@@ -791,6 +838,7 @@ export const eject = async (
         sources: exampleScanRoots(root, examples.dir).map(
           (dir) => `${relative(genDir, dir)}/${EXAMPLE_SCAN_GLOB}`
         ),
+        uiSdk: uiSdk.css,
         userCss: userExamplesCss,
       }),
       path: join(genDir, "examples.css"),
@@ -807,11 +855,19 @@ export const eject = async (
           "../../**/*.{astro,jsx,mdx,ts,tsx}",
         ],
         twoslashCss: twoslashCss(),
+        uiSdk: uiSdk.css,
         userTheme,
       }),
       path: join(genDir, "app.css"),
     },
-    { content: buildRuntimeData(project), path: join(genDir, "data.json") },
+    ...[...uiSdk.files].map(([name, content]) => ({
+      content,
+      path: join(srcDir, UI_SDK_COMPONENTS_DIR, name),
+    })),
+    {
+      content: buildRuntimeData(project, uiSdk.agent),
+      path: join(genDir, "data.json"),
+    },
     // The header's Ask trigger behind the `blume:ask` alias. Always written — it
     // renders nothing when Ask is off — so the alias always resolves.
     {
@@ -1066,12 +1122,19 @@ export const eject = async (
   await rm(context.outDir, { force: true, recursive: true });
 
   return {
-    dependencies: ejectDependencies({
-      config,
-      needsReact,
-      needsSvelte,
-      needsVue,
-    }),
+    // The UI SDK loaders import `@ui-sdk/web` and the stylesheet imports
+    // `@ui-sdk/core` by name, so core is declared even when only a component
+    // package is, as under a strict linker the peer it pulled in wouldn't
+    // resolve.
+    dependencies: [
+      ...ejectDependencies({
+        config,
+        needsReact,
+        needsSvelte,
+        needsVue,
+      }),
+      ...uiSdk.dependencies,
+    ],
     files: written.map((file) => file.path),
     warnings,
   };

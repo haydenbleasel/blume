@@ -1,6 +1,7 @@
 ---
 import data from "blume:data";
 
+import { forwardAttributes } from "../forward-attributes.ts";
 import { contentStrings } from "./content-strings.ts";
 
 interface ColorValue {
@@ -28,6 +29,8 @@ const { actions: actionStrings, content: strings } = contentStrings(
 const label = strings.copyColor
   .replace("{name}", name)
   .replace("{value}", displayValue ?? "");
+// The button's name is the copy label above, so an authored one isn't used.
+const forwarded = forwardAttributes(Astro.props, ["aria-label"]);
 ---
 
 <button
@@ -39,6 +42,7 @@ const label = strings.copyColor
   data-light={lightValue}
   style={`--blume-color-light:${lightValue};--blume-color-dark:${darkValue};`}
   type="button"
+  {...forwarded}
 >
   <span
     class="block aspect-square w-full rounded-2xl border border-border/60 shadow-sm transition group-hover:ring-2 group-hover:ring-accent/30 group-focus-visible:ring-2 group-focus-visible:ring-accent/40"

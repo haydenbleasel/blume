@@ -25,6 +25,16 @@ export const no: UIStringsOverride = {
       "Les {url}, slik at jeg kan stille spørsmål om denne siden.",
     scrollToTop: "Til toppen",
   },
+  agent: {
+    action: "Handling: {action}",
+    allow: "Tillat",
+    control: "Kontroll: {label}",
+    deny: "Avslå",
+    intro:
+      "En agent som bruker denne siden, vil gjøre noe som krever godkjenningen din:",
+    title: "Vil du tillate denne handlingen fra agenten?",
+    value: "Verdi: {value}",
+  },
   assistant: {
     ai: "AI",
     clear: "Tøm samtalen",

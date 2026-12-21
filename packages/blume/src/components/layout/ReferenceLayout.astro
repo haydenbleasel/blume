@@ -179,7 +179,7 @@ createIconSprite(Astro.locals);
       <slot />
       <script is:inline set:html={SCALAR_THEME_INIT_SCRIPT} />
     </div>
-    <WebMcp />
+    <WebMcp strings={strings.agent} />
     {
       consent?.kind === "native" && (
         <ConsentBanner

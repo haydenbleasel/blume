@@ -1,14 +1,19 @@
 ---
 import data from "blume:data";
 
+import { forwardAttributes } from "../forward-attributes.ts";
 import AccordionItem from "./AccordionItem.astro";
 import { contentStrings } from "./content-strings.ts";
 
 const { content: strings } = contentStrings(data, Astro.currentLocale);
 const { defaultOpen = false, title = strings.showMore } = Astro.props;
+const forwarded = forwardAttributes(Astro.props);
 ---
 
-<div class="not-prose my-4 overflow-hidden rounded-blume border border-border">
+<div
+  class="not-prose my-4 overflow-hidden rounded-blume border border-border"
+  {...forwarded}
+>
   <AccordionItem defaultOpen={defaultOpen} title={title}>
     <slot />
   </AccordionItem>

@@ -1869,6 +1869,20 @@ const seoConfigSchema = z.strictObject(
 );
 
 /**
+ * `agents.uiSdk`: the agent bridge for UI SDK components. `tools` registers
+ * UI SDK's `snapshot`, `act` and `query` on pages that use a UI SDK tag,
+ * when UI SDK is on and `agents.webmcp` is too. `confirm` decides a step on a
+ * control marked `data-agent-confirm`: `"dialog"` (default) asks the reader
+ * in a Blume dialog, and the step runs only on their Allow; `"deny"` refuses
+ * every such step, so agents can't make a marked change at all. A step on
+ * an unmarked control runs either way.
+ */
+const uiSdkAgentConfigSchema = z.strictObject({
+  confirm: z.enum(["dialog", "deny"]).default("dialog"),
+  tools: z.boolean().default(true),
+});
+
+/**
  * The machine-readable surface agents consume: the JSON API, `llms.txt`, the
  * MCP server, published skills, discovery manifests, and the robots.txt
  * usage policy. Everything reader-facing that talks to a model (the assistant, Open
@@ -1967,6 +1981,12 @@ const agentsConfigSchema = z.strictObject({
       keys: z.array(publicJwkSchema).default([]),
     })
     .prefault({}),
+  /**
+   * The UI SDK agent bridge: on a page with UI SDK components, register UI
+   * SDK's `snapshot`, `act` and `query` next to Blume's WebMCP tools.
+   * Needs `webmcp`. See {@link uiSdkAgentConfigSchema}.
+   */
+  uiSdk: uiSdkAgentConfigSchema.prefault({}),
   /**
    * WebMCP: register in-page tools (search, page Markdown, the docs index,
    * agent skills, navigation) on the browser's model context so agentic
@@ -2248,6 +2268,25 @@ const reactConfigSchema = z.strictObject({
 });
 
 /**
+ * UI SDK web components (`uiSdk`). Everything is detected: UI SDK turns on
+ * when the project installs `@ui-sdk/web` or `@ui-sdk/react`, and a page
+ * loads only the entries for the `ui-*` tags it uses. These fields are
+ * overrides.
+ */
+const uiSdkConfigSchema = z.strictObject({
+  /** `"auto"` (default) follows the install; `true` requires it; `false` turns it off. */
+  enabled: z.union([z.literal("auto"), z.boolean()]).default("auto"),
+  /**
+   * `"web"` (default) loads UI SDK's default look on pages that use a tag;
+   * `"layer"` loads only its layer and pre-upgrade rules, for a site that
+   * styles the components itself; `false` loads no UI SDK CSS.
+   */
+  styles: z.union([z.enum(["web", "layer"]), z.literal(false)]).default("web"),
+  /** Map UI SDK's `--ui-*` tokens onto Blume's theme. Defaults to `true`. */
+  theme: z.boolean().default(true),
+});
+
+/**
  * Opt-in custom frontmatter keys. `extend` maps each extra key a project's
  * pages may carry (e.g. `owner`, `reviewedAt`) to a validation schema; the
  * page schema stays strict for everything else, so typo-catching is preserved.
@@ -2373,6 +2412,7 @@ export const blumeConfigSchema = z
       theme: themeConfigSchema.prefault({}),
       title: z.string().default("Documentation"),
       toc: tocConfigSchema,
+      uiSdk: uiSdkConfigSchema.prefault({}),
       /**
        * Content variables: `{{name}}` in a page body reads the value (see
        * `core/variables.ts`). Names take letters, digits, `_`, and `-`;

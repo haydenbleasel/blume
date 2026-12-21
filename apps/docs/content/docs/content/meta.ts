@@ -11,6 +11,7 @@ export default defineMeta({
     "variables",
     "components",
     "islands",
+    "ui-sdk",
     "sources",
     "i18n",
     "versioning",

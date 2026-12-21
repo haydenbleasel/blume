@@ -19,7 +19,7 @@ import {
  */
 
 /** MCP-style tool result: text content, with `isError` on failures. */
-interface WebMcpResult {
+export interface WebMcpResult {
   content: { text: string; type: "text" }[];
   isError?: boolean;
 }
@@ -59,14 +59,43 @@ export interface WebMcpTool {
 }
 
 /**
+ * Any tool a page puts on its model context: Blume's own (a
+ * {@link WebMcpTool}), or one that joins them, like UI SDK's `snapshot`,
+ * `act` and `query`, whose input schemas take more than strings. The
+ * browser may pass a signal that aborts when the agent stops the call.
+ */
+export interface ModelContextTool {
+  annotations: Readonly<Record<string, boolean>>;
+  description: string;
+  execute: (
+    input: Record<string, WebMcpJsonValue>,
+    options?: { signal?: AbortSignal }
+  ) => Promise<WebMcpResult>;
+  inputSchema: object;
+  name: string;
+}
+
+/** What the editor's draft takes with a tool: a signal whose abort removes it. */
+export interface RegisterToolOptions {
+  signal: AbortSignal;
+}
+
+/**
  * The registration surface, in either of the shapes the moving spec has
  * shipped: Chrome's early preview exposes `navigator.modelContext` with
  * `provideContext({ tools })`, while the editor's draft registers tools
- * individually via `registerTool`.
+ * individually via `registerTool`, and removes one when the signal it was
+ * given aborts. Some builds remove one by name, with `unregisterTool`.
  */
 export interface ModelContext {
-  provideContext?: (context: { tools: WebMcpTool[] }) => void;
-  registerTool?: (tool: WebMcpTool) => void;
+  provideContext?: (context: { tools: readonly ModelContextTool[] }) => void;
+  // A build may answer either with a promise, which can reject; `void` lets
+  // the callers settle whatever comes back.
+  registerTool?: (
+    tool: ModelContextTool,
+    options?: RegisterToolOptions
+  ) => void;
+  unregisterTool?: (name: string) => void;
 }
 
 const text = (value: string, isError = false): WebMcpResult => {
@@ -460,32 +489,237 @@ export const buildWebMcpTools = (options: WebMcpToolOptions): WebMcpTool[] => {
   return tools;
 };
 
+/** Where the page exposes its model context. */
+export type ModelContextSource = "document" | "navigator";
+
+/** How tools go onto a context: all at once, or one at a time. */
+export type ModelContextMethod = "provideContext" | "registerTool";
+
+/** A page's model context, with the shape Blume registers its tools through. */
+export interface ResolvedModelContext {
+  context: ModelContext;
+  /** `provideContext` when the context has it, else `registerTool`. */
+  method: ModelContextMethod;
+  source: ModelContextSource;
+}
+
+/** A global that may carry a model context. */
+export interface ModelContextHolder {
+  modelContext?: ModelContext | null;
+}
+
+/** The globals a model context can hang off. */
+export interface ModelContextHost {
+  document?: ModelContextHolder;
+  navigator?: ModelContextHolder;
+}
+
+/** The page's own globals; outside a browser, `document` is undefined. */
+const pageHost = (): ModelContextHost => ({
+  // SAFETY: lib.dom doesn't declare WebMCP yet. `modelContext` is only read,
+  // and each method is checked to be callable before it's used.
+  document: globalThis.document as (Document & ModelContextHolder) | undefined,
+  // SAFETY: as for `document`; only `modelContext` is read.
+  navigator: globalThis.navigator as Navigator & ModelContextHolder,
+});
+
 /**
- * Register the tools on whichever model context the page exposes. Returns
- * whether a registration surface was found — false in every browser that
- * doesn't implement WebMCP, which is the common, silent case.
+ * The page's model context and the shape Blume registers through, or null
+ * when there's nothing to register on, as in every browser without WebMCP.
+ * The spec is in flux: Chrome's early preview hangs the context off
+ * `navigator`, while the editor's draft, which UI SDK's `registerTools`
+ * follows, hangs it off `document`. `navigator` wins when both exist, and a
+ * context there with neither method gets no registration rather than a
+ * fallback to `document`, exactly as Blume has always resolved it.
  */
-export const registerWebMcpTools = (
-  tools: WebMcpTool[],
-  context?: ModelContext | null
-): boolean => {
+export const resolveModelContext = (
+  host: ModelContextHost = pageHost()
+): ResolvedModelContext | null => {
+  const fromNavigator = host.navigator?.modelContext;
+  const context = fromNavigator ?? host.document?.modelContext;
+
   if (!context) {
-    return false;
+    return null;
   }
 
-  if (isCallable(context.provideContext)) {
-    context.provideContext({ tools });
+  const source = context === fromNavigator ? "navigator" : "document";
 
-    return true;
+  if (isCallable(context.provideContext)) {
+    return { context, method: "provideContext", source };
   }
 
   if (isCallable(context.registerTool)) {
-    for (const tool of tools) {
-      context.registerTool(tool);
-    }
-
-    return true;
+    return { context, method: "registerTool", source };
   }
 
-  return false;
+  return null;
+};
+
+/** What Blume registered on the page, and through which shape. */
+export interface WebMcpRegistration extends ResolvedModelContext {
+  tools: readonly WebMcpTool[];
+}
+
+/**
+ * Blume's registration on this page, recorded so other tools can join it
+ * without clobbering it. UI SDK's `registerTools`, for one, adds `snapshot`,
+ * `act` and `query` one at a time through `document.modelContext.registerTool`.
+ * `provideContext` replaces every tool on its context, so where Blume used it
+ * on that same context, other tools have to be registered after Blume's.
+ * Where Blume used `provideContext` on a context without `registerTool`, other
+ * tools can join only by providing Blume's `tools` along with their own.
+ *
+ * Blume keeps `provideContext` first rather than registering tool by tool
+ * when a context has both: that would change what it does in Chrome's preview.
+ * Recording the shape is the smallest change that lets a later registration
+ * choose.
+ */
+let registration: WebMcpRegistration | null = null;
+
+/** Blume's registration on this page, or null before (or without) one. */
+export const webMcpRegistration = (): WebMcpRegistration | null => registration;
+
+/**
+ * Forgets Blume's registration and the listeners still waiting for one, so a
+ * test can start from a page with neither. The page never calls it.
+ */
+export const resetWebMcpRegistration = (): void => {
+  registration = null;
+  waiting.clear();
+};
+
+/**
+ * Register the tools on the resolved model context (see
+ * {@link resolveModelContext}), and record which shape they went through.
+ * Returns whether they were registered: false without a context, in every
+ * browser that doesn't implement WebMCP, which is the common, silent case.
+ */
+export const registerWebMcpTools = (
+  tools: WebMcpTool[],
+  resolved?: ResolvedModelContext | null
+): boolean => {
+  if (!resolved) {
+    return false;
+  }
+
+  const { context, method } = resolved;
+
+  if (method === "provideContext") {
+    context.provideContext?.({ tools });
+  } else {
+    for (const tool of tools) {
+      context.registerTool?.(tool);
+    }
+  }
+
+  const registered: WebMcpRegistration = { ...resolved, tools };
+  registration = registered;
+
+  for (const listener of waiting) {
+    listener(registered);
+  }
+
+  waiting.clear();
+
+  return true;
+};
+
+/** Listeners for Blume's registration, waiting until it happens. */
+const waiting = new Set<(registered: WebMcpRegistration) => void>();
+
+/**
+ * Calls `listener` with Blume's registration: now, when it's already done, or
+ * once it is. Tools that join Blume's (see {@link joinWebMcpTools}) wait for
+ * it, since a page's scripts don't run in an order they can rely on. Without
+ * a model context, or with `agents.webmcp` off, it never calls.
+ */
+export const onWebMcpRegistration = (
+  listener: (registered: WebMcpRegistration) => void
+): void => {
+  if (registration) {
+    listener(registration);
+  } else {
+    waiting.add(listener);
+  }
+};
+
+/**
+ * Runs a registration call that a build may reject: synchronously, or with a
+ * rejected promise, as one does for a name that's already taken. Either way
+ * the other tools still register, and nothing goes unhandled.
+ */
+const settle = (call: () => void): void => {
+  try {
+    Promise.resolve(call()).catch(() => null);
+  } catch {
+    // A tool the context refuses stays off it; the others don't depend on it.
+  }
+};
+
+/**
+ * Adds `tools` next to Blume's on the context Blume registered through, and
+ * returns what takes them off again, leaving Blume's in place. Where Blume
+ * used `provideContext`, which replaces every tool on its context, they join
+ * by providing Blume's tools with them, and leave by providing Blume's alone.
+ * Where it used `registerTool`, each registers with a signal whose abort
+ * removes it, and `unregisterTool` removes it by name in builds that have
+ * that instead.
+ */
+export const joinWebMcpTools = (
+  joined: WebMcpRegistration,
+  tools: readonly ModelContextTool[]
+): (() => void) => {
+  const { context, method } = joined;
+
+  if (method === "provideContext") {
+    context.provideContext?.({ tools: [...joined.tools, ...tools] });
+
+    return () => context.provideContext?.({ tools: joined.tools });
+  }
+
+  // Each tool gets a signal of its own, and only the ones the context accepted
+  // are kept: a refused name belongs to whichever script the context already
+  // gave it to, so leaving must not abort or remove it.
+  const accepted: { controller: AbortController; name: string }[] = [];
+  let leaving = false;
+
+  const accept = (name: string, controller: AbortController): void => {
+    if (leaving) {
+      // Accepted after the page left, while the registration was pending:
+      // take it straight back off.
+      controller.abort();
+      settle(() => context.unregisterTool?.(name));
+    } else {
+      accepted.push({ controller, name });
+    }
+  };
+
+  for (const tool of tools) {
+    const controller = new AbortController();
+    let outcome: unknown;
+
+    try {
+      outcome = context.registerTool?.(tool, { signal: controller.signal });
+    } catch {
+      // Refused synchronously, as a duplicate is in some builds.
+      continue;
+    }
+
+    if (outcome instanceof Promise) {
+      outcome.then(() => accept(tool.name, controller)).catch(() => null);
+    } else if (context.registerTool) {
+      accept(tool.name, controller);
+    }
+  }
+
+  return () => {
+    leaving = true;
+
+    for (const { controller, name } of accepted) {
+      controller.abort();
+      settle(() => context.unregisterTool?.(name));
+    }
+
+    accepted.length = 0;
+  };
 };

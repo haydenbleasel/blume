@@ -36,6 +36,7 @@ Links resolve against everything the built site serves, not just Markdown pages:
 | `BLUME_BROKEN_ASSET` | warning | An absolute path isn't in `public/`, a relative image embed isn't beside the page, an `.html` link names no file in `public/`, or a media `src` names a file the site doesn't serve at that URL. |
 | `BLUME_BROKEN_REDIRECT` | warning | A redirect's internal `to` leads to no page, file, or other redirect. |
 | `BLUME_UNSUPPORTED_LINK_SCHEME` | warning | A link uses one of ReadMe's link schemes (`doc:`, `ref:`, `page:`, `changelog:`, `blog:`), which browsers can't follow. |
+| `BLUME_UI_SDK_UNNAMED_CONTROL` | warning | A [UI SDK](/docs/content/ui-sdk#markup-before-the-components-load) control has no accessible name, so screen readers can't announce it and agents can't find it by name. Checked only when the site uses UI SDK. |
 | `BLUME_DEAD_LINK` | error or warning | An external link (with `--external`) returned 404/410 or its host doesn't resolve (error), or it got any other error status, no connection, or no answer in time (warning). |
 
 The exit code is the contract: errors exit non-zero, and `--strict` makes warnings do the same.

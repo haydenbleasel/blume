@@ -186,6 +186,14 @@ import {
   stagedContentDir,
 } from "./templates.ts";
 import type { ClientFeatures } from "./templates.ts";
+import {
+  resolveUiSdk,
+  resolveUiSdkAgent,
+  planUiSdk,
+  UI_SDK_COMPONENTS_DIR,
+  uiSdkTagWarnings,
+} from "./ui-sdk.ts";
+import type { UiSdkAgent } from "./ui-sdk.ts";
 
 // The render-deps plugin and the dependency-directory probe live in
 // `render-deps.ts`; `blume/astro` and existing callers import them from here.
@@ -1224,7 +1232,37 @@ const offersSkillsTool = ({ config, context }: BlumeProject): boolean =>
   servesSkillsIndex(config) ||
   existsSync(join(context.root, "public", AGENT_SKILLS_INDEX_PATH.slice(1)));
 
-export const buildRuntimeData = (project: BlumeProject): string => {
+/**
+ * The WebMCP flags the layout's `WebMcp.astro` reads. `uiSdk` is there only
+ * with the UI SDK agent bridge on, so a site without it keeps the same data.
+ */
+const webMcpData = (
+  project: BlumeProject,
+  uiSdkAgent: UiSdkAgent | null | undefined
+): BlumeDataConfig["webmcp"] => {
+  const { agents } = project.config;
+
+  const webmcp: BlumeDataConfig["webmcp"] = {
+    enabled: agents.webmcp,
+    llms: agents.llmsTxt.enabled,
+    skills: offersSkillsTool(project),
+  };
+
+  if (uiSdkAgent) {
+    webmcp.uiSdk = uiSdkAgent;
+  }
+
+  return webmcp;
+};
+
+/**
+ * The runtime data. `uiSdkAgent` is the UI SDK agent bridge, when it's on
+ * (see `planUiSdk`); the generate pass resolves it beside the rest of UI SDK.
+ */
+export const buildRuntimeData = (
+  project: BlumeProject,
+  uiSdkAgent?: UiSdkAgent | null
+): string => {
   const { config, context, graph, manifest } = project;
   const { github } = config;
   const repoUrl = github ? githubRepoUrl(github) : null;
@@ -1418,11 +1456,7 @@ export const buildRuntimeData = (project: BlumeProject): string => {
       title: config.title,
       toc: config.toc,
       versions: config.versions ?? null,
-      webmcp: {
-        enabled: config.agents.webmcp,
-        llms: config.agents.llmsTxt.enabled,
-        skills: offersSkillsTool(project),
-      },
+      webmcp: webMcpData(project, uiSdkAgent),
       x: config.seo.x,
     },
     feeds: buildRssFeeds(project).map((feed) => ({
@@ -2282,6 +2316,29 @@ export const generateRuntime = async (
   const needsVue = frameworks.has("vue");
   const needsSvelte = frameworks.has("svelte");
 
+  // UI SDK, when the project installs its web or React components (see
+  // ui-sdk.ts): one loader component per web entry, and one for the
+  // stylesheet, which the Vite plugin hands to the pages that use a tag or
+  // render a React component. Off, nothing below writes or emits a UI SDK line.
+  const uiSdk = resolveUiSdk(config.uiSdk, context.root);
+  const uiSdkComponentsDir = join(srcDir, UI_SDK_COMPONENTS_DIR);
+
+  // With UI SDK on, pages with tags also load the agent bridge, unless
+  // `agents.uiSdk.tools` or `agents.webmcp` is off.
+  const uiSdkPlan = planUiSdk(
+    uiSdk,
+    {
+      components: Object.fromEntries(
+        overrideAnalysis.mdx.map((entry) => [entry.key, entry.source.path])
+      ),
+      componentsDir: uiSdkComponentsDir,
+      examplesDir: exampleDiscovery.dir,
+      examplesGlob: exampleDiscovery.glob,
+      runtimeDir: out,
+    },
+    resolveUiSdkAgent(config.agents)
+  );
+
   // Whether react() turns the React Compiler on (false when off). Checked here,
   // Node-side, so an unresolvable compiler degrades to an uncompiled build
   // instead of failing it — see resolveReactCompiler. Any
@@ -2370,6 +2427,7 @@ export const generateRuntime = async (
           reactCompiler,
           searchClientPath,
           themePath,
+          uiSdk: uiSdkPlan.config,
         })
       ),
       write(
@@ -2421,6 +2479,7 @@ export const generateRuntime = async (
           sources: exampleScanRoots(context.root, exampleDiscovery.dir).map(
             (dir) => `${dir}/${EXAMPLE_SCAN_GLOB}`
           ),
+          uiSdk: uiSdkPlan.css,
           userCss: userExamplesCss,
         })
       ),
@@ -2434,10 +2493,18 @@ export const generateRuntime = async (
             `${context.root}/**/*.{astro,jsx,mdx,ts,tsx}`,
           ],
           twoslashCss: twoslashCss(),
+          uiSdk: uiSdkPlan.css,
           userTheme,
         })
       ),
     ]),
+    // One UI SDK loader component per entry the installed package exports,
+    // and the per-page stylesheet with its own loader.
+    Promise.all(
+      [...uiSdkPlan.files].map(([name, content]) =>
+        write(join(uiSdkComponentsDir, name), content)
+      )
+    ),
     // Per-override hydration wrappers for `islands/` convention components and
     // `client:*` layout/mdx overrides. The generated `components.ts` (written
     // above) imports these; orphans from removed overrides are pruned at the
@@ -2641,6 +2708,13 @@ export const generateRuntime = async (
     ...overrideAnalysis.mdx.map((entry) => entry.key),
   ]);
 
+  // A `ui-*` tag the installed UI SDK doesn't define (a typo) never upgrades.
+  const uiSdkTags = await uiSdkTagWarnings(
+    uiSdk,
+    project.graph.pages,
+    project.sources
+  );
+
   warnings.push(
     ...validateUsedComponents(
       project.graph.pages,
@@ -2658,7 +2732,10 @@ export const generateRuntime = async (
       (diagnostic) =>
         formatDiagnostic(enrichDiagnostic(diagnostic), context.root)
     ),
-    ...dependencyWarnings
+    ...dependencyWarnings,
+    ...uiSdkTags.map((diagnostic) =>
+      formatDiagnostic(enrichDiagnostic(diagnostic), context.root)
+    )
   );
 
   if (hasScalarReferences(config)) {
@@ -2680,7 +2757,7 @@ export const generateRuntime = async (
   // whether or not a reference is enabled; the specs were parsed during the
   // scan, so this is just serialization. `blume:data` is the page data every
   // layout reads. Neither is "structural" for Astro; publishing hot-reloads.
-  modules.set("blume:data", buildRuntimeData(project));
+  modules.set("blume:data", buildRuntimeData(project, uiSdkPlan.agent));
   modules.set("blume:openapi", JSON.stringify(openApiData));
   // These write to distinct trees and never read one another, so they batch.
   // `writeStagedContent` owns the `.blume/content` tree (its own pruning),
