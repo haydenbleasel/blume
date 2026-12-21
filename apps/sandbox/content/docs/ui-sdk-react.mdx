@@ -1,0 +1,19 @@
+---
+title: UI SDK React
+description: UI SDK's React components in an island and an example, styled on this page only.
+icon: atom
+---
+
+The sandbox installs `@ui-sdk/react`, so Blume gives UI SDK's stylesheet to the pages that render its React components. This page has no `ui-*` tag: it gets the stylesheet because it renders `InviteDialog`, which `components.ts` registers and which imports `@ui-sdk/react`.
+
+## Island
+
+The dialog as a React island, rendered on the server and hydrated when it scrolls into view:
+
+<InviteDialog />
+
+## Example
+
+The same dialog as an example. Its preview frame carries UI SDK's stylesheet and the theme bridge itself:
+
+<Component path="ui-sdk/invite" />

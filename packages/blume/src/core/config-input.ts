@@ -1427,6 +1427,33 @@ export interface MarkdownConfig {
   imageZoom?: boolean;
 }
 
+/**
+ * UI SDK web components. UI SDK turns on by itself when the project installs
+ * `@ui-sdk/web` or `@ui-sdk/react`, and each page loads only the entries for
+ * the `ui-*` tags it uses; these fields are overrides.
+ */
+export interface UiSdkConfig {
+  /**
+   * `"auto"` (default) turns UI SDK on when `@ui-sdk/web` or `@ui-sdk/react`
+   * is installed. `true` requires one of them (the build fails without
+   * either); `false` turns it off even when installed.
+   */
+  enabled?: "auto" | boolean;
+  /**
+   * UI SDK's CSS on pages that use a tag: `"web"` (default) is its default
+   * look, `"layer"` only declares its layer and the rules server-rendered
+   * markup needs, for a site that styles the components itself, and `false`
+   * loads none. Either way the layer sits below Tailwind and Blume's styles.
+   */
+  styles?: "layer" | "web" | false;
+  /**
+   * Map UI SDK's `--ui-*` tokens (background, foreground, muted, border,
+   * ring, primary, radius, mono font) onto Blume's theme, so the components
+   * follow the site's colors and dark mode. Defaults to `true`.
+   */
+  theme?: boolean;
+}
+
 /** React island behavior. */
 export interface ReactConfig {
   /**
@@ -1718,6 +1745,8 @@ export interface BlumeConfig {
   title?: string;
   /** On-page table of contents. Defaults to on (H2–H3). */
   toc?: TocConfig;
+  /** UI SDK web components: detected from the install; these are overrides. */
+  uiSdk?: UiSdkConfig;
   /**
    * Content variables: `{{name}}` in a page reads the value, in prose, code,
    * and links alike. Names take letters, digits, `_`, and `-`; an undefined

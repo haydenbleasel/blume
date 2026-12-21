@@ -14,6 +14,7 @@
 // `<CodeBlock>` (Fern's and Mintlify's spelling) is already highlighted.
 import data from "blume:data";
 
+import { forwardAttributes } from "../forward-attributes.ts";
 import { codeBlockHtml } from "./code-block.ts";
 
 interface Props {
@@ -28,6 +29,24 @@ interface Props {
 }
 
 const html = await codeBlockHtml(Astro.props, data.config.codeThemes);
+const forwarded = forwardAttributes(Astro.props);
+// Children render as written, with no element of their own, so a mark or ARIA
+// attribute gets a wrapper to carry it; without one the output stays bare.
+const wrapChildren = Object.keys(forwarded).length > 0;
 ---
 
-{html === null ? <slot /> : <div class="prose max-w-none"><Fragment set:html={html} /></div>}
+{
+  html === null ? (
+    wrapChildren ? (
+      <div {...forwarded}>
+        <slot />
+      </div>
+    ) : (
+      <slot />
+    )
+  ) : (
+    <div class="prose max-w-none" {...forwarded}>
+      <Fragment set:html={html} />
+    </div>
+  )
+}

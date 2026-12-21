@@ -1,6 +1,7 @@
 ---
 import data from "blume:data";
 
+import { forwardAttributes } from "../forward-attributes.ts";
 import { contentStrings } from "./content-strings.ts";
 import { renderInlineMarkdown } from "./inline-markdown.ts";
 import { promptMarkdown } from "./prompt-markdown.ts";
@@ -24,6 +25,7 @@ const normalizeActions = (value: Props["actions"]): string[] => {
 
 const enabledActions = new Set(normalizeActions(actions));
 const descriptionHtml = await renderInlineMarkdown(description);
+const forwarded = forwardAttributes(Astro.props);
 // The prompt as Markdown, for the copy button and the Cursor link: the rendered
 // body's text alone would drop its links, list markers, and code fences.
 const promptSource = Astro.slots.has("default")
@@ -43,6 +45,7 @@ const secondaryButton =
 <blume-prompt
   class="not-prose my-6 block rounded-blume border border-border bg-muted/30"
   data-blume-prompt-markdown={promptSource}
+  {...forwarded}
 >
   <div class="flex items-center justify-between gap-3 px-4 py-3">
     <p

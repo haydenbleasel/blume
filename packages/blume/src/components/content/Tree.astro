@@ -1,4 +1,7 @@
 ---
+import { forwardAttributes } from "../forward-attributes.ts";
+
+const forwarded = forwardAttributes(Astro.props);
 ---
 
 <blume-tree
@@ -6,6 +9,7 @@
   data-blume-narration="skip"
   data-blume-tree
   role="tree"
+  {...forwarded}
 >
   <slot />
 </blume-tree>

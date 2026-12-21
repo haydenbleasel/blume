@@ -1,4 +1,6 @@
 ---
+import { forwardAttributes } from "../forward-attributes.ts";
+
 /**
  * One view of a page written for several (`<View title="Python">`), as
  * Mintlify writes them. Each distinct title is an option of the page's view
@@ -14,8 +16,9 @@ interface Props {
 }
 
 const { class: className, title } = Astro.props;
+const forwarded = forwardAttributes(Astro.props);
 ---
 
-<div class={className} data-blume-view={title}>
+<div class={className} data-blume-view={title} {...forwarded}>
   <slot />
 </div>

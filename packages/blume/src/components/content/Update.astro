@@ -1,6 +1,7 @@
 ---
 import data from "blume:data";
 
+import { forwardAttributes } from "../forward-attributes.ts";
 import { componentSlug } from "../slug.ts";
 import { contentHref } from "./base-href.ts";
 import { contentStrings } from "./content-strings.ts";
@@ -41,6 +42,7 @@ const updateLabel = label ?? title ?? strings.update;
 // heading would give an unlabeled update a different anchor per locale.
 const id = providedId ?? (componentSlug(label ?? title ?? "") || "update");
 const tagList = Array.isArray(tags) ? tags : tags ? [tags] : [];
+const forwarded = forwardAttributes(Astro.props);
 ---
 
 <article
@@ -49,6 +51,7 @@ const tagList = Array.isArray(tags) ? tags : tags ? [tags] : [];
   data-blume-update-rss-description={rss?.description}
   data-blume-update-rss-title={rss?.title}
   id={id}
+  {...forwarded}
 >
   <header class="md:border-border md:border-e md:pe-4">
     <a
