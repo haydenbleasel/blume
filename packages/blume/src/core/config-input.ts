@@ -1420,14 +1420,14 @@ export interface MarkdownConfig {
 
 /**
  * UI SDK web components. UI SDK turns on by itself when the project installs
- * `@ui-sdk/web` (or `@ui-sdk/react`), and each page loads only the entries
- * for the `ui-*` tags it uses; these fields are overrides.
+ * `@ui-sdk/web`, and each page loads only the entries for the `ui-*` tags it
+ * uses; these fields are overrides.
  */
 export interface UiSdkConfig {
   /**
-   * `"auto"` (default) turns UI SDK on when `@ui-sdk/web` or `@ui-sdk/react`
-   * is installed. `true` requires the install (the build fails without it);
-   * `false` turns it off even when installed.
+   * `"auto"` (default) turns UI SDK on when `@ui-sdk/web` is installed.
+   * `true` requires the install (the build fails without it); `false` turns
+   * it off even when installed.
    */
   enabled?: "auto" | boolean;
   /**
