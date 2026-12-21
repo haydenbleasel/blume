@@ -2673,7 +2673,11 @@ export const generateRuntime = async (
   ]);
 
   // A `ui-*` tag the installed UI SDK doesn't define (a typo) never upgrades.
-  const uiSdkTags = await uiSdkTagWarnings(uiSdk, project.graph.pages);
+  const uiSdkTags = await uiSdkTagWarnings(
+    uiSdk,
+    project.graph.pages,
+    project.sources
+  );
 
   warnings.push(
     ...validateUsedComponents(
