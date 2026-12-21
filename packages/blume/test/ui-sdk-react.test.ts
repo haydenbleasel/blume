@@ -260,6 +260,38 @@ describe("pageUsesUiSdkReact with a commented import", () => {
   });
 });
 
+describe("pageUsesUiSdkReact with components.ts file paths", () => {
+  it("resolves a .js entry to its .tsx file, and a directory to its index", async () => {
+    const root = await project({
+      "widgets/picker.tsx": DIALOG,
+      "widgets/panel/index.tsx": DIALOG,
+      "widgets/plain/index.tsx": "export default () => null;\n",
+    });
+
+    const scan = createUiSdkReactScan();
+    const file = join(root, "docs/page.mdx");
+
+    const uses = (components: Map<string, string>) =>
+      pageUsesUiSdkReact(scan, { components, file, markup: "<Picker />\n" });
+
+    expect(
+      uses(new Map([["Picker", join(root, "widgets/picker.js")]]))
+    ).toEqual({
+      files: new Set([join(root, "widgets/picker.tsx")]),
+      uses: true,
+    });
+    expect(uses(new Map([["Picker", join(root, "widgets/panel")]])).uses).toBe(
+      true
+    );
+    expect(uses(new Map([["Picker", join(root, "widgets/plain")]])).uses).toBe(
+      false
+    );
+    expect(
+      uses(new Map([["Picker", join(root, "widgets/missing.js")]])).uses
+    ).toBe(false);
+  });
+});
+
 describe("pageUsesUiSdkReact", () => {
   it("answers from the page's imports and the islands it renders", async () => {
     const root = await project({

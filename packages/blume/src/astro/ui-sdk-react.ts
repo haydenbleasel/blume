@@ -126,20 +126,12 @@ const isFile = (path: string): boolean => {
 };
 
 /**
- * The file a relative import names, or null: the path as written when it has
- * a scanned extension, a TypeScript file written with its `.js` name, the
- * path plus a script extension, then the directory's `index`. A bare
- * specifier (a package or an alias) is never a local file.
+ * The file a path names, or null: the path as written when it has a scanned
+ * extension, a TypeScript file written with its `.js` name, the path plus a
+ * script extension, then the directory's `index`.
  */
-export const resolveLocalImport = (
-  fromFile: string,
-  specifier: string
-): string | null => {
-  if (!specifier.startsWith(".")) {
-    return null;
-  }
-
-  const base = join(dirname(fromFile), specifier);
+const resolveFile = (path: string): string | null => {
+  const base = normalize(path);
   const stem = base.replace(/\.[cm]?jsx?$/u, "");
 
   const candidates = [
@@ -151,6 +143,18 @@ export const resolveLocalImport = (
 
   return candidates.find((candidate) => isFile(candidate)) ?? null;
 };
+
+/**
+ * The file a relative import names (see {@link resolveFile}), or null. A bare
+ * specifier (a package or an alias) is never a local file.
+ */
+export const resolveLocalImport = (
+  fromFile: string,
+  specifier: string
+): string | null =>
+  specifier.startsWith(".")
+    ? resolveFile(join(dirname(fromFile), specifier))
+    : null;
 
 /** What one scan reads from disk: a file's source, or null when it can't. */
 export type ReadSource = (file: string) => string | null;
@@ -298,7 +302,7 @@ export const pageUsesUiSdkReact = (
   const files = new Set<string>();
 
   const sources = [
-    ...importSpecifiers(page.markup).map((specifier) => ({
+    ...importSpecifiers(page.markup, page.file).map((specifier) => ({
       local: resolveLocalImport(page.file, specifier),
       specifier,
     })),
@@ -306,7 +310,12 @@ export const pageUsesUiSdkReact = (
       const source = page.components.get(name);
 
       return source
-        ? [{ local: isAbsolute(source) ? source : null, specifier: source }]
+        ? [
+            {
+              local: isAbsolute(source) ? resolveFile(source) : null,
+              specifier: source,
+            },
+          ]
         : [];
     }),
   ];
