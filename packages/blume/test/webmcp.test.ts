@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { beforeEach, describe, expect, it } from "bun:test";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import type {
@@ -13,6 +13,7 @@ import {
   joinWebMcpTools,
   onWebMcpRegistration,
   registerWebMcpTools,
+  resetWebMcpRegistration,
   resolveModelContext,
   webMcpRegistration,
 } from "../src/components/islands/webmcp.ts";
@@ -599,11 +600,13 @@ describe("resolveModelContext", () => {
 
 describe("registerWebMcpTools", () => {
   const tools = toolsWith({ llms: false, search: false, skills: false });
-  // Registered before any registration, so it waits for the first one.
-  const heard: WebMcpRegistration[] = [];
+
+  // Registration is module state, so each case starts from a page without one.
+  beforeEach(resetWebMcpRegistration);
 
   it("records nothing before a registration", () => {
-    onWebMcpRegistration((registered) => heard.push(registered));
+    const heard: WebMcpRegistration[] = [];
+    onWebMcpRegistration((entry) => heard.push(entry));
     expect(registerWebMcpTools(tools, null)).toBe(false);
     expect(registerWebMcpTools(tools)).toBe(false);
     expect(webMcpRegistration()).toBeNull();
@@ -613,6 +616,10 @@ describe("registerWebMcpTools", () => {
   it("provides every tool at once through provideContext", () => {
     const provided: unknown[] = [];
     const registered: unknown[] = [];
+    const heard: WebMcpRegistration[] = [];
+
+    // Listening before the registration, so it waits for the first one.
+    onWebMcpRegistration((entry) => heard.push(entry));
 
     const context: ModelContext = {
       provideContext: (entry) => provided.push(entry),
@@ -661,9 +668,22 @@ describe("registerWebMcpTools", () => {
 });
 
 describe("onWebMcpRegistration", () => {
+  beforeEach(resetWebMcpRegistration);
+
   it("calls at once when Blume has already registered", () => {
+    const context: ModelContext = {
+      provideContext: () => {},
+    };
+
+    expect(
+      registerWebMcpTools(
+        toolsWith({ llms: false, search: false, skills: false }),
+        resolveModelContext({ document: { modelContext: context } })
+      )
+    ).toBe(true);
+
     const heard: (WebMcpRegistration | null)[] = [];
-    onWebMcpRegistration((registered) => heard.push(registered));
+    onWebMcpRegistration((entry) => heard.push(entry));
     expect(heard).toEqual([webMcpRegistration()]);
     expect(heard[0]).not.toBeNull();
   });

@@ -580,6 +580,15 @@ let registration: WebMcpRegistration | null = null;
 export const webMcpRegistration = (): WebMcpRegistration | null => registration;
 
 /**
+ * Forgets Blume's registration and the listeners still waiting for one, so a
+ * test can start from a page with neither. The page never calls it.
+ */
+export const resetWebMcpRegistration = (): void => {
+  registration = null;
+  waiting.clear();
+};
+
+/**
  * Register the tools on the resolved model context (see
  * {@link resolveModelContext}), and record which shape they went through.
  * Returns whether they were registered: false without a context, in every
