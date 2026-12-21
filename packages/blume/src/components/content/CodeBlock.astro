@@ -29,9 +29,24 @@ interface Props {
 }
 
 const html = await codeBlockHtml(Astro.props, data.config.codeThemes);
-// Only highlighted `code` gets an element to carry these; children render as
-// written.
 const forwarded = forwardAttributes(Astro.props);
+// Children render as written, with no element of their own, so a mark or ARIA
+// attribute gets a wrapper to carry it; without one the output stays bare.
+const wrapChildren = Object.keys(forwarded).length > 0;
 ---
 
-{html === null ? <slot /> : <div class="prose max-w-none" {...forwarded}><Fragment set:html={html} /></div>}
+{
+  html === null ? (
+    wrapChildren ? (
+      <div {...forwarded}>
+        <slot />
+      </div>
+    ) : (
+      <slot />
+    )
+  ) : (
+    <div class="prose max-w-none" {...forwarded}>
+      <Fragment set:html={html} />
+    </div>
+  )
+}
