@@ -59,7 +59,7 @@ describe("eject with UI SDK", () => {
 
     const config = read(root, "astro.config.mjs");
     expect(config).toContain(
-      'uiSdkVitePlugin({ componentsDir: fileURLToPath(new URL("./src/generated/ui-sdk", import.meta.url)), root: fileURLToPath(new URL(".", import.meta.url)), runtimeDir: fileURLToPath(new URL("./src/generated", import.meta.url)) })'
+      'uiSdkVitePlugin({ componentsDir: fileURLToPath(new URL("./src/generated/ui-sdk", import.meta.url)), contentRoot: "docs", root: fileURLToPath(new URL(".", import.meta.url)), runtimeDir: fileURLToPath(new URL("./src/generated", import.meta.url)) })'
     );
     expect(config).not.toContain(root);
     expect(read(root, "src/generated/app.css")).toContain("@layer ui-sdk;");

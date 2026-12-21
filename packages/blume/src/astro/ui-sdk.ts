@@ -7,6 +7,9 @@ import { dirname, join, normalize } from "pathe";
 import { satisfies } from "semver";
 import { z } from "zod";
 
+import { expandIncludes, hasIncludeStatements } from "../core/includes.ts";
+import type { LineOrigin } from "../core/includes.ts";
+import type { ContentSource } from "../core/sources/types.ts";
 import type { Diagnostic, PageRecord } from "../core/types.ts";
 
 /**
@@ -328,17 +331,35 @@ const UI_TAG = /<(?<tag>ui-[a-z][\d.a-z-]*)(?=[\s/>])/gu;
  * A fenced code block (``` or ~~~, three or more), through its closing fence:
  * the same character, at least as many, indented up to three spaces however
  * far the opening fence is. A block with no closing fence runs to the end of
- * the file, and has no `close`.
+ * the file, and has no `close`. A backtick fence's info string has no
+ * backtick (CommonMark), so a line-leading ```inline``` span isn't a fence.
  */
 const FENCE =
-  /^(?<indent> {0,3})(?<fence>(?<char>[`~])\k<char>{2,})[^\n]*\n[\s\S]*?(?:(?<close>^ {0,3}\k<fence>\k<char>*[^\S\n]*$)|(?![\s\S]))/gmu;
+  /^(?<indent> {0,3})(?<fence>(?<char>[`~])\k<char>{2,})(?:[^\n`]|(?!\k<char>)`)*\n[\s\S]*?(?:(?<close>^ {0,3}\k<fence>\k<char>*[^\S\n]*$)|(?![\s\S]))/u;
 
-/** An inline code span of one to three backticks. */
-const INLINE_CODE = /(?<ticks>`{1,3})(?!`)[\s\S]*?[^`]\k<ticks>(?!`)/gu;
+/**
+ * An inline code span of one to three backticks. It stays in its paragraph:
+ * it doesn't run past a blank line or into a line that opens a fence.
+ */
+const INLINE_CODE =
+  /(?<ticks>`{1,3})(?!`)(?<code>(?:(?!\n[^\S\n]*\n|\n {0,3}(?:`{3}|~{3}))[\s\S])*?[^`])\k<ticks>(?!`)/u;
 
 const HTML_COMMENT = /<!--[\s\S]*?-->/gu;
 
-const MDX_COMMENT = /\{\/\*[\s\S]*?\*\/\}/gu;
+const MDX_COMMENT = /\{\/\*[\s\S]*?\*\/\}/u;
+
+/**
+ * What an MDX source writes that isn't markup: code blocks, code spans, and
+ * comments, read left to right as the MDX parser reads them, so whichever
+ * starts first wins. A fence inside a comment is comment, and a comment
+ * inside a code block is code.
+ */
+const NOT_MARKUP = new RegExp(
+  [FENCE, INLINE_CODE, HTML_COMMENT, MDX_COMMENT]
+    .map((pattern) => `(?:${pattern.source})`)
+    .join("|"),
+  "gmu"
+);
 
 /** A leading YAML front matter block. */
 const YAML_FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---(?=\r?\n|$)/u;
@@ -366,18 +387,51 @@ const blankAll = (text: string, patterns: RegExp[]): string => {
 };
 
 /**
+ * A code span as text, the way a name reads it: its backticks blanked, and
+ * the characters that would open a tag or an expression replaced, so it
+ * still shows text but writes no markup. Lengths are unchanged.
+ */
+const codeSpanText = (ticks: string, code: string): string => {
+  const edge = " ".repeat(ticks.length);
+
+  return `${edge}${code.replaceAll(/[<>{}]/gu, "_")}${edge}`;
+};
+
+/** {@link mdxMarkup}, keeping each code span's text when `codeText` is set. */
+const blankNotMarkup = (source: string, codeText: boolean): string => {
+  const text = source.replace(YAML_FRONTMATTER, blank);
+  let out = "";
+  let at = 0;
+
+  for (const match of text.matchAll(NOT_MARKUP)) {
+    const { code, ticks } = match.groups ?? {};
+
+    out += text.slice(at, match.index);
+    out +=
+      codeText && ticks !== undefined && code !== undefined
+        ? codeSpanText(ticks, code)
+        : blank(match[0]);
+    at = match.index + match[0].length;
+  }
+
+  return out + text.slice(at);
+};
+
+/**
  * An MDX (or Markdown) source with everything that isn't markup blanked out:
  * front matter, code, and comments. A tag in those is writing about the tag,
  * not using it. Offsets are unchanged, so a match still points at its line.
  */
 export const mdxMarkup = (source: string): string =>
-  blankAll(source, [
-    YAML_FRONTMATTER,
-    FENCE,
-    INLINE_CODE,
-    HTML_COMMENT,
-    MDX_COMMENT,
-  ]);
+  blankNotMarkup(source, false);
+
+/**
+ * {@link mdxMarkup} for reading names: a code span renders its text, so a
+ * title or label that's only `` `code` `` still names its control, though a
+ * tag written in the span is still no tag.
+ */
+export const mdxNamingMarkup = (source: string): string =>
+  blankNotMarkup(source, true);
 
 /** An `.astro` source with only its template left: no script, styles, or comments. */
 export const astroMarkup = (source: string): string =>
@@ -436,21 +490,86 @@ export const lineAndColumn = (text: string, index: number): SourcePosition => {
   };
 };
 
-/** A content page as the tag checks read it: its route, file, and source. */
+/**
+ * A content page as the tag checks read it: its route, file, and source,
+ * with the partials it `<include>`s spliced in, as the page renders them.
+ */
 export interface UiSdkPageSource {
   file: string;
+  /** Per line of `source`, the file and line it was written at, when the page includes partials. */
+  origins?: LineOrigin[];
   route: string;
   source: string;
 }
+
+/** Where a line of a page's source was written: the page's own line, or a partial's. */
+export const uiSdkSourceLine = (
+  page: UiSdkPageSource,
+  line: number
+): LineOrigin => page.origins?.[line - 1] ?? { file: page.file, line };
+
+/** The sources' fields that say where a page's includes resolve. */
+export type UiSdkIncludeSource = Pick<
+  ContentSource,
+  "contentRoot" | "name" | "staged"
+>;
+
+/**
+ * The content root a page's includes resolve under, or undefined when they
+ * aren't spliced: a staged or remote source's pages never are (as the
+ * render's own read decides, in `core/sources/read.ts`).
+ */
+const includeRoot = (
+  page: PageRecord,
+  sources: readonly UiSdkIncludeSource[]
+): string | undefined => {
+  const source = sources.find(
+    (candidate) => candidate.name === page.source.name
+  );
+
+  return source && !source.staged ? source.contentRoot : undefined;
+};
+
+/** A page's source with its includes spliced in (see {@link UiSdkPageSource}). */
+const pageSource = async (
+  page: PageRecord,
+  sources: readonly UiSdkIncludeSource[]
+): Promise<UiSdkPageSource> => {
+  const file = page.sourcePath ?? page.id;
+
+  const source =
+    page.body?.text ??
+    (page.sourcePath ? await readFile(page.sourcePath, "utf-8") : "");
+
+  const contentRoot = includeRoot(page, sources);
+
+  if (!(page.sourcePath && contentRoot && hasIncludeStatements(source))) {
+    return { file, route: page.route, source };
+  }
+
+  const expansion = await expandIncludes(source, {
+    contentRoot,
+    sourcePath: page.sourcePath,
+  });
+
+  return {
+    file,
+    origins: expansion.origins,
+    route: page.route,
+    source: expansion.text,
+  };
+};
 
 /**
  * The MDX pages the tag checks read, once per source file: a translation
  * that falls back to another locale's file shares that file, so it's read
  * (and reported) once. Markdown pages are left out, since the loaders reach
- * only MDX.
+ * only MDX. `sources` are the project's content sources, which say where a
+ * page's includes resolve.
  */
 export const readUiSdkPageSources = async (
-  pages: readonly PageRecord[]
+  pages: readonly PageRecord[],
+  sources: readonly UiSdkIncludeSource[] = []
 ): Promise<UiSdkPageSource[]> => {
   const seen = new Set<string>();
 
@@ -466,15 +585,17 @@ export const readUiSdkPageSources = async (
     return true;
   });
 
-  return await Promise.all(
-    mdx.map(async (page) => ({
-      file: page.sourcePath ?? page.id,
-      route: page.route,
-      source:
-        page.body?.text ??
-        (page.sourcePath ? await readFile(page.sourcePath, "utf-8") : ""),
-    }))
-  );
+  return await Promise.all(mdx.map((page) => pageSource(page, sources)));
+};
+
+/** The file, line, and column an offset in a page's source was written at. */
+const positionOf = (
+  page: UiSdkPageSource,
+  index: number
+): LineOrigin & SourcePosition => {
+  const { column, line } = lineAndColumn(page.source, index);
+
+  return { column, ...uiSdkSourceLine(page, line) };
 };
 
 /**
@@ -491,8 +612,7 @@ export const unknownUiSdkTagDiagnostics = (
       .filter((use) => !entries.has(use.tag))
       .map((use) => ({
         code: "BLUME_UI_SDK_UNKNOWN_TAG",
-        file: page.file,
-        ...lineAndColumn(page.source, use.index),
+        ...positionOf(page, use.index),
         message: `<${use.tag}> in ${page.route} isn't a tag the installed ${UI_SDK_WEB} defines, so it never upgrades.`,
         severity: "warning" as const,
         suggestion: `Check the spelling against ${UI_SDK_WEB}'s components (its custom-elements.json lists every tag).`,
@@ -717,11 +837,12 @@ export const planUiSdk = (
  */
 export const uiSdkTagWarnings = async (
   uiSdk: ResolvedUiSdk | null,
-  pages: readonly PageRecord[]
+  pages: readonly PageRecord[],
+  sources: readonly UiSdkIncludeSource[] = []
 ): Promise<Diagnostic[]> =>
   uiSdk?.install.web
     ? unknownUiSdkTagDiagnostics(
-        await readUiSdkPageSources(pages),
+        await readUiSdkPageSources(pages, sources),
         uiSdk.entries
       )
     : [];
@@ -734,11 +855,12 @@ export const uiSdkTagWarnings = async (
 export const uiSdkPluginConfig = (
   uiSdk: UiSdkConfigOption | undefined,
   root: string,
-  path: (value: string) => string
+  path: (value: string) => string,
+  contentRoot?: string
 ): { entry: string; imports: string[] } =>
   uiSdk
     ? {
-        entry: `uiSdkVitePlugin({ componentsDir: ${path(uiSdk.componentsDir)}, root: ${path(root)}, runtimeDir: ${path(uiSdk.runtimeDir)} }), `,
+        entry: `uiSdkVitePlugin({ componentsDir: ${path(uiSdk.componentsDir)}, ${contentRoot === undefined ? "" : `contentRoot: ${JSON.stringify(contentRoot)}, `}root: ${path(root)}, runtimeDir: ${path(uiSdk.runtimeDir)} }), `,
         imports: ["uiSdkVitePlugin"],
       }
     : { entry: "", imports: [] };
@@ -751,6 +873,12 @@ export const uiSdkPluginConfig = (
 export interface UiSdkVitePluginOptions {
   /** The loader components' directory (`.blume/src/generated/ui-sdk`). */
   componentsDir: string;
+  /**
+   * The docs' content root, which a page's `<include>`s resolve under, as
+   * the MDX processor's own option has it. Without one, a page's includes
+   * aren't read.
+   */
+  contentRoot?: string;
   /** The project root: `@ui-sdk/web` resolves from it, and `.astro` files outside it aren't the user's. */
   root: string;
   /** Blume's generated files, whose `.astro` files are never the user's. */
@@ -761,7 +889,10 @@ export interface UiSdkVitePluginOptions {
 export interface UiSdkVitePlugin {
   enforce: "pre";
   name: string;
-  transform: (code: string, id: string) => { code: string; map: null } | null;
+  transform: (
+    code: string,
+    id: string
+  ) => Promise<{ code: string; map: null } | null>;
 }
 
 /** The identifier the n-th loader component is imported as. */
@@ -780,17 +911,19 @@ const renderLines = (entries: string[]): string =>
 
 /**
  * The closing fence for a code block a source leaves open at its end, at the
- * opening fence's indent, or undefined when every block closes. A tag in
- * front matter isn't a fence, as in {@link mdxMarkup}.
+ * opening fence's indent, or undefined when every block closes. Read as in
+ * {@link mdxMarkup}: a fence in front matter, a comment, or a code span is
+ * none, so only a block still open at the end gets closed.
  */
 const unclosedFence = (source: string): string | undefined => {
-  const last = source
-    .replace(YAML_FRONTMATTER, blank)
-    .matchAll(FENCE)
-    .toArray()
-    .at(-1)?.groups;
+  const last =
+    source
+      .replace(YAML_FRONTMATTER, blank)
+      .matchAll(NOT_MARKUP)
+      .toArray()
+      .at(-1)?.groups ?? {};
 
-  return last && last.close === undefined
+  return last.fence !== undefined && last.close === undefined
     ? `${last.indent}${last.fence}`
     : undefined;
 };
@@ -866,8 +999,9 @@ const sourceFile = (id: string): string => {
  * Gives every `.mdx` file and every project `.astro` file that writes a
  * `ui-*` tag the loader components for its entries (see
  * {@link withMdxLoaders} and {@link withAstroLoaders}). It runs before the
- * MDX and Astro compilers, on the source as written, so in dev a tag added to
- * a page loads its entry on the next update, without a restart. The manifest
+ * MDX and Astro compilers, on the source as written (and an MDX page's
+ * includes), so in dev a tag added to a page loads its entry on the next
+ * update, without a restart. The manifest
  * is read once, when the dev server or the build starts. Astro's own
  * subrequests for a component's scripts and styles are left alone (see
  * {@link sourceFile}).
@@ -886,10 +1020,27 @@ export const uiSdkVitePlugin = (
     !isUnder(file, runtimeDir) &&
     !file.includes("/node_modules/");
 
+  // An MDX page with its `<include>`s spliced in, as the MDX processor
+  // splices them after this runs, so a tag in a partial loads its entry too.
+  // Editing the partial reloads the page (`includeHmrPlugin`), which runs this
+  // again.
+  const withIncludes = async (code: string, file: string): Promise<string> => {
+    if (options.contentRoot === undefined || !hasIncludeStatements(code)) {
+      return code;
+    }
+
+    const expansion = await expandIncludes(code, {
+      contentRoot: options.contentRoot,
+      sourcePath: file,
+    });
+
+    return expansion.text;
+  };
+
   return {
     enforce: "pre",
     name: "blume:ui-sdk",
-    transform(code, id) {
+    async transform(code, id) {
       const file = sourceFile(id);
       const mdx = file.endsWith(".mdx");
 
@@ -898,7 +1049,9 @@ export const uiSdkVitePlugin = (
       }
 
       const needed = uiSdkEntriesFor(
-        mdx ? scanMdxUiSdkTags(code) : scanAstroUiSdkTags(code),
+        mdx
+          ? scanMdxUiSdkTags(await withIncludes(code, file))
+          : scanAstroUiSdkTags(code),
         entries
       );
 

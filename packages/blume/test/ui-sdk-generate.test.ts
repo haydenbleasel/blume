@@ -86,7 +86,7 @@ describe("generateRuntime with UI SDK installed", () => {
     const config = await generated(root, "astro.config.mjs");
     expect(config).toContain("uiSdkVitePlugin");
     expect(config).toContain(
-      `uiSdkVitePlugin({ componentsDir: ${JSON.stringify(uiSdkDir)}, root: ${JSON.stringify(root)}, runtimeDir: ${JSON.stringify(join(root, ".blume"))} })`
+      `uiSdkVitePlugin({ componentsDir: ${JSON.stringify(uiSdkDir)}, contentRoot: ${JSON.stringify(join(root, "docs"))}, root: ${JSON.stringify(root)}, runtimeDir: ${JSON.stringify(join(root, ".blume"))} })`
     );
     expect(config).toContain('"@ui-sdk/web/dialog","@ui-sdk/web/tabs"');
 
