@@ -1,4 +1,7 @@
 import { describe, expect, it } from "bun:test";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { blumeConfigSchema } from "../src/core/schema.ts";
 import type { BlumeConfigInput } from "../src/core/schema.ts";
@@ -21,6 +24,10 @@ import {
   resolveRadius,
 } from "../src/theme/palette.ts";
 import { rebaseSourceDirectives } from "../src/theme/sources.ts";
+
+/** The exclusion the theme appends to its element prose rules. */
+const OUTSIDE_NOT_PROSE =
+  ':not(:where([class~="not-prose"]:not([data-blume-component]), [class~="not-prose"]:not([data-blume-component]) *))';
 
 const themeOf = (over: BlumeConfigInput["theme"]) =>
   blumeConfigSchema.parse({ theme: over }).theme;
@@ -177,18 +184,48 @@ describe("tailwindEntryTemplate", () => {
     expect(entry).toContain('@plugin "@tailwindcss/typography";');
   });
 
-  it("styles kbd as a bordered badge inside not-prose components too", () => {
+  it("styles kbd as a bordered badge inside Blume's not-prose components too", () => {
     // Typography's kbd rule is excluded under not-prose (Steps, Callout,
-    // Card), so Blume draws the badge itself, unlayered and unexcluded, and
-    // neutralizes the plugin's near-black defaults that ignore dark mode.
+    // Card), so Blume draws the badge itself, unlayered, reaching through its
+    // own components, and neutralizes the plugin's near-black defaults that
+    // ignore dark mode.
     expect(entry).toContain("--tw-prose-kbd: inherit;");
     expect(entry).toContain("--tw-prose-kbd-shadows: transparent;");
-    const rule = entry.match(/\.prose kbd \{[^}]*\}/u)?.[0];
+    const rule = entry.match(/\.prose kbd:not\(.*\) \{[^}]*\}/u)?.[0];
     expect(rule).toBeDefined();
+    expect(rule).toStartWith(`.prose kbd${OUTSIDE_NOT_PROSE} {`);
     expect(rule).toContain("background: var(--blume-muted);");
     expect(rule).toContain("border: 1px solid var(--blume-border);");
     expect(rule).toContain("font-family: var(--font-mono);");
-    expect(rule).not.toContain("not-prose");
+  });
+
+  it("keeps the element prose rules out of foreign not-prose subtrees", () => {
+    // Tailwind Typography skips not-prose subtrees; the hand-written rules
+    // that style plain elements do too, except inside Blume's own components
+    // (marked data-blume-component), whose content they still style.
+    for (const selector of [
+      ".prose :where(h1, h2, h3, h4)",
+      ".prose :where(h1)",
+      ".prose :where(h2)",
+      ".prose :where(h3)",
+      ".prose :where(h4)",
+      ".prose :where(h1, h2, h3, h4, h5, h6) a",
+      ".prose :where(h2:first-child)",
+      ".prose :where(p, ul, ol)",
+      ".prose :where(strong)",
+      ".prose :where(a)",
+      ".prose :where(hr)",
+      ".prose :where(table)",
+      ".prose :where(td, th) :not(pre) > code",
+      ".prose kbd",
+    ]) {
+      expect(entry).toContain(`${selector}${OUTSIDE_NOT_PROSE} {`);
+      expect(entry).not.toContain(`${selector} {`);
+    }
+
+    expect(entry).toContain(
+      `.prose :where(td, th) > code${OUTSIDE_NOT_PROSE},`
+    );
   });
 
   it("emits a @source line for each scanned source", () => {
@@ -267,6 +304,53 @@ describe("tailwindEntryTemplate", () => {
   // fails to parse at build time). Guard against that regression.
   it("emits no uninterpolated template markers", () => {
     expect(entry).not.toContain("${");
+  });
+});
+
+describe("Blume's not-prose elements", () => {
+  it("mark themselves so the theme's prose rules reach through them", async () => {
+    // The element prose rules stop at every not-prose subtree except Blume's
+    // own: an unmarked not-prose element in a component would silently drop
+    // the paragraph, heading, link and kbd styles its content relies on.
+    const srcRoot = fileURLToPath(new URL("../src/", import.meta.url));
+    const token = /(?<![\w.-])not-prose(?![\w-])/gu;
+    const unmarked: string[] = [];
+
+    for await (const file of new Bun.Glob("**/*.astro").scan(srcRoot)) {
+      const raw = await readFile(path.join(srcRoot, file), "utf-8");
+
+      const source = raw
+        .replaceAll(/<script[\s\S]*?<\/script>/gu, "")
+        .replaceAll(/\{\/\*[\s\S]*?\*\/\}/gu, "")
+        .replaceAll(/<!--[\s\S]*?-->/gu, "");
+
+      for (const match of source.matchAll(token)) {
+        // From the tag that opens around the class to the next tag.
+        const start = source.slice(0, match.index).search(/<[A-Za-z][^<]*$/u);
+        const end = source.indexOf("<", match.index);
+        const tag = source.slice(start, end === -1 ? undefined : end);
+
+        if (!tag.includes("data-blume-component")) {
+          unmarked.push(`${file}: ${tag.split("\n")[0]}`);
+        }
+      }
+    }
+
+    for await (const file of new Bun.Glob("**/*.ts").scan(srcRoot)) {
+      if (file.replaceAll("\\", "/") === "theme/entry.ts") {
+        continue;
+      }
+
+      const source = await readFile(path.join(srcRoot, file), "utf-8");
+
+      if (token.test(source) && !source.includes('"data-blume-component"')) {
+        unmarked.push(file);
+      }
+
+      token.lastIndex = 0;
+    }
+
+    expect(unmarked).toStrictEqual([]);
   });
 });
 

@@ -55,7 +55,7 @@ const groups = SECTIONS.map((section) => ({
       >
         {group.title}
       </div>
-      <div class="not-prose rounded-blume border border-border px-4">
+      <div class="not-prose rounded-blume border border-border px-4" data-blume-component>
         {group.items.map((param) => {
           const resolved = resolveSchema(schemas, param.schema ?? {});
           const type = param.schema ? typeLabel(param.schema) : "string";

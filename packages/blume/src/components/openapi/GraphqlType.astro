@@ -68,7 +68,7 @@ const SECTION_HEADING = "mb-2 font-semibold text-foreground text-sm";
   !(type) ? (
     <div class="text-muted-foreground">{strings.typeNotFound}</div>
   ) : (
-    <div class="not-prose">
+    <div class="not-prose" data-blume-component>
       <div class="mb-6 flex flex-wrap items-center gap-3">
         <MethodBadge method={refOp.method} />
         <code class="break-all font-mono text-foreground text-sm">

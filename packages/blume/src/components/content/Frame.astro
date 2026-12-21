@@ -11,7 +11,7 @@ const { caption, hint } = Astro.props;
 const captionHtml = caption ? await renderInlineMarkdown(caption) : undefined;
 ---
 
-<blume-frame class="not-prose my-6 block">
+<blume-frame class="not-prose my-6 block" data-blume-component>
   <figure class="m-0">
     {
       hint && (

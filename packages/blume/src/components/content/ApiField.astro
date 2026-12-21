@@ -42,7 +42,7 @@ const labelClass =
   data-blume-field
   data-blume-narration="skip"
 >
-  <div class="not-prose flex flex-wrap items-baseline gap-x-2 gap-y-1">
+  <div class="not-prose flex flex-wrap items-baseline gap-x-2 gap-y-1" data-blume-component>
     {pre.map((label) => <span class={labelClass}>{label}</span>)}
     {name && <code class="font-mono text-foreground text-sm">{name}</code>}
     {post.map((label) => <span class={labelClass}>{label}</span>)}
@@ -65,7 +65,7 @@ const labelClass =
   </div>
   {
     shownDefault !== null && (
-      <div class="not-prose mt-2 text-muted-foreground text-xs">
+      <div class="not-prose mt-2 text-muted-foreground text-xs" data-blume-component>
         {strings.default}{" "}
         <code class="rounded bg-muted px-1 py-0.5 text-foreground">
           {shownDefault}

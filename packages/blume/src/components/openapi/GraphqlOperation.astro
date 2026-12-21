@@ -124,7 +124,7 @@ const [deprecatedBefore, deprecatedAfter] = aroundPlaceholder(
   ) : !(spec && ref && field) ? (
     <div class="text-muted-foreground">{strings.notFound}</div>
   ) : (
-    <div class="not-prose">
+    <div class="not-prose" data-blume-component>
       <div class="mb-6 flex flex-wrap items-center gap-3">
         <MethodBadge method={ref.method} />
         <code class="break-all font-mono text-foreground text-sm">
@@ -183,7 +183,7 @@ const [deprecatedBefore, deprecatedAfter] = aroundPlaceholder(
                 slug={spec.slug}
               />
             )}
-            <div class="not-prose flex flex-col gap-6">
+            <div class="not-prose flex flex-col gap-6" data-blume-component>
               {isSubscription ? (
                 <PanelTabs copy heading={strings.operation} name="operation" panels={operationPanels} />
               ) : (

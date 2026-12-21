@@ -35,11 +35,11 @@ const COLOR_SCHEME =
 
 {
   error ? (
-    <div class="not-prose my-6 rounded-blume border border-border px-3 py-2 text-muted-foreground text-sm">
+    <div class="not-prose my-6 rounded-blume border border-border px-3 py-2 text-muted-foreground text-sm" data-blume-component>
       Could not render diff: {error}
     </div>
   ) : (
-    <blume-diff class="not-prose my-6 block overflow-hidden rounded-blume border border-border">
+    <blume-diff class="not-prose my-6 block overflow-hidden rounded-blume border border-border" data-blume-component>
       <template shadowrootmode="open" set:html={html + COLOR_SCHEME} />
     </blume-diff>
   )

@@ -41,6 +41,7 @@ const variantClass: Record<AdmonitionType, string> = {
     "not-prose my-5 flex flex-row items-start gap-2 rounded-blume border px-4 py-3 font-sans text-muted-foreground text-sm leading-6 [&_a]:underline [&_a]:decoration-current/50 [&_code]:font-mono",
     color ? "bg-background" : variantClass[kind],
   ]}
+  data-blume-component
   data-blume-callout={kind}
   style={color ? `border:1px solid ${color};color:${color}` : undefined}
 >

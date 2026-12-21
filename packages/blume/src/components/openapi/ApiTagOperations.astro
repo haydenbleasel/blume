@@ -22,7 +22,7 @@ const operations = Object.values(specOf(specs, source)?.operations ?? {}).filter
 
 {
   operations.length > 0 && (
-    <ul class="not-prose my-4 flex list-none flex-col gap-2 p-0">
+    <ul class="not-prose my-4 flex list-none flex-col gap-2 p-0" data-blume-component>
       {operations.map((operation) => (
         <li>
           <a

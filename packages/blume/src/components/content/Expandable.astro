@@ -8,7 +8,7 @@ const { content: strings } = contentStrings(data, Astro.currentLocale);
 const { defaultOpen = false, title = strings.showMore } = Astro.props;
 ---
 
-<div class="not-prose my-4 overflow-hidden rounded-blume border border-border">
+<div class="not-prose my-4 overflow-hidden rounded-blume border border-border" data-blume-component>
   <AccordionItem defaultOpen={defaultOpen} title={title}>
     <slot />
   </AccordionItem>

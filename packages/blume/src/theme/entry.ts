@@ -15,6 +15,25 @@ const CODE_SCROLL_INSET_REM = 0.375;
  */
 const EXTERNAL_LINK_MASK = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M7 7h10v10M7 17L17 7"/></svg>')}")`;
 
+/**
+ * Keeps a hand-written `.prose` rule out of `not-prose` subtrees, the way
+ * Tailwind Typography keeps its own rules out of them. Blume's components
+ * carry `not-prose` too, so Typography's margins stay off their chrome, while
+ * their content (a step's body, a callout's paragraphs, a tab panel) is still
+ * styled by the rules below. They say so with `data-blume-component`, and the
+ * rules reach through those elements as before. Any other `not-prose`
+ * element, a component preview inlined on a page or a gallery of them, is
+ * left alone, also when it sits inside a Blume component. Zero specificity,
+ * so adding it never reorders the cascade.
+ *
+ * Only the rules that style plain text elements (headings, paragraphs,
+ * lists, links, `strong`, `hr`, tables, `kbd`) carry it. Rules keyed on
+ * markup that only Blume's Markdown pipeline emits (heading anchors, `[toc]`
+ * headings, card and external-link markers) don't need it, and the code-block
+ * rules keep their own, narrower exclusions (Twoslash, the API panel).
+ */
+const OUTSIDE_NOT_PROSE = `:not(:where([class~="not-prose"]:not([data-blume-component]), [class~="not-prose"]:not([data-blume-component]) *))`;
+
 interface TailwindEntryOptions {
   /**
    * Globs to scan for utility classes. Typically the Blume package source and
@@ -386,34 +405,34 @@ ${THEME_MAPPING}
 
 /* No letter-spacing here: prose headings inherit the base h1-h6 rule's
    display tracking, same as headings outside the prose column. */
-.prose :where(h1, h2, h3, h4) {
+.prose :where(h1, h2, h3, h4)${OUTSIDE_NOT_PROSE} {
   font-weight: 500;
 }
 
-.prose :where(h1) {
+.prose :where(h1)${OUTSIDE_NOT_PROSE} {
   font-size: 3rem;
   line-height: 1.1;
   margin: 0 0 1rem;
 }
 
-.prose :where(h2) {
+.prose :where(h2)${OUTSIDE_NOT_PROSE} {
   font-size: 1.875rem;
   line-height: 1.2;
   margin-top: 3rem;
 }
 
-.prose :where(h3) {
+.prose :where(h3)${OUTSIDE_NOT_PROSE} {
   font-size: 1.25rem;
   line-height: 1.35;
 }
 
-.prose :where(h4) {
+.prose :where(h4)${OUTSIDE_NOT_PROSE} {
   color: var(--blume-muted-foreground);
   font-size: 0.875rem;
   line-height: 1.4;
 }
 
-.prose :where(h1, h2, h3, h4, h5, h6) a {
+.prose :where(h1, h2, h3, h4, h5, h6) a${OUTSIDE_NOT_PROSE} {
   color: inherit;
   font-weight: inherit;
   text-decoration: none;
@@ -446,21 +465,21 @@ ${THEME_MAPPING}
   visibility: hidden;
 }
 
-.prose :where(h2:first-child) {
+.prose :where(h2:first-child)${OUTSIDE_NOT_PROSE} {
   border-top: 0;
   padding-top: 0;
 }
 
-.prose :where(p, ul, ol) {
+.prose :where(p, ul, ol)${OUTSIDE_NOT_PROSE} {
   margin-top: 1rem;
   margin-bottom: 1rem;
 }
 
-.prose :where(strong) {
+.prose :where(strong)${OUTSIDE_NOT_PROSE} {
   font-weight: 600;
 }
 
-.prose :where(a) {
+.prose :where(a)${OUTSIDE_NOT_PROSE} {
   color: var(--blume-foreground);
   font-weight: 500;
   text-decoration-line: underline;
@@ -491,7 +510,7 @@ ${THEME_MAPPING}
   width: 0.75em;
 }
 
-.prose :where(hr) {
+.prose :where(hr)${OUTSIDE_NOT_PROSE} {
   margin: 2.5rem 0;
 }
 
@@ -711,7 +730,7 @@ pre[data-wrap] code {
   transform: rotate(180deg);
 }
 
-.prose :where(table) {
+.prose :where(table)${OUTSIDE_NOT_PROSE} {
   font-size: 0.8125rem;
 }
 
@@ -752,8 +771,8 @@ pre[data-wrap] code {
 
 /* GFM renders cells as <td><code> directly, which the descendant form alone
    never matches (a cell is not its own descendant). */
-.prose :where(td, th) > code,
-.prose :where(td, th) :not(pre) > code {
+.prose :where(td, th) > code${OUTSIDE_NOT_PROSE},
+.prose :where(td, th) :not(pre) > code${OUTSIDE_NOT_PROSE} {
   white-space: normal;
 }
 
@@ -952,11 +971,11 @@ pre:has(.line.focused):hover .line:not(.focused) {
 }
 
 @media (max-width: 640px) {
-  .prose :where(h1) {
+  .prose :where(h1)${OUTSIDE_NOT_PROSE} {
     font-size: 2.25rem;
   }
 
-  .prose :where(h2) {
+  .prose :where(h2)${OUTSIDE_NOT_PROSE} {
     font-size: 1.625rem;
   }
 }
@@ -977,10 +996,11 @@ pre:has(.line.focused):hover .line:not(.focused) {
 /* Keyboard keys (<kbd>) render as the same bordered badge the search dialog
    uses for its shortcut hints. Typography's own kbd rule is scoped with
    :not(.not-prose *), so it never reaches a key inside <Steps>, <Callout>,
-   <Card>, or any other not-prose component; this rule is deliberately
-   unscoped from that exclusion so a key looks the same everywhere in the
-   content column. Unlayered, so it outranks the plugin's layered rule. */
-.prose kbd {
+   <Card>, or any other not-prose component; this rule reaches through Blume's
+   own components so a key looks the same everywhere in the docs content, and
+   stops at any other not-prose subtree, like Typography's. Unlayered, so it
+   outranks the plugin's layered rule. */
+.prose kbd${OUTSIDE_NOT_PROSE} {
   background: var(--blume-muted);
   border: 1px solid var(--blume-border);
   border-radius: 0.25rem;

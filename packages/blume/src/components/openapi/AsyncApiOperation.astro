@@ -139,7 +139,7 @@ const channelBindings = bindingGroups(channel?.bindings, document.components);
   !(spec && ref && operation) ? (
     <div class="text-muted-foreground">{strings.notFound}</div>
   ) : (
-    <div class="not-prose">
+    <div class="not-prose" data-blume-component>
       <div class="mb-6 flex flex-wrap items-center gap-3">
         <MethodBadge method={ref.method} />
         <code class="break-all font-mono text-foreground text-sm">
@@ -191,7 +191,7 @@ const channelBindings = bindingGroups(channel?.bindings, document.components);
                   </div>
                 )}
                 {payload && (
-                  <div class="not-prose rounded-blume border border-border px-4 py-3">
+                  <div class="not-prose rounded-blume border border-border px-4 py-3" data-blume-component>
                     <SchemaTable
                       expandAll={spec.expandSchemas}
                       schema={payload}
@@ -212,7 +212,7 @@ const channelBindings = bindingGroups(channel?.bindings, document.components);
                       {strings.headers}
                     </div>
                     {headers ? (
-                      <div class="not-prose rounded-blume border border-border px-4 py-3">
+                      <div class="not-prose rounded-blume border border-border px-4 py-3" data-blume-component>
                         <SchemaTable
                           expandAll={spec.expandSchemas}
                           schema={headers}
@@ -255,7 +255,7 @@ const channelBindings = bindingGroups(channel?.bindings, document.components);
           messagePanels.length > 0) && (
           <OperationPanel>
             {spec.playground.enabled && model && <MessageComposer model={model} />}
-            <div class="not-prose flex flex-col gap-6">
+            <div class="not-prose flex flex-col gap-6" data-blume-component>
               <PanelTabs copy heading={strings.example} name="example" panels={samplePanels} />
               <PanelTabs heading={strings.message} name="message" panels={messagePanels} />
             </div>

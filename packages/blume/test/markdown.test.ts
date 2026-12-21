@@ -1586,6 +1586,7 @@ describe("mermaidPlugin", () => {
             "class",
             "not-prose my-6 flex overflow-x-auto [&>div]:w-full [&>div>svg]:mx-auto [&>div>svg]:block"
           ),
+          jsxAttribute("data-blume-component"),
           jsxAttribute("data-source", "graph TD; A-->B;"),
         ],
         []

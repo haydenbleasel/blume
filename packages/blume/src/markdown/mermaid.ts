@@ -46,6 +46,8 @@ export const mermaidPlugin = () => ({
             // instead of clipping it.
             "not-prose my-6 flex overflow-x-auto [&>div]:w-full [&>div>svg]:mx-auto [&>div>svg]:block"
           ),
+          // Blume's own not-prose: the theme's prose rules may reach through.
+          jsxAttribute("data-blume-component"),
           jsxAttribute("data-source", node.value),
         ],
         []

@@ -12,7 +12,7 @@ interface Props {
 const { method, target } = readEndpointSpec(Astro.props.spec);
 ---
 
-<div class="not-prose mb-6 flex flex-wrap items-center gap-3">
+<div class="not-prose mb-6 flex flex-wrap items-center gap-3" data-blume-component>
   <MethodBadge method={method} />
   <code class="break-all font-mono text-foreground text-sm">{target}</code>
 </div>

@@ -53,7 +53,7 @@ const isSchemaish = (value: unknown): value is SchemaLike => {
         {title}
       </div>
       {groups.map((group) => (
-        <div class="not-prose mb-3 rounded-blume border border-border px-4 last:mb-0">
+        <div class="not-prose mb-3 rounded-blume border border-border px-4 last:mb-0" data-blume-component>
           <div class="flex items-baseline gap-2 border-border py-4">
             <code class="font-mono font-semibold text-foreground text-sm">
               {group.protocol}
