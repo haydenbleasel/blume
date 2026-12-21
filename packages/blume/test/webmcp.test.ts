@@ -729,35 +729,94 @@ describe("joinWebMcpTools", () => {
     expect(unregistered).toEqual(["snapshot", "act"]);
   });
 
-  it("keeps registering when the context refuses a tool", async () => {
-    const registered: string[] = [];
+  it("keeps registering past a refused tool, and leaves only the ones it accepted", async () => {
+    const signals = new Map<string, AbortSignal>();
+    const unregistered: string[] = [];
 
     const context: ModelContext = {
-      registerTool: (entry) => {
+      registerTool: (entry, options) => {
+        if (options) {
+          signals.set(entry.name, options.signal);
+        }
+
+        // A build that throws for a name another script already took.
         if (entry.name === "snapshot") {
-          // A build that throws for a name another script already took.
           throw new Error("duplicate");
         }
 
-        registered.push(entry.name);
+        // One that rejects instead; it must not go unhandled.
+        if (entry.name === "act") {
+          return Promise.reject(new Error("refused"));
+        }
 
-        // And one that rejects instead; it must not go unhandled.
-        return Promise.reject(new Error("refused"));
+        // One that accepts after a pending promise.
+        return sleep(0);
       },
-      unregisterTool: () => {
+      unregisterTool: (name) => {
+        unregistered.push(name);
+        // A build that has already dropped the tool, and says so.
         throw new Error("unknown tool");
+      },
+    };
+
+    const searching: ModelContextTool = {
+      annotations: { readOnlyHint: true },
+      description: "Searches the page.",
+      execute: () => Promise.resolve({ content: [] }),
+      inputSchema: { properties: {}, type: "object" },
+      name: "search",
+    };
+
+    const leave = joinWebMcpTools(
+      { context, method: "registerTool", source: "document", tools: blume },
+      [...joining, searching]
+    );
+
+    // Let the rejection and the pending acceptance settle; an unhandled
+    // rejection fails the run.
+    await sleep(0);
+    expect(leave).not.toThrow();
+
+    // Only "search" was accepted, so only it is taken off by name, and only
+    // its signal aborts: a refused name's signal stays with the other script.
+    expect(unregistered).toEqual(["search"]);
+    expect(signals.get("search")?.aborted).toBe(true);
+    expect(signals.get("snapshot")?.aborted).toBe(false);
+    expect(signals.get("act")?.aborted).toBe(false);
+  });
+
+  it("takes back a tool whose registration resolves after the page left", async () => {
+    const unregistered: string[] = [];
+    const signals: AbortSignal[] = [];
+
+    const context: ModelContext = {
+      registerTool: (_tool, options) => {
+        if (options) {
+          signals.push(options.signal);
+        }
+
+        // Still pending when the page leaves, as a slow build's is.
+        return sleep(0);
+      },
+      unregisterTool: (name) => {
+        unregistered.push(name);
+
+        // A build whose removal rejects; it must not go unhandled either.
+        return Promise.reject(new Error("gone"));
       },
     };
 
     const leave = joinWebMcpTools(
       { context, method: "registerTool", source: "document", tools: blume },
-      joining
+      joining.slice(0, 1)
     );
 
-    expect(registered).toEqual(["act"]);
-    expect(leave).not.toThrow();
-    // Let the rejection settle; an unhandled one fails the run.
+    leave();
+    expect(unregistered).toEqual([]);
+
     await sleep(0);
+    expect(unregistered).toEqual(["snapshot"]);
+    expect(signals.map((signal) => signal.aborted)).toEqual([true]);
   });
 
   it("leaves a context without unregisterTool to the signal", () => {
