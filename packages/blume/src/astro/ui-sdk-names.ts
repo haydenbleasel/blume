@@ -13,12 +13,16 @@ import type { UiSdkPageSource } from "./ui-sdk.ts";
  * docs, by way of that rule's overlay (reviewed against 0.1.0-beta.24):
  *
  * - items and tabs are named by their visible text only;
- * - buttons (triggers, closes, toggles) by visible text, or `aria-label`
- *   when they have none;
+ * - buttons (triggers, closes, toggles) by visible text, or when they have
+ *   none, `aria-label` or a `title` on the native button inside (UI SDK's own
+ *   name computation reads `title` too, where shadscan's rule doesn't);
  * - a tab list by `aria-label`;
  * - dialog and drawer content by its title part, or `aria-label`;
  * - form controls by a field label, a `<label>`, their label part, or
  *   `aria-label` on the control or the input inside it.
+ *
+ * A title, label, or label part names a control only when it shows text: an
+ * empty `<ui-dialog-title>` leaves its dialog unnamed.
  */
 
 /** Items and tabs: named only by their visible text. */
@@ -130,10 +134,11 @@ const isHidden = (element: HTMLElement): boolean =>
 
 /**
  * The text an element shows: its text and the `alt` of its images, without
- * anything hidden from assistive tech. An MDX expression (`{label}`) is text
- * that can't be read here, so it counts as a name.
+ * anything hidden from assistive tech, or inside `skip` (the control a
+ * wrapping label holds, which isn't the label's text). An MDX expression
+ * (`{label}`) is text that can't be read here, so it counts as a name.
  */
-const visibleText = (element: HTMLElement): string => {
+const visibleText = (element: HTMLElement, skip?: HTMLElement): string => {
   const parts: string[] = [];
 
   for (const node of element.childNodes) {
@@ -141,12 +146,13 @@ const visibleText = (element: HTMLElement): string => {
       parts.push(node.rawText);
     } else if (
       node instanceof HTMLElement &&
+      node !== skip &&
       node.getAttribute("aria-hidden") !== "true"
     ) {
       parts.push(
         tagOf(node) === "img"
           ? (node.getAttribute("alt") ?? "")
-          : visibleText(node)
+          : visibleText(node, skip)
       );
     }
   }
@@ -154,21 +160,38 @@ const visibleText = (element: HTMLElement): string => {
   return parts.join("").trim();
 };
 
+/** Whether any of the elements shows text (see {@link visibleText}). */
+const anyShowsText = (elements: HTMLElement[]): boolean =>
+  elements.some((element) => visibleText(element) !== "");
+
+/**
+ * Whether the native button or link inside a button part has a `title`,
+ * which names it when it has no text or ARIA name.
+ */
+const titledWithin = (element: HTMLElement): boolean =>
+  element
+    .querySelectorAll("button, a")
+    .some((child) => (child.getAttribute("title") ?? "").trim() !== "");
+
 /** Whether the element or anything inside it carries `aria-label`/`aria-labelledby`. */
 const namedWithin = (element: HTMLElement): boolean =>
   hasNameAttribute(element) ||
   element.querySelectorAll("*").some((child) => hasNameAttribute(child));
 
-/** The ids a page's `<label for>` (or `ui-label for`) elements point at. */
-const labelledIds = (root: HTMLElement): Set<string> =>
+/**
+ * The ids a page's `<label for>` (or `ui-label for`) elements point at, for
+ * the labels that show text.
+ */
+const labeledIds = (root: HTMLElement): Set<string> =>
   new Set(
     root
       .querySelectorAll("label, ui-label")
+      .filter((label) => visibleText(label) !== "")
       .map((label) => label.getAttribute("for") ?? "")
       .filter(Boolean)
   );
 
-const hasLabelledId = (element: HTMLElement, ids: Set<string>): boolean =>
+const hasLabeledId = (element: HTMLElement, ids: Set<string>): boolean =>
   [element, ...element.querySelectorAll("[id]")].some((node) =>
     ids.has(node.getAttribute("id") ?? "")
   );
@@ -180,20 +203,16 @@ const fieldNamed = (
   ids: Set<string>
 ): boolean =>
   namedWithin(element) ||
-  hasLabelledId(element, ids) ||
-  (labelPart !== null && element.querySelector(labelPart) !== null) ||
-  element
-    .querySelectorAll([...NAMING_TEXT_PARTS].join(", "))
-    .some((part) => visibleText(part) !== "") ||
+  hasLabeledId(element, ids) ||
+  (labelPart !== null && anyShowsText(element.querySelectorAll(labelPart))) ||
+  anyShowsText(element.querySelectorAll([...NAMING_TEXT_PARTS].join(", "))) ||
   [...ancestors(element)].some((parent) => {
     const tag = tagOf(parent);
 
-    return (
-      tag === "label" ||
-      tag === "ui-label" ||
-      (tag === "ui-field" &&
-        parent.querySelector("ui-field-label, ui-label") !== null)
-    );
+    return tag === "label" || tag === "ui-label"
+      ? visibleText(parent, element) !== ""
+      : tag === "ui-field" &&
+          anyShowsText(parent.querySelectorAll("ui-field-label, ui-label"));
   });
 
 /** What an unnamed control needs, or null when it has a name. */
@@ -205,7 +224,9 @@ const missingName = (element: HTMLElement, ids: Set<string>): string | null => {
   }
 
   if (TEXT_PARTS.has(tag)) {
-    return visibleText(element) === "" && !namedWithin(element)
+    return visibleText(element) === "" &&
+      !namedWithin(element) &&
+      !titledWithin(element)
       ? "visible text, or an `aria-label` on its button when it shows only an icon"
       : null;
   }
@@ -217,7 +238,8 @@ const missingName = (element: HTMLElement, ids: Set<string>): string | null => {
   const title = CONTENT_PARTS.get(tag);
 
   if (title) {
-    return element.querySelector(title) || hasNameAttribute(element)
+    return anyShowsText(element.querySelectorAll(title)) ||
+      hasNameAttribute(element)
       ? null
       : `a \`<${title}>\`, or an \`aria-label\``;
   }
@@ -260,7 +282,7 @@ export const unnamedUiSdkControlDiagnostics = (
     );
 
     const root = parse(html, { comment: false });
-    const ids = labelledIds(root);
+    const ids = labeledIds(root);
 
     return root.querySelectorAll("*").flatMap((element) => {
       const needs = isHidden(element) ? null : missingName(element, ids);

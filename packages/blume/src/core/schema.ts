@@ -2268,9 +2268,8 @@ const reactConfigSchema = z.strictObject({
 
 /**
  * UI SDK web components (`uiSdk`). Everything is detected: UI SDK turns on
- * when the project installs `@ui-sdk/web` or `@ui-sdk/react`, and a page
- * loads only the entries for the `ui-*` tags it uses. These fields are
- * overrides.
+ * when the project installs `@ui-sdk/web`, and a page loads only the entries
+ * for the `ui-*` tags it uses. These fields are overrides.
  */
 const uiSdkConfigSchema = z.strictObject({
   /** `"auto"` (default) follows the install; `true` requires it; `false` turns it off. */
