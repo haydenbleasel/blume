@@ -434,6 +434,24 @@ const answer = (value: UiSdkAnswer, isError: boolean): WebMcpResult => {
 /** A tool call's input, as the agent supplied it. */
 type ToolInput = Record<string, WebMcpJsonValue>;
 
+/**
+ * Runs each call once the ones before it have settled, in the order they came.
+ * UI SDK queues its own `act` and `query` the same way, but its public
+ * `query` takes no signal, so a query canceled while it waited would still
+ * run after an `act` ahead of it. Blume's calls wait their turn here, and a
+ * query checks its signal when its turn comes.
+ */
+const inTurns = (): (<T>(run: () => Promise<T>) => Promise<T>) => {
+  let last: Promise<unknown> = Promise.resolve();
+
+  return (run) => {
+    const next = last.then(run);
+    last = next.catch(() => null);
+
+    return next;
+  };
+};
+
 const call = (
   agent: UiSdkAgent,
   name: string,
@@ -444,15 +462,23 @@ const call = (
     return Promise.resolve(agent.snapshot());
   }
 
-  // SAFETY: the agent's input goes to UI SDK as the agent sent it. UI SDK
-  // checks the shape of every `act` and `query` call before a step runs, and
-  // answers a malformed one with an error, so nothing acts on it unchecked.
-  return name === "act"
-    ? agent.act(
-        input as UiSdkActInput & ToolInput,
-        signal ? { signal } : undefined
-      )
-    : agent.query(input as UiSdkQueryInput & ToolInput);
+  if (name === "act") {
+    // SAFETY: the agent's input goes to UI SDK as the agent sent it. UI SDK
+    // checks the shape of every `act` and `query` call before a step runs, and
+    // answers a malformed one with an error, so nothing acts on it unchecked.
+    return agent.act(
+      input as UiSdkActInput & ToolInput,
+      signal ? { signal } : undefined
+    );
+  }
+
+  // A query canceled before its turn never opens the sections it reads.
+  if (signal?.aborted) {
+    return Promise.reject(new Error("The query was canceled before it ran."));
+  }
+
+  // SAFETY: as for `act` above, UI SDK checks the query's shape before it runs.
+  return agent.query(input as UiSdkQueryInput & ToolInput);
 };
 
 /**
@@ -468,8 +494,10 @@ const call = (
 export const buildUiSdkTools = (
   agent: UiSdkAgent,
   agentTools: readonly UiSdkAgentTool[]
-): ModelContextTool[] =>
-  agentTools.flatMap((tool) =>
+): ModelContextTool[] => {
+  const turn = inTurns();
+
+  return agentTools.flatMap((tool) =>
     TOOL_NAMES.has(tool.name)
       ? [
           {
@@ -482,12 +510,13 @@ export const buildUiSdkTools = (
             description: tool.description,
             async execute(input, options) {
               try {
-                const value = await call(
-                  agent,
-                  tool.name,
-                  input,
-                  options?.signal
-                );
+                const run = () =>
+                  call(agent, tool.name, input, options?.signal);
+
+                // A snapshot never waits on an act, as UI SDK's doesn't.
+                const value = await (tool.name === "snapshot"
+                  ? run()
+                  : turn(run));
 
                 return answer(value, failed(tool.name, value));
               } catch (error) {
@@ -508,6 +537,7 @@ export const buildUiSdkTools = (
         ]
       : []
   );
+};
 
 // ---------------------------------------------------------------------------
 // The page lifecycle

@@ -19,6 +19,7 @@ import type {
   UiSdkAgentStep,
   UiSdkAgentTool,
   UiSdkAllow,
+  UiSdkAnswer,
   UiSdkConfirmMode,
   UiSdkQueryInput,
 } from "../src/components/islands/ui-sdk-agent.ts";
@@ -802,6 +803,13 @@ const named = (tools: ModelContextTool[], name: string): ModelContextTool => {
 const parse = (result: WebMcpResult): WebMcpJsonValue =>
   JSON.parse(result.content[0]?.text ?? "");
 
+/** An act that stays pending until the test finishes it, as one on a confirm does. */
+const heldAct = () => {
+  const { promise, resolve } = Promise.withResolvers<UiSdkAnswer>();
+
+  return { finish: resolve, gate: promise };
+};
+
 describe("buildUiSdkTools", () => {
   it("wraps snapshot, act and query with UI SDK's own definitions and hints", () => {
     const tools = buildUiSdkTools(fakeAgent().agent, agentTools);
@@ -909,6 +917,61 @@ describe("buildUiSdkTools", () => {
     const query = await named(throwing, "query").execute({});
     expect(query.isError).toBe(true);
     expect(parse(query)).toEqual({ error: "query broke" });
+  });
+
+  it("refuses a query canceled while an act ahead of it runs", async () => {
+    const held = heldAct();
+    const { agent, calls } = fakeAgent({ act: () => held.gate });
+    const tools = buildUiSdkTools(agent, agentTools);
+    const controller = new AbortController();
+
+    const running = named(tools, "act").execute({
+      steps: [{ action: "press", ref: "Delete" }],
+    });
+
+    const queued = named(tools, "query").execute(
+      { closed: true },
+      { signal: controller.signal }
+    );
+
+    controller.abort();
+    held.finish({ ok: true });
+    await running;
+
+    const result = await queued;
+    expect(result.isError).toBe(true);
+    expect(parse(result)).toEqual({
+      error: "The query was canceled before it ran.",
+    });
+    // UI SDK never saw the query, so it opened no closed section.
+    expect(calls.query).toEqual([]);
+  });
+
+  it("runs a query queued behind an act once that act ends, and answers a snapshot meanwhile", async () => {
+    const held = heldAct();
+    const { agent, calls } = fakeAgent({ act: () => held.gate });
+    const tools = buildUiSdkTools(agent, agentTools);
+
+    const running = named(tools, "act").execute({
+      steps: [{ action: "press", ref: "Delete" }],
+    });
+
+    const queued = named(tools, "query").execute(
+      { text: "Password" },
+      { signal: new AbortController().signal }
+    );
+
+    // A snapshot doesn't wait for the act, as UI SDK's doesn't.
+    const snapshot = await named(tools, "snapshot").execute({});
+    expect(snapshot.isError).toBeUndefined();
+    expect(calls.query).toEqual([]);
+
+    held.finish({ ok: true });
+    await running;
+
+    const result = await queued;
+    expect(result.isError).toBeUndefined();
+    expect(calls.query).toEqual([{ text: "Password" }]);
   });
 });
 

@@ -580,6 +580,15 @@ let registration: WebMcpRegistration | null = null;
 export const webMcpRegistration = (): WebMcpRegistration | null => registration;
 
 /**
+ * Forgets Blume's registration and the listeners still waiting for one, so a
+ * test can start from a page with neither. The page never calls it.
+ */
+export const resetWebMcpRegistration = (): void => {
+  registration = null;
+  waiting.clear();
+};
+
+/**
  * Register the tools on the resolved model context (see
  * {@link resolveModelContext}), and record which shape they went through.
  * Returns whether they were registered: false without a context, in every
@@ -668,17 +677,49 @@ export const joinWebMcpTools = (
     return () => context.provideContext?.({ tools: joined.tools });
   }
 
-  const controller = new AbortController();
+  // Each tool gets a signal of its own, and only the ones the context accepted
+  // are kept: a refused name belongs to whichever script the context already
+  // gave it to, so leaving must not abort or remove it.
+  const accepted: { controller: AbortController; name: string }[] = [];
+  let leaving = false;
+
+  const accept = (name: string, controller: AbortController): void => {
+    if (leaving) {
+      // Accepted after the page left, while the registration was pending:
+      // take it straight back off.
+      controller.abort();
+      settle(() => context.unregisterTool?.(name));
+    } else {
+      accepted.push({ controller, name });
+    }
+  };
 
   for (const tool of tools) {
-    settle(() => context.registerTool?.(tool, { signal: controller.signal }));
+    const controller = new AbortController();
+    let outcome: unknown;
+
+    try {
+      outcome = context.registerTool?.(tool, { signal: controller.signal });
+    } catch {
+      // Refused synchronously, as a duplicate is in some builds.
+      continue;
+    }
+
+    if (outcome instanceof Promise) {
+      outcome.then(() => accept(tool.name, controller)).catch(() => null);
+    } else if (context.registerTool) {
+      accept(tool.name, controller);
+    }
   }
 
   return () => {
-    controller.abort();
+    leaving = true;
 
-    for (const tool of tools) {
-      settle(() => context.unregisterTool?.(tool.name));
+    for (const { controller, name } of accepted) {
+      controller.abort();
+      settle(() => context.unregisterTool?.(name));
     }
+
+    accepted.length = 0;
   };
 };
