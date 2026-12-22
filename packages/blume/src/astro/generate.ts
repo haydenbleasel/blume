@@ -2165,9 +2165,33 @@ export const clientFeaturesFor = async (
 /**
  * Write (or update) the generated `.blume/` Astro runtime for a project.
  * Only files whose content changed are rewritten so Vite HMR stays fast.
+ * Set externalAdapter when the caller supplies the Astro adapter at build time.
  */
-export const generateRuntime = async (
-  project: BlumeProject
+export const generateRuntime = (
+  project: BlumeProject,
+  { externalAdapter = false }: { externalAdapter?: boolean } = {}
+): Promise<GenerateResult> => {
+  if (!externalAdapter) {
+    return writeRuntime(project, false);
+  }
+
+  const { config } = project;
+
+  return writeRuntime(
+    {
+      ...project,
+      config: {
+        ...config,
+        deployment: { ...config.deployment, runtimeDeps: [] },
+      },
+    },
+    true
+  );
+};
+
+const writeRuntime = async (
+  project: BlumeProject,
+  externalAdapter: boolean
 ): Promise<GenerateResult> => {
   const { context, config } = project;
   assertFontFilesExist(project);
@@ -2360,6 +2384,7 @@ export const generateRuntime = async (
           context,
           examplesPath,
           examplesThemePath,
+          externalAdapter,
           features: clientFeatures,
           featuresPath,
           integrationBridge,

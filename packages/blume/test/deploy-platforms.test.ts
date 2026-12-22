@@ -5,12 +5,14 @@ import { tmpdir } from "node:os";
 
 import { dirname, join } from "pathe";
 
+import { generateRuntime } from "../src/astro/generate.ts";
 import { checkRequiredSecrets } from "../src/cli/required-secrets.ts";
 import type { JsonValue } from "../src/core/adapter.ts";
 import type { BlumeProject } from "../src/core/project-graph.ts";
 import { scanProject } from "../src/core/project-graph.ts";
 import { blumeConfigSchema } from "../src/core/schema.ts";
 import {
+  buildCloudflareWorker,
   cloudflare,
   netlify,
   node,
@@ -518,6 +520,47 @@ const workerFor = async (config: string): Promise<string> => {
 };
 
 describe("cloudflare platform", () => {
+  it("supports an external Astro adapter without a Wrangler manifest", async () => {
+    const built = await project(JSON.stringify(cloudflare({ base: "/docs" })), {
+      "public/docs/404.md": "# Not found",
+    });
+
+    await generateRuntime(built, { externalAdapter: true });
+
+    const config = await readFile(
+      join(built.context.outDir, "astro.config.mjs"),
+      "utf-8"
+    );
+
+    const manifest = await readFile(
+      join(built.context.outDir, "package.json"),
+      "utf-8"
+    );
+
+    expect(manifest).not.toContain("@astrojs/cloudflare");
+    expect(config).not.toContain("@astrojs/cloudflare");
+    expect(config).toContain('output: "server"');
+    expect(config).toContain('base: "/docs"');
+
+    const { worker, runWorkerFirst } = await buildCloudflareWorker(
+      built,
+      "./entry.mjs",
+      "FILES",
+      join(built.context.root, "public")
+    );
+
+    expect(worker).toContain(
+      'const NOT_FOUND = {"json":false,"markdown":true};'
+    );
+
+    expect(worker).toContain('import server from "./entry.mjs"');
+    expect(worker).toContain('const ASSETS_BINDING = "FILES"');
+    expect(runWorkerFirst).toContain("/docs/*");
+    expect(
+      existsSync(join(built.context.root, "dist/server/wrangler.json"))
+    ).toBe(false);
+  });
+
   it("wires the wrapper Worker into the emitted server bundle", async () => {
     const built = await project(JSON.stringify(cloudflare()), {
       "dist/client/404.md": "# Page not found\n",
@@ -533,7 +576,10 @@ describe("cloudflare platform", () => {
     expect(existsSync(join(serverDir, NEGOTIATION_WORKER_FILE))).toBe(true);
     const wrangler = await readFile(join(serverDir, "wrangler.json"), "utf-8");
     expect(wrangler).toContain(NEGOTIATION_WORKER_FILE);
-    expect(wrangler).toContain("run_worker_first");
+    const external = await buildCloudflareWorker(built, "./index.js", "ASSETS");
+    expect(JSON.parse(wrangler).assets.run_worker_first).toEqual(
+      external.runWorkerFirst
+    );
 
     // The 404 twins are wired only when the build emitted them: the Markdown
     // one here, the JSON one not.
@@ -542,6 +588,7 @@ describe("cloudflare platform", () => {
       "utf-8"
     );
 
+    expect(worker).toBe(external.worker);
     expect(worker).toContain(
       'const NOT_FOUND = {"json":false,"markdown":true};'
     );
