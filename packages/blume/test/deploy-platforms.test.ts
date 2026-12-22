@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "pathe";
 
 import { generateRuntime } from "../src/astro/generate.ts";
+import { readRuntimeModule } from "../src/astro/runtime-modules.ts";
 import { checkRequiredSecrets } from "../src/cli/required-secrets.ts";
 import type { JsonValue } from "../src/core/adapter.ts";
 import type { BlumeProject } from "../src/core/project-graph.ts";
@@ -522,12 +523,16 @@ const workerFor = async (config: string): Promise<string> => {
 describe("cloudflare platform", () => {
   it("supports an external Astro adapter without a Wrangler manifest", async () => {
     const built = await project(JSON.stringify(cloudflare({ base: "/docs" })), {
+      "docs/intro.md": '# Intro\n\n<Component path="Button" />\n',
       "examples/Button.astro": "<button>Save</button>",
       "public/docs/404.md": "# Not found",
     });
 
     await generateRuntime(built, { externalAdapter: true });
     expect(built.examples?.Button?.source).toContain("<button>Save</button>");
+
+    const mirrors = JSON.parse(readRuntimeModule("blume:raw-markdown") ?? "");
+    expect(mirrors["/intro"].md).toContain("<button>Save</button>");
 
     const config = await readFile(
       join(built.context.outDir, "astro.config.mjs"),

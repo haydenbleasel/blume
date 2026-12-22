@@ -2227,16 +2227,11 @@ const writeRuntime = async (
   const assistantEnabled = config.ai.assistant?.enabled ?? false;
   const exportPdf = config.export.pdf;
   const exportEpub = config.export.epub;
-  // Every route's source Markdown: published as `blume:raw-markdown` below,
-  // and inspected here for the client features the site needs.
-  const rawMarkdown = await buildRawMarkdown(project);
-  const clientFeatures = clientFeaturesFrom(project, rawMarkdown);
 
   const navFragments = navVariants(project.graph).some(({ navigation }) =>
     hasDeferrableGroups(navigation.sidebar)
   );
 
-  const languageIcons = languageIconCssFrom(project, rawMarkdown);
   // Staged (non-filesystem) sources materialize into `.blume/content`; keyed by
   // entryId so i18n duplicates of one entry write a single file. Collected here
   // so math detection also sees staged bodies (they never live under root).
@@ -2279,6 +2274,13 @@ const writeRuntime = async (
   // Expose the discovered examples for agent-facing Markdown downleveling
   // (`<Component>` → source) before any consumer (raw `.md`, MCP, llms) runs.
   project.examples = exampleMarkdownLookup(exampleDiscovery.examples);
+
+  // Every route's source Markdown: published as `blume:raw-markdown` below,
+  // and inspected here for the client features the site needs.
+  const rawMarkdown = await buildRawMarkdown(project);
+  const clientFeatures = clientFeaturesFrom(project, rawMarkdown);
+
+  const languageIcons = languageIconCssFrom(project, rawMarkdown);
 
   // Each island/example framework enables its Astro renderer. React also
   // switches on for any project `.tsx`/`.jsx` and for the assistant; Vue/Svelte are
