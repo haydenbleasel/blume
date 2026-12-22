@@ -2003,10 +2003,10 @@ export const diagnosticWarning = (diagnostic: Diagnostic): string =>
  */
 const dependencyPreflight = async (
   project: BlumeProject,
-  frameworks: Set<string>
+  frameworks: Set<string>,
+  config: ResolvedConfig
 ): Promise<string[]> => {
   const build = project.mode === "build";
-  const { config } = project;
 
   const diagnostic = await missingDependencyDiagnostic(
     build
@@ -2165,9 +2165,25 @@ export const clientFeaturesFor = async (
 /**
  * Write (or update) the generated `.blume/` Astro runtime for a project.
  * Only files whose content changed are rewritten so Vite HMR stays fast.
+ * Set externalAdapter when the caller supplies the Astro adapter at build time.
  */
-export const generateRuntime = async (
-  project: BlumeProject
+export const generateRuntime = (
+  project: BlumeProject,
+  { externalAdapter = false }: { externalAdapter?: boolean } = {}
+): Promise<GenerateResult> => {
+  const { config } = project;
+
+  const dependencyConfig = externalAdapter
+    ? { ...config, deployment: { ...config.deployment, runtimeDeps: [] } }
+    : config;
+
+  return writeRuntime(project, externalAdapter, dependencyConfig);
+};
+
+const writeRuntime = async (
+  project: BlumeProject,
+  externalAdapter: boolean,
+  dependencyConfig: ResolvedConfig
 ): Promise<GenerateResult> => {
   const { context, config } = project;
   assertFontFilesExist(project);
@@ -2211,16 +2227,11 @@ export const generateRuntime = async (
   const assistantEnabled = config.ai.assistant?.enabled ?? false;
   const exportPdf = config.export.pdf;
   const exportEpub = config.export.epub;
-  // Every route's source Markdown: published as `blume:raw-markdown` below,
-  // and inspected here for the client features the site needs.
-  const rawMarkdown = await buildRawMarkdown(project);
-  const clientFeatures = clientFeaturesFrom(project, rawMarkdown);
 
   const navFragments = navVariants(project.graph).some(({ navigation }) =>
     hasDeferrableGroups(navigation.sidebar)
   );
 
-  const languageIcons = languageIconCssFrom(project, rawMarkdown);
   // Staged (non-filesystem) sources materialize into `.blume/content`; keyed by
   // entryId so i18n duplicates of one entry write a single file. Collected here
   // so math detection also sees staged bodies (they never live under root).
@@ -2264,6 +2275,13 @@ export const generateRuntime = async (
   // (`<Component>` → source) before any consumer (raw `.md`, MCP, llms) runs.
   project.examples = exampleMarkdownLookup(exampleDiscovery.examples);
 
+  // Every route's source Markdown: published as `blume:raw-markdown` below,
+  // and inspected here for the client features the site needs.
+  const rawMarkdown = await buildRawMarkdown(project);
+  const clientFeatures = clientFeaturesFrom(project, rawMarkdown);
+
+  const languageIcons = languageIconCssFrom(project, rawMarkdown);
+
   // Each island/example framework enables its Astro renderer. React also
   // switches on for any project `.tsx`/`.jsx` and for the assistant; Vue/Svelte are
   // island/example-driven. `.astro` examples need no renderer. Component
@@ -2274,7 +2292,11 @@ export const generateRuntime = async (
     ...slotPlan.frameworks,
   ]);
 
-  const dependencyWarnings = await dependencyPreflight(project, frameworks);
+  const dependencyWarnings = await dependencyPreflight(
+    project,
+    frameworks,
+    dependencyConfig
+  );
 
   const needsReact =
     detectedReact || assistantEnabled || frameworks.has("react");
@@ -2360,6 +2382,7 @@ export const generateRuntime = async (
           context,
           examplesPath,
           examplesThemePath,
+          externalAdapter,
           features: clientFeatures,
           featuresPath,
           integrationBridge,
@@ -2375,7 +2398,12 @@ export const generateRuntime = async (
       write(
         join(out, "package.json"),
         runtimePackageTemplate(
-          runtimeDependencies({ config, needsReact, needsSvelte, needsVue })
+          runtimeDependencies({
+            config: dependencyConfig,
+            needsReact,
+            needsSvelte,
+            needsVue,
+          })
         )
       ),
       write(join(out, "tsconfig.json"), runtimeTsconfigTemplate()),

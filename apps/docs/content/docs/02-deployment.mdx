@@ -203,6 +203,57 @@ On Vercel and Cloudflare, a server build also turns on [`Accept: text/markdown` 
 Server features have their own configuration — for example, the assistant needs a model API key. See the [assistant guide](/docs/configuration/assistant) for setup.
 :::
 
+### Cloudflare Workers with an external Astro adapter
+
+If you run `blume build` and deploy with Wrangler, Blume already wires up Markdown negotiation. Keep that workflow unchanged.
+
+If your deployment tool supplies its own Astro adapter and builds without a Wrangler manifest, keep `deployment: cloudflare()` in `blume.config.ts`. In your build script, pass `externalAdapter: true` to `generateRuntime`. This skips the built-in adapter and its dependencies while preserving server output and your deployment base.
+
+The following example assumes your adapter writes `dist/server/entry.mjs` and serves `dist/client` through an `ASSETS` binding. Run it from the project root in a dedicated process. Blume shares the published project across the process, so run parallel builds in separate processes.
+
+```ts
+import { writeFile } from "node:fs/promises";
+import { build, type AstroIntegration } from "astro";
+import { generateRuntime, publishBuildProject } from "blume/astro";
+import { scanProject } from "blume/core/project-graph.ts";
+import { buildCloudflareWorker } from "blume/deploy";
+
+let building = false;
+
+export async function buildDocs(adapter: AstroIntegration) {
+  if (building) {
+    throw new Error("Run concurrent Blume builds in separate processes.");
+  }
+
+  building = true;
+  try {
+    return await buildSite(adapter);
+  } finally {
+    publishBuildProject(null);
+    building = false;
+  }
+}
+
+async function buildSite(adapter: AstroIntegration) {
+  const project = await scanProject(process.cwd(), { mode: "build" });
+  await generateRuntime(project, { externalAdapter: true });
+  publishBuildProject(project);
+  await build({ adapter, root: project.context.outDir });
+
+  const { worker, runWorkerFirst } = await buildCloudflareWorker(
+    project,
+    "./entry.mjs",
+    "ASSETS"
+  );
+  await writeFile("dist/server/blume-worker.mjs", worker);
+  return runWorkerFirst;
+}
+```
+
+Deploy `dist/server/blume-worker.mjs` as the Worker entrypoint and apply the returned rules to `assets.run_worker_first`. The wrapper imports the original server relative to its own file. If your adapter writes assets elsewhere, pass the client directory as the fourth argument to `buildCloudflareWorker`. Blume appends the deployment base when looking for Markdown mirrors and 404 pages.
+
+If you use [Cloudflare rate limiting](/docs/configuration/rate-limiting#cloudflare), configure a `BLUME_RATE_LIMIT` rate limiting binding on the wrapper Worker. Verify that the deployment includes that binding with the intended namespace, request limit and window before routing traffic to it. Without the binding, Blume warns and counts requests per instance.
+
 ## Private docs
 
 Blume has no sign-in of its own. A static build is plain files, and anyone who can reach the host can fetch anything in `dist/`. To keep a site private, turn on your host's access protection, which checks every request before a file is served:

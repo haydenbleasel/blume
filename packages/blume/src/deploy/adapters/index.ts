@@ -49,3 +49,5 @@ export type {
 export { vercel } from "./vercel.ts";
 
 export type { VercelAdapter, VercelOptions } from "./vercel.ts";
+
+export { buildCloudflareWorker } from "../platforms/cloudflare.ts";

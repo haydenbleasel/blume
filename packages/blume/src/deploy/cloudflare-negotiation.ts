@@ -758,6 +758,40 @@ export const injectWorkerNegotiation = (
     return null;
   }
 
+  const rules = mergeRunWorkerFirstRules(
+    assets.run_worker_first,
+    buildRunWorkerFirstRules(options.base)
+  );
+
+  if (!withinWranglerLimits(rules)) {
+    return null;
+  }
+
+  if (rules !== true) {
+    assets.run_worker_first = rules;
+  }
+
+  config.main = NEGOTIATION_WORKER_FILE;
+
+  const mainSpecifier =
+    main.startsWith(".") || main.startsWith("/") ? main : `./${main}`;
+
+  const worker = renderWorkerNegotiation(
+    mainSpecifier,
+    assets.binding,
+    options
+  );
+
+  // The adapter and Wrangler both write this file unformatted; match them.
+  return { worker, wrangler: JSON.stringify(config) };
+};
+
+/** Render the wrapper independently of the deployment tool. */
+export const renderWorkerNegotiation = (
+  mainSpecifier: string,
+  assetsBinding: string,
+  options: WorkerNegotiationOptions
+): string => {
   const {
     contentRoutePaths = options.routePaths,
     redirects = [],
@@ -785,31 +819,10 @@ export const injectWorkerNegotiation = (
       !guardRoutes.has(normalizePath(redirect.from))
   );
 
-  const rules = mergeRunWorkerFirstRules(
-    assets.run_worker_first,
-    buildRunWorkerFirstRules(options.base)
-  );
-
-  if (!withinWranglerLimits(rules)) {
-    return null;
-  }
-
-  if (rules !== true) {
-    assets.run_worker_first = rules;
-  }
-
-  config.main = NEGOTIATION_WORKER_FILE;
-
-  const mainSpecifier =
-    main.startsWith(".") || main.startsWith("/") ? main : `./${main}`;
-
-  const worker = buildNegotiationWorker({
+  return buildNegotiationWorker({
     ...workerOptions,
-    assetsBinding: assets.binding,
+    assetsBinding,
     mainSpecifier,
     redirects: workerRedirects,
   });
-
-  // The adapter and Wrangler both write this file unformatted; match them.
-  return { worker, wrangler: JSON.stringify(config) };
 };
