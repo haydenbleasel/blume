@@ -2003,10 +2003,10 @@ export const diagnosticWarning = (diagnostic: Diagnostic): string =>
  */
 const dependencyPreflight = async (
   project: BlumeProject,
-  frameworks: Set<string>
+  frameworks: Set<string>,
+  config: ResolvedConfig
 ): Promise<string[]> => {
   const build = project.mode === "build";
-  const { config } = project;
 
   const diagnostic = await missingDependencyDiagnostic(
     build
@@ -2171,27 +2171,19 @@ export const generateRuntime = (
   project: BlumeProject,
   { externalAdapter = false }: { externalAdapter?: boolean } = {}
 ): Promise<GenerateResult> => {
-  if (!externalAdapter) {
-    return writeRuntime(project, false);
-  }
-
   const { config } = project;
 
-  return writeRuntime(
-    {
-      ...project,
-      config: {
-        ...config,
-        deployment: { ...config.deployment, runtimeDeps: [] },
-      },
-    },
-    true
-  );
+  const dependencyConfig = externalAdapter
+    ? { ...config, deployment: { ...config.deployment, runtimeDeps: [] } }
+    : config;
+
+  return writeRuntime(project, externalAdapter, dependencyConfig);
 };
 
 const writeRuntime = async (
   project: BlumeProject,
-  externalAdapter: boolean
+  externalAdapter: boolean,
+  dependencyConfig: ResolvedConfig
 ): Promise<GenerateResult> => {
   const { context, config } = project;
   assertFontFilesExist(project);
@@ -2298,7 +2290,11 @@ const writeRuntime = async (
     ...slotPlan.frameworks,
   ]);
 
-  const dependencyWarnings = await dependencyPreflight(project, frameworks);
+  const dependencyWarnings = await dependencyPreflight(
+    project,
+    frameworks,
+    dependencyConfig
+  );
 
   const needsReact =
     detectedReact || assistantEnabled || frameworks.has("react");
@@ -2400,7 +2396,12 @@ const writeRuntime = async (
       write(
         join(out, "package.json"),
         runtimePackageTemplate(
-          runtimeDependencies({ config, needsReact, needsSvelte, needsVue })
+          runtimeDependencies({
+            config: dependencyConfig,
+            needsReact,
+            needsSvelte,
+            needsVue,
+          })
         )
       ),
       write(join(out, "tsconfig.json"), runtimeTsconfigTemplate()),

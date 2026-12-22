@@ -55,7 +55,7 @@ rateLimit: upstash({ urlEnv: "KV_REST_API_URL", tokenEnv: "KV_REST_API_TOKEN" })
 
 ### Cloudflare
 
-`cloudflare()` counts with [Workers rate limiting](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/), for a site deployed with `deployment: cloudflare()`. Blume declares the binding in the Worker's config when it builds, so there's nothing to set up. Cloudflare counts per location and takes a window of 10 or 60 seconds, so its defaults are 10 requests per 60 seconds.
+`cloudflare()` counts with [Workers rate limiting](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/), for a site deployed with `deployment: cloudflare()`. `blume build` declares the binding in the Worker's Wrangler config. With an [external Astro adapter](/docs/deployment#cloudflare-workers-with-an-external-astro-adapter), your deployment tool must provision `BLUME_RATE_LIMIT`. Cloudflare counts per location and takes a window of 10 or 60 seconds, so its defaults are 10 requests per 60 seconds.
 
 ```ts blume.config.ts lineNumbers
 import { cloudflare } from "blume/deploy";
@@ -67,7 +67,7 @@ export default defineConfig({
 });
 ```
 
-The binding's namespace comes from the Worker's name, so two sites on one account don't share a count. Set `namespaceId` to choose it yourself.
+With `blume build`, the binding's namespace comes from the Worker's name, so two sites on one account don't share a count. Set `namespaceId` to choose it yourself.
 
 ### Unkey
 

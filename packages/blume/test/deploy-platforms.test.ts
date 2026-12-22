@@ -522,10 +522,12 @@ const workerFor = async (config: string): Promise<string> => {
 describe("cloudflare platform", () => {
   it("supports an external Astro adapter without a Wrangler manifest", async () => {
     const built = await project(JSON.stringify(cloudflare({ base: "/docs" })), {
+      "examples/Button.astro": "<button>Save</button>",
       "public/docs/404.md": "# Not found",
     });
 
     await generateRuntime(built, { externalAdapter: true });
+    expect(built.examples?.Button?.source).toContain("<button>Save</button>");
 
     const config = await readFile(
       join(built.context.outDir, "astro.config.mjs"),
