@@ -2226,9 +2226,9 @@ describe("askEndpointTemplate", () => {
     expect(out).toContain(
       'const gateway = createGateway({\n  apiKey: getSecret("AI_GATEWAY_API_KEY"),\n});'
     );
-    expect(out).toContain(
-      'if (!(getSecret("AI_GATEWAY_API_KEY") || getSecret("VERCEL_OIDC_TOKEN")))'
-    );
+    expect(out).toContain('getSecret("AI_GATEWAY_API_KEY") ||');
+    expect(out).toContain('request.headers.get("x-vercel-oidc-token") ||');
+    expect(out).toContain('getSecret("VERCEL_OIDC_TOKEN")');
     // Grounded: the instructions come from `ground`, and the level is the AI
     // SDK's top-level `reasoning`, which the gateway maps to the model's own.
     expect(out).toContain("const ground = createAskContext(askData);");
