@@ -2453,9 +2453,8 @@ describe("resolveAskBackend", () => {
     });
 
     expect(gw.template.setup).toContain('apiKey: getSecret("GATEWAY_KEY")');
-    expect(gw.template.keyCheck).toContain(
-      'if (!(getSecret("GATEWAY_KEY") || getSecret("VERCEL_OIDC_TOKEN")))'
-    );
+    expect(gw.template.keyCheck).toContain('getSecret("GATEWAY_KEY") ||');
+    expect(gw.template.keyCheck).toContain('getSecret("VERCEL_OIDC_TOKEN")');
     expect(gw.template.keyCheck).toContain(
       "set GATEWAY_KEY (or deploy on Vercel with OIDC)"
     );
@@ -2983,9 +2982,7 @@ describe("askEndpointTemplate", () => {
     // streamText defers provider/auth errors to stream consumption, so the
     // handler's try/catch never sees a missing key: the guard must run before
     // streamText or the client gets a 200 whose stream aborts mid-flight.
-    expect(out).toContain(
-      'if (!(getSecret("AI_GATEWAY_API_KEY") || getSecret("VERCEL_OIDC_TOKEN")))'
-    );
+    expect(out).toContain(resolveAskBackend().template.keyCheck);
     expect(out).toContain(
       "The assistant is not configured: set AI_GATEWAY_API_KEY"
     );
@@ -2999,6 +2996,32 @@ describe("askEndpointTemplate", () => {
     expect(out).toContain(
       'console.error("Assistant provider error:", typeof status'
     );
+  });
+
+  it("accepts an API key or either form of Vercel's OIDC token for the gateway", () => {
+    // Run the generated guard: it returns a 503, or nothing to let the request on.
+    // oxlint-disable-next-line no-new-func -- the guard only exists as source.
+    const guard = new Function(
+      "getSecret",
+      "request",
+      resolveAskBackend().template.keyCheck
+    );
+
+    const run = (
+      env: Record<string, string>,
+      headers: Record<string, string> = {}
+    ): Response | undefined =>
+      guard(
+        (name: string) => env[name],
+        new Request("https://docs.example.com/api/ask", { headers })
+      );
+
+    expect(run({})?.status).toBe(503);
+    expect(run({ AI_GATEWAY_API_KEY: "key" })).toBeUndefined();
+    // `vercel env pull` writes the token to .env.local for local dev.
+    expect(run({ VERCEL_OIDC_TOKEN: "token" })).toBeUndefined();
+    // A deployed Vercel function only gets it as a request header.
+    expect(run({}, { "x-vercel-oidc-token": "token" })).toBeUndefined();
   });
 
   it("guards the adapter's key env var for the non-gateway adapters", () => {

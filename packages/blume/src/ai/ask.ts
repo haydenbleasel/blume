@@ -781,14 +781,21 @@ const gatewayBackend = (
     // The gateway maps the AI SDK's top-level `reasoning` to the model's own
     // control (OpenAI's `reasoning_effort`, say).
     fields: callFields(options),
-    // The gateway provider reads the key (or Vercel's OIDC token) from the
-    // environment itself; passing the key explicitly lets a binding-backed
-    // secret store reach it too.
+    // The gateway provider finds the key (or Vercel's OIDC token, from the
+    // request or the environment) itself; passing the key explicitly lets a
+    // binding-backed secret store reach it too.
     imports: [
       'import { createGateway, createTextStreamResponse, streamText, toTextStream } from "ai";',
     ],
-    keyCheck: `  // The AI Gateway authenticates with an API key or Vercel's OIDC token.
-  if (!(${secretExpr(options.apiKeyEnv)} || getSecret("VERCEL_OIDC_TOKEN"))) {
+    keyCheck: `  // The AI Gateway authenticates with an API key or Vercel's OIDC token, which
+  // a deployed function gets as a request header, and local dev as an env var.
+  if (
+    !(
+      ${secretExpr(options.apiKeyEnv)} ||
+      request.headers.get("x-vercel-oidc-token") ||
+      getSecret("VERCEL_OIDC_TOKEN")
+    )
+  ) {
     return new Response(
       ${JSON.stringify(`The assistant is not configured: set ${options.apiKeyEnv} (or deploy on Vercel with OIDC).`)},
       { status: 503 }
