@@ -131,7 +131,8 @@ interface AstroAdapterRender {
 const renderAstroAdapter = (
   deployment: ResolvedConfig["deployment"],
   context: ProjectContext,
-  ejected: boolean
+  ejected: boolean,
+  externalAdapter?: boolean
 ): AstroAdapterRender => {
   const platform = deployPlatform(deployment);
 
@@ -140,6 +141,14 @@ const renderAstroAdapter = (
   }
 
   const { astro } = platform;
+
+  const configEntries = Object.entries(astro.config(deployment.options))
+    .map(([key, value]) => `\n  ${key}: ${JSON.stringify(value)},`)
+    .join("");
+
+  if (externalAdapter) {
+    return { configEntries, importLine: "", option: "" };
+  }
 
   const args = {
     ...astro.options(context),
@@ -157,9 +166,7 @@ const renderAstroAdapter = (
       : construct;
 
   return {
-    configEntries: Object.entries(astro.config(deployment.options))
-      .map(([key, value]) => `\n  ${key}: ${JSON.stringify(value)},`)
-      .join(""),
+    configEntries,
     importLine: `import adapter from "${astro.package}";\n`,
     option: `\n  adapter: ${expression},`,
   };
@@ -624,6 +631,7 @@ const blumeIntegrationOptions = (options: {
 
 export const astroConfigTemplate = (options: {
   context: ProjectContext;
+  externalAdapter?: boolean;
   config: ResolvedConfig;
   needsReact: boolean;
   needsVue?: boolean;
@@ -714,7 +722,7 @@ export const astroConfigTemplate = (options: {
     configEntries: adapterConfigEntries,
     importLine: adapterImport,
     option: adapterOption,
-  } = renderAstroAdapter(deployment, context, ejected);
+  } = renderAstroAdapter(deployment, context, ejected, options.externalAdapter);
 
   const siteOption = deployment.options.site
     ? `\n  site: ${JSON.stringify(deployment.options.site)},`

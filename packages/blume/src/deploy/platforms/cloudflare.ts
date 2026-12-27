@@ -18,7 +18,9 @@ import type { ProjectContext } from "../../core/types.ts";
 import { withRateLimitBinding } from "../../ratelimit/wrangler.ts";
 import { CLOUDFLARE_ADAPTER_PACKAGE } from "../adapters/cloudflare.ts";
 import {
+  buildRunWorkerFirstRules,
   injectWorkerNegotiation,
+  renderWorkerNegotiation,
   NEGOTIATION_WORKER_FILE,
 } from "../cloudflare-negotiation.ts";
 import { platformRedirects } from "../redirects.ts";
@@ -65,38 +67,16 @@ const adapterOptions = (context: ProjectContext) => {
   return { ...options, configPath };
 };
 
-const warnNegotiationSkipped = (log: BuildLog): void =>
-  log.warn(
-    "Could not wire Accept: text/markdown negotiation into dist/server/wrangler.json — raw Markdown stays available at the .md URLs."
-  );
-
-/**
- * Wire `Accept: text/markdown` negotiation into a server build. The ASSETS
- * binding serves the prerendered content pages before the Worker runs — and
- * even a request that reaches the Worker is answered by the adapter's handler
- * from that binding, ahead of the only place middleware runs — so the
- * negotiation lives in a generated wrapper Worker, routed to by
- * `assets.run_worker_first` (see `deploy/cloudflare-negotiation.ts`). Both
- * pieces are spliced into the adapter's emitted `dist/server` bundle.
- */
-export const emitCloudflareNegotiation = async (
+const workerNegotiationOptions = async (
   project: BlumeProject,
-  log: BuildLog
-): Promise<void> => {
-  const { config, context } = project;
-  const serverDir = join(distDir(context), "server");
-  const wranglerPath = join(serverDir, "wrangler.json");
-
-  if (!existsSync(wranglerPath)) {
-    warnNegotiationSkipped(log);
-
-    return;
-  }
+  clientRoot = clientDir(project.context)
+) => {
+  const { config } = project;
 
   // The adapter writes the prerendered files under the deployment base
   // (`dist/client/<base>/`), where the wrapper fetches them from.
   const staticDir = join(
-    clientDir(context),
+    clientRoot,
     normalizeBasePath(config.deployment.options.base)
   );
 
@@ -116,37 +96,87 @@ export const emitCloudflareNegotiation = async (
   // The 404 twins the wrapper may substitute for the HTML shell are only
   // wired when the build actually emitted them (a project that owns `/404`
   // gets neither), like the Vercel routing config.
+  return {
+    base: config.deployment.options.base,
+    // The manifest routes guard the wrapper's redirect table; `routePaths`
+    // also carries the synthesized homepage mirror, which must not block a
+    // configured root redirect.
+    contentRoutePaths: project.manifest.routes.map((route) => route.path),
+    homeLinkHeader: buildHomeLinkHeader(config, routePaths),
+    homeTokens: home ? markdownTokenCount(agentMarkdown(home)) : undefined,
+    notFound: {
+      json: existsSync(join(staticDir, "404.json")),
+      markdown: existsSync(join(staticDir, "404.md")),
+    },
+    // Exactly the per-page JSON documents the API emits (see `pageParams`):
+    // the non-hidden routes with agent Markdown, when the API is on.
+    pageJsonPaths: config.agents.api
+      ? project.manifest.routes
+          .filter(
+            (route) => !route.hidden && rawMarkdown[route.path] !== undefined
+          )
+          .map((route) => pageJsonPath(route.path))
+      : [],
+    poweredBy: config.poweredBy,
+    // The wrapper Worker matches full served URLs, so the redirects are
+    // based the same way the platform files are — it answers any the
+    // worker-first rules claim, where `_redirects` is never consulted and
+    // Astro would default their status.
+    redirects: platformRedirects(project),
+    routePaths,
+  };
+};
+
+/**
+ * Build the negotiation Worker and asset routing after the Astro build.
+ * Pass the server import relative to the wrapper and the assets binding name.
+ * clientRoot is the assets directory before the deployment base (default dist/client).
+ */
+export const buildCloudflareWorker = async (
+  project: BlumeProject,
+  mainSpecifier: string,
+  assetsBinding: string,
+  clientRoot?: string
+) => {
+  const options = await workerNegotiationOptions(project, clientRoot);
+
+  return {
+    runWorkerFirst: buildRunWorkerFirstRules(options.base),
+    worker: renderWorkerNegotiation(mainSpecifier, assetsBinding, options),
+  };
+};
+
+const warnNegotiationSkipped = (log: BuildLog): void =>
+  log.warn(
+    "Could not wire Accept: text/markdown negotiation into dist/server/wrangler.json — raw Markdown stays available at the .md URLs."
+  );
+
+/**
+ * Wire `Accept: text/markdown` negotiation into a server build. The ASSETS
+ * binding serves the prerendered content pages before the Worker runs — and
+ * even a request that reaches the Worker is answered by the adapter's handler
+ * from that binding, ahead of the only place middleware runs — so the
+ * negotiation lives in a generated wrapper Worker, routed to by
+ * `assets.run_worker_first` (see `deploy/cloudflare-negotiation.ts`). Both
+ * pieces are spliced into the adapter's emitted `dist/server` bundle.
+ */
+export const emitCloudflareNegotiation = async (
+  project: BlumeProject,
+  log: BuildLog
+): Promise<void> => {
+  const { context } = project;
+  const serverDir = join(distDir(context), "server");
+  const wranglerPath = join(serverDir, "wrangler.json");
+
+  if (!existsSync(wranglerPath)) {
+    warnNegotiationSkipped(log);
+
+    return;
+  }
+
   const injected = injectWorkerNegotiation(
     await readFile(wranglerPath, "utf-8"),
-    {
-      base: config.deployment.options.base,
-      // The manifest routes guard the wrapper's redirect table; `routePaths`
-      // also carries the synthesized homepage mirror, which must not block a
-      // configured root redirect.
-      contentRoutePaths: project.manifest.routes.map((route) => route.path),
-      homeLinkHeader: buildHomeLinkHeader(config, routePaths),
-      homeTokens: home ? markdownTokenCount(agentMarkdown(home)) : undefined,
-      notFound: {
-        json: existsSync(join(staticDir, "404.json")),
-        markdown: existsSync(join(staticDir, "404.md")),
-      },
-      // Exactly the per-page JSON documents the API emits (see `pageParams`):
-      // the non-hidden routes with agent Markdown, when the API is on.
-      pageJsonPaths: config.agents.api
-        ? project.manifest.routes
-            .filter(
-              (route) => !route.hidden && rawMarkdown[route.path] !== undefined
-            )
-            .map((route) => pageJsonPath(route.path))
-        : [],
-      poweredBy: config.poweredBy,
-      // The wrapper Worker matches full served URLs, so the redirects are
-      // based the same way the platform files are — it answers any the
-      // worker-first rules claim, where `_redirects` is never consulted and
-      // Astro would default their status.
-      redirects: platformRedirects(project),
-      routePaths,
-    }
+    await workerNegotiationOptions(project)
   );
 
   if (injected === null) {
