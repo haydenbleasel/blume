@@ -211,10 +211,13 @@ If your deployment tool supplies its own Astro adapter and builds without a Wran
 
 The following example assumes your adapter writes `dist/server/entry.mjs` and serves `dist/client` through an `ASSETS` binding. Run it from the project root in a dedicated process. Blume shares the published project across the process, so run parallel builds in separate processes.
 
+If your content sources need credentials from `.env` or `.env.local`, load those files before calling `buildDocs`. Blume scans content before Astro loads environment variables.
+
 ```ts
 import { writeFile } from "node:fs/promises";
 import { build, type AstroIntegration } from "astro";
 import { generateRuntime, publishBuildProject } from "blume/astro";
+import { formatDiagnostic, hasErrors } from "blume/core/diagnostics.ts";
 import { scanProject } from "blume/core/project-graph.ts";
 import { buildCloudflareWorker } from "blume/deploy";
 
@@ -236,6 +239,13 @@ export async function buildDocs(adapter: AstroIntegration) {
 
 async function buildSite(adapter: AstroIntegration) {
   const project = await scanProject(process.cwd(), { mode: "build" });
+  for (const diagnostic of project.diagnostics) {
+    console.error(formatDiagnostic(diagnostic));
+  }
+  if (hasErrors(project.diagnostics)) {
+    throw new Error("Fix the scan errors before building.");
+  }
+
   await generateRuntime(project, { externalAdapter: true });
   publishBuildProject(project);
   await build({ adapter, root: project.context.outDir });
@@ -250,7 +260,9 @@ async function buildSite(adapter: AstroIntegration) {
 }
 ```
 
-Deploy `dist/server/blume-worker.mjs` as the Worker entrypoint and apply the returned rules to `assets.run_worker_first`. The wrapper imports the original server relative to its own file. If your adapter writes assets elsewhere, pass the client directory as the fourth argument to `buildCloudflareWorker`. Blume appends the deployment base when looking for Markdown mirrors and 404 pages.
+Deploy `dist/server/blume-worker.mjs` as the Worker entrypoint and apply the returned rules to `assets.run_worker_first`. The wrapper imports the original server relative to its own file.
+
+For a deployment base of `/docs`, configure your adapter to write client files under `dist/client/docs/` and serve `dist/client/` through `ASSETS`. If your adapter writes assets elsewhere, pass the assets root **without** the base as the fourth argument to `buildCloudflareWorker`. Blume appends the base when looking for Markdown mirrors and 404 pages.
 
 If you use [Cloudflare rate limiting](/docs/configuration/rate-limiting#cloudflare), configure a `BLUME_RATE_LIMIT` rate limiting binding on the wrapper Worker. Verify that the deployment includes that binding with the intended namespace, request limit and window before routing traffic to it. Without the binding, Blume warns and counts requests per instance.
 

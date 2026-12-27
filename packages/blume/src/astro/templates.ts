@@ -136,15 +136,19 @@ const renderAstroAdapter = (
 ): AstroAdapterRender => {
   const platform = deployPlatform(deployment);
 
-  if (
-    externalAdapter ||
-    deployment.options.output !== "server" ||
-    !platform.astro
-  ) {
+  if (deployment.options.output !== "server" || !platform.astro) {
     return { configEntries: "", importLine: "", option: "" };
   }
 
   const { astro } = platform;
+
+  const configEntries = Object.entries(astro.config(deployment.options))
+    .map(([key, value]) => `\n  ${key}: ${JSON.stringify(value)},`)
+    .join("");
+
+  if (externalAdapter) {
+    return { configEntries, importLine: "", option: "" };
+  }
 
   const args = {
     ...astro.options(context),
@@ -162,9 +166,7 @@ const renderAstroAdapter = (
       : construct;
 
   return {
-    configEntries: Object.entries(astro.config(deployment.options))
-      .map(([key, value]) => `\n  ${key}: ${JSON.stringify(value)},`)
-      .join(""),
+    configEntries,
     importLine: `import adapter from "${astro.package}";\n`,
     option: `\n  adapter: ${expression},`,
   };

@@ -546,6 +546,7 @@ describe("cloudflare platform", () => {
 
     expect(manifest).not.toContain("@astrojs/cloudflare");
     expect(config).not.toContain("@astrojs/cloudflare");
+    expect(config).toContain("session: false,");
     expect(config).toContain('output: "server"');
     expect(config).toContain('base: "/docs"');
 
