@@ -260,7 +260,9 @@ async function buildSite(adapter: AstroIntegration) {
 }
 ```
 
-Deploy `dist/server/blume-worker.mjs` as the Worker entrypoint and apply the returned rules to `assets.run_worker_first`. The wrapper imports the original server relative to its own file.
+Deploy `dist/server/blume-worker.mjs` as the Worker entrypoint. The wrapper imports the original server relative to its own file. Use the returned rules for `assets.run_worker_first` on a new deployment. If you already route every request through the Worker, keep `true`. Otherwise, reconcile the rules with your existing routes and check your deployment tool's limits.
+
+The wrapper can serve Markdown and page JSON directly from `ASSETS` without calling the original server. For private docs, enforce access before requests reach the wrapper or static assets, for example with Cloudflare Access.
 
 For a deployment base of `/docs`, configure your adapter to write client files under `dist/client/docs/` and serve `dist/client/` through `ASSETS`. If your adapter writes assets elsewhere, pass the assets root **without** the base as the fourth argument to `buildCloudflareWorker`. Blume appends the base when looking for Markdown mirrors and 404 pages.
 
