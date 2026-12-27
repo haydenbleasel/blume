@@ -209,7 +209,7 @@ If you run `blume build` and deploy with Wrangler, Blume already wires up Markdo
 
 If your deployment tool supplies its own Astro adapter and builds without a Wrangler manifest, keep `deployment: cloudflare()` in `blume.config.ts`. In your build script, pass `externalAdapter: true` to `generateRuntime`. This skips the built-in adapter and its dependencies while preserving server output and your deployment base.
 
-The following example assumes your adapter writes `dist/server/entry.mjs` and serves `dist/client` through an `ASSETS` binding. Run it from the project root in a dedicated process. Blume shares the published project across the process, so run parallel builds in separate processes.
+The following example assumes your adapter writes `dist/server/entry.mjs` and serves `dist/client` through an `ASSETS` binding. Run it from the project root with `blume dev` stopped. For parallel builds, give each build its own process and checkout so they don't share the published project, `.blume/`, or `dist/`. Deploy only after the build succeeds.
 
 If your content sources need credentials from `.env` or `.env.local`, load those files before calling `buildDocs`. Blume scans content before Astro loads environment variables.
 
@@ -255,12 +255,20 @@ async function buildSite(adapter: AstroIntegration) {
     "./entry.mjs",
     "ASSETS"
   );
+  if (
+    runWorkerFirst.length > 100 ||
+    runWorkerFirst.some((rule) => rule.length > 100)
+  ) {
+    throw new Error(
+      "Worker routing exceeds Wrangler's limits. Shorten the deployment base."
+    );
+  }
   await writeFile("dist/server/blume-worker.mjs", worker);
   return runWorkerFirst;
 }
 ```
 
-Deploy `dist/server/blume-worker.mjs` as the Worker entrypoint. The wrapper imports the original server relative to its own file. Use the returned rules for `assets.run_worker_first` on a new deployment. If you already route every request through the Worker, keep `true`. Otherwise, reconcile the rules with your existing routes and check your deployment tool's limits.
+Deploy `dist/server/blume-worker.mjs` as the Worker entrypoint. The wrapper imports the original server relative to its own file. Use the returned rules for `assets.run_worker_first` on a new deployment. If you merge them with existing routes, check the final list against Wrangler's limits of 100 rules and 100 characters per rule. If you already route every request through the Worker, keep `true` and skip the example's list check.
 
 The wrapper can serve Markdown and page JSON directly from `ASSETS` without calling the original server. For private docs, enforce access before requests reach the wrapper or static assets, for example with Cloudflare Access.
 

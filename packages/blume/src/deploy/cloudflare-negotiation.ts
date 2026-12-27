@@ -97,8 +97,8 @@ export const NEGOTIATION_WORKER_FILE = "blume-worker.mjs";
 /**
  * Wrangler's limits on `assets.run_worker_first`: at most 100 rules of at
  * most 100 characters each. A rule set over either limit fails
- * `wrangler deploy` outright, so the injection is skipped instead — only
- * user-configured rules can push the generated set over.
+ * `wrangler deploy` outright, so skip injection if the deployment base
+ * makes a rule too long or the merged list exceeds either limit.
  */
 const MAX_RULES = 100;
 const MAX_RULE_LENGTH = 100;
