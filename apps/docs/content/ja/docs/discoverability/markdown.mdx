@@ -64,7 +64,7 @@ Clipboard API が利用できない場合やブラウザーが拒否した場合
 
 ## チャットで開く [#open-in-chat]
 
-**チャットで開く** アクションは、現在のページを AI アシスタント — v0、ChatGPT、Claude、T3 Chat、Scira、Cursor — で開きます。プロンプトにはページの生の Markdown を指すよう事前入力されているため、読んでいる内容についての質問に答えてもらえます。
+**チャットで開く** アクションは、現在のページを AI アシスタント — v0、ChatGPT、Claude、T3 Chat、Scira、Cursor、Qwen（国際版）、Qwen-CN（中国本土版）、Kimi、DeepSeek — で開きます。プロンプトにはページの生の Markdown を指すよう事前入力されているため、読んでいる内容についての質問に答えてもらえます。
 
 > `https://your-site/this-page.md` を読んで、このページについて質問できるようにしてください。
 
@@ -72,7 +72,7 @@ Markdown としてコピーと同様、セットアップは不要です。ア�
 
 このプロンプトは [UI ディクショナリー](/docs/content/i18n#translated-ui) (`actions.openInChatPrompt`) の一部なので、ローカライズされたサイトはそれぞれの言語で送信し、`i18n.ui` で文言を上書きできます — ページの生 Markdown URL に置き換えられる `{url}` プレースホルダーは残してください。
 
-このアクションを調整するには、`ai.openInChat` を設定します。`false` は完全に非表示にし、プロバイダーキーの配列 — `"v0"`、`"chatgpt"`、`"claude"`、`"t3"`、`"scira"`、`"cursor"` — は、列挙した順序でそれらのプロバイダーだけを表示します。
+このアクションを調整するには、`ai.openInChat` を設定します。`false` は完全に非表示にし、プロバイダーキーの配列 — `"v0"`、`"chatgpt"`、`"claude"`、`"t3"`、`"scira"`、`"cursor"`、`"qwen"`、`"qwen-cn"`、`"kimi"`、`"deepseek"` — は、列挙した順序でそれらのプロバイダーだけを表示します。
 
 ```ts blume.config.ts lineNumbers
 ai: {

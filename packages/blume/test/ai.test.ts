@@ -638,6 +638,10 @@ describe("ai.openInChat schema", () => {
       "t3",
       "scira",
       "cursor",
+      "qwen",
+      "qwen-cn",
+      "kimi",
+      "deepseek",
     ];
 
     expect(blumeConfigSchema.parse({}).ai.openInChat).toStrictEqual(expected);

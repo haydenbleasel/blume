@@ -64,7 +64,7 @@ Onde a Clipboard API não estiver disponível ou o navegador a negar — navegad
 
 ## Abrir no chat [#open-in-chat]
 
-A ação **Abrir no chat** abre a página atual em um assistente de IA — v0, ChatGPT, Claude, T3 Chat, Scira ou Cursor — pré-preenchida com um prompt que o aponta para o Markdown bruto da página, para que ele possa responder perguntas sobre o que você está lendo:
+A ação **Abrir no chat** abre a página atual em um assistente de IA — v0, ChatGPT, Claude, T3 Chat, Scira, Cursor, Qwen (internacional), Qwen-CN (China continental), Kimi ou DeepSeek — pré-preenchida com um prompt que o aponta para o Markdown bruto da página, para que ele possa responder perguntas sobre o que você está lendo:
 
 > Leia `https://your-site/this-page.md` para que eu possa te fazer perguntas sobre esta página.
 
@@ -72,7 +72,7 @@ Assim como o Copiar como Markdown, ela não precisa de configuração. O assiste
 
 O prompt faz parte do [dicionário de UI](/docs/content/i18n#translated-ui) (`actions.openInChatPrompt`), então sites localizados o enviam no idioma deles, e `i18n.ui` pode sobrescrever o texto — mantenha o marcador `{url}`, que é substituído pela URL do Markdown bruto da página.
 
-Para personalizar a ação, defina `ai.openInChat`. `false` a esconde por completo, e um array de chaves de provedores — `"v0"`, `"chatgpt"`, `"claude"`, `"t3"`, `"scira"`, `"cursor"` — mostra apenas esses provedores, na ordem em que você os listar:
+Para personalizar a ação, defina `ai.openInChat`. `false` a esconde por completo, e um array de chaves de provedores — `"v0"`, `"chatgpt"`, `"claude"`, `"t3"`, `"scira"`, `"cursor"`, `"qwen"`, `"qwen-cn"`, `"kimi"`, `"deepseek"` — mostra apenas esses provedores, na ordem em que você os listar:
 
 ```ts blume.config.ts lineNumbers
 ai: {
