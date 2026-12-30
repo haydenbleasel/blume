@@ -24,6 +24,7 @@ import { extractElementUses } from "../mdx-elements.ts";
 import { titleWord } from "../navigation.ts";
 import { formerRouteName, stripOrderingPrefix } from "../ordering-prefix.ts";
 import { escapePinnedIds } from "../pinned-ids.ts";
+import { postText } from "../post-text.ts";
 import { relatedPageLinks } from "../related.ts";
 import { pageMetaSchema } from "../schema.ts";
 import type {
@@ -1696,7 +1697,8 @@ const indentedCodeLines = (lines: readonly string[]): Set<number> => {
  */
 const maskCode = (
   lines: readonly string[],
-  format?: "md" | "mdx" | null
+  format?: "md" | "mdx" | null,
+  inlineCode = true
 ): string => {
   let fence: FenceState = null;
   const indented = format === "md" ? indentedCodeLines(lines) : undefined;
@@ -1706,9 +1708,13 @@ const maskCode = (
     const inFence = fence !== null || next !== null;
     fence = next;
 
-    return inFence || indented?.has(index)
-      ? " ".repeat(line.length)
-      : line.replaceAll(INLINE_CODE, (span) => " ".repeat(span.length));
+    if (inFence || indented?.has(index)) {
+      return " ".repeat(line.length);
+    }
+
+    return inlineCode
+      ? line.replaceAll(INLINE_CODE, (span) => " ".repeat(span.length))
+      : line;
   });
 
   const text = masked.join("\n");
@@ -1718,6 +1724,224 @@ const maskCode = (
         comment.replaceAll(/[^\n]/gu, " ")
       )
     : text;
+};
+
+// A comment as MDX reads one: an unescaped brace (`\{` is text) around
+// nothing but comments — a block one ends at its first `*/`, a line one at
+// its line's end.
+const COMMENT_BODY = String.raw`\{\s*(?:(?:\/\*(?:(?!\*\/)[\s\S])*\*\/|\/\/[^\n\u2029]*[\n\u2029])\s*)+\}`;
+
+const MDX_COMMENT = new RegExp(
+  String.raw`(?<=(?:^|[^\\])(?:\\\\)*)${COMMENT_BODY}`,
+  "gu"
+);
+
+// A code span or a comment, whichever starts first, as MDX reads them: a
+// backtick inside a comment opens no code span, and a code span closes only
+// on a backtick run as long as the one that opened it, in the same paragraph
+// (see `markBlocks`). An escaped backtick opens none, though the rest of its
+// run can.
+const CODE_SPAN_OR_MDX_COMMENT = new RegExp(
+  String.raw`(?<escape>\\[\\\x60])|(?<ticks>(?:(?<!\x60)|(?<=(?<!\\)(?:\\\\)*\\\x60))\x60+(?!\x60))[^\u2029]*?(?<!\x60)\k<ticks>(?!\x60)|${MDX_COMMENT.source}`,
+  "gu"
+);
+
+// The comments after one on its line, spaces apart: a run, read as one.
+const MORE_COMMENTS = new RegExp(String.raw`(?:[ \t]*${COMMENT_BODY})*`, "uy");
+
+// A line's container markers (`> `, `- `, `1. `), and nothing else yet.
+const CONTAINER_LEAD = String.raw`(?:[ \t]*(?:>|[-+*](?=[ \t])|\d{1,9}[.)](?=[ \t])))*[ \t]*`;
+const LINE_LEAD = new RegExp(`^${CONTAINER_LEAD}$`, "u");
+
+// What a line left by a comment that ended it would make a block of: a rule
+// or a setext underline, and — the comment touching it — a bare heading or
+// list marker (`#{/* c */}` is text to MDX, `# {/* c */}` a heading).
+const BARE_BLOCK = new RegExp(
+  String.raw`^${CONTAINER_LEAD}(?:(?:[-*_][ \t]*){3,}|=+)$`,
+  "u"
+);
+
+const BARE_MARKER = new RegExp(
+  String.raw`^${CONTAINER_LEAD}(?:#{1,6}|[-+*]|\d{1,9}[.)])$`,
+  "u"
+);
+
+// A heading the cut would end in a closing sequence (`# a # {/* c */}`).
+const CLOSED_HEADING = new RegExp(
+  String.raw`^${CONTAINER_LEAD}#{1,6}(?:[ \t].*)?[ \t]#+$`,
+  "u"
+);
+
+// Container markers ending in a list item's: one with nothing after is empty.
+const LIST_LEAD = /(?:[-+*]|\d{1,9}[.)])[ \t]*$/u;
+
+// A line the cut would leave a link definition or a task item's bare box,
+// which MDX read as text and as an item's content.
+const DEFINITION_OR_TASK = new RegExp(
+  String.raw`^ {0,3}\[[^\]\n]+\]:|^${CONTAINER_LEAD}(?:[-+*]|\d{1,9}[.)])[ \t]+\[[ xX]\]$`,
+  "u"
+);
+
+/**
+ * What stands in for a run of comments alone on its line, `lead` the line's
+ * container markers and `before` the text up to it: a blank line, or at the
+ * line's start an empty HTML block, which ends a list as MDX's did without
+ * loosening it. As a list item's only content, one too: `-` alone couldn't
+ * interrupt a paragraph, and a paragraph would take the next line in.
+ */
+const blockStandIn = (lead: string, before: string): string => {
+  if (LIST_LEAD.test(lead)) {
+    // The spaces after its marker set where its content starts.
+    const gap = /[ \t]*$/u.exec(lead)?.[0] ?? "";
+
+    return `${gap.length > 0 && gap.length <= 4 ? gap : " "}<!---->`;
+  }
+
+  const previous = before.slice(
+    before.lastIndexOf("\n", before.length - 2) + 1,
+    -1
+  );
+
+  return lead === "" && previous.trim() !== "" ? "<!---->" : "";
+};
+
+/**
+ * What stands in for a run of comments ending a line, `line` what's left of
+ * it and `lead` the text that preceded the run.
+ */
+const lineEndStandIn = (line: string, lead: string): string => {
+  if (
+    BARE_BLOCK.test(line) ||
+    CLOSED_HEADING.test(line) ||
+    (/\S$/u.test(lead) && BARE_MARKER.test(line))
+  ) {
+    return "&zwnj;";
+  }
+
+  if (DEFINITION_OR_TASK.test(line)) {
+    return " &zwnj;";
+  }
+
+  // Its braces, punctuation, let a delimiter before it open.
+  return /[*_~]$/u.test(lead) ? "<!---->" : "";
+};
+
+// The page as `withoutJsxComments` gets it: Markdown by then, its components
+// written out, and its front matter still on.
+const PAGE_PARSE = {
+  features: { ...MARKDOWN_FEATURES, frontmatter: true, gfm: true },
+};
+
+// A comment alone on its line: a block of its own to MDX, where two are text.
+const LONE_COMMENT = new RegExp(
+  String.raw`^(?<lead>${CONTAINER_LEAD})${COMMENT_BODY}[ \t]*$`,
+  "gmu"
+);
+
+/**
+ * `masked` with each line break that isn't inside one of `body`'s paragraphs
+ * or headings turned into a paragraph separator, which no code span crosses.
+ * Only the parser can tell where those end. It reads Markdown, where a comment
+ * is text, so something else that ends a paragraph stands in for one alone on
+ * its line: a blank line, or a rule where the line is a list item's content or
+ * a block at the page's edge. Raw HTML and indented code, which MDX reads as
+ * paragraphs, keep their separators: a comment in a span there is cut, rather
+ * than one outside it shown.
+ */
+const markBlocks = (body: string, masked: string): string => {
+  const source = body.replaceAll(
+    LONE_COMMENT,
+    (match: string, lead: string) => {
+      const block = lead === "" || LIST_LEAD.test(lead) ? "___" : "   ";
+
+      return `${lead}${block}${match
+        .slice(lead.length + block.length)
+        .replaceAll(/[^\n]/gu, (char) => " ".repeat(char.length))}`;
+    }
+  );
+
+  let out = "";
+  let at = 0;
+
+  const visit = (nodes: readonly Nodes[]): void => {
+    for (const node of nodes) {
+      if (node.type === "paragraph" || node.type === "heading") {
+        const start = node.position?.start.offset ?? at;
+        const end = node.position?.end.offset ?? start;
+        out += masked.slice(at, start).replaceAll("\n", "\u2029");
+        out += masked.slice(start, end);
+        at = end;
+      } else if ("children" in node) {
+        visit(node.children);
+      }
+    }
+  };
+
+  visit([markdownToMdast(source, PAGE_PARSE)]);
+
+  return out + masked.slice(at).replaceAll("\n", "\u2029");
+};
+
+/**
+ * An MDX body without its comments ({@link MDX_COMMENT}), read as MDX reads
+ * them, so the Markdown left parses as the page did: one in code stays; a run
+ * alone on its line is a block of its own, so an empty HTML comment (or a
+ * blank line) takes its place and the paragraph, list or table before it
+ * ends; one that ends
+ * a line takes the spaces before it (no hard break) but not those after (a
+ * hard break). Elsewhere an empty HTML comment takes each one's place, as
+ * punctuation like its braces, so what it parted (`*a*` and `*b*`, two code
+ * spans, `[a]` and `(url)`) stays apart. A line holding one is a paragraph's
+ * to MDX, so where the cut would leave a heading, list, rule or underline to
+ * start, a zero-width non-joiner keeps it text.
+ */
+export const withoutJsxComments = (body: string): string => {
+  let out = "";
+  let at = 0;
+
+  if (body.search(MDX_COMMENT) === -1) {
+    return body;
+  }
+
+  const fenced = markBlocks(body, maskCode(body.split("\n"), undefined, false));
+
+  for (const match of fenced.matchAll(CODE_SPAN_OR_MDX_COMMENT)) {
+    if (
+      match.groups?.ticks !== undefined ||
+      match.groups?.escape !== undefined ||
+      match.index < at
+    ) {
+      continue;
+    }
+
+    out += body.slice(at, match.index);
+    MORE_COMMENTS.lastIndex = match.index + match[0].length;
+    at = MORE_COMMENTS.lastIndex + (MORE_COMMENTS.exec(body)?.[0].length ?? 0);
+    const lineEnd = body.indexOf("\n", at);
+    const rest = body.slice(at, lineEnd === -1 ? body.length : lineEnd);
+    const lead = out.slice(out.lastIndexOf("\n") + 1);
+
+    if (rest.trim() === "") {
+      out = out.replace(/[ \t]+$/u, "");
+
+      if (LINE_LEAD.test(lead)) {
+        at += rest.length;
+        out += blockStandIn(lead, out);
+      } else {
+        out += lineEndStandIn(out.slice(out.lastIndexOf("\n") + 1), lead);
+      }
+    } else if (LINE_LEAD.test(lead)) {
+      // A paragraph's line, its leading spaces dropped (or they'd make code).
+      at += rest.length - rest.trimStart().length;
+      out += /^\p{L}/u.test(rest.trimStart()) ? "" : "&zwnj;";
+    } else {
+      out += body
+        .slice(match.index, at)
+        .replaceAll(new RegExp(COMMENT_BODY, "gu"), "<!---->");
+    }
+  }
+
+  return out + body.slice(at);
 };
 
 /**
@@ -2806,6 +3030,7 @@ export const normalizeEntry = (
     format === "mdx" ? entryLinks(entry, extractElementUses) : [];
 
   const unknownProps = elements.filter((use) => use.kind === "prop");
+  const contentType = meta.type ?? ctx.defaultType;
 
   const base = {
     anchors,
@@ -2813,7 +3038,7 @@ export const normalizeEntry = (
     collection: staged ? "staged" : undefined,
     componentsUsed:
       format === "mdx" ? extractComponentTags(bodyText) : undefined,
-    contentType: meta.type ?? ctx.defaultType,
+    contentType,
     custom: parsed.custom,
     description: meta.description,
     editUrl: entry.editUrl,
@@ -2835,6 +3060,7 @@ export const normalizeEntry = (
     meta,
     monolingual: ctx.source.monolingual,
     navPath,
+    post: contentType === "blog" ? postText(bodyText, format) : undefined,
     segments,
     source: { name: ctx.source.name, ref: entry.ref },
     sourcePath: entry.sourcePath,
