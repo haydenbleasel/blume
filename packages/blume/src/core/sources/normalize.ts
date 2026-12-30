@@ -1729,7 +1729,7 @@ const maskCode = (
 // A comment as MDX reads one: an unescaped brace (`\{` is text) around
 // nothing but comments — a block one ends at its first `*/`, a line one at
 // its line's end.
-const COMMENT_BODY = String.raw`\{\s*(?:(?:\/\*(?:(?!\*\/)[\s\S])*\*\/|\/\/[^\n]*\n)\s*)+\}`;
+const COMMENT_BODY = String.raw`\{\s*(?:(?:\/\*(?:(?!\*\/)[\s\S])*\*\/|\/\/[^\n\u2029]*[\n\u2029])\s*)+\}`;
 
 const MDX_COMMENT = new RegExp(
   String.raw`(?<=(?:^|[^\\])(?:\\\\)*)${COMMENT_BODY}`,
@@ -1738,9 +1738,11 @@ const MDX_COMMENT = new RegExp(
 
 // A code span or a comment, whichever starts first, as MDX reads them: a
 // backtick inside a comment opens no code span, and a code span closes only
-// on a backtick run as long as the one that opened it.
+// on a backtick run as long as the one that opened it, in the same paragraph
+// (see `markBlocks`). An escaped backtick opens none, though the rest of its
+// run can.
 const CODE_SPAN_OR_MDX_COMMENT = new RegExp(
-  String.raw`(?<ticks>(?<!\x60)\x60+(?!\x60)).*?(?<!\x60)\k<ticks>(?!\x60)|${MDX_COMMENT.source}`,
+  String.raw`(?<escape>\\[\\\x60])|(?<ticks>(?:(?<!\x60)|(?<=(?<!\\)(?:\\\\)*\\\x60))\x60+(?!\x60))[^\u2029]*?(?<!\x60)\k<ticks>(?!\x60)|${MDX_COMMENT.source}`,
   "gu"
 );
 
@@ -1824,6 +1826,62 @@ const lineEndStandIn = (line: string, lead: string): string => {
   return /[*_~]$/u.test(lead) ? "<!---->" : "";
 };
 
+// The page as `withoutJsxComments` gets it: Markdown by then, its components
+// written out, and its front matter still on.
+const PAGE_PARSE = {
+  features: { ...MARKDOWN_FEATURES, frontmatter: true, gfm: true },
+};
+
+// A comment alone on its line: a block of its own to MDX, where two are text.
+const LONE_COMMENT = new RegExp(
+  String.raw`^(?<lead>${CONTAINER_LEAD})${COMMENT_BODY}[ \t]*$`,
+  "gmu"
+);
+
+/**
+ * `masked` with each line break that isn't inside one of `body`'s paragraphs
+ * or headings turned into a paragraph separator, which no code span crosses.
+ * Only the parser can tell where those end. It reads Markdown, where a comment
+ * is text, so something else that ends a paragraph stands in for one alone on
+ * its line: a blank line, or a rule where the line is a list item's content or
+ * a block at the page's edge. Raw HTML and indented code, which MDX reads as
+ * paragraphs, keep their separators: a comment in a span there is cut, rather
+ * than one outside it shown.
+ */
+const markBlocks = (body: string, masked: string): string => {
+  const source = body.replaceAll(
+    LONE_COMMENT,
+    (match: string, lead: string) => {
+      const block = lead === "" || LIST_LEAD.test(lead) ? "___" : "   ";
+
+      return `${lead}${block}${match
+        .slice(lead.length + block.length)
+        .replaceAll(/[^\n]/gu, (char) => " ".repeat(char.length))}`;
+    }
+  );
+
+  let out = "";
+  let at = 0;
+
+  const visit = (nodes: readonly Nodes[]): void => {
+    for (const node of nodes) {
+      if (node.type === "paragraph" || node.type === "heading") {
+        const start = node.position?.start.offset ?? at;
+        const end = node.position?.end.offset ?? start;
+        out += masked.slice(at, start).replaceAll("\n", "\u2029");
+        out += masked.slice(start, end);
+        at = end;
+      } else if ("children" in node) {
+        visit(node.children);
+      }
+    }
+  };
+
+  visit([markdownToMdast(source, PAGE_PARSE)]);
+
+  return out + masked.slice(at).replaceAll("\n", "\u2029");
+};
+
 /**
  * An MDX body without its comments ({@link MDX_COMMENT}), read as MDX reads
  * them, so the Markdown left parses as the page did: one in code stays; a run
@@ -1840,10 +1898,19 @@ const lineEndStandIn = (line: string, lead: string): string => {
 export const withoutJsxComments = (body: string): string => {
   let out = "";
   let at = 0;
-  const fenced = maskCode(body.split("\n"), undefined, false);
+
+  if (body.search(MDX_COMMENT) === -1) {
+    return body;
+  }
+
+  const fenced = markBlocks(body, maskCode(body.split("\n"), undefined, false));
 
   for (const match of fenced.matchAll(CODE_SPAN_OR_MDX_COMMENT)) {
-    if (match.groups?.ticks !== undefined || match.index < at) {
+    if (
+      match.groups?.ticks !== undefined ||
+      match.groups?.escape !== undefined ||
+      match.index < at
+    ) {
       continue;
     }
 

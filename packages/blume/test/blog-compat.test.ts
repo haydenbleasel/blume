@@ -147,11 +147,21 @@ describe("front matter a site already declared", () => {
   });
 
   it("still refuses to redeclare a load-bearing key", () => {
+    const title = {
+      "~standard": {
+        validate: () => ({ value: "" }),
+        vendor: "test",
+        version: 1,
+      },
+    };
+
     const result = blumeConfigSchema.safeParse({
-      frontmatter: { extend: { title: { "~standard": {} } } },
+      frontmatter: { extend: { title } },
     });
 
-    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => issue.message)).toStrictEqual([
+      '"title" is a built-in frontmatter field and cannot be redeclared via frontmatter.extend.',
+    ]);
   });
 
   it("takes a single tag without a list, and a number as its digits", () => {
@@ -993,10 +1003,46 @@ describe("a feed carrying whole pages", () => {
         "``{/* code */}`` and `` a ` {/* b */} ``",
         "``{/* code */}`` and `` a ` {/* b */} ``",
       ],
+      // A code span can cross a line, though not into another block.
+      [
+        "😀 ``first 😀\n{/* example */} last`` and {/* c */} on.",
+        "😀 ``first 😀\n{/* example */} last`` and <!----> on.",
+      ],
+      ["> `a\n> {/* x */} b`", "> `a\n> {/* x */} b`"],
+      ["One `tick\n\nx {/* c */} b`", "One `tick\n\nx <!----> b`"],
+      ["- One `tick\n- x {/* c */} b`", "- One `tick\n- x <!----> b`"],
+      ["One `tick\n{/* 😀 */}\nb`", "One `tick\n<!---->\nb`"],
+      ["One `tick\n{// 😀\n}\nb`", "One `tick\n<!---->\nb`"],
+      ["One `tick\n    {/* c */}\nb`", "One `tick\n\nb`"],
+      ["A `a\n{/* x */} {/* y */}\nb`", "A `a\n{/* x */} {/* y */}\nb`"],
+      // An escaped backtick opens none, but the rest of its run does.
+      [
+        "Press \\` to open\nit {/* c */} and \\` to close.",
+        "Press \\` to open\nit <!----> and \\` to close.",
+      ],
+      ["\\``a\n{/* x */} b` {/* c */} d", "\\``a\n{/* x */} b` <!----> d"],
+      ["\\\\`a\n{/* x */} b`", "\\\\`a\n{/* x */} b`"],
+      [
+        "-   {/* c */}\n    `a\n    {/* x */} b`",
+        "-   <!---->\n    `a\n    {/* x */} b`",
+      ],
+      [
+        "1. {/* c */}\n\n   `a\n   {/* x */} b`",
+        "1. <!---->\n\n   `a\n   {/* x */} b`",
+      ],
+      // Also on a page whose front matter or text MDX couldn't read.
+      [
+        "---\nauthors:\n  - { name: Ada, url: https://a.test }\n---\n\n**a < b {**\n\nA `x\n{/* keep */} y` {/* c */} b.",
+        "---\nauthors:\n  - { name: Ada, url: https://a.test }\n---\n\n**a < b {**\n\nA `x\n{/* keep */} y` <!----> b.",
+      ],
       // A backtick inside a comment opens no code span.
       [
         "Before {/* internal ` note */} after `code`.",
         "Before <!----> after `code`.",
+      ],
+      [
+        "Before {/* internal ` note */} after\nand {/* c */} then `code`.",
+        "Before <!----> after\nand <!----> then `code`.",
       ],
       // Opening a line: text MDX read as a paragraph stays one.
       ["{/* c */} Text", "Text"],
