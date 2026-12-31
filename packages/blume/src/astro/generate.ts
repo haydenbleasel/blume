@@ -144,7 +144,10 @@ import {
   routeIsTaken,
 } from "./pages.ts";
 import { candidateHolding } from "./render-deps.ts";
-import { missingDependencyDiagnostic } from "./runtime-deps.ts";
+import {
+  missingDependencyDiagnostic,
+  viteConflictDiagnostic,
+} from "./runtime-deps.ts";
 import { publishRuntimeModules } from "./runtime-modules.ts";
 import type { RuntimeModuleId } from "./runtime-modules.ts";
 import {
@@ -2199,6 +2202,7 @@ export const generateRuntime = async (
   const modules: RuntimeModules = new Map();
 
   const depsLinkWarning = await ensureDepsLink(out);
+  const viteConflict = viteConflictDiagnostic();
 
   // The dev negotiation inputs. Published in memory (below) rather than baked
   // into the generated config, so a content-route change never rewrites
@@ -2601,6 +2605,7 @@ export const generateRuntime = async (
   // on its configured route and regenerated each run.
   const warnings: string[] = [
     ...(depsLinkWarning ? [depsLinkWarning] : []),
+    ...(viteConflict ? [diagnosticWarning(viteConflict)] : []),
     ...proxyAllowlistWarnings(config, openApiData),
     ...apiPageProxyWarnings(project),
     ...reactCompilerWarnings(config, needsReact, reactCompiler),

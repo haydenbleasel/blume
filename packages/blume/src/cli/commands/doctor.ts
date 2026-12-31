@@ -8,7 +8,10 @@ import { satisfies } from "semver";
 import { discoverExamples } from "../../astro/examples.ts";
 import { discoverIslands } from "../../astro/islands.ts";
 import { discoverPages, navTargetRoutes } from "../../astro/pages.ts";
-import { missingDependencyDiagnostic } from "../../astro/runtime-deps.ts";
+import {
+  missingDependencyDiagnostic,
+  viteConflictDiagnostic,
+} from "../../astro/runtime-deps.ts";
 import { missingExampleDiagnostics } from "../../core/component-diagnostics.ts";
 import {
   analyzeComponentOverrides,
@@ -123,6 +126,12 @@ export const doctorCommand = defineCommand({
         message: `Node ${process.versions.node} is outside the supported range (${nodeRange}).`,
         severity: "warning",
       });
+    }
+
+    const viteConflict = viteConflictDiagnostic();
+
+    if (viteConflict) {
+      diagnostics.push(viteConflict);
     }
 
     // Read `.env` files first, as `blume dev`/`build` do: remote sources read
