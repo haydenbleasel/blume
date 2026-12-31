@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 
 import { join } from "pathe";
+import { lt } from "semver";
 
 import {
   commandsFor,
@@ -225,5 +226,42 @@ export const missingDependencyDiagnostic = async (
         : `These packages aren't installed: ${needs.join("; ")}.`,
     severity,
     suggestion: `Install ${packages.length === 1 ? "it" : "them"}: \`${add} ${packages.join(" ")}\`.`,
+  };
+};
+
+/** The version of the Vite that one of Blume's own dependencies resolves. */
+const viteVersionFor = (dep: string, pkgDir: string): string | null => {
+  try {
+    const entry = createRequire(
+      pathToFileURL(join(pkgDir, "_.js")).href
+    ).resolve(dep);
+
+    return createRequire(entry)("vite/package.json").version;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * The diagnostic for a Vite 5 or older that `@tailwindcss/vite` resolves while
+ * Astro uses its own newer copy. The plugin's peer range accepts
+ * Vite 5, but under Astro's Vite it calls `createIdResolver`, which Vite 6
+ * added, so the build fails. Vite 6 and 7 have it and build.
+ */
+export const viteConflictDiagnostic = (
+  pkgDir: string = packageRoot()
+): Diagnostic | undefined => {
+  const shadow = viteVersionFor("@tailwindcss/vite", pkgDir);
+  const vite = viteVersionFor("astro", pkgDir);
+
+  if (!(shadow && vite && lt(shadow, "6.0.0"))) {
+    return undefined;
+  }
+
+  return {
+    code: "BLUME_VITE_CONFLICT",
+    message: `Vite version conflict: @tailwindcss/vite resolves vite@${shadow} instead of Astro's vite@${vite}, so the build fails with "createIdResolver is not a function".`,
+    severity: "error",
+    suggestion: `Set "vite": "${vite}" in devDependencies in the root package.json, then reinstall. Run \`npm ls vite\` to find the dependency pulling the older copy.`,
   };
 };

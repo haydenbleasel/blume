@@ -13,6 +13,7 @@ import {
   missingRuntimeDependencies,
   narrationProviderDependencies,
   searchProviderDependencies,
+  viteConflictDiagnostic,
 } from "../src/astro/runtime-deps.ts";
 import { blumeConfigSchema } from "../src/core/schema.ts";
 import type { BlumeConfigInput } from "../src/core/schema.ts";
@@ -240,5 +241,49 @@ describe("missingDependencyDiagnostic", () => {
       "@openrouter/ai-sdk-provider",
       "@ai-sdk/openai",
     ]);
+  });
+});
+
+const writePackage = async (dir: string, version: string): Promise<void> => {
+  await mkdir(dir, { recursive: true });
+  await writeFile(join(dir, "index.js"), "");
+  await writeFile(join(dir, "package.json"), JSON.stringify({ version }));
+};
+
+// A hoisted install: `@tailwindcss/vite` sits beside the root Vite, while
+// Astro keeps its own copy nested.
+const hoistedInstall = async (rootVite: string): Promise<string> => {
+  const modules = join(root, "node_modules");
+
+  await writePackage(join(modules, "vite"), rootVite);
+  await writePackage(join(modules, "@tailwindcss", "vite"), "4.3.5");
+  await writePackage(join(modules, "astro"), "7.5.5");
+  await writePackage(join(modules, "astro", "node_modules", "vite"), "8.4.6");
+
+  return join(modules, "blume");
+};
+
+describe("viteConflictDiagnostic", () => {
+  it("reports a hoisted Vite 5 with the version to pin", async () => {
+    const diagnostic = viteConflictDiagnostic(await hoistedInstall("5.4.21"));
+
+    expect(diagnostic?.code).toBe("BLUME_VITE_CONFLICT");
+    expect(diagnostic?.severity).toBe("error");
+    expect(diagnostic?.message).toContain("vite@5.4.21");
+    expect(diagnostic?.message).toContain("vite@8.4.6");
+    expect(diagnostic?.suggestion).toContain('"vite": "8.4.6"');
+  });
+
+  it.each(["6.0.0", "7.3.8", "8.4.6"])(
+    "stays quiet for a hoisted Vite %s, which builds",
+    async (version) => {
+      expect(
+        viteConflictDiagnostic(await hoistedInstall(version))
+      ).toBeUndefined();
+    }
+  );
+
+  it("stays quiet when the packages can't be resolved", () => {
+    expect(viteConflictDiagnostic(join(root, "blume"))).toBeUndefined();
   });
 });
