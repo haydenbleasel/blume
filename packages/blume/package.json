@@ -176,7 +176,7 @@
     "@astrojs/node": "^11.1.12",
     "@astrojs/react": "^7.0.0",
     "@astrojs/vercel": "^11.0.22",
-    "@clack/prompts": "^1.8.0",
+    "@clack/prompts": "^1.9.1",
     "@iconify-json/lucide": "^1.2.140",
     "@iconify/types": "^2.0.0",
     "@iconify/utils": "^3.1.7",
