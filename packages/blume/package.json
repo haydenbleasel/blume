@@ -225,7 +225,7 @@
     "medium-zoom": "^1.1.2",
     "micromark-extension-gfm": "^3.0.0",
     "nanotar": "^0.3.0",
-    "node-html-parser": "^9.0.4",
+    "node-html-parser": "^9.0.25",
     "openapi-sampler": "^1.7.5",
     "oxc-transform-react": "^0.145.0",
     "p-limit": "^7.3.2",
